@@ -6,8 +6,34 @@ function isQrUrlEncodable(url: string): boolean {
   return new TextEncoder().encode(url).length <= MAX_QR_URL_BYTES;
 }
 
+/**
+ * Encoded codes by URL: report editors rebuild the same codes on every change. A code of a long
+ * link is a large string, so the cache is small and drops the code unused for longest.
+ */
+export const QR_SVG_CACHE_LIMIT = 150;
+const qrSvgCache = new Map<string, string | null>();
+
+/** For tests: how many codes the cache holds. */
+export function qrSvgCacheSize(): number {
+  return qrSvgCache.size;
+}
+
 /** QR code as a standalone SVG; null when the URL is too long to encode. */
 export function buildQrSvg(url: string): string | null {
+  if (qrSvgCache.has(url)) {
+    const cached = qrSvgCache.get(url)!;
+    // Used again: moves to the end, the last to be dropped.
+    qrSvgCache.delete(url);
+    qrSvgCache.set(url, cached);
+    return cached;
+  }
+  const svg = encodeQrSvg(url);
+  if (qrSvgCache.size >= QR_SVG_CACHE_LIMIT) qrSvgCache.delete(qrSvgCache.keys().next().value!);
+  qrSvgCache.set(url, svg);
+  return svg;
+}
+
+function encodeQrSvg(url: string): string | null {
   if (!isQrUrlEncodable(url)) return null;
   const matrix = createQrCode(url, { errorCorrectionLevel: 'L' }).modules;
   const quietZone = 4;

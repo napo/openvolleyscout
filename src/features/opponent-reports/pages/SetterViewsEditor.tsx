@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { DraftTextField } from '@src/components/DraftTextField';
+import { useRef, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import { SplitToggle } from '@src/components/SplitToggle';
 import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
@@ -52,8 +53,18 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
 
   const activeViews: SetterDistributionViewConfig[] = views && views.length > 0 ? [...views] : defaultViews();
 
+  // The list as of the last render or the last change made here: a label handed over late (the
+  // field going away) patches this list by id, so it can never bring back a deleted view.
+  const latestViews = useRef(activeViews);
+  latestViews.current = activeViews;
+  const patchLabel = (id: string, label: string) => {
+    const index = latestViews.current.findIndex((view) => view.id === id);
+    if (index >= 0) patchView(index, { label });
+  };
+
   const patchView = (index: number, patch: Partial<SetterDistributionViewConfig>) => {
-    const next = activeViews.map((v, i) => (i === index ? { ...v, ...patch } : v));
+    const next = latestViews.current.map((v, i) => (i === index ? { ...v, ...patch } : v));
+    latestViews.current = next;
     onChange(next);
   };
 
@@ -145,10 +156,10 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
                 <div className="setter-views-editor__row">
                   <label className="setter-views-editor__label-field">
                     <span>{t('setterViewLabel')}</span>
-                    <input
+                    <DraftTextField
                       type="text"
                       value={view.label}
-                      onChange={(event) => patchView(index, { label: event.target.value })}
+                      onCommit={(label) => patchLabel(view.id, label)}
                     />
                   </label>
                   <div className="setter-views-editor__actions">

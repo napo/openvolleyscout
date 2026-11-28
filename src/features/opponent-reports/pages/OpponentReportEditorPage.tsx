@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { buildReportZoneView } from '../model/report-zones';
 import { opponentReportTitle } from '../model/report-title';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { zipSync, strToU8 } from 'fflate';
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import { ActionIcon } from '@src/components/ActionIcon';
+import { DraftTextField, flushDraftFields } from '@src/components/DraftTextField';
 import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/components/LoadingProgressBanner';
 import { SelectableTable } from '@src/components/SelectableTable';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
@@ -25,7 +26,7 @@ import { collectAttackerViewCodeOptions, collectSetterCallCodes, computeAttacker
 import { computeServingReportMetrics } from '../model/serving-metrics';
 import { buildPlayerSkillVideoLinks, videoLinkWatchKey, setterBandFilter, type AttackerVideoLink } from '../model/attacker-video-links';
 import { buildKeySuggestions, compareReportPlayers } from '../model/report-keys';
-import { buildReportView, type ViewT } from '../model/report-view';
+import { buildReportView, type ReportView, type ViewT } from '../model/report-view';
 import { resolveBoardPieces } from '../model/board-pieces';
 import { createTacticalReportDraft, recoverArchivedSetterSheets } from '../model/report-draft';
 import { opponentReportFileName } from '../model/opponent-report-pdf';
@@ -35,7 +36,7 @@ import { DEFAULT_RECEPTION_SYSTEM_BLOCK } from '@src/config/systems/reception-de
 import { ReportShareControl } from './ReportShareControl';
 import { SvgEditingHelp } from './SvgEditingHelp';
 import { BookletSettings } from './BookletSettings';
-import { buildReportBooklet, buildSharedReportBooklet } from '../model/report-booklet';
+import { buildReportBooklet, buildSharedReportBooklet, DEFAULT_BOOKLET } from '../model/report-booklet';
 import { useReportAthletePhotos } from './use-report-athlete-photos';
 import { exportReportBooklet } from '../model/opponent-report-pdf';
 import { TacticalBoardSheet } from './TacticalBoardSheet';
@@ -144,13 +145,14 @@ export function OpponentReportEditorPage() {
     }, [report, persist]);
     useEffect(() => {
         mountedRef.current = true;
-        const flush = () => { if (pendingRef.current)
+        // Typed text still waiting in a field is handed over first, then saved.
+        const flush = () => { flushDraftFields(); if (pendingRef.current)
             persist(pendingRef.current); };
         window.addEventListener('pagehide', flush);
         return () => {
-            mountedRef.current = false;
             window.removeEventListener('pagehide', flush);
             flush();
+            mountedRef.current = false;
         };
     }, [persist]);
     const teams = useMemo(() => listTeamsInMatches(projects ?? []), [projects]);
@@ -190,21 +192,21 @@ export function OpponentReportEditorPage() {
     }, [inputs, attacking.setters, displayTitle, videoLinkTime]);
     const system = findReceptionSystemForTeam(systems, report?.opponent.archivedTeamId) ?? DEFAULT_RECEPTION_SYSTEM_BLOCK;
     const setterCallCodes = useMemo(() => collectSetterCallCodes(inputs), [inputs]);
-    const setterCustomGroups = useMemo(
-        () => report?.setterViews?.length
-            ? computeSetterDistributionViews(inputs, expandSetterViews(report.setterViews, (field, value) => field === 'serveTypes' ? t(SPLIT_SERVE_TYPE_KEYS[value as keyof typeof SPLIT_SERVE_TYPE_KEYS]) : field === 'setterCalls' || field === 'attackBallTypes' ? String(value) : `${t('zone')} ${value}`, setterCallCodes), attacking.setters)
-            : [],
-        [inputs, report?.setterViews, attacking.setters, setterCallCodes, t],
-    );
+    const computeSetterGroups = useCallback((views: OpponentReport['setterViews']) => views?.length
+        ? computeSetterDistributionViews(inputs, expandSetterViews(views, (field, value) => field === 'serveTypes' ? t(SPLIT_SERVE_TYPE_KEYS[value as keyof typeof SPLIT_SERVE_TYPE_KEYS]) : field === 'setterCalls' || field === 'attackBallTypes' ? String(value) : `${t('zone')} ${value}`, setterCallCodes), attacking.setters)
+        : [], [inputs, attacking.setters, setterCallCodes, t]);
+    const setterCustomGroups = useMemo(() => computeSetterGroups(report?.setterViews), [computeSetterGroups, report?.setterViews]);
     const attackCodeOptions = useMemo(() => collectAttackerViewCodeOptions(inputs), [inputs]);
-    const attackerCustomViews = useMemo(
-        () => report?.attackerViews?.length
-            ? computeAttackerDirectionViews(inputs, expandAttackerViews(report.attackerViews, (field, value) => field === 'attackZones' ? `Z${value}` : field === 'rotations' ? `P${value}` : field === 'attackBallTypes' ? String(value) : t(SPLIT_PHASE_KEYS[value as keyof typeof SPLIT_PHASE_KEYS])), attacking.attackers)
-            : [],
-        [inputs, report?.attackerViews, attacking.attackers, t],
-    );
+    const computeAttackerViews = useCallback((views: OpponentReport['attackerViews']) => views?.length
+        ? computeAttackerDirectionViews(inputs, expandAttackerViews(views, (field, value) => field === 'attackZones' ? `Z${value}` : field === 'rotations' ? `P${value}` : field === 'attackBallTypes' ? String(value) : t(SPLIT_PHASE_KEYS[value as keyof typeof SPLIT_PHASE_KEYS])), attacking.attackers)
+        : [], [inputs, attacking.attackers, t]);
+    const attackerCustomViews = useMemo(() => computeAttackerViews(report?.attackerViews), [computeAttackerViews, report?.attackerViews]);
     const zones = useMemo(() => buildReportZoneView(inputs, viewT), [inputs, viewT]);
     const view = useMemo(() => report ? buildReportView(report, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, { serve: serveLinks, setter: setterLinks }, setterCustomGroups, attackerCustomViews, zones) : null, [report, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, serveLinks, setterLinks, setterCustomGroups, attackerCustomViews, zones]);
+    // The view of any report, for exports built from the latest edits rather than the last render.
+    const viewOf = (target: OpponentReport) => target === report && view ? view : buildReportView(target, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, { serve: serveLinks, setter: setterLinks },
+        target.setterViews === report?.setterViews ? setterCustomGroups : computeSetterGroups(target.setterViews),
+        target.attackerViews === report?.attackerViews ? attackerCustomViews : computeAttackerViews(target.attackerViews), zones);
     useEffect(() => {
         if (!report || !view) return;
         const stale = inputs.some(input => {
@@ -219,13 +221,23 @@ export function OpponentReportEditorPage() {
     }, [report, view, inputs]);
     // Athlete photos for the line-up of the Team page: in the preview and the exported files only.
     const athletePhotos = useReportAthletePhotos(view?.team?.players, report?.opponent);
-    // The editor and the share link use the pages without photos (the link must stay short).
-    const booklet = useMemo(() => report && view ? buildSharedReportBooklet(report, view, viewT, t('opponentReportSampleText', sample)) : null, [report, view, viewT, t, sample]);
-    const fullPlan = useMemo(() => report && view && booklet ? buildReportBooklet({ ...report, booklet: {
-        ...booklet.format, format: 'custom', base: 'extended', includeBoardExtras: true,
-    } }, view, viewT, t('opponentReportSampleText', sample), { a4: true, athletePhotos,
-        matchLines: selectedMatches.map(({ project, faced }) => [formatDisplayDate(project.metadata.playedAt), `${t('vs')} ${faced.name}`, project.metadata.competition ?? '', formatProjectMatchResult(project, { goldenSetLabel: t('goldenSet') }).text].filter(Boolean).join(' · ')),
-    }) : null, [report, view, booklet, viewT, t, sample, selectedMatches, athletePhotos]);
+    // The page counts shown while editing come after each change is painted: typing never waits for them.
+    const deferredReport = useDeferredValue(report);
+    const deferredView = useDeferredValue(view);
+    const booklet = useMemo(() => deferredReport && deferredView ? buildSharedReportBooklet(deferredReport, deferredView, viewT, t('opponentReportSampleText', sample)) : null, [deferredReport, deferredView, viewT, t, sample]);
+    const sampleText = t('opponentReportSampleText', sample);
+    const matchLines = useMemo(() => selectedMatches.map(({ project, faced }) => [formatDisplayDate(project.metadata.playedAt), `${t('vs')} ${faced.name}`, project.metadata.competition ?? '', formatProjectMatchResult(project, { goldenSetLabel: t('goldenSet') }).text].filter(Boolean).join(' · ')), [selectedMatches, t]);
+    // Every file, the preview and the staff notes come from the plan of the full report, built when asked.
+    const buildFullPlan = (target: OpponentReport, targetView: ReportView, a4: boolean) => buildReportBooklet({ ...target, booklet: {
+        ...DEFAULT_BOOKLET, ...target.booklet, format: 'custom', base: 'extended', includeBoardExtras: true,
+    } }, targetView, viewT, sampleText, { a4, athletePhotos, matchLines });
+    const staffNotesOf = (target: OpponentReport, targetView: ReportView) => buildFullPlan(target, targetView, true).staffNotes ?? [];
+    /** The latest report, with every typed character handed over, and its view. */
+    const latest = () => {
+        flushDraftFields();
+        const target = latestRef.current ?? report;
+        return target ? { target, targetView: viewOf(target) } : null;
+    };
     const players = useMemo(() => {
         const result = new Map<string, ReportPlayer>();
         inputs.forEach((input) => input.roster.forEach((player) => { const item = toReportPlayer(player); result.set(item.key, item); }));
@@ -250,27 +262,36 @@ export function OpponentReportEditorPage() {
                 <LoadingProgressBanner progress={loadProgress} />
             </AppPageLayout>
         );
-    const exportSvgs = async () => booklet?.pages ?? [];
+    // The share link takes the pages of the latest report at the click, never a page count still on its way.
+    const shareContent = () => {
+        const current = latest();
+        if (!current) return { pages: [], title: '', links: [] };
+        const { target, targetView } = current;
+        return {
+            pages: buildSharedReportBooklet(target, targetView, viewT, sampleText).pages,
+            title: opponentReportTitle(target),
+            links: resolveBoardPieces(target, targetView, viewT).flatMap((piece) => piece.videoLink ? [{ label: `${piece.title} · ${t(videoLinkWatchKey(piece.videoLink) as Parameters<typeof t>[0])}`, url: piece.videoLink.url, expiresAt: piece.videoLink.expiresAt }] : []),
+        };
+    };
     type ExportLayout = 'a4' | 'booklet';
-    const makePlan = (layout: ExportLayout) => layout === 'a4' ? fullPlan! : buildReportBooklet({ ...report, booklet: {
-        ...booklet!.format, format: 'custom', base: 'extended', includeBoardExtras: true,
-    } }, view, viewT, t('opponentReportSampleText', sample), { a4: false, athletePhotos,
-        matchLines: selectedMatches.map(({ project, faced }) => [formatDisplayDate(project.metadata.playedAt), `${t('vs')} ${faced.name}`, project.metadata.competition ?? '', formatProjectMatchResult(project, { goldenSetLabel: t('goldenSet') }).text].filter(Boolean).join(' · ')),
-    });
     const runExport = async (kind: 'pdf' | 'svg' | 'preview' | 'pptx' | 'odp', layout: ExportLayout) => {
+        // Read before anything else: the last characters typed belong in the file.
+        const current = latest();
+        if (!current) return;
+        const { target, targetView } = current;
         setExportState('busy');
         setExportError('');
         const formatLabel = kind === 'preview' ? t('tacticalPreview') : kind.toUpperCase();
         try {
             setExportProgress({ loaded: 1, total: 3, currentName: t('progressGeneratingBookletPages') });
             await yieldToUi();
-            const plan = makePlan(layout);
-            const name = opponentReportFileName(report, todayLocalDate()).replace(/\.pdf$/, `-${layout}.pdf`);
+            const plan = buildFullPlan(target, targetView, layout === 'a4');
+            const name = opponentReportFileName(target, todayLocalDate()).replace(/\.pdf$/, `-${layout}.pdf`);
             setExportProgress({ loaded: 2, total: 3, currentName: t('progressExportingFormat', { format: formatLabel }) });
             await yieldToUi();
             if (kind === 'pptx' || kind === 'odp') {
                 const { exportReportPresentation } = await import('../model/report-presentation-export');
-                await exportReportPresentation(plan, kind, name, opponentReportTitle(report));
+                await exportReportPresentation(plan, kind, name, opponentReportTitle(target));
             } else if (kind === 'pdf') {
                 await exportReportBooklet(plan, layout !== 'a4', name);
             } else if (kind === 'preview') {
@@ -323,8 +344,8 @@ export function OpponentReportEditorPage() {
     };
     const visibleMatches = opponentMatches.filter(({ project }) => showOthers || matchScopeKey(project) === scopeKey || selectedIds.has(project.metadata.id));
     return <AppPageLayout dir={locale === 'ar' ? 'rtl' : 'ltr'} className="app-page-card opponent-report" headerClassName="app-page-card__header" contentClassName="app-page-card__content" header={<div className="app-page-card__header-copy">
-    <button type="button" className="btn-secondary btn-small" onClick={() => navigate('/opponent-reports')}>← {t('opponentReports')}</button>
-    <input className="opponent-report__title" value={report.title} placeholder={opponentReportTitle({ ...report, title: '' })} aria-label={t('opponentReportTitle')} onChange={(event) => update((current) => ({ ...current, title: event.target.value }))}/>
+    <button type="button" className="btn-secondary btn-small" onClick={() => { flushDraftFields(); navigate('/opponent-reports'); }}>← {t('opponentReports')}</button>
+    <DraftTextField className="opponent-report__title" value={report.title} placeholder={opponentReportTitle({ ...report, title: '' })} aria-label={t('opponentReportTitle')} onCommit={(title) => update((current) => ({ ...current, title }))}/>
     <p role="status">{t(saveState === 'saving' ? 'opponentReportSaving' : saveState === 'error' ? 'tacticalSaveError' : 'opponentReportSaved')}{saveState === 'error' ? <button type="button" onClick={() => { if (pendingRef.current)
             persist(pendingRef.current); }}>{t('tacticalRetrySave')}</button> : null}</p>
     {!preparing ? <div className="opponent-report__actions">
@@ -333,9 +354,9 @@ export function OpponentReportEditorPage() {
       {exportMenu('slides', 'PPTX · ODP')}
       {exportMenu('svg', 'SVG')}
       <details className="tactical-share-menu"><summary><ActionIcon name="web" />{t('tacticalShareLink')}</summary>
-        <ReportShareControl key={revision} getSvgs={exportSvgs} title={opponentReportTitle(report)} links={resolveBoardPieces(report, view, viewT).flatMap((piece) => piece.videoLink ? [{ label: `${piece.title} · ${t(videoLinkWatchKey(piece.videoLink) as Parameters<typeof t>[0])}`, url: piece.videoLink.url, expiresAt: piece.videoLink.expiresAt }] : [])}/>
+        <ReportShareControl resetKey={revision} getContent={shareContent}/>
       </details>
-      <button type="button" className="btn-secondary" onClick={() => setPreparing(true)}><ActionIcon name="edit" />{t('reportSources')}</button>
+      <button type="button" className="btn-secondary" onClick={() => { flushDraftFields(); setPreparing(true); }}><ActionIcon name="edit" />{t('reportSources')}</button>
     </div> : null}
     {exportProgress ? <LoadingProgressBanner progress={exportProgress} marginBottom="0.5rem" /> : null}
     {exportState === 'error' ? <p role="alert">{t('tacticalExportError')}{exportError ? ` ${exportError}` : ''}</p> : null}
@@ -376,7 +397,7 @@ export function OpponentReportEditorPage() {
       {sample.actions < thresholds.minSample ? <p className="opponent-report__warning">{t('opponentReportLowSampleWarning', { n: thresholds.minSample })}</p> : null}
       {preview.length ? <details open><summary><ActionIcon name="preview" />{t('tacticalPreview')}</summary>{preview.map((svg, index) => <img className="tactical-preview" key={index} alt={`${opponentReportTitle(report)} · ${index + 1}`} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}/>)}</details> : null}
 
-      <TacticalBoardSheet report={report} plan={booklet!} athletePhotos={athletePhotos} staffNotes={fullPlan?.staffNotes ?? []} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} suggestions={suggestions} update={update}/>
+      {booklet ? <TacticalBoardSheet report={report} plan={booklet} athletePhotos={athletePhotos} getStaffNotes={() => staffNotesOf(report, view)} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} suggestions={suggestions} update={update}/> : null}
     </>}
   </AppPageLayout>;
 }

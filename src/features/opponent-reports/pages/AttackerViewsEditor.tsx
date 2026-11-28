@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { DraftTextField } from '@src/components/DraftTextField';
+import { useRef, useState } from 'react';
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import { SplitToggle } from '@src/components/SplitToggle';
 import { attackerViewFilterLabel } from '../model/attacker-view-label';
@@ -57,8 +58,17 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
   // Older views keep K codes among the combinations: show them under Base, saved split at the next edit.
   const activeViews: AttackerDirectionViewConfig[] = views && views.length > 0 ? views.map(normalizeAttackerDirectionView) : defaultViews();
 
+  // The list as of the last render or the last change made here: a label handed over late (the
+  // field going away) patches this list by id, so it can never bring back a deleted view.
+  const latestViews = useRef(activeViews);
+  latestViews.current = activeViews;
+  const patchLabel = (id: string, label: string) => {
+    const index = latestViews.current.findIndex((view) => view.id === id);
+    if (index >= 0) patchView(index, { label });
+  };
+
   const patchView = (index: number, patch: Partial<AttackerDirectionViewConfig>) => {
-    const next = activeViews.map((view, i) => {
+    const next = latestViews.current.map((view, i) => {
       if (i !== index) return view;
       const updated = { ...view, ...patch };
       const automaticLabel = attackerViewFilterLabel(view, t) || t('opponentReportAttackAll');
@@ -67,6 +77,7 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
       }
       return updated;
     });
+    latestViews.current = next;
     onChange(next);
   };
 
@@ -146,10 +157,10 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
                   <div className="setter-views-editor__row">
                     <label className="setter-views-editor__label-field">
                       <span>{t('setterViewLabel')}</span>
-                      <input
+                      <DraftTextField
                         type="text"
                         value={view.label}
-                        onChange={(event) => patchView(index, { label: event.target.value })}
+                        onCommit={(label) => patchLabel(view.id, label)}
                       />
                     </label>
                     <div className="setter-views-editor__actions">

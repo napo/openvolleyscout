@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DraftTextField } from '@src/components/DraftTextField';
 import type { OpponentReport, OpponentReportKey } from '@src/domain/opponent-report/types';
 import { useTranslation } from '@src/i18n';
 import type { KeySuggestion } from '../model/report-keys';
@@ -26,8 +27,8 @@ export function ReportPriorities({ report, suggestions, viewT, update }: {
           <strong>{index + 1}. {t(index < 3 ? 'priorityPrimary' : index < 5 ? 'prioritySecondary' : 'priorityReserve')}</strong>
           <small>{t(key.source === 'custom' ? 'priorityCustom' : 'priorityAutomatic')}</small>
         </div>
-        <textarea aria-label={`${index + 1}. ${t('tacticalAdviceColumn')}`} value={priorityText(key, viewT)} rows={2}
-          onChange={(event) => change((items) => items.map((entry) => entry.id === key.id ? { ...entry, source: 'custom', text: event.target.value } : entry))} />
+        <DraftTextField multiline aria-label={`${index + 1}. ${t('tacticalAdviceColumn')}`} value={priorityText(key, viewT)} rows={2}
+          onCommit={(text) => change((items) => items.map((entry) => entry.id === key.id ? { ...entry, source: 'custom', text } : entry))} />
         {key.source === 'auto' && key.suggestion ? <small>{keySampleText(key.suggestion, viewT)}</small> : null}
         <div className="opponent-report__key-actions">
           <button type="button" className="btn-secondary btn-small" disabled={index === 0} aria-label={t('opponentReportMoveUp')} onClick={() => move(index, index - 1)}>↑</button>

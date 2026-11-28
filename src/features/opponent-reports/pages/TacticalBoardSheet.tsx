@@ -13,6 +13,7 @@ import { reportPriorities } from '../model/report-priorities';
 import type { KeySuggestion } from '../model/report-keys';
 import { useMemo, useRef, useState } from 'react';
 import { ActionIcon } from '@src/components/ActionIcon';
+import { DraftTextField, flushDraftFields, useDraftValue } from '@src/components/DraftTextField';
 import { useTranslation } from '@src/i18n';
 import type { AttackCodeOptions } from '@src/features/analytics/attack-context/attack-codes';
 import type {
@@ -49,37 +50,30 @@ const newDrawingId = () => `sheet-${Date.now()}-${Math.random().toString(36).sli
 
 function EditableViewTable({
   table,
-  editTable,
   onChange,
 }: {
   table: ViewTable;
-  editTable: OpponentReportPieceEdit['table'] | undefined;
   onChange: (nextTable: NonNullable<OpponentReportPieceEdit['table']>) => void;
 }) {
   const { t } = useTranslation();
+  // The whole table is one draft: typing in several cells hands over one consistent table.
+  const shown = { columns: [...table.columns], rows: table.rows.map((row) => row.map((cell) => cell.text)) };
+  const field = useDraftValue(shown, (next) => {
+    if (JSON.stringify(next) !== JSON.stringify(shown)) onChange(next);
+  }, { valueKey: JSON.stringify(shown) });
   const updateColumn = (colIndex: number, value: string) => {
-    const columns = table.columns.map((col, index) => (index === colIndex ? value : (editTable?.columns?.[index] ?? col)));
-    onChange({
-      columns,
-      rows: editTable?.rows ?? table.rows.map((row) => row.map((cell) => cell.text)),
-    });
+    field.change({ ...field.draft, columns: field.draft.columns.map((col, index) => (index === colIndex ? value : col)) });
   };
 
   const updateCell = (rowIndex: number, cellIndex: number, value: string) => {
-    const rows = table.rows.map((row, rIdx) =>
-      row.map((cell, cIdx) => {
-        if (rIdx === rowIndex && cIdx === cellIndex) return value;
-        return editTable?.rows?.[rIdx]?.[cIdx] ?? cell.text;
-      }),
-    );
-    onChange({
-      columns: editTable?.columns ?? [...table.columns],
-      rows,
+    field.change({
+      ...field.draft,
+      rows: field.draft.rows.map((row, rIdx) => row.map((cell, cIdx) => (rIdx === rowIndex && cIdx === cellIndex ? value : cell))),
     });
   };
 
   return (
-    <div className="opponent-report__table-wrap">
+    <div className="opponent-report__table-wrap" onFocus={field.onFocus} onBlur={field.onBlur}>
       <table className="opponent-report__table opponent-report__table--editable">
         <thead>
           <tr>
@@ -89,7 +83,7 @@ function EditableViewTable({
                 <input
                   type="text"
                   className="opponent-report__cell-input opponent-report__cell-input--th"
-                  value={column}
+                  value={field.draft.columns[colIndex] ?? column}
                   onChange={(event) => updateColumn(colIndex, event.target.value)}
                 />
               </th>
@@ -113,7 +107,7 @@ function EditableViewTable({
                   <input
                     type="text"
                     className="opponent-report__cell-input"
-                    value={cell.text}
+                    value={field.draft.rows[rowIndex]?.[cellIndex] ?? cell.text}
                     onChange={(event) => updateCell(rowIndex, cellIndex, event.target.value)}
                   />
                   {cell.few ? <small>{t('tacticalFewData')}</small> : null}
@@ -164,21 +158,23 @@ function EditableStringList({
 }) {
   const { t } = useTranslation();
   const Tag = ordered ? 'ol' : 'ul';
+  // One draft for the whole list: deleting a row can never leave its text on the next row.
+  const field = useDraftValue(items, onChange, { valueKey: JSON.stringify(items) });
   return (
-    <div className="opponent-report__editable-list-wrap">
+    <div className="opponent-report__editable-list-wrap" onFocus={field.onFocus} onBlur={field.onBlur}>
       <Tag className="opponent-report__editable-list">
-        {items.map((item, index) => (
+        {field.draft.map((item, index) => (
           // eslint-disable-next-line react/no-array-index-key
           <li key={index} className="opponent-report__editable-list-item">
             <input
               type="text"
               value={item}
-              onChange={(event) => onChange(items.map((entry, idx) => (idx === index ? event.target.value : entry)))}
+              onChange={(event) => field.change(field.draft.map((entry, idx) => (idx === index ? event.target.value : entry)))}
             />
             <button
               type="button"
               className="btn-secondary btn-small"
-              onClick={() => onChange(items.filter((_, idx) => idx !== index))}
+              onClick={() => field.changeNow(field.draft.filter((_, idx) => idx !== index))}
               aria-label={t('opponentReportDelete')}
             >
               <ActionIcon name="delete" />
@@ -189,7 +185,7 @@ function EditableStringList({
       <button
         type="button"
         className="btn-secondary btn-small"
-        onClick={() => onChange([...items, ''])}
+        onClick={() => field.changeNow([...field.draft, ''])}
       >
         <ActionIcon name="add" />{t('opponentReportBoardAddItem')}
       </button>
@@ -202,7 +198,7 @@ const NO_ATTACK_CODE_OPTIONS: AttackCodeOptions = { setterCalls: [], combination
 export function TacticalBoardSheet({
   report,
   plan,
-  staffNotes,
+  getStaffNotes,
   view,
   viewT,
   rosterPlayers,
@@ -214,7 +210,8 @@ export function TacticalBoardSheet({
 }: {
   report: OpponentReport;
   plan: ReportBookletPlan;
-  staffNotes: readonly ReportStaffNote[];
+  /** The notes of the full report, asked for only while the notes are open (they need the whole plan). */
+  getStaffNotes: () => readonly ReportStaffNote[];
   view: ReportView;
   viewT: ViewT;
   rosterPlayers: readonly ReportPlayer[];
@@ -254,7 +251,11 @@ export function TacticalBoardSheet({
   const navigatorRef = useRef<HTMLDetailsElement>(null);
   const components = reportComponentOrder(report).filter(id => id === 'notes' || activePieces.some(piece => piece.sheetId === id));
   const selected = selectedComponent === 'format' || components.includes(selectedComponent) ? selectedComponent : components[0] ?? 'format';
+  const getStaffNotesRef = useRef(getStaffNotes);
+  getStaffNotesRef.current = getStaffNotes;
+  const staffNotes = useMemo(() => selected === 'notes' ? getStaffNotesRef.current() : [], [selected, report, view]);
   const selectComponent = (id: OpponentReportComponentId | 'format') => {
+    flushDraftFields();
     setSelectedComponent(id); setEditingCourtTarget(null);
     if (window.matchMedia('(max-width: 800px)').matches && navigatorRef.current) navigatorRef.current.open = false;
     editorRef.current?.focus();
@@ -309,15 +310,15 @@ export function TacticalBoardSheet({
         {/* eslint-disable-next-line react/no-danger */}
         <div className="opponent-report__court" dangerouslySetInnerHTML={{ __html: court.svg }} />
         {court.sample !== undefined ? (
-          <input
+          <DraftTextField
             type="text"
             className="opponent-report__board-inline-sample"
             value={court.sample}
-            onChange={(event) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+            onCommit={(value) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
               ...prev,
               courtSamples: {
                 ...(prev.courtSamples ?? {}),
-                [court.key]: event.target.value,
+                [court.key]: value,
               },
             })))}
           />
@@ -444,10 +445,10 @@ export function TacticalBoardSheet({
       <div ref={editorRef} className="report-composer__editor" tabIndex={-1} aria-label={selected === 'format' ? t('bookletFormat') : componentLabel(selected)}>
       {selected === 'format' ? <BookletSettings report={report} plan={plan} attackers={view.attackers} update={update} /> : selected === 'notes' ? <section className="report-composer__staff-notes" aria-label={t('bookletNotes')}>
         {staffNotes.map(note => <div key={note.id}>
-          <label className="report-composer__notes">{note.title}<textarea rows={Math.min(12, Math.max(3, note.body.split('\n').length + 1))} value={note.body} onChange={event => update(current => ({...current, staffNoteEdits:{...current.staffNoteEdits,[note.id]:event.target.value}}))} /></label>
+          <label className="report-composer__notes">{note.title}<DraftTextField multiline rows={Math.min(12, Math.max(3, note.body.split('\n').length + 1))} value={note.body} onCommit={value => update(current => ({...current, staffNoteEdits:{...current.staffNoteEdits,[note.id]:value}}))} /></label>
           {report.staffNoteEdits?.[note.id] !== undefined ? <button type="button" className="btn-secondary" onClick={() => update(current => {const edits={...current.staffNoteEdits};delete edits[note.id];return {...current,staffNoteEdits:edits};})}>{t('opponentReportBoardResetPiece')}</button> : null}
         </div>)}
-        <label className="report-composer__notes">{t('opponentReportNotes')}<textarea rows={6} value={report.notes} placeholder={t('opponentReportNotesPlaceholder')} onChange={event => update(current => ({...current, notes:event.target.value}))} /></label>
+        <label className="report-composer__notes">{t('opponentReportNotes')}<DraftTextField multiline rows={6} value={report.notes} placeholder={t('opponentReportNotesPlaceholder')} onCommit={value => update(current => ({...current, notes:value}))} /></label>
       </section> : (
         <>
           {selected === 'serve' && view.serve.servers.some((server) => server.hasDirections) ? (
@@ -625,23 +626,23 @@ export function TacticalBoardSheet({
                   <span className="opponent-report__board-piece-badge">
                     {t(`opponentReportSheet_${piece.sheetId}`)}
                   </span>
-                  <input
+                  <DraftTextField
                     type="text"
                     className="opponent-report__board-piece-title"
                     value={piece.title}
-                    onChange={(event) => {
+                    onCommit={(value) => {
                       if (piece.kind === 'extra-sheet' && piece.drawingId) {
                         update((current) => ({
                           ...current,
                           drawings: updateTacticalDrawing(current.drawings ?? [], piece.drawingId!, (d) => ({
                             ...d,
-                            title: event.target.value,
+                            title: value,
                           })),
                         }));
                       } else {
                         update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                           ...prev,
-                          title: event.target.value,
+                          title: value,
                         })));
                       }
                     }}
@@ -746,23 +747,24 @@ export function TacticalBoardSheet({
                 ) : null}
 
                 {piece.subtitle !== undefined && piece.id === PIECE_TEAM_STARTS ? (
-                  <textarea
+                  <DraftTextField
+                    multiline
                     className="opponent-report__board-piece-subtitle"
                     rows={2}
                     value={piece.subtitle}
-                    onChange={(event) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+                    onCommit={(value) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                       ...prev,
-                      subtitle: event.target.value,
+                      subtitle: value,
                     })))}
                   />
                 ) : piece.subtitle !== undefined ? (
-                  <input
+                  <DraftTextField
                     type="text"
                     className="opponent-report__board-piece-subtitle"
                     value={piece.subtitle}
-                    onChange={(event) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+                    onCommit={(value) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                       ...prev,
-                      subtitle: event.target.value,
+                      subtitle: value,
                     })))}
                   />
                 ) : null}
@@ -799,13 +801,13 @@ export function TacticalBoardSheet({
                 {piece.kind === 'dual-bullets' ? (
                   <div className="opponent-report__columns">
                     <div className="opponent-report__bullets opponent-report__bullets--good">
-                      <input
+                      <DraftTextField
                         type="text"
                         className="opponent-report__board-piece-subtitle"
                         value={piece.itemsTitle ?? ''}
-                        onChange={(event) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+                        onCommit={(value) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                           ...prev,
-                          itemsTitle: event.target.value,
+                          itemsTitle: value,
                         })))}
                       />
                       <EditableStringList
@@ -817,13 +819,13 @@ export function TacticalBoardSheet({
                       />
                     </div>
                     <div className="opponent-report__bullets opponent-report__bullets--bad">
-                      <input
+                      <DraftTextField
                         type="text"
                         className="opponent-report__board-piece-subtitle"
                         value={piece.secondaryItemsTitle ?? ''}
-                        onChange={(event) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+                        onCommit={(value) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                           ...prev,
-                          secondaryItemsTitle: event.target.value,
+                          secondaryItemsTitle: value,
                         })))}
                       />
                       <EditableStringList
@@ -853,7 +855,6 @@ export function TacticalBoardSheet({
                 ) : piece.kind === 'table' && piece.table ? (
                   <EditableViewTable
                     table={piece.table}
-                    editTable={edit?.table}
                     onChange={(table) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                       ...prev,
                       table,
@@ -919,18 +920,17 @@ export function TacticalBoardSheet({
                     {piece.court ? renderCourtBlock(piece, piece.court) : null}
                     {piece.table ? (
                       <div>
-                        <input
+                        <DraftTextField
                           type="text"
                           className="opponent-report__board-piece-subtitle"
                           value={piece.tableTitle ?? ''}
-                          onChange={(event) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+                          onCommit={(value) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                             ...prev,
-                            itemsTitle: event.target.value,
+                            itemsTitle: value,
                           })))}
                         />
                         <EditableViewTable
                           table={piece.table}
-                          editTable={edit?.table}
                           onChange={(table) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                             ...prev,
                             table,
@@ -992,22 +992,23 @@ export function TacticalBoardSheet({
 
                 <label className="opponent-report__notes">
                   <span>{t('opponentReportBoardSheetNote')}</span>
-                  <textarea
+                  <DraftTextField
+                    multiline
                     rows={2}
                     value={piece.note}
-                    onChange={(event) => {
+                    onCommit={(value) => {
                       if (piece.kind === 'extra-sheet' && piece.drawingId) {
                         update((current) => ({
                           ...current,
                           drawings: updateTacticalDrawing(current.drawings ?? [], piece.drawingId!, (d) => ({
                             ...d,
-                            note: event.target.value,
+                            note: value,
                           })),
                         }));
                       } else {
                         update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
                           ...prev,
-                          note: event.target.value,
+                          note: value,
                         })));
                       }
                     }}
@@ -1197,15 +1198,15 @@ export function TacticalBoardSheet({
                                     <span>Z{zone}</span>
                                   </label>
                                   <div className="opponent-report__heatmap-cell-value">
-                                    <input
+                                    <DraftTextField
                                       type="number"
                                       min={0}
                                       max={100}
                                       step={1}
                                       disabled={!visible}
                                       aria-label={`Z${zone} %`}
-                                      value={pct}
-                                      onChange={(event) => updateCell(key, { visible, percent: Number(event.target.value) })}
+                                      value={String(pct)}
+                                      onCommit={(value) => updateCell(key, { visible, percent: Number(value) })}
                                     />
                                     <span>%</span>
                                   </div>
