@@ -127,6 +127,30 @@ describe('zone analysis', () => {
   });
 });
 
+describe('zone analysis pooled rotations', () => {
+  const rallies = [1, 6, 5, 4].flatMap((rotation) => [
+    sideOut({ startZoneCode: '4', evaluation: '#' }, 'home', rotation as 1),
+    sideOut({ startZoneCode: '3', evaluation: '=' }, 'away', rotation as 1),
+  ]);
+  const attacks = extractZoneAnalysisAttacks(rallies, tables);
+  const pool = (rotations: Array<1 | 2 | 3 | 4 | 5 | 6>) =>
+    computeZoneAnalysis(filterZoneAnalysisAttacks(attacks, { ...createDefaultZoneAnalysisFilters('home'), rotations }), 'classic');
+
+  it('the pooled result of rotations 1, 6 and 5 is the sum of the three separate courts', () => {
+    const parts = ([1, 6, 5] as const).map((rotation) => pool([rotation]));
+    const pooled = pool([1, 6, 5]);
+    expect(pooled.total).toBe(6);
+    expect(pooled.total).toBe(parts.reduce((sum, part) => sum + part.total, 0));
+    expect(pooled.boxes['4'].values.total).toBe(parts.reduce((sum, part) => sum + (part.boxes['4'].values.total ?? 0), 0));
+    expect(pooled.boxes['4'].values.kills).toBe(3);
+  });
+
+  it('no rotation chosen pools all of them', () => {
+    expect(pool([]).total).toBe(8);
+    expect(pool([1, 2, 3, 4, 5, 6]).total).toBe(8);
+  });
+});
+
 describe('zone analysis efficiency follows Settings > Analysis', () => {
   afterEach(() => { resetEfficiencyDefinitions(); reloadIndicatorSettings(); });
 

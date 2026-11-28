@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
 import { useTranslation } from '@src/i18n';
-import { SplitToggle } from './SplitToggle';
+import { SplitToggle } from '@src/components/SplitToggle';
 import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
 import type {
   SetterDistributionReceptionEval,

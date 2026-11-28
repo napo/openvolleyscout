@@ -7,6 +7,7 @@ import { useTranslation, type TranslationKey } from '@src/i18n';
 import type { SkillEvaluation, TeamSide } from '@src/domain/common/enums';
 import type { BallTouch } from '@src/domain/touch/types';
 import type { DataVolleyCodeTables } from '@src/domain/match/code-tables';
+import { SplitToggle } from '@src/components/SplitToggle';
 import { ChipSelect, EvaluationChips, FilterGroup, FilterGroups, ResetFiltersButton } from '@src/components/filter-chips/FilterChips';
 import { buildDataVolleyTouchCode } from '@src/features/scouting/model/datavolley-code';
 import type { MatchStats, PlayerStats, RotationNumber } from '@src/features/scouting/model/match-stats';
@@ -98,7 +99,9 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
     [attacks, team, filters, roleOf]);
   const result = useMemo(() => computeZoneAnalysis(filtered, filters.mode, filters.grid), [filtered, filters.mode, filters.grid]);
   // With no rotation or several chosen, one court per rotation in the order of service; with one, a single big court.
-  const rotationCourts: RotationNumber[] | null = filters.rotations.length === 1
+  // "Draw together" (splitRotations false) sums them on one court instead, drawn from the pooled result.
+  const pooled = filters.splitRotations === false;
+  const rotationCourts: RotationNumber[] | null = filters.rotations.length === 1 || pooled
     ? null
     : (filters.rotations.length === 0 ? ROTATION_ORDER : ROTATION_ORDER.filter((rotation) => filters.rotations.includes(rotation)));
   const courts = useMemo(() => {
@@ -112,7 +115,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
       ),
     }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, filters.mode, filters.grid, filters.rotations]);
+  }, [filtered, filters.mode, filters.grid, filters.rotations, pooled]);
 
   const setNumbers = useMemo(() => [...new Set(attacks.map((a) => a.setNumber))].sort((a, b) => a - b), [attacks]);
   const attackerOptions = useMemo(() => {
@@ -132,6 +135,9 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
   // to the neighbouring ones in the order of service (P1, P6, P5, P4, P3, P2): "-" to the next
   // server's rotation, "+" back. The buttons name the rotation they lead to.
   const currentRotation = filters.rotations.length === 1 ? filters.rotations[0] : undefined;
+  const chosenRotationsLabel = filters.rotations.length === 0
+    ? t('zoneAnalysisAllRotations')
+    : ROTATION_ORDER.filter((rotation) => filters.rotations.includes(rotation)).map((rotation) => `P${rotation}`).join(pooled ? ' + ' : ' · ');
   const rotationAfter = (step: 1 | -1) => {
     if (currentRotation === undefined) return undefined;
     const index = ROTATION_ORDER.indexOf(currentRotation);
@@ -291,6 +297,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
               selected={filters.rotations}
               onChange={(next) => update({ rotations: next as RotationNumber[] })}
             />
+            <SplitToggle separate={!pooled} onChange={(separate) => update({ splitRotations: separate ? undefined : false })} />
           </FilterGroup>
           {attackerRoles.length > 0 ? (
             <FilterGroup title={t('roleFilterLabel')} active={filters.roles.length > 0}>
@@ -362,11 +369,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
             </button>
           </>
         ) : (
-          <strong>
-            {filters.rotations.length === 0
-              ? t('zoneAnalysisAllRotations')
-              : ROTATION_ORDER.filter((rotation) => filters.rotations.includes(rotation)).map((rotation) => `P${rotation}`).join(' · ')}
-          </strong>
+          <strong>{chosenRotationsLabel}</strong>
         )}
         <span className="zone-analysis__total">{t('zoneAnalysisTotal', { count: String(result.total) })}</span>
       </div>
@@ -381,7 +384,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
               return (
                 <section key={rotation ?? 'one'} className="zone-analysis__court-card">
                   <header className="zone-analysis__court-title">
-                    <strong>{rotation !== null ? `P${rotation}` : currentRotation !== undefined ? `P${currentRotation}` : t('zoneAnalysisAllRotations')}</strong>
+                    <strong>{rotation !== null ? `P${rotation}` : currentRotation !== undefined ? `P${currentRotation}` : chosenRotationsLabel}</strong>
                     <span>{t('zoneAnalysisTotal', { count: String(courtResult.total) })}</span>
                   </header>
                   {courtResult.noZone.attacks.length > 0 ? (

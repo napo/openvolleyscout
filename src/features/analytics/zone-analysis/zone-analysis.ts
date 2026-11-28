@@ -66,6 +66,8 @@ export interface ZoneAnalysisFilters {
   /** Sets and rotations studied; an empty list means all of them. */
   setNumbers: number[];
   rotations: RotationNumber[];
+  /** false = draw the chosen rotations (all six when none) on one court that sums them; undefined or true = one court each. */
+  splitRotations?: boolean;
   /** The attackers studied (empty or 'all' = everyone; older versions saved one id). */
   playerId: string | string[];
   /** Attacker roles kept (empty = every role). */
