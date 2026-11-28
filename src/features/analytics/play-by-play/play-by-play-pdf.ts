@@ -7,6 +7,7 @@ import { applyPdfTheme, buildClubLogoColumn, buildPdfLogo, COLOR_MUTED, loadPdfM
 import type { PlayByPlaySet } from './play-by-play';
 import { buildPlayByPlayChartSvg } from './play-by-play-chart';
 import { type PlayByPlayOptions, type PlayByPlayT } from './play-by-play-labels';
+import { rotationLetter } from '@src/i18n/rotation-label';
 
 export interface PlayByPlayDocumentInput {
   sets: PlayByPlaySet[];
@@ -47,7 +48,7 @@ export function buildPlayByPlayPdf(input: PlayByPlayDocumentInput, t: PlayByPlay
       { columns: [buildPdfLogo(22, 22), { text: `${t('pbpTitle')} · ${APP_METADATA.name}`, fontSize: 13, bold: true, margin: [7, 3, 0, 0] }, ...buildClubLogoColumn(28, 28)] },
     ] }),
     footer: (page: number, pages: number) => ({ margin: [28, 10, 28, 0], stack: [
-      { text: `P: ${t('pbpRotation')}. ${t('pbpLegend')}`, fontSize: 6.5, color: COLOR_MUTED },
+      { text: `${rotationLetter(t)}: ${t('pbpRotation')}. ${t('pbpLegend')}`, fontSize: 6.5, color: COLOR_MUTED },
       { columns: [{ text: `${APP_METADATA.name} v${APP_METADATA.version} · ${APP_METADATA.urls.repository}`, fontSize: 6 }, { text: `${page} / ${pages}`, alignment: 'right', fontSize: 7, width: 44 }] },
     ] }),
     content: content.length ? content : [{ text: t('pbpEmpty') }],

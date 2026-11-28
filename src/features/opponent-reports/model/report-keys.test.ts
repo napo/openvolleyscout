@@ -68,7 +68,7 @@ describe('key suggestions', () => {
   it('does not turn poor reception or a phase drop into an unsupported instruction', () => {
     const result = buildKeySuggestions(metrics(), DEFAULT_THRESHOLDS);
     expect(result.some(s => ['weakReceiver', 'serveTarget', 'attackerPhaseDrop', 'frontRowReceiver'].includes(s.kind))).toBe(false);
-    expect(result.find(s => s.kind === 'weakSideOutRotation')?.params).toMatchObject({ rotation: 'P4', rate: '40%', n: 30, otherN: 60 });
+    expect(result.find(s => s.kind === 'weakSideOutRotation')?.params).toMatchObject({ rotation: 4, rate: '40%', n: 30, otherN: 60 });
     expect(result.some(s => s.kind === 'mainAttacker')).toBe(true);
   });
   it('compares both samples within a rotation and ranks repeated point losses above rare large gaps', () => {
@@ -80,9 +80,9 @@ describe('key suggestions', () => {
     ];
     const result = buildKeySuggestions(data, DEFAULT_THRESHOLDS).filter(s => s.kind === 'receiverSideOut');
     expect(result.map(s => s.params.player)).toEqual(['#8 Frequent', '#7 Rare']);
-    expect(result[0].params).toMatchObject({ rotation: 'P4', n: 100, otherN: 100, rate: '40%', baseline: '60%' });
+    expect(result[0].params).toMatchObject({ rotation: 4, n: 100, otherN: 100, rate: '40%', baseline: '60%' });
     expect(buildKeySuggestions(data, { ...DEFAULT_THRESHOLDS, minSample: 200 })).toEqual([]);
-    expect(buildKeySuggestions(data, DEFAULT_THRESHOLDS).filter(s => s.kind === 'weakSideOutRotation' && s.params.rotation === 'P4')).toEqual([]);
+    expect(buildKeySuggestions(data, DEFAULT_THRESHOLDS).filter(s => s.kind === 'weakSideOutRotation' && s.params.rotation === 4)).toEqual([]);
   });
   it('requires a matched block comparison and never generates the old transition advice', () => {
     const perf: AttackPerformance = { attacks: 80, matches: 4, kill: ratio(40, 80), errors: ratio(20, 80), efficiency: .25, zones: [], directions: [], types: [], blockers: [

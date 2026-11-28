@@ -4,6 +4,7 @@
  * pages, coloured header, signed footer) so the same exports apply: A5 PDF,
  * A4 sheets to fold, web link.
  */
+import { rotationLabel } from '@src/i18n/rotation-label';
 import { getActiveIndicators } from '@src/features/scouting/model/indicator-settings';
 import type { SkillStats } from '@src/features/scouting/model/match-stats';
 import { APP_METADATA } from '@src/lib/constants/app';
@@ -502,7 +503,7 @@ export function buildTeamReviewBooklet(
       for (const weak of data.weakRotations.slice(0, 6)) {
         if (y > BOTTOM - 6) break;
         page.elements.push(text(M + 8, y, t('teamReviewWeakRotationLine', {
-          rotation: weak.rotation,
+          rotation: rotationLabel(t, weak.rotation),
           phase: t(weak.phase === 'sideOut' ? 'teamReviewSideOut' : 'teamReviewBreakPoint'),
           rate: pct(weak.percentage),
           n: weak.attempts,
@@ -517,7 +518,7 @@ export function buildTeamReviewBooklet(
       const barMax = WIDTH - 70;
       data.rotations.forEach((rotation, index) => {
         const rowY = TOP + 8 + index * rowHeight;
-        rotPage.elements.push(text(M, rowY + 14, `P${rotation.rotation}`, 12, true));
+        rotPage.elements.push(text(M, rowY + 14, rotationLabel(t, rotation.rotation), 12, true));
         ([['sideOut', 'teamReviewSideOut'], ['breakPoint', 'teamReviewBreakPoint']] as const).forEach(([phase, labelKey], line) => {
           const value = rotation[phase];
           const barY = rowY + line * 24;

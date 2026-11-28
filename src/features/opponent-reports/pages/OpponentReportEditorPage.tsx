@@ -42,6 +42,7 @@ import { exportReportBooklet } from '../model/opponent-report-pdf';
 import { TacticalBoardSheet } from './TacticalBoardSheet';
 import '@src/features/teams/pages/team-analysis-page.css';
 import './opponent-reports.css';
+import { rotationLabel } from '@src/i18n/rotation-label';
 function countSample(matches: readonly TeamMatch[]) {
     return matches.reduce((sample, { project, side }) => ({
         matches: sample.matches + 1,
@@ -198,7 +199,7 @@ export function OpponentReportEditorPage() {
     const setterCustomGroups = useMemo(() => computeSetterGroups(report?.setterViews), [computeSetterGroups, report?.setterViews]);
     const attackCodeOptions = useMemo(() => collectAttackerViewCodeOptions(inputs), [inputs]);
     const computeAttackerViews = useCallback((views: OpponentReport['attackerViews']) => views?.length
-        ? computeAttackerDirectionViews(inputs, expandAttackerViews(views, (field, value) => field === 'attackZones' ? `Z${value}` : field === 'rotations' ? `P${value}` : field === 'attackBallTypes' ? String(value) : t(SPLIT_PHASE_KEYS[value as keyof typeof SPLIT_PHASE_KEYS])), attacking.attackers)
+        ? computeAttackerDirectionViews(inputs, expandAttackerViews(views, (field, value) => field === 'attackZones' ? `Z${value}` : field === 'rotations' ? rotationLabel(t, Number(value)) : field === 'attackBallTypes' ? String(value) : t(SPLIT_PHASE_KEYS[value as keyof typeof SPLIT_PHASE_KEYS])), attacking.attackers)
         : [], [inputs, attacking.attackers, t]);
     const attackerCustomViews = useMemo(() => computeAttackerViews(report?.attackerViews), [computeAttackerViews, report?.attackerViews]);
     const zones = useMemo(() => buildReportZoneView(inputs, viewT), [inputs, viewT]);

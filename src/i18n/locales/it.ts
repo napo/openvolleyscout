@@ -2940,7 +2940,7 @@ export const it = {
   teamReviewNoPriorities: "Nessuna categoria è nettamente sotto il livello delle partite vinte.",
   teamReviewPriorityLine: "ora {{current}} · nelle vinte {{benchmark}} · n={{n}}",
   teamReviewWeakRotations: "Rotazioni deboli",
-  teamReviewWeakRotationLine: "P{{rotation}} {{phase}}: {{rate}} (n={{n}})",
+  teamReviewWeakRotationLine: "{{rotation}} {{phase}}: {{rate}} (n={{n}})",
   teamReviewSideOut: "Cambio palla",
   teamReviewBreakPoint: "Break point",
   teamReviewRotations: "Rotazioni",

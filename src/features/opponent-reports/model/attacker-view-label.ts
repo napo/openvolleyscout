@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { normalizeAttackerDirectionView, type AttackerDirectionViewConfig } from '@src/domain/opponent-report/types';
 import type { TranslationKey } from '@src/i18n';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 /** Describes the actual sample independently of the coach's editable view title. */
-export function attackerViewFilterLabel(savedView: AttackerDirectionViewConfig, t: (key: TranslationKey) => string): string {
+export function attackerViewFilterLabel(savedView: AttackerDirectionViewConfig, t: (key: TranslationKey, params?: Record<string, string | number>) => string): string {
   // Older reports may hold K codes among the combinations: they are the Base.
   const view = normalizeAttackerDirectionView(savedView);
   const parts: string[] = [];
@@ -15,7 +16,7 @@ export function attackerViewFilterLabel(savedView: AttackerDirectionViewConfig, 
   } as const;
   if (view.phases?.length) parts.push(view.phases.map((phase) => t(phaseKeys[phase])).join(' / '));
   if (view.receptionEvaluations?.length) parts.push(`${t('setterViewReceptionLabel')}: ${view.receptionEvaluations.join('/')}`);
-  if (view.rotations?.length) parts.push(view.rotations.map((rotation) => `P${rotation}`).join('/'));
+  if (view.rotations?.length) parts.push(view.rotations.map((rotation) => rotationLabel(t, rotation)).join('/'));
   if (view.attackZones?.length) parts.push(view.attackZones.map((zone) => `Z${zone}`).join('/'));
   if (view.attackSubtypes?.length) {
     const subtypeKeys = { H: 'attackSubtypeHard', P: 'attackSubtypePlaced', T: 'attackSubtypeTip' } as const;

@@ -2,6 +2,7 @@ import type { TeamSide } from '@src/domain/common/enums';
 import type { PlayByPlayRow, PlayByPlaySet } from './play-by-play';
 import type { PlayByPlayDocumentInput } from './play-by-play-pdf';
 import { playByPlayDetail, type PlayByPlayT } from './play-by-play-labels';
+import { rotationLetter } from '@src/i18n/rotation-label';
 
 export const PLAY_BY_PLAY_CHART_WIDTH = 900;
 export const PLAY_BY_PLAY_ROW_HEIGHT = 20;
@@ -55,7 +56,7 @@ export function buildPlayByPlayChartSvg(input: PlayByPlayDocumentInput, set: Pla
     `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${height}" viewBox="0 0 900 ${height}" direction="ltr" role="img" aria-label="${xml(t('pbpTitle'))}">`,
     `<rect width="900" height="${height}" fill="#ffffff"/>`,
     `<path d="M450 ${PLAY_BY_PLAY_CHART_HEADER}V${height}" stroke="#64748b" stroke-width="1"/>`,
-    text(12, 16, 'P', { size: 11 }),
+    text(12, 16, rotationLetter(t), { size: 11 }),
     text(34, 16, input.teams[reference].name, { width: 300, bold: true }),
     text(450, 16, t('pbpScore'), { anchor: 'middle', size: 10 }),
     text(880, 16, input.teams[other].name, { anchor: 'end', width: 300, bold: true }),

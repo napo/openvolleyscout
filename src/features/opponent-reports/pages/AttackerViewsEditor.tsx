@@ -13,6 +13,7 @@ import {
   type AttackerDirectionViewConfig,
   type SetterDistributionReceptionEval,
 } from '@src/domain/opponent-report/types';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 const PHASES: ReadonlyArray<{
   value: AttackerDirectionPhase;
@@ -230,7 +231,7 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
                       <SplitToggle separate={view.splitBy === 'rotations'} onChange={(separate) => patchView(index, { splitBy: separate ? 'rotations' : undefined })} />
                       <ChipSelect
                         allLabel={all}
-                        options={ROTATIONS.map((rot) => ({ value: rot, label: `P${rot}` }))}
+                        options={ROTATIONS.map((rot) => ({ value: rot, label: rotationLabel(t, rot) }))}
                         selected={view.rotations ?? []}
                         onChange={(next) => setField(index, 'rotations', next)}
                       />

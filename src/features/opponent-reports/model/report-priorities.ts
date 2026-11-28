@@ -1,5 +1,5 @@
 import type { OpponentReport, OpponentReportKey } from '@src/domain/opponent-report/types';
-import { KEY_COUNT, type KeySuggestion } from './report-keys';
+import { KEY_COUNT, keyTextParams, type KeySuggestion } from './report-keys';
 import type { ViewT } from './report-view';
 
 export const MAX_PRIORITY_PROPOSALS = KEY_COUNT;
@@ -27,7 +27,7 @@ export function reportPriorities(report: OpponentReport, suggestions: readonly K
 
 export function priorityText(key: OpponentReportKey, t: ViewT): string {
   return key.source === 'auto' && key.suggestion
-    ? t(`opponentKey_${key.suggestion.kind}`, key.suggestion.params)
+    ? t(`opponentKey_${key.suggestion.kind}`, keyTextParams(key.suggestion.params, t))
     : key.text;
 }
 

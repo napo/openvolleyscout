@@ -35,6 +35,7 @@ import {
   type CrossRotationMatrix,
   type CrossRotationStats,
 } from './match-stats';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 type TFunction = (key: TranslationKey, params?: Record<string, string | number>) => string;
 type CrossRotationView = 'breakPoint' | 'sideOut';
@@ -549,7 +550,7 @@ function buildRotationTable(report: MatchTabellinoReport, t: TFunction) {
     const homeDiff = homeRot.pointsScored - homeRot.pointsConceded;
     const awayDiff = awayRot.pointsScored - awayRot.pointsConceded;
     body.push([
-      { text: `P${homeRot.rotationNumber}`, style: 'tdLabel' },
+      { text: rotationLabel(t, homeRot.rotationNumber), style: 'tdLabel' },
       { text: String(homeRot.pointsScored), style: 'td' },
       { text: `${homeDiff > 0 ? '+' : ''}${homeDiff}`, style: 'td', color: homeDiff > 0 ? '#0a7d2c' : homeDiff < 0 ? '#b3261e' : COLOR_TEXT },
       { text: String(awayRot.pointsScored), style: 'td' },
@@ -665,12 +666,12 @@ function buildCrossRotationTable(title: string, matrix: CrossRotationMatrix, vie
 
   const headerRow = [
     { text: '', style: 'th' },
-    ...order.map((rotation) => ({ text: `P${rotation}`, style: 'th' })),
+    ...order.map((rotation) => ({ text: rotationLabel(t, rotation), style: 'th' })),
     { text: t('crossRotationTotal'), style: 'th' },
   ];
 
   const bodyRows = order.map((servingRotation) => [
-    { text: `P${servingRotation}`, style: 'thSub' },
+    { text: rotationLabel(t, servingRotation), style: 'thSub' },
     ...order.map((receivingRotation) => crossRotationCell(matrix.cells[servingRotation][receivingRotation], view)),
     crossRotationCell(matrix.rowTotals[servingRotation], view),
   ]);

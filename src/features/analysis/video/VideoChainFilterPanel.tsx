@@ -21,6 +21,7 @@ import {
 } from './video-chain-filters';
 import { VideoPlayerPicker, type VideoPlayerPickOption } from './VideoPlayerPicker';
 import { VIDEO_FILTER_RECEPTION_ZONES, VIDEO_FILTER_SERVE_START_ZONES, VIDEO_FILTER_SERVE_TYPES } from './video-filters';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 const skillIcon = (skill: string) => (isSkillIconName(skill) ? <SkillIcon skill={skill} size={22} /> : undefined);
 
@@ -288,7 +289,7 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
         <FilterGroup title={t('opponentReportColRotation')} active={filters.rotations.length > 0}>
           <ChipSelect
             allLabel={all}
-            options={ROTATIONS.map((value) => ({ value, label: `P${value}` }))}
+            options={ROTATIONS.map((value) => ({ value, label: rotationLabel(t, value) }))}
             selected={filters.rotations}
             onChange={(rotations) => patch({ rotations })}
           />

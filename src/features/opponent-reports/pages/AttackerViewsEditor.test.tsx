@@ -42,12 +42,12 @@ describe('attacker view filters', () => {
     await user.click(screen.getByRole('button', { name: /Configure attack direction views/ }));
     const label = screen.getByRole('textbox') as HTMLInputElement;
     expect(label.value).toBe('All attacks');
-    await user.click(screen.getByRole('button', { name: 'Z6' }));
+    await user.click(within(group('Zone')).getByRole('button', { name: 'Z6' }));
     expect(label.value).toBe('Z6');
-    const zones = screen.getByRole('button', { name: 'Z6' }).closest('.filter-chips__group') as HTMLElement;
+    const zones = group('Zone');
     await user.click(within(zones).getByRole('button', { name: 'All' }));
     expect(label.value).toBe('All attacks');
-    await user.click(screen.getByRole('button', { name: 'Z4' }));
+    await user.click(within(group('Zone')).getByRole('button', { name: 'Z4' }));
     expect(label.value).toBe('Z4');
   });
 
@@ -58,7 +58,7 @@ describe('attacker view filters', () => {
     const label = screen.getByRole('textbox') as HTMLInputElement;
     await user.clear(label);
     await user.type(label, 'Pipe study');
-    await user.click(screen.getByRole('button', { name: 'Z6' }));
+    await user.click(within(group('Zone')).getByRole('button', { name: 'Z6' }));
     expect(label.value).toBe('Pipe study');
   });
 
@@ -81,7 +81,7 @@ describe('attacker view filters', () => {
     await user.click(screen.getByRole('button', { name: /Configure attack direction views/ }));
     expect(within(group('Base')).getByRole('button', { name: 'K1' }).getAttribute('aria-pressed')).toBe('true');
     expect(within(group('Combination')).getByRole('button', { name: 'X5' }).getAttribute('aria-pressed')).toBe('true');
-    await user.click(screen.getByRole('button', { name: 'Z4' }));
+    await user.click(within(group('Zone')).getByRole('button', { name: 'Z4' }));
     expect(saved?.[0]).toMatchObject({ id: 'old', label: 'Old view', setterCalls: ['K1'], combinationCodes: ['X5'], attackZones: ['4'] });
   });
 

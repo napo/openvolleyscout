@@ -19,6 +19,7 @@ import {
   type TabellinoTeamTable,
   type TabellinoSetSummaryRow } from '../model/match-report';
 import type { RotationStats } from '../model';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 interface MatchReportTableProps {
   homeTeam: Team;
@@ -535,7 +536,7 @@ function RotationStatsBlock({ rotations, homeTeamName, awayTeamName }: { rotatio
             const awayDiff = awayRot.pointsScored - awayRot.pointsConceded;
             return (
               <tr key={homeRot.rotationNumber}>
-                <th scope="row">P{homeRot.rotationNumber}</th>
+                <th scope="row">{rotationLabel(t, homeRot.rotationNumber)}</th>
                 <td>{homeRot.pointsScored}</td>
                 <td className={homeDiff > 0 ? 'match-report-table__positive' : homeDiff < 0 ? 'match-report-table__negative' : ''}>
                   {homeDiff > 0 ? '+' : ''}{homeDiff}

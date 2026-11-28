@@ -11,6 +11,7 @@ import {
   type CrossRotationView,
 } from './cross-rotation-format';
 import type { CrossRotationActiveCell } from './CrossRotationTooltip';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 interface CrossRotationTableProps {
   title: string;
@@ -109,7 +110,7 @@ export function CrossRotationTable({
             <tr>
               <th scope="col" />
               {ROTATION_DISPLAY_ORDER.map((rotation) => (
-                <th scope="col" key={rotation}>P{rotation}</th>
+                <th scope="col" key={rotation}>{rotationLabel(t, rotation)}</th>
               ))}
               <th scope="col">{t('crossRotationTotal')}</th>
             </tr>
@@ -117,7 +118,7 @@ export function CrossRotationTable({
           <tbody>
             {ROTATION_DISPLAY_ORDER.map((servingRotation) => (
               <tr key={servingRotation}>
-                <th scope="row">P{servingRotation}</th>
+                <th scope="row">{rotationLabel(t, servingRotation)}</th>
                 {ROTATION_DISPLAY_ORDER.map((receivingRotation) => (
                   renderCell(matrix.cells[servingRotation][receivingRotation], servingRotation, receivingRotation, `${servingRotation}-${receivingRotation}`)
                 ))}

@@ -236,7 +236,7 @@ describe('attacker half-court direction drawing', () => {
       positive,
       positive,
       4,
-      (key, params) => `${key} ${params?.rate ?? ''}`,
+      (key, params) => (key === 'teamRotationLabel' ? `P${params?.n}` : `${key} ${params?.rate ?? ''}`),
     );
 
     expect(svg).toContain('<title>P3</title>');

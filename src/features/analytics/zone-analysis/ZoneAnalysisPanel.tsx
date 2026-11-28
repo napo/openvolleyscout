@@ -31,6 +31,7 @@ import { ROLE_GROUPS, ROLE_GROUP_NAME_KEYS, ROLE_GROUP_SHORT_KEYS, resolveRoleGr
 import { useRememberedState } from '@src/lib/hooks/useRememberedState';
 import { countChangedFilters, statsScopeKey } from '@src/lib/utils/stats-scope';
 import './zone-analysis.css';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 interface ZoneAnalysisPanelProps {
   stats: MatchStats;
@@ -137,7 +138,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
   const currentRotation = filters.rotations.length === 1 ? filters.rotations[0] : undefined;
   const chosenRotationsLabel = filters.rotations.length === 0
     ? t('zoneAnalysisAllRotations')
-    : ROTATION_ORDER.filter((rotation) => filters.rotations.includes(rotation)).map((rotation) => `P${rotation}`).join(pooled ? ' + ' : ' · ');
+    : ROTATION_ORDER.filter((rotation) => filters.rotations.includes(rotation)).map((rotation) => rotationLabel(t, rotation)).join(pooled ? ' + ' : ' · ');
   const rotationAfter = (step: 1 | -1) => {
     if (currentRotation === undefined) return undefined;
     const index = ROTATION_ORDER.indexOf(currentRotation);
@@ -222,7 +223,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
         <code>{buildDataVolleyTouchCode({ touch: attack.touch, jerseyNumber: player?.jerseyNumber })}</code>
         <span>{shortName(player)}</span>
         <span>{t('filterSet')} {attack.setNumber}</span>
-        {attack.rotation ? <span>P{attack.rotation}</span> : null}
+        {attack.rotation ? <span>{rotationLabel(t, attack.rotation)}</span> : null}
         {onPlayVideo && seconds !== null && Number.isFinite(seconds) ? (
           <button type="button" className="zone-analysis__play" onClick={() => onPlayVideo(seconds, attack.touch)} title={t('zoneAnalysisPlayVideo')}>
             ▶ {t('zoneAnalysisPlayVideo')}
@@ -293,7 +294,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
           <FilterGroup title={t('filterRotation')} active={filters.rotations.length > 0}>
             <ChipSelect
               allLabel={all}
-              options={ROTATION_ORDER.map((r) => ({ value: r, label: `P${r}` }))}
+              options={ROTATION_ORDER.map((r) => ({ value: r, label: rotationLabel(t, r) }))}
               selected={filters.rotations}
               onChange={(next) => update({ rotations: next as RotationNumber[] })}
             />
@@ -361,11 +362,11 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
         {currentRotation !== undefined ? (
           <>
             <button type="button" className="btn-secondary" onClick={() => goToRotation(rotationMinus)} title="Ctrl+PageDown">
-              {t('zoneAnalysisPrevRotation')} (P{rotationMinus})
+              {t('zoneAnalysisPrevRotation')} ({rotationLabel(t, rotationMinus ?? currentRotation)})
             </button>
-            <strong>P{currentRotation}</strong>
+            <strong>{rotationLabel(t, currentRotation)}</strong>
             <button type="button" className="btn-secondary" onClick={() => goToRotation(rotationPlus)} title="Ctrl+PageUp">
-              {t('zoneAnalysisNextRotation')} (P{rotationPlus})
+              {t('zoneAnalysisNextRotation')} ({rotationLabel(t, rotationPlus ?? currentRotation)})
             </button>
           </>
         ) : (
@@ -384,7 +385,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
               return (
                 <section key={rotation ?? 'one'} className="zone-analysis__court-card">
                   <header className="zone-analysis__court-title">
-                    <strong>{rotation !== null ? `P${rotation}` : currentRotation !== undefined ? `P${currentRotation}` : chosenRotationsLabel}</strong>
+                    <strong>{rotation !== null ? rotationLabel(t, rotation) : currentRotation !== undefined ? rotationLabel(t, currentRotation) : chosenRotationsLabel}</strong>
                     <span>{t('zoneAnalysisTotal', { count: String(courtResult.total) })}</span>
                   </header>
                   {courtResult.noZone.attacks.length > 0 ? (
@@ -412,7 +413,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
                     <section className="zone-analysis__list" aria-live="polite">
                       <header className="zone-analysis__list-header">
                         <h4>
-                          {rotation !== null ? `P${rotation} · ` : ''}
+                          {rotation !== null ? `${rotationLabel(t, rotation)} · ` : ''}
                           {selectedZone === 'none' ? t('zoneAnalysisNoZone')
                             : selectedZone === 'setter' ? t('zoneAnalysisSetterBox')
                               : `${t('zoneAnalysisZone')} ${selectedZone}`}

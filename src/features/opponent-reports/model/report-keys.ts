@@ -2,6 +2,7 @@
  * Up to ten actionable proposals ranked by observed point contribution,
  * exposure and sample reliability. Pure data: wording is translated at render time.
  */
+import { rotationLabel as formatRotationLabel, type RotationLabelT } from '@src/i18n/rotation-label';
 import type { OpponentReportMetrics, Ratio, ReportPlayer } from './report-metrics';
 import type { AttackingReportMetrics } from './attacking-metrics';
 import type { ServingReportMetrics } from './serving-metrics';
@@ -57,7 +58,14 @@ export const compareReportPlayers = (left: ReportPlayer, right: ReportPlayer): n
   if (right.jersey) return 1;
   return left.name.localeCompare(right.name);
 };
-const rotationLabel = (rotation: number) => `P${rotation}`;
+// The rotation travels as a number: saved priorities keep it, and the label ("P4" or "Z4")
+// is made in the language of whoever reads the text (see `keyTextParams`).
+const rotationLabel = (rotation: number) => rotation;
+
+/** Parameters of a key text with a numeric rotation turned into its label (older saved keys hold the label already). */
+export function keyTextParams(params: Record<string, string | number>, t: RotationLabelT): Record<string, string | number> {
+  return typeof params.rotation === 'number' ? { ...params, rotation: formatRotationLabel(t, params.rotation) } : params;
+}
 
 const enough = (value: Ratio, thresholds: OpponentReportThresholds) => value.rate !== null && value.total >= thresholds.minSample;
 

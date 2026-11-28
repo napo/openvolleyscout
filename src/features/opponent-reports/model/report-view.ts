@@ -29,7 +29,8 @@ import type {
 import type { AttackerVideoLink } from './attacker-video-links';
 import type { ReportZoneView } from './report-zones';
 import { buildReceptionFormations, type ReceptionFormation } from './reception-formation';
-import { compareReportPlayers, percent, playerLabel, type KeySuggestion } from './report-keys';
+import { compareReportPlayers, keyTextParams, percent, playerLabel, type KeySuggestion } from './report-keys';
+import { rotationLabel } from '@src/i18n/rotation-label';
 import type { AttackOutcome, OpponentReportMetrics, Ratio, ReportPlayer, ServeTarget } from './report-metrics';
 import type { ServerReportMetrics, ServingReportMetrics } from './serving-metrics';
 import { buildServeHowCourtSvg } from './serve-court';
@@ -392,7 +393,7 @@ export function resolveReportKeys(
 }
 
 export function suggestionText(suggestion: KeySuggestion, t: ViewT): string {
-  return t(`opponentKey_${suggestion.kind}`, suggestion.params);
+  return t(`opponentKey_${suggestion.kind}`, keyTextParams(suggestion.params, t));
 }
 
 /**
@@ -982,7 +983,7 @@ export function buildSetterRotationCourtSvg(
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `<title>P${rotation}</title>`,
+    `<title>${escapeXml(rotationLabel(t, rotation))}</title>`,
     '<rect width="100%" height="100%" fill="#fff"/>',
     `<rect data-predictability-band="${predictability.band ?? 'none'}" x="${margin}" y="6" width="${courtWidth}" height="20" rx="6" fill="${badgeFill}" stroke="#cbd5e1" stroke-width="0.8"/>`,
     `<text x="${width / 2}" y="19" text-anchor="middle" font-size="8.5" font-weight="600" fill="${predictability.few ? '#64748b' : '#1f2937'}"${predictability.few ? ' font-style="italic"' : ''}>${escapeXml(badgeText)}</text>`,
@@ -990,7 +991,7 @@ export function buildSetterRotationCourtSvg(
     `<line x1="${margin}" y1="${courtTop + courtHeight / 3}" x2="${width - margin}" y2="${courtTop + courtHeight / 3}" stroke="#64748b" stroke-dasharray="3 2"/>`,
     `<line x1="${margin - 5}" y1="${courtTop}" x2="${width - margin + 5}" y2="${courtTop}" stroke="#002554" stroke-width="3"/>`,
     `<rect x="${width / 2 - 20}" y="145" width="40" height="23" rx="8" fill="#fff" stroke="#002554" stroke-width="1"/>`,
-    `<text x="${width / 2}" y="161" text-anchor="middle" font-size="13" font-weight="bold" fill="#002554">P${rotation}</text>`,
+    `<text x="${width / 2}" y="161" text-anchor="middle" font-size="13" font-weight="bold" fill="#002554">${escapeXml(rotationLabel(t, rotation))}</text>`,
     ...zones,
     '</svg>',
   ].join('');
@@ -1389,7 +1390,7 @@ export function buildReportView(
     rows: metrics.rotations.map((row) => {
       const starts = metrics.startingRotationCounts[row.rotation];
       return [
-        plain(`P${row.rotation}`),
+        plain(rotationLabel(t, row.rotation)),
         plain(t('opponentReportStartsValue', { serve: starts.serve, receive: starts.receive })),
         rateCell(row.sideOut, 'sideOut', thresholds),
         rateCell(row.breakPoint, 'breakPoint', thresholds),
@@ -1460,7 +1461,7 @@ export function buildReportView(
   metrics.rotations.forEach((row) => {
     if (!enough(row.receptionPositive)) return;
     const band = trafficBand(row.receptionPositive.rate, 'receptionPositive', thresholds);
-    const text = t('opponentReportRotationReception', { rotation: `P${row.rotation}`, rate: percent(row.receptionPositive.rate) });
+    const text = t('opponentReportRotationReception', { rotation: rotationLabel(t, row.rotation), rate: percent(row.receptionPositive.rate) });
     if (band === 'green') good.push(text);
     if (band === 'red') bad.push(text);
   });
@@ -1483,8 +1484,8 @@ export function buildReportView(
   const breakReaction = breakReactionView(serving, thresholds, t);
   const serveTargetRecommendations = metrics.serveTargets.map((target) => ({
     rotation: target.rotation,
-    text: target.sideOut && target.comparison ? t('opponentKey_receiverSideOut', { rotation: `P${target.rotation}`, player: playerLabel(target.player), rate: percent(target.sideOut.rate), baseline: percent(target.comparison.rate), n: target.sideOut.total, otherN: target.comparison.total }) : t('opponentReportServeTargetLine', {
-      rotation: `P${target.rotation}`,
+    text: target.sideOut && target.comparison ? t('opponentKey_receiverSideOut', { rotation: rotationLabel(t, target.rotation), player: playerLabel(target.player), rate: percent(target.sideOut.rate), baseline: percent(target.comparison.rate), n: target.sideOut.total, otherN: target.comparison.total }) : t('opponentReportServeTargetLine', {
+      rotation: rotationLabel(t, target.rotation),
       player: playerLabel(target.player),
       zone: target.zone ?? '-',
       rate: percent(target.positive.rate),
@@ -1499,14 +1500,14 @@ export function buildReportView(
     return existing
       ? {
         title: t('opponentReportFormationTitle', {
-          rotation: `P${rotation}`,
+          rotation: rotationLabel(t, rotation),
           rate: percent(existing.receptionPositive?.rate ?? null),
           n: existing.receptions,
         }),
         formation: existing,
       }
       : {
-        title: t('opponentReportFormationTitle', { rotation: `P${rotation}`, rate: '-', n: 0 }),
+        title: t('opponentReportFormationTitle', { rotation: rotationLabel(t, rotation), rate: '-', n: 0 }),
         formation: {
           rotation,
           receptions: 0,
@@ -1552,7 +1553,7 @@ export function buildReportView(
       targets: metrics.serveTargets,
       formations: receptionFormations.map((formation) => ({
         title: t('opponentReportFormationTitle', {
-          rotation: `P${formation.rotation}`,
+          rotation: rotationLabel(t, formation.rotation),
           rate: percent(formation.receptionPositive?.rate ?? null),
           n: formation.receptions,
         }),
@@ -1600,7 +1601,7 @@ function escapeXml(value: string): string {
  * serve target written in its zone: "P4 #7". Self-contained SVG, used on
  * screen and in the PDF.
  */
-export function buildServeTargetCourtSvg(targets: readonly ServeTarget[], netLabel: string): string {
+export function buildServeTargetCourtSvg(targets: readonly ServeTarget[], netLabel: string, t: ViewT): string {
   const width = 270;
   const height = 300;
   const margin = 15;
@@ -1613,7 +1614,7 @@ export function buildServeTargetCourtSvg(targets: readonly ServeTarget[], netLab
   const labelsByZone = new Map<string, string[]>();
   targets.forEach((target) => {
     if (!target.zone) return;
-    const label = `P${target.rotation} #${target.player.jersey || '?'}`;
+    const label = `${rotationLabel(t, target.rotation)} #${target.player.jersey || '?'}`;
     labelsByZone.set(target.zone, [...(labelsByZone.get(target.zone) ?? []), label]);
   });
 

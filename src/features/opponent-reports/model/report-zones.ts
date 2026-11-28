@@ -4,6 +4,7 @@
  * one court per rotation, for attacks after reception and in transition. It counts the
  * served attacker (DataVolley "attaccante servito"), which reads the setter's choices.
  */
+import { rotationLabel } from '@src/i18n/rotation-label';
 import { DEFAULT_DATAVOLLEY_CODE_TABLES } from '@src/domain/match/code-tables';
 import {
   computeZoneAnalysis,
@@ -66,7 +67,7 @@ export function buildReportZoneView(
         rotation,
         sample: t('opponentReportZonesSample', { n: result.total }),
         svg: buildZoneAnalysisCourtSvg(result, {
-          title: `P${rotation}`,
+          title: rotationLabel(t, rotation),
           values: REPORT_ZONE_VALUES,
           showSetterBox: result.boxes.setter.attacks.length > 0,
           reserveSetterBox,

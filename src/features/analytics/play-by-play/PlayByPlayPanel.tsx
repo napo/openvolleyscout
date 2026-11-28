@@ -13,6 +13,7 @@ import { buildPlayByPlay, type PlayByPlaySet } from './play-by-play';
 import { playByPlayDetail, playByPlayServer } from './play-by-play-labels';
 import { buildPlayByPlayChartSvg } from './play-by-play-chart';
 import './play-by-play.css';
+import { rotationLetter } from '@src/i18n/rotation-label';
 
 /** What a shared link carries for this tab: the built timeline and the choices on screen. */
 export interface PlayByPlayShare {
@@ -90,7 +91,7 @@ export function PlayByPlayPanel({ homeTeam, awayTeam, stats, eventLog, metadata,
     <div className="play-by-play__controls">
       <ResetFiltersButton count={setNumbers.length > 0 ? 1 : 0} onReset={resetChoice} />
     </div>
-    <p className="play-by-play__legend">P: {t('pbpRotation')}. {t('pbpLegend')}</p>
+    <p className="play-by-play__legend">{rotationLetter(t)}: {t('pbpRotation')}. {t('pbpLegend')}</p>
     {!visibleSets.length || visibleSets.every((set) => !set.rows.length) ? <EmptyState>{t('pbpEmpty')}</EmptyState> : visibleSets.map((set) => {
       const chart = buildPlayByPlayChartSvg({ sets, teams, metadata, options }, set, t);
       const other = reference === 'home' ? 'away' : 'home';
@@ -104,7 +105,7 @@ export function PlayByPlayPanel({ homeTeam, awayTeam, stats, eventLog, metadata,
         </div>
         <details className="play-by-play__text-view"><summary>{t('pbpTextView')}</summary>
           <div className="play-by-play__scroll"><table><thead><tr>
-            <th scope="col"><abbr title={t('pbpRotation')}>P</abbr></th><th scope="col">{teams[reference].name}</th><th scope="col">{t('pbpScore')}</th><th scope="col">{t('pbpServer')}</th><th scope="col">{teams[other].name}</th>
+            <th scope="col"><abbr title={t('pbpRotation')}>{rotationLetter(t)}</abbr></th><th scope="col">{teams[reference].name}</th><th scope="col">{t('pbpScore')}</th><th scope="col">{t('pbpServer')}</th><th scope="col">{teams[other].name}</th>
           </tr></thead><tbody>{set.rows.map((row) => <tr key={row.id}>
             <td>{row.rotations[reference] ?? '-'}</td>
             <td>{playByPlayDetail(row, reference, teams, options, t) || '-'}</td>

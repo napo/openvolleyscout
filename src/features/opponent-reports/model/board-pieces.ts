@@ -4,6 +4,7 @@
  * overrides, manages ordering and extra free-drawing sheets, and produces the
  * resolved sequence rendered both on the Board tab and in the exported A4 PDF.
  */
+import { rotationLabel } from '@src/i18n/rotation-label';
 import { rotateSvgMarkup } from '@src/lib/utils/chart-rotation';
 import {
   normalizeOpponentReportSheets,
@@ -445,7 +446,7 @@ export function buildBoardPieceCatalog(
         return resolveCourt(
           id,
           courtKey,
-          courtKey,
+          rotationLabel(t, court.rotation),
           court.svg,
           edit,
           netLabel,
@@ -531,7 +532,7 @@ export function buildBoardPieceCatalog(
       kind: 'court-grid',
       title: edit?.title ?? `${t('opponentReportSheet_zones')} - ${phase.title}`,
       subtitle: edit?.subtitle ?? view.zones?.legend,
-      courts: phase.courts.map((court) => resolveCourt(id, `P${court.rotation}`, `P${court.rotation}`, court.svg, edit, netLabel, court.sample)),
+      courts: phase.courts.map((court) => resolveCourt(id, `P${court.rotation}`, rotationLabel(t, court.rotation), court.svg, edit, netLabel, court.sample)),
       note: edit?.note ?? '',
       isModified: hasPieceEdit(edit),
     });

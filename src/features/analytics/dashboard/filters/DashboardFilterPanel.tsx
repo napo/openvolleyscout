@@ -19,6 +19,7 @@ import {
   type DashboardFilters,
   type TouchPhase,
 } from './dashboard-filters';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 const PHASE_LABELS: Record<TouchPhase, TranslationKey> = {
   break_point: 'rallyPhaseBreakPoint',
@@ -226,7 +227,7 @@ export function DashboardFilterPanel({
         <FilterGroup title={t('filterRotation')} active={filters.rotation.length > 0}>
           <ChipSelect
             allLabel={all}
-            options={ROTATIONS.map((value) => ({ value, label: `P${value}` }))}
+            options={ROTATIONS.map((value) => ({ value, label: rotationLabel(t, value) }))}
             selected={filters.rotation}
             onChange={(next) => updateFilter('rotation', next)}
           />

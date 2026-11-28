@@ -2910,7 +2910,7 @@ export const es = {
   teamReviewNoPriorities: "Ninguna categoría está claramente por debajo del nivel de los partidos ganados.",
   teamReviewPriorityLine: "ahora {{current}} · en victorias {{benchmark}} · n={{n}}",
   teamReviewWeakRotations: "Rotaciones débiles",
-  teamReviewWeakRotationLine: "P{{rotation}} {{phase}}: {{rate}} (n={{n}})",
+  teamReviewWeakRotationLine: "{{rotation}} {{phase}}: {{rate}} (n={{n}})",
   teamReviewSideOut: "Side-out",
   teamReviewBreakPoint: "Break point",
   teamReviewRotations: "Rotaciones",

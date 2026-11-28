@@ -5,6 +5,7 @@ import {
 import { useTranslation } from '@src/i18n';
 import { CROSS_ROTATION_THRESHOLDS } from '../../cross-rotation/cross-rotation-format';
 import type { RotationDiagnosis, RotationPhase } from './tactical-rotation';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 const TONE_COLOR = {
   green: '#16a34a',
@@ -78,7 +79,7 @@ export function RotationBarCharts({ diagnosis }: { diagnosis: readonly RotationD
 
   const sideOutRows: RotationBarRow[] = diagnosis.map((entry) => ({
     rotation: t('prioritiesRotationLabel', { number: entry.rotation }),
-    short: `P${entry.rotation}`,
+    short: rotationLabel(t, entry.rotation),
     value: entry.sideOut.percentage !== null ? entry.sideOut.percentage * 100 : null,
     tone: entry.sideOut.tone,
     attempts: entry.sideOut.attempts,
@@ -86,7 +87,7 @@ export function RotationBarCharts({ diagnosis }: { diagnosis: readonly RotationD
   }));
   const breakPointRows: RotationBarRow[] = diagnosis.map((entry) => ({
     rotation: t('prioritiesRotationLabel', { number: entry.rotation }),
-    short: `P${entry.rotation}`,
+    short: rotationLabel(t, entry.rotation),
     value: entry.breakPoint.percentage !== null ? entry.breakPoint.percentage * 100 : null,
     tone: entry.breakPoint.tone,
     attempts: entry.breakPoint.attempts,

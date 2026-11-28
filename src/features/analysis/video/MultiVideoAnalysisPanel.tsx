@@ -79,6 +79,7 @@ import {
   type VideoTeamScope,
 } from './video-chain-filters';
 import { VideoChainFilterPanel } from './VideoChainFilterPanel';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 // ── Local types ──────────────────────────────────────────────────────────────
 
@@ -991,7 +992,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           <span className="video-analysis__event-player">{player?.name ?? ''}</span>
           <span className="video-analysis__event-context">
             {entry.phase ? (entry.phase === 'breakpoint' ? t('videoPhaseBreakpointShort') : t('videoPhaseSideoutShort')) : ''}
-            {entry.setterPosition ? ` · P${entry.setterPosition}` : ''}
+            {entry.setterPosition ? ` · ${rotationLabel(t, entry.setterPosition)}` : ''}
           </span>
         </button>
         <div className="video-analysis__event-actions">

@@ -1,5 +1,6 @@
 import { useTranslation } from '@src/i18n';
 import type { CrossRotationAggregate, RotationNumber } from '@src/features/scouting/model/match-stats';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 export interface CrossRotationActiveCell {
   anchorRect: DOMRect;
@@ -41,7 +42,7 @@ export function CrossRotationTooltip({ cell, containerRect }: CrossRotationToolt
       }}
     >
       <div className="cross-rotation-analysis__tooltip-title">
-        {cell.servingTeamName} P{cell.servingRotation} · {cell.receivingTeamName} P{cell.receivingRotation}
+        {cell.servingTeamName} {rotationLabel(t, Number(cell.servingRotation))} · {cell.receivingTeamName} {rotationLabel(t, Number(cell.receivingRotation))}
       </div>
       <div className="cross-rotation-analysis__tooltip-row">
         <span>{t('crossRotationTooltipRecord')}</span>

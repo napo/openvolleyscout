@@ -29,6 +29,7 @@ import { resolveSubzoneOffset, jitterOffsetForId } from '../aggregation/subzone-
 import { useAppStore } from '@src/app/store/app-store';
 import { EVALUATION_SYMBOLS, evaluationSymbolColor, type EvaluationSymbol } from '../../../scouting/model/indicators';
 import { serveStartBadgeRow } from '../serve-start-badges';
+import { rotationLabel } from '@src/i18n/rotation-label';
 
 /**
  * A single touch plotted at a continuous position (in 0..6 grid units) instead
@@ -1562,7 +1563,7 @@ export function ZoneDensityModePanel({ stats, skill: initialSkill, filters }: Zo
             <FilterGroup title={t('opponentReportColRotation')} active={attackFilters.rotations.length > 0}>
               <ChipSelect
                 allLabel={allLabel}
-                options={HEATMAP_ROTATIONS.map((rot) => ({ value: rot, label: `P${rot}` }))}
+                options={HEATMAP_ROTATIONS.map((rot) => ({ value: rot, label: rotationLabel(t, rot) }))}
                 selected={attackFilters.rotations}
                 onChange={(next) => setAttackFilter('rotations', next)}
               />
