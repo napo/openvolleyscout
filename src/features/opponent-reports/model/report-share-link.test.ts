@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { encodeSharedReport, decodeSharedReport, isSharedReportExpired, buildSharedReportUrl, type SharedTacticalReport } from './report-share-link';
+import { buildQrSvg } from '@src/lib/utils/qr';
+import { fitBookletCourt } from './report-booklet';
 const report: SharedTacticalReport = { title: 'P1 <11> 日本語', pages: ['<svg xmlns="http://www.w3.org/2000/svg"><text>Serve</text></svg>'], links: [{ label: 'Reception', url: 'https://example.org/#/player/1.test', expiresAt: 5000 }], expiresAt: 10000 };
 describe('shared tactical report snapshots', () => {
   it('round-trips standalone pages, optional video links, Unicode and expiry', () => {
@@ -31,5 +33,26 @@ describe('shared tactical report snapshots', () => {
     const page = '<svg xmlns="http://www.w3.org/2000/svg"><image href="ovs-image:0"/></svg>';
     const decoded = decodeSharedReport(encodeSharedReport({ ...report, pages: [page] }));
     expect(decoded?.pages[0]).toBe(page);
+  });
+  it('writes a video QR code as a pointer to its link and draws it again for the reader', () => {
+    // 28 video cards, as in a report on a match with video: each code is a drawing of about 100 000
+    // characters, so written in full they outgrow the link.
+    const links = Array.from({ length: 28 }, (_, i) => ({ label: `Attacker ${i + 1}`, url: `https://example.org/#/player/${i}.${'abcdefghij'.repeat(85)}${i}`, expiresAt: 5000 }));
+    const page = (from: number) => `<svg xmlns="http://www.w3.org/2000/svg">${links.slice(from, from + 4).map((link, i) => fitBookletCourt(buildQrSvg(link.url)!, 300, 40 + i * 120, 26, 26, `p${from}c${i}qr`)).join('')}<text>Page</text></svg>`;
+    const withCodes = { ...report, links, pages: Array.from({ length: 7 }, (_, i) => page(i * 4)) };
+    expect(withCodes.pages.join('').length).toBeGreaterThan(2_000_000);
+    const payload = encodeSharedReport(withCodes);
+    expect(payload.length).toBeLessThan(30_000);
+    // The reader gets the same pages, codes included.
+    expect(decodeSharedReport(payload)).toEqual(withCodes);
+  });
+  it('keeps in full a code whose link is not among the video links', () => {
+    const code = buildQrSvg('https://example.org/#/elsewhere')!;
+    const withStray = { ...report, pages: [`<svg xmlns="http://www.w3.org/2000/svg">${code}</svg>`] };
+    expect(decodeSharedReport(encodeSharedReport(withStray))).toEqual(withStray);
+  });
+  it('ignores a code pointer to a link that does not exist', () => {
+    const forged = { ...report, pages: ['<svg xmlns="http://www.w3.org/2000/svg"><svg xmlns="http://www.w3.org/2000/svg" data-ovs-qr="7"/></svg>'] };
+    expect(decodeSharedReport(encodeSharedReport(forged))?.pages[0]).not.toContain('<path');
   });
 });
