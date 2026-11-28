@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.54.0 - 2026-11-28
+
+### Added
+- Zone analysis (Analysis tab and Team analysis): next to the Rotation filter there is a "Draw together / Draw separately" switch. Draw together adds up the chosen rotations on one court, for example P1, P6 and P5 to study the attack with three attackers at the net; with no rotation chosen it adds up all six. The six separate courts are still what you see first.
+
+### Changed
+- Base and Combination filters (tactical report, Analysis filters, heatmaps, Video analysis): the codes are shown in a tidy grid of at most four rows that never runs off the screen. With more than eight codes and several first letters, each letter becomes a small menu: tap the letter to see its codes, a number on the letter says how many are chosen, and "All X" takes the whole letter. Before, a tap on the letter took the whole row. Saved views and filters keep their choices.
+- Rotations are written P1..P6 in every language. The Team page of the tactical report showed Z1..Z6 in English and some other languages; it now shows P like the rest of the app. There is no setting to go back.
+- Side-out study: in German, Spanish and Turkish the letter before the setter position is now the same as on the scouting screen.
+
+### Fixed
+- Tactical report editor: typing in the sheet note, titles, lists, tables and view labels was slow, above all for matches with video. Each key now shows at once, and the text is saved after a short pause, when you leave the field and before every export, preview and web link.
+- Tactical report with video, "Create web link": reports with many video QR codes answered "Unable to create the link". The link is now created, with the QR codes still on the pages.
+- Tactical report, Block and defence: the sheet note beside an attacker's court went to a new line too early and left an empty band on the right. It now fills the box with the same margin on both sides, so a note may take fewer lines than before.
+- Tactical report, Zone analysis pages: the rotation was written twice, the number of attacks was far from its court and the nets did not line up when only some rotations had setter attacks. Each court now shows the rotation once, the count right under it, and the nets on one line.
+- Tactical report, How they serve: the legend at the bottom of the page showed "Most aces" as a red dot that matched nothing on the courts. It now shows the black dashed arrow drawn on the courts.
+- Tactical reports already shared by web link keep the old drawings: create the link again to get these corrections.
+
 ## 0.53.0 - 2026-11-28
 
 ### Added
