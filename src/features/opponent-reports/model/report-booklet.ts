@@ -12,11 +12,14 @@ import { videoLinkWatchKey } from './attacker-video-links';
 import { activePrintTheme, PRINT_THEMES, readPrintLogo, type PrintTheme } from '@src/lib/theme/print-theme';
 import { athleteSilhouetteSvg, type AthletePose } from '@src/components/athlete-silhouettes/athlete-silhouettes';
 import { isAthletePhoto } from '@src/features/branding/athlete-photos';
+import { UBUNTU_ADVANCES_FIRST, UBUNTU_REGULAR_ADVANCES } from './ubuntu-metrics';
 
 export const BOOKLET_WIDTH = 419.528;
 export const BOOKLET_HEIGHT = 595.276;
 export const DEFAULT_BOOKLET: OpponentReportBooklet = { format: 'extended', base: 'extended', includeServe: true, includeServeReserves: false, includeAttackers: true, includeSecondSetter: false, includeBoardExtras: false };
 const M = 20, TOP = 87;
+/** Inner padding of the note box beside an attacker's court, left and right. */
+export const NOTE_BOX_PAD = 5;
 const xml = (s: string) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[ch]!);
 const color = '#142e42';
 
@@ -24,13 +27,25 @@ const color = '#142e42';
 export function bookletTextWidth(value: string, size: number): number {
   return [...value].reduce((n, ch) => n + (/[^\u0000-\u024f\u0600-\u06ff]/u.test(ch) ? 1.3 : /[MW@%]/.test(ch) ? .9 : /[il.,' :]/.test(ch) ? .34 : .65), 0) * size;
 }
+/** Margin over the real Ubuntu widths, for kerning-free rounding and PDF engine differences. */
+export const UBUNTU_MEASURE_SAFETY = 1.035;
+/** Real Ubuntu Regular width of a text, in em, without the safety margin; characters the table lacks use the conservative estimate. */
+export function ubuntuTextEm(value: string): number {
+  return [...value].reduce((n, ch) => n + (UBUNTU_REGULAR_ADVANCES[ch.codePointAt(0)! - UBUNTU_ADVANCES_FIRST] || bookletTextWidth(ch, 1)), 0);
+}
+/** The width a text takes in the printed Ubuntu Regular font, with a small safety margin; CJK, Arabic and emoji keep the conservative estimate. */
+export function ubuntuTextWidth(value: string, size: number): number {
+  const real = [...value].map((ch) => UBUNTU_REGULAR_ADVANCES[ch.codePointAt(0)! - UBUNTU_ADVANCES_FIRST]);
+  // Any character outside the table (another script, an emoji): the whole text keeps the old estimate.
+  return real.every(Boolean) ? real.reduce((n, w) => n + w * UBUNTU_MEASURE_SAFETY * size, 0) : bookletTextWidth(value, size);
+}
 /** Conservative wrapping supports long names, manual newlines and CJK without truncation. */
-export function wrapBookletText(text: string, width: number, size: number): string[] {
+export function wrapBookletText(text: string, width: number, size: number, measure: (value: string, size: number) => number = bookletTextWidth): string[] {
   const result: string[] = [];
   for (const paragraph of text.split('\n')) {
     let line = '', used = 0;
     for (const token of paragraph.match(/\s+|[^\s]+/gu) ?? ['']) {
-      const weight = (value: string) => bookletTextWidth(value, size);
+      const weight = (value: string) => measure(value, size);
       if (used + weight(token) > width && line.trim()) { result.push(line.trimEnd()); line = ''; used = 0; }
       for (const ch of token) {
         const w = weight(ch);
@@ -306,15 +321,16 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
           page.elements.push(fitBookletCourt(card.court.svg, x, y + headingHeight + 4, courtWidth, drawingHeight, `p${pages.length}c${i}`));
           if (card.note && card.descriptionBelow) {
             const boxX = x + courtWidth + 6, boxY = y + headingHeight + 4, boxWidth = cw - courtWidth - 6, boxHeight = Math.max(drawingHeight, rowHeight);
-            const size = a4 ? 7 : 6, step = size * 1.35;
-            const noteLines = wrapBookletText(card.note.body, boxWidth - 8, size);
+            // Same padding on both sides; the note wraps with the real widths of the printed font.
+            const size = a4 ? 7 : 6, step = size * 1.35, pad = NOTE_BOX_PAD;
+            const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, ubuntuTextWidth);
             const capacity = Math.max(1, Math.floor((boxHeight - 6) / step));
             const fits = noteLines.length <= capacity;
             // A longer note shows its start and continues, whole, in the staff notes.
             const shown = fits ? noteLines : [...noteLines.slice(0, capacity - 1), '…'];
             if (fits) notesInBox.add(card.note.id);
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
-            page.elements.push(...shown.map((line, j) => text(boxX + 4, boxY + 4 + size + j * step, line, size)));
+            page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
           }
           const sampleY = card.descriptionBelow ? y + headingHeight + Math.max(drawingHeight, rowHeight) + 12 : y + ch - visibleSample.length * 8;
           visibleSample.forEach((line, j) => page.elements.push(text(x + 4, sampleY + j * 8, line, 6)));

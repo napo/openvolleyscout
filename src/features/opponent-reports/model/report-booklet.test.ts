@@ -8,7 +8,7 @@ import { computeAttackingReportMetrics } from './attacking-metrics';
 import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
 import { automaticPriority, priorityText, reportPriorities, reorderPriorities, setReportPriorities } from './report-priorities';
-import { bookletImposition, buildReportBooklet, fitBookletCourt, imposeBooklet, wrapBookletText } from './report-booklet';
+import { bookletImposition, bookletTextWidth, buildReportBooklet, fitBookletCourt, imposeBooklet, NOTE_BOX_PAD, ubuntuTextEm, ubuntuTextWidth, UBUNTU_MEASURE_SAFETY, wrapBookletText } from './report-booklet';
 import { buildReceptionFormationSvg } from './reception-formation';
 import { buildSetterRotationCourtSvg } from './report-view';
 import { moveReportComponent, reportComponentOrder } from './report-components';
@@ -137,6 +137,37 @@ describe('booklet planning and printing',()=>{
       expect(attackPage,`a4=${a4}`).not.toContain('END-MARKER');
       expect(pages.some(page=>page!==attackPage&&page.includes('END-MARKER')),`a4=${a4}`).toBe(true);
     }
+  });
+  describe('note box wrapping with the real Ubuntu widths',()=>{
+    const coachNote='ciao, vorrei capire quanto testo posso scrivere prima che vada a capo mi sembra di capire che non sfrutti tutto lo spazio a disposizione';
+    it('measures the printed font, never narrower than it, and keeps CJK/Arabic as cautious as before',()=>{
+      expect(ubuntuTextEm('ciao, vorrei capire quanto')).toBeCloseTo(11.47,1);
+      expect(Math.abs(ubuntuTextEm('ciao, vorrei capire quanto')-11.47)).toBeLessThan(.05);
+      expect(Math.abs(ubuntuTextEm('testo posso scrivere prima')-11.92)).toBeLessThan(.05);
+      for(const wide of ['mmmmwwww','MOWQ MWOQ','WWW mmm OOO','Mammamia Www']) expect(ubuntuTextWidth(wide,10)).toBeGreaterThanOrEqual(ubuntuTextEm(wide)*10);
+      expect(ubuntuTextWidth('abc',10)).toBeCloseTo(ubuntuTextEm('abc')*10*UBUNTU_MEASURE_SAFETY,6);
+      for(const other of ['長い名前の選手','مرحبا بالعالم','🏐🏐']) expect(ubuntuTextWidth(other,7)).toBeGreaterThanOrEqual(bookletTextWidth(other,7));
+    });
+    it('fills the line further than the old estimate without overflowing it',()=>{
+      const width=80-2*NOTE_BOX_PAD, size=6;
+      const before=wrapBookletText(coachNote,width,size), after=wrapBookletText(coachNote,width,size,ubuntuTextWidth);
+      expect(after.length).toBeLessThan(before.length);
+      for(const line of after) expect(ubuntuTextEm(line)*size).toBeLessThanOrEqual(width);
+    });
+    it('prints the note with the same padding on both sides of the box',()=>{
+      const {report,view}=fixture();
+      report.pieceEdits={'attacker:1':{note:coachNote}};
+      for(const a4 of [false,true]){
+        const page=buildReportBooklet(report,view,t,'',{a4}).pages.find(p=>p.includes('data-court-note="attacker:1:note"'))!;
+        const rect=page.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*data-court-note="attacker:1:note"/)!;
+        const [boxX,boxY,boxWidth,boxHeight]=rect.slice(1).map(Number);
+        const after=page.slice(page.indexOf(rect[0])+rect[0].length);
+        const lines=[...after.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)].filter(m=>Number(m[2])>boxY&&Number(m[2])<boxY+boxHeight&&Math.abs(Number(m[1])-boxX-NOTE_BOX_PAD)<1e-6);
+        expect(lines.length,`a4=${a4}`).toBeGreaterThan(1);
+        expect(lines.map(m=>m[4]).join(' ')).toBe(coachNote);
+        for(const m of lines) expect(ubuntuTextEm(m[4])*Number(m[3])).toBeLessThanOrEqual(boxWidth-2*NOTE_BOX_PAD);
+      }
+    });
   });
   it('charts the setter with most touches by default and the setters the coach ticks, in touch order',()=>{
     const {report,view,player}=fixture();
