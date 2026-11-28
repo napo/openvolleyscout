@@ -34,11 +34,12 @@ describe('shared tactical report snapshots', () => {
     const decoded = decodeSharedReport(encodeSharedReport({ ...report, pages: [page] }));
     expect(decoded?.pages[0]).toBe(page);
   });
-  it('writes a video QR code as a pointer to its link and draws it again for the reader', () => {
+  it('writes each QR code as a pointer to its address and draws it again for the reader', () => {
     // 28 video cards, as in a report on a match with video: each code is a drawing of about 100 000
-    // characters, so written in full they outgrow the link.
-    const links = Array.from({ length: 28 }, (_, i) => ({ label: `Attacker ${i + 1}`, url: `https://example.org/#/player/${i}.${'abcdefghij'.repeat(85)}${i}`, expiresAt: 5000 }));
-    const page = (from: number) => `<svg xmlns="http://www.w3.org/2000/svg">${links.slice(from, from + 4).map((link, i) => fitBookletCourt(buildQrSvg(link.url)!, 300, 40 + i * 120, 26, 26, `p${from}c${i}qr`)).join('')}<text>Page</text></svg>`;
+    // characters, so written in full they outgrow the link. Only some are among the listed links.
+    const address = (i: number) => `https://example.org/#/player/${i}.${'abcdefghij'.repeat(85)}${i}`;
+    const links = Array.from({ length: 12 }, (_, i) => ({ label: `Attacker ${i + 1}`, url: address(i), expiresAt: 5000 }));
+    const page = (from: number) => `<svg xmlns="http://www.w3.org/2000/svg">${[0, 1, 2, 3].map((i) => fitBookletCourt(buildQrSvg(address(from + i))!, 300, 40 + i * 120, 26, 26, `p${from}c${i}qr`)).join('')}<text>Page</text></svg>`;
     const withCodes = { ...report, links, pages: Array.from({ length: 7 }, (_, i) => page(i * 4)) };
     expect(withCodes.pages.join('').length).toBeGreaterThan(2_000_000);
     const payload = encodeSharedReport(withCodes);
@@ -46,13 +47,15 @@ describe('shared tactical report snapshots', () => {
     // The reader gets the same pages, codes included.
     expect(decodeSharedReport(payload)).toEqual(withCodes);
   });
-  it('keeps in full a code whose link is not among the video links', () => {
-    const code = buildQrSvg('https://example.org/#/elsewhere')!;
-    const withStray = { ...report, pages: [`<svg xmlns="http://www.w3.org/2000/svg">${code}</svg>`] };
-    expect(decodeSharedReport(encodeSharedReport(withStray))).toEqual(withStray);
+  it('keeps in full a drawing that looks like a code but has no known address', () => {
+    const unknown = '<svg xmlns="http://www.w3.org/2000/svg" width="29" height="29" viewBox="0 0 29 29" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="M4 4h1v1h-1z" fill="#000"/></svg>';
+    const withUnknown = { ...report, pages: [`<svg xmlns="http://www.w3.org/2000/svg">${unknown}</svg>`] };
+    expect(decodeSharedReport(encodeSharedReport(withUnknown))).toEqual(withUnknown);
   });
-  it('ignores a code pointer to a link that does not exist', () => {
-    const forged = { ...report, pages: ['<svg xmlns="http://www.w3.org/2000/svg"><svg xmlns="http://www.w3.org/2000/svg" data-ovs-qr="7"/></svg>'] };
+  it('leaves a pointer to a code that does not exist, and still reads the pointers of the first version', () => {
+    const forged = { ...report, pages: ['<svg xmlns="http://www.w3.org/2000/svg"><svg xmlns="http://www.w3.org/2000/svg" data-ovs-code="7"/></svg>'] };
     expect(decodeSharedReport(encodeSharedReport(forged))?.pages[0]).not.toContain('<path');
+    const first = { ...report, pages: ['<svg xmlns="http://www.w3.org/2000/svg"><svg xmlns="http://www.w3.org/2000/svg" data-ovs-qr="0"/></svg>'] };
+    expect(decodeSharedReport(encodeSharedReport(first))?.pages[0]).toContain(buildQrSvg(report.links[0].url)!);
   });
 });

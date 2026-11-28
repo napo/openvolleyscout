@@ -18,6 +18,12 @@ export function qrSvgCacheSize(): number {
   return qrSvgCache.size;
 }
 
+/** The address a code drawn by buildQrSvg stands for, while the code is still remembered here. */
+export function qrSvgUrl(svg: string): string | undefined {
+  for (const [url, cached] of qrSvgCache) if (cached === svg) return url;
+  return undefined;
+}
+
 /** QR code as a standalone SVG; null when the URL is too long to encode. */
 export function buildQrSvg(url: string): string | null {
   if (qrSvgCache.has(url)) {

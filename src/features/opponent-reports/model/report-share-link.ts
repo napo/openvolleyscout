@@ -1,6 +1,6 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { bytesToBase64Url, base64UrlToBytes, isSharedPlaylistExpired } from '@src/features/analysis/video/youtube-share-link';
-import { buildQrSvg } from '@src/lib/utils/qr';
+import { buildQrSvg, qrSvgUrl } from '@src/lib/utils/qr';
 export interface SharedTacticalReport {
     title: string;
     pages: string[];
@@ -35,30 +35,36 @@ function hoistImages(pages: readonly string[]): { pages: string[]; images: strin
     }));
     return { pages: out, images };
 }
-const QR_POINTER = /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" data-ovs-qr="(\d+)"\/>/g;
-const qrPointer = (index: number) => `<svg xmlns="http://www.w3.org/2000/svg" data-ovs-qr="${index}"/>`;
+const isHttpUrl = (value: unknown): value is string => typeof value === 'string' && value.length <= 4000 && /^https?:\/\//.test(value);
+/** A code as buildQrSvg draws it. */
+const QR_DRAWING = /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="0 0 \d+ \d+" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"\/><path d="[^"]*" fill="#000"\/><\/svg>/g;
+const CODE_POINTER = /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" data-ovs-code="(\d+)"\/>/g;
+const codePointer = (index: number) => `<svg xmlns="http://www.w3.org/2000/svg" data-ovs-code="${index}"/>`;
+/** Links made for a few hours on 2026-11-28 pointed a code at one of the video links instead. */
+const LINK_POINTER = /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" data-ovs-qr="(\d+)"\/>/g;
 /**
- * The QR code of a video link is a large drawing, and a report on a match with video has one per
- * card: written in full they outgrow the link. The link already carries the address of every
- * video, so each code is written as a pointer to its link and drawn again by the reader.
+ * A QR code is a large drawing, and a report on a match with video has one per card: written in
+ * full they outgrow the link. Each code is written as a pointer to its address, kept once in
+ * `codes`, and drawn again by the reader. A drawing whose address is not known stays as it is.
  */
-function hoistQrCodes(pages: readonly string[], links: SharedTacticalReport['links']): string[] {
-    let out = [...pages];
-    const seen = new Set<string>();
-    links.forEach((link, index) => {
-        if (seen.has(link.url))
-            return;
-        seen.add(link.url);
-        const code = /^https?:\/\//.test(link.url) ? buildQrSvg(link.url) : null;
-        if (code)
-            out = out.map((page) => page.split(code).join(qrPointer(index)));
-    });
-    return out;
+function hoistQrCodes(pages: readonly string[]): { pages: string[]; codes: string[] } {
+    const codes: string[] = [];
+    const out = pages.map((page) => page.replace(QR_DRAWING, (drawing) => {
+        const url = qrSvgUrl(drawing);
+        if (!isHttpUrl(url))
+            return drawing;
+        let index = codes.indexOf(url);
+        if (index < 0)
+            index = codes.push(url) - 1;
+        return codePointer(index);
+    }));
+    return { pages: out, codes };
 }
 const isEmbeddedImage = (value: unknown): value is string => typeof value === 'string' && /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value);
 export function encodeSharedReport(report: SharedTacticalReport): string {
-    const hoisted = hoistImages(hoistQrCodes(report.pages, report.links));
-    const bytes = strToU8(JSON.stringify({ ...report, pages: hoisted.pages, ...(hoisted.images.length ? { images: hoisted.images } : {}) }));
+    const coded = hoistQrCodes(report.pages);
+    const hoisted = hoistImages(coded.pages);
+    const bytes = strToU8(JSON.stringify({ ...report, pages: hoisted.pages, ...(hoisted.images.length ? { images: hoisted.images } : {}), ...(coded.codes.length ? { codes: coded.codes } : {}) }));
     if (bytes.length > MAX_BYTES)
         throw new Error('Tactical report exceeds sharing size limit');
     const payload = `1.${bytesToBase64Url(deflateSync(bytes, { level: 9 }))}`;
@@ -75,7 +81,7 @@ export function decodeSharedReport(payload: string): SharedTacticalReport | null
         const json = strFromU8(bytes).replace(/\0+$/, '');
         if (strToU8(json).length > MAX_BYTES)
             return null;
-        const value = JSON.parse(json) as SharedTacticalReport & { images?: unknown };
+        const value = JSON.parse(json) as SharedTacticalReport & { images?: unknown; codes?: unknown };
         if (!value || typeof value.title !== 'string' || value.title.length > 1000 || !Number.isFinite(value.expiresAt))
             return null;
         if (!Array.isArray(value.pages) || !value.pages.length || value.pages.length > 100 || !value.pages.every((page) => typeof page === 'string' && /^<svg\b/.test(page)))
@@ -84,9 +90,11 @@ export function decodeSharedReport(payload: string): SharedTacticalReport | null
             return null;
         // Pictures written once in the link go back into the pages that point to them.
         const images = Array.isArray(value.images) && value.images.length <= 20 && value.images.every(isEmbeddedImage) ? value.images : [];
+        const codes = Array.isArray(value.codes) && value.codes.length <= 500 && value.codes.every(isHttpUrl) ? value.codes : [];
         const pages = value.pages.map((page) => page.replace(IMAGE_REFERENCE, (reference, index: string) => (images[Number(index)] ? `href="${images[Number(index)]}"` : reference))
-            // Codes written as pointers are drawn again from the address of their video link.
-            .replace(QR_POINTER, (pointer, index: string) => { const link = value.links[Number(index)]; return (link && buildQrSvg(link.url)) || pointer; }));
+            // Codes written as pointers are drawn again from their address.
+            .replace(CODE_POINTER, (pointer, index: string) => (codes[Number(index)] && buildQrSvg(codes[Number(index)])) || pointer)
+            .replace(LINK_POINTER, (pointer, index: string) => { const link = value.links[Number(index)]; return (link && buildQrSvg(link.url)) || pointer; }));
         return { title: value.title, pages, expiresAt: value.expiresAt, links: value.links };
     }
     catch {
