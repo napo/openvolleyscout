@@ -24,7 +24,10 @@ export interface ServeCourtLabels {
 
 /** Routes drawn as arrows: more would hide the heatmap underneath. */
 export const SERVE_ROUTE_ARROWS = 4;
-const ROUTE_COLOR = '#1e3a8a';
+export const ROUTE_COLOR = '#1e3a8a';
+/** Ace route: a black dashed line with an arrowhead, shared by the court and both legends. */
+export const ACE_COLOR = '#111827';
+export const ACE_DASH = '5 3';
 const HEAT_RGB = '220, 38, 38';
 
 /** Heat opacity for a zone: 0 when unused, then 0.12-0.72 by share of the busiest zone. */
@@ -134,13 +137,13 @@ function drawStrip(
   if (aceRoute) {
     const tip = arrowTip(aceRoute, -cellH / 4);
     aceArrow = [
-      `<line data-serve-ace-route="${xml(`${aceRoute.startZone}->${aceRoute.targetZone}`)}" x1="${startX}" y1="${(startY(aceRoute.startZone) - 3).toFixed(1)}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" stroke="#111827" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#serve-ace-arrow-${index})"/>`,
+      `<line data-serve-ace-route="${xml(`${aceRoute.startZone}->${aceRoute.targetZone}`)}" x1="${startX}" y1="${(startY(aceRoute.startZone) - 3).toFixed(1)}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" stroke="${ACE_COLOR}" stroke-width="1.6" stroke-dasharray="${ACE_DASH}" marker-end="url(#serve-ace-arrow-${index})"/>`,
       `<text x="${(tip.x - 8).toFixed(1)}" y="${(tip.y - 4).toFixed(1)}" font-size="7.5" font-weight="bold" fill="#111827" stroke="#ffffff" stroke-width="2.5" paint-order="stroke" text-anchor="end">${xml(labels.aceLabel(aceRoute.aces))}</text>`,
     ].join('');
   }
 
   return [
-    `<defs><marker id="serve-route-arrow-${index}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${ROUTE_COLOR}"/></marker><marker id="serve-ace-arrow-${index}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#111827"/></marker></defs>`,
+    `<defs><marker id="serve-route-arrow-${index}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${ROUTE_COLOR}"/></marker><marker id="serve-ace-arrow-${index}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${ACE_COLOR}"/></marker></defs>`,
     `<text data-serve-strip-heading="${index}" x="${MARGIN_X}" y="${top + 11}" font-size="9" font-weight="bold" fill="#002554">${xml(labels.stripHeading(breakdown))}</text>`,
     `<rect x="${MARGIN_X}" y="${courtTop}" width="${COURT_WIDTH}" height="${COURT_HEIGHT}" fill="#f8fafc" stroke="#002554" stroke-width="1.3"/>`,
     `<line x1="${netX - cellW}" y1="${courtTop}" x2="${netX - cellW}" y2="${courtTop + COURT_HEIGHT}" stroke="#94a3b8" stroke-dasharray="4 3"/>`,

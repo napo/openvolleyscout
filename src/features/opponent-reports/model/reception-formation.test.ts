@@ -67,4 +67,12 @@ describe('reception formation', () => {
       expect(svg).toContain(`data-setter-ring="${setters[0].jersey}"`);
     });
   });
+
+  it('draws the ace of the serve legend as the dashed black arrow of the court, not a red dot', async () => {
+    const { buildServeHowLegendSvg } = await import('./reception-formation');
+    const svg = buildServeHowLegendSvg({ heat: 'Heat', routes: 'Routes', ace: 'Most aces' });
+    expect(svg).toMatch(/<line [^>]*stroke="#111827"[^>]*stroke-dasharray="5 3"[^>]*marker-end="url\(#srv-legend-ace\)"/);
+    expect(svg).not.toContain('fill="#dc2626" stroke="#ffffff"');
+    expect(svg).not.toContain('<circle');
+  });
 });

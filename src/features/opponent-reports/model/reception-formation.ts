@@ -10,6 +10,7 @@ import type { CourtPosition } from '@src/domain/common/enums';
 import { getRoleCourtPositions } from '@src/domain/systems/formations';
 import type { ReceptionRotation, ReceptionSystemBlock } from '@src/domain/systems/types';
 import type { OpponentReportArrowShape, OpponentReportConeShape, OpponentReportDrawing } from '@src/domain/opponent-report/types';
+import { ACE_COLOR, ACE_DASH, ROUTE_COLOR } from './serve-court';
 import type { CustomLegendEntry } from './tactical-board';
 import type { OpponentReportMetrics, Ratio } from './report-metrics';
 import { trafficBand, type OpponentReportThresholds, type TrafficBand } from './traffic-light';
@@ -485,7 +486,7 @@ export function buildServeHowLegendSvg(
   const routeShape = allShapes.find(
     (s): s is OpponentReportArrowShape => s.kind === 'arrow' && s.variant !== 'move' && !s.legendLabel?.trim() && Boolean(s.color),
   );
-  const routeColor = escapeXml(routeShape?.color ?? '#1d4ed8');
+  const routeColor = escapeXml(routeShape?.color ?? ROUTE_COLOR);
   const moveShape = allShapes.find(
     (s): s is OpponentReportArrowShape => s.kind === 'arrow' && s.variant === 'move' && !s.legendLabel?.trim(),
   );
@@ -507,8 +508,8 @@ export function buildServeHowLegendSvg(
       label: labels.routes,
     },
     {
-      icon: '<circle cx="385" cy="18" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1"/>',
-      xText: 396,
+      icon: `<line x1="376" y1="18" x2="394" y2="18" stroke="${ACE_COLOR}" stroke-width="1.6" stroke-dasharray="${ACE_DASH}" marker-end="url(#srv-legend-ace)"/>`,
+      xText: 401,
       label: labels.ace,
     },
   ];
@@ -529,6 +530,7 @@ export function buildServeHowLegendSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     '<defs>',
     `<marker id="srv-legend-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${routeColor}"/></marker>`,
+    `<marker id="srv-legend-ace" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${ACE_COLOR}"/></marker>`,
     ...(moveColor ? [`<marker id="srv-legend-move" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${moveColor}"/></marker>`] : []),
     ...customMarkers,
     '</defs>',
