@@ -34,6 +34,8 @@ export interface ZoneCourtSvgOptions {
   grid?: ZoneAnalysisGrid;
   /** Draws the setter box (served attacker mode). */
   showSetterBox?: boolean;
+  /** Keeps the height of the setter box blank when it is not drawn, so courts of one page share a height. */
+  reserveSetterBox?: boolean;
   setterLabel: string;
   /** Short label of an attacker, e.g. "#7" or "Rossi". */
   playerLabel: (playerId: string) => string;
@@ -51,7 +53,7 @@ export function buildZoneAnalysisCourtSvg(result: ZoneAnalysisResult, options: Z
   const boxW = (width - margin * 2) / 3;
   const boxH = grid === 9 ? 62 : 86;
   const courtBottom = courtTop + boxH * rows;
-  const setterH = options.showSetterBox ? 46 : 0;
+  const setterH = options.showSetterBox || options.reserveSetterBox ? 46 : 0;
   const height = courtBottom + setterH + 10;
   const extremes = zoneAnalysisExtremes(result, options.values[0]);
 

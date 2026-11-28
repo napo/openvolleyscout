@@ -578,3 +578,32 @@ describe('persistent multilingual priorities',()=>{
     expect(buildReportBooklet(report,view,t).pages[0]).not.toContain('Reaction after a conceded break');
   });
 });
+describe('zone analysis pages',()=>{
+  const zonePage=(a4:boolean)=>{
+    const {report,view}=fixture();
+    const court=(rotation:number)=>({rotation,sample:`${rotation*10} attacks`,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="${rotation===4?316:270}" viewBox="0 0 240 ${rotation===4?316:270}"><text x="10" y="19">P${rotation}</text></svg>`});
+    view.zones={legend:'Zones legend',phases:[{key:'reception',title:'Reception',total:60,courts:[4,3,2,5,6,1].map(court)}]};
+    report.booklet={...report.booklet!,includeZones:true};
+    const pages=buildReportBooklet(report,view,t,'',{a4}).pages.filter(page=>page.includes('>P4<')&&page.includes('>60 attacks<'));
+    expect(pages,`a4=${a4}`).toHaveLength(1);
+    return pages[0];
+  };
+  it('prints each rotation label once',()=>{
+    for(const a4 of [false,true]){
+      const page=zonePage(a4);
+      for(const r of [1,2,3,4,5,6]) expect(page.match(new RegExp(`>P${r}<`,'g')),`P${r} a4=${a4}`).toHaveLength(1);
+    }
+  });
+  it('puts the attacks caption right under the drawing, not at the bottom of the cell',()=>{
+    for(const a4 of [false,true]){
+      const page=zonePage(a4);
+      // Each court is a scaled group; its caption follows it, 8 units under the drawing.
+      for(const r of [3,2]){
+        const caption=page.match(new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*>${r*10} attacks<`))!;
+        const group=[...page.matchAll(/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/g)].find(m=>Math.abs(Number(m[1])-(Number(caption[1])-4))<30&&Number(m[2])<Number(caption[2]))!;
+        const bottom=Number(group[2])+270*Number(group[3]);
+        expect(Number(caption[2])-bottom,`P${r} a4=${a4}`).toBeCloseTo(8,0);
+      }
+    }
+  });
+});

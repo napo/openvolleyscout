@@ -55,8 +55,13 @@ export function buildReportZoneView(
 
   const phases = REPORT_ZONE_PHASES.map((phase) => {
     const inPhase = attacks.filter((a) => a.phase === phase && (a.servedZone ?? a.realZone) !== null);
-    const courts = SETTER_ROTATION_ORDER.map((rotation) => {
-      const result = computeZoneAnalysis(inPhase.filter((a) => a.rotation === rotation), 'served', 6);
+    // Every court of a phase keeps the same height, so the nets line up on the page.
+    const results = SETTER_ROTATION_ORDER.map((rotation) => ({
+      rotation,
+      result: computeZoneAnalysis(inPhase.filter((a) => a.rotation === rotation), 'served', 6),
+    }));
+    const reserveSetterBox = results.some(({ result }) => result.boxes.setter.attacks.length > 0);
+    const courts = results.map(({ rotation, result }) => {
       return {
         rotation,
         sample: t('opponentReportZonesSample', { n: result.total }),
@@ -64,6 +69,7 @@ export function buildReportZoneView(
           title: `P${rotation}`,
           values: REPORT_ZONE_VALUES,
           showSetterBox: result.boxes.setter.attacks.length > 0,
+          reserveSetterBox,
           setterLabel: t('zoneAnalysisSetterBox'),
           playerLabel: (id) => labels.get(id) ?? '?',
         }),

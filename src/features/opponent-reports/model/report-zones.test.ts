@@ -42,4 +42,19 @@ describe('report zone analysis', () => {
     expect(p1.svg).toMatch(/data-zone="2"><title>2: 1</);
     expect(reception.courts.map((c) => c.rotation)).toEqual([4, 3, 2, 5, 6, 1]);
   });
+
+  it('gives the six courts of a phase one height, drawing the setter box only where the setter attacked', () => {
+    const view = buildReportZoneView([
+      input('m1', ['a1', 'b1'], [sideOut('a1', '4', 'X5', 1), sideOut('b1', '3', 'PP', 4)]),
+    ], t);
+    const height = (svg: string) => Number(svg.match(/<svg[^>]* height="([\d.]+)"/)![1]);
+    const reception = view.phases.find((p) => p.key === 'reception')!;
+    expect(new Set(reception.courts.map((c) => height(c.svg))).size).toBe(1);
+    const boxes = reception.courts.filter((c) => c.svg.includes('data-zone="setter"'));
+    expect(boxes.map((c) => c.rotation)).toEqual([4]);
+    // A phase without setter attacks keeps the short court.
+    const transition = view.phases.find((p) => p.key === 'transition')!;
+    expect(new Set(transition.courts.map((c) => height(c.svg)))).toEqual(new Set([height(transition.courts[0].svg)]));
+    expect(height(transition.courts[0].svg)).toBeLessThan(height(reception.courts[0].svg));
+  });
 });

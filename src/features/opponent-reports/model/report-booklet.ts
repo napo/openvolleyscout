@@ -189,7 +189,7 @@ export function chartedSetterKeys(booklet: Partial<OpponentReportBooklet> | unde
   if (booklet?.setterChartKeys) return ranked.filter((key) => booklet.setterChartKeys!.includes(key));
   return booklet?.includeSecondSetter ? ranked : ranked.slice(0, 1);
 }
-interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; descriptionLineLimit?: number; qrSvg?: string; note?: { id: string; body: string } }
+interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; descriptionLineLimit?: number; qrSvg?: string; note?: { id: string; body: string } }
 export interface ReportStaffNote { id: string; title: string; body: string }
 export interface ReportBookletPlan {
   staffNotes?: ReportStaffNote[];
@@ -277,7 +277,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
           if (heading) page.elements.push(text(M, y - 4, heading, 8, true, theme.accent));
         }
         const qrSize = card.qrSvg ? (a4 ? 26 : 22) : 0;
-        const fullLabel = wrapBookletText(card.title, cw - 10 - (qrSize ? qrSize + 4 : 0), 7.2);
+        const fullLabel = card.titleInCourt ? [] : wrapBookletText(card.title, cw - 10 - (qrSize ? qrSize + 4 : 0), 7.2);
         const labelLines = fullLabel.length > 3 ? fullLabel.slice(0, 2).concat(['…']) : fullLabel;
         if (fullLabel.length > 3) deferred.push({ title: t('bookletNotes'), body: card.title });
         const headingHeight = Math.max(labelLines.length * 10, qrSize ? qrSize + 2 : 0);
@@ -788,7 +788,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     component = 'zones';
     for (const piece of zonePieces) {
       rememberNotes(piece);
-      grids(piece.title, (piece.courts ?? []).map((court) => ({ title: court.label, court, body: court.sample })), 3, 2, BOTTOM, view.zones?.legend ?? '');
+      grids(piece.title, (piece.courts ?? []).map((court) => ({ title: court.label, court, body: court.sample, descriptionBelow: true, titleInCourt: !court.drawing })), 3, 2, BOTTOM, view.zones?.legend ?? '');
     }
   }
   // "How they serve": the six main servers with serve directions on one page; the others
