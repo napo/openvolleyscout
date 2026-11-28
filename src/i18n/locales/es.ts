@@ -1746,7 +1746,7 @@ export const es = {
   crossRotationTooltipReceptionErrors: 'Errores de recepción',
   crossRotationTooltipDifferential: 'Diferencia de puntos',
   crossRotationTotal: 'TOT',
-  setterPositionPrefix: 'P',
+  setterPositionPrefix: 'C',
   teamDataStudy: 'Estudio de datos',
   teamDataStudyAriaLabel: 'Estudio de datos de {{name}}',
   selectMatchesForAnalysis: 'Selecciona los partidos a analizar',

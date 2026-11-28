@@ -409,7 +409,7 @@ export function buildBoardPieceCatalog(
       return resolveCourt(
         id,
         courtKey,
-        courtKey,
+        rotationLabel(t, formation.rotation),
         buildReceptionFormationSvg(formation, { title, net: netLabel }, { showNames: report.showServeTargetNames !== false }),
         edit,
         netLabel,

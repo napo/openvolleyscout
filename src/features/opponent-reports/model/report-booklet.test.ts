@@ -214,11 +214,11 @@ describe('booklet planning and printing',()=>{
       expect(teamPage.indexOf('>P1<')).toBeLessThan(teamPage.indexOf('>P6<'));
       expect(pages.filter(page=>page.includes('>Anna Rossi<')),`a4=${a4} roster printed once`).toHaveLength(1);
     }
-    // The rotations follow the setter's game order, with the letter of each language.
+    // The rotations follow the setter's game order, with the letter P in every language.
     const metrics=computeOpponentReportMetrics([]);
     metrics.startingRotationCounts[4]={serve:1,receive:0};
     const order=(translate:ViewT)=>buildReportView(report,metrics,[],DEFAULT_THRESHOLDS,translate,DEFAULT_RECEPTION_SYSTEM_BLOCK,computeAttackingReportMetrics([])).team!.starts.rows.map(row=>row[0].text);
-    expect(order(t)).toEqual(['Z1','Z6','Z5','Z4','Z3','Z2']);
+    expect(order(t)).toEqual(['P1','P6','P5','P4','P3','P2']);
     expect(order(translator(italian))).toEqual(['P1','P6','P5','P4','P3','P2']);
     // A tie between the highest bars: the rotation used most in the latest matches is the coloured one, with a note.
     view.team={...view.team!,

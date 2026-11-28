@@ -58,18 +58,18 @@ describe('ZoneAnalysisPanel rotation courts', () => {
     const user = userEvent.setup();
     renderPanel();
     const group = rotationGroup();
-    for (const rotation of ['Z1', 'Z6', 'Z5']) await user.click(within(group).getByRole('button', { name: rotation }));
+    for (const rotation of ['P1', 'P6', 'P5']) await user.click(within(group).getByRole('button', { name: rotation }));
     expect(titles()).toHaveLength(3);
     await user.click(within(group).getByRole('button', { name: 'Draw together' }));
-    expect(titles()).toEqual(['Z1 + Z6 + Z512 attacks']);
+    expect(titles()).toEqual(['P1 + P6 + P512 attacks']);
     await user.click(within(group).getByRole('button', { name: 'Draw separately' }));
     expect(titles()).toHaveLength(3);
   });
 
-  it('names the rotations Z1..Z6 in English and P1..P6 in Italian', async () => {
+  it('names the rotations P1..P6 in English and in Italian', async () => {
     renderPanel();
-    expect(within(rotationGroup()).getByRole('button', { name: 'Z1' })).toBeTruthy();
-    expect(within(rotationGroup()).queryByRole('button', { name: 'P1' })).toBeNull();
+    expect(within(rotationGroup()).getByRole('button', { name: 'P1' })).toBeTruthy();
+    expect(within(rotationGroup()).queryByRole('button', { name: 'Z1' })).toBeNull();
     cleanup();
     window.localStorage.setItem('openvolleyscout.locale', 'it');
     try {
