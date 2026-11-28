@@ -28,7 +28,23 @@ function Panel({ data, lockedTeam }: { data: MatchStats; lockedTeam?: 'home' | '
 const groupTitles = () => Array.from(document.querySelectorAll('.filter-chips__group-title')).map((node) => node.textContent);
 const groupOf = (title: string) => Array.from(document.querySelectorAll('.filter-chips__group'))
   .find((group) => group.querySelector('.filter-chips__group-title')?.textContent === title) as HTMLElement | undefined;
-const codesIn = (title: string) => Array.from(groupOf(title)?.querySelectorAll('td button') ?? []).map((button) => button.getAttribute('aria-label'));
+const letterMenus = (title: string) => Array.from(groupOf(title)?.querySelectorAll<HTMLElement>('.filter-chips__chip--menu') ?? []);
+const shownCodes = (title: string) => Array.from(groupOf(title)?.querySelectorAll('.filter-chips__chip--code') ?? []).map((button) => button.getAttribute('aria-label'));
+// A long list folds into one menu per first letter: open each letter in turn to read its codes.
+const codesIn = (title: string) => {
+  const menus = letterMenus(title);
+  if (menus.length === 0) return shownCodes(title);
+  return menus.flatMap((menu) => {
+    fireEvent.click(menu);
+    const codes = shownCodes(title);
+    fireEvent.click(menu);
+    return codes;
+  });
+};
+const openLetterOf = (title: string, code: string) => {
+  const menu = letterMenus(title).find((button) => button.textContent?.startsWith(code[0]) && button.getAttribute('aria-expanded') !== 'true');
+  if (menu) fireEvent.click(menu);
+};
 
 describe('DashboardFilterPanel: Base, Combination and Set type', () => {
   beforeEach(() => useFilterStore.getState().resetFilters());
@@ -45,6 +61,7 @@ describe('DashboardFilterPanel: Base, Combination and Set type', () => {
     const call = options.setterCalls[0];
     fireEvent.click(screen.getByRole('button', { name: call }));
     expect(useFilterStore.getState().filters.setterCalls).toEqual([call]);
+    openLetterOf('Combination', options.combinationCodes[0]);
     fireEvent.click(screen.getByRole('button', { name: options.combinationCodes[0] }));
     expect(useFilterStore.getState().filters.combinationCodes).toEqual([options.combinationCodes[0]]);
     fireEvent.click(screen.getByRole('button', { name: 'Q' }));

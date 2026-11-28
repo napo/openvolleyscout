@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useId, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { SkillEvaluation, SkillType } from '@src/domain/common/enums';
 import {
@@ -157,6 +158,13 @@ export function ChipSelect<T extends string | number>({ options, selected, onCha
  * the combinations. Several codes can be chosen, and a click on the letter takes or leaves the
  * whole row. None chosen means all.
  */
+/** Above this many codes, with more than one first letter, the letters fold into menus. */
+export const BASE_CODE_MENU_THRESHOLD = 8;
+/** Columns of the code grid: at most 4 rows, never fewer than 6 columns (5 codes = 1 row, 32 = 4 rows of 8). */
+export function codeGridColumns(count: number): number {
+  return Math.max(6, Math.ceil(count / 4));
+}
+
 export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, label }: {
   codes: readonly string[];
   selected: readonly string[];
@@ -180,7 +188,6 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
     { key: 'bases', title: t('baseCodesBases'), rows: [...rows.entries()].filter(([, rowCodes]) => isSetterCallCode(rowCodes[0])) },
     { key: 'combinations', title: t('baseCodesCombinations'), rows: [...rows.entries()].filter(([, rowCodes]) => !isSetterCallCode(rowCodes[0])) },
   ].filter((group) => group.rows.length > 0);
-  const columns = Math.max(1, ...[...rows.values()].map((rowCodes) => rowCodes.length)) + 1;
   // Every code of the table chosen (and nothing else) is the same as none: back to "All".
   const emit = (next: string[]) => onChange(
     codes.length > 0 && codes.every((code) => next.includes(code)) && next.every((code) => codes.includes(code)) ? [] : next,
@@ -190,6 +197,35 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
     const whole = rowCodes.every((code) => selected.includes(code));
     emit(whole ? selected.filter((code) => !rowCodes.includes(code)) : [...new Set([...selected, ...rowCodes])]);
   };
+  const letterRows = groups.flatMap((group) => group.rows);
+  // Menus only when there is a real choice of letters and enough codes to need folding.
+  const useMenus = letterRows.length > 1 && codes.length > BASE_CODE_MENU_THRESHOLD;
+  const [openLetter, setOpenLetter] = useState<string | null>(null);
+  const openRow = useMenus ? letterRows.find(([letter]) => letter === openLetter) : undefined;
+  const idBase = useId();
+
+  const grid = (rowCodes: readonly string[]) => (
+    <div
+      className="filter-chips__code-grid"
+      style={{ '--code-grid-columns': codeGridColumns(rowCodes.length) } as CSSProperties}
+    >
+      {rowCodes.map((code) => (
+        <button
+          key={code}
+          type="button"
+          className={`filter-chips__chip filter-chips__chip--code${selected.includes(code) ? ' is-active' : ''}`}
+          aria-pressed={selected.includes(code)}
+          aria-label={code}
+          title={code}
+          onClick={() => toggle(code)}
+        >
+          {code.slice(1)}
+        </button>
+      ))}
+    </div>
+  );
+  const wholeLetter = (rowCodes: readonly string[]) => rowCodes.every((code) => selected.includes(code));
+
   return (
     <div className="filter-chips__select">
       <div className="filter-chips__row">
@@ -202,45 +238,56 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
         >
           {allLabel}
         </button>
+        {useMenus ? letterRows.map(([letter, rowCodes]) => {
+          const chosen = rowCodes.filter((code) => selected.includes(code)).length;
+          const open = openLetter === letter;
+          return (
+            <button
+              key={letter}
+              type="button"
+              className={`filter-chips__chip filter-chips__chip--letter filter-chips__chip--menu${chosen > 0 ? ' is-active' : ''}${open ? ' is-open' : ''}`}
+              aria-expanded={open}
+              aria-controls={`${idBase}-${letter}`}
+              onClick={() => setOpenLetter(open ? null : letter)}
+            >
+              {letter}
+              {chosen > 0 ? <small className="filter-chips__count">{chosen}</small> : null}
+            </button>
+          );
+        }) : null}
       </div>
-      <table className="filter-chips__base-table">
-        <tbody>
-          {groups.flatMap((group) => [
-            ...(groups.length > 1 ? [<tr key={`${group.key}-heading`}><th colSpan={columns} scope="colgroup" className="filter-chips__base-heading">{group.title}</th></tr>] : []),
-            ...group.rows.map(([letter, rowCodes]) => {
-            const whole = rowCodes.every((code) => selected.includes(code));
-            return (
-              <tr key={letter}>
-                <th scope="row">
-                  <button
-                    type="button"
-                    className={`filter-chips__chip filter-chips__chip--letter${whole ? ' is-active' : ''}`}
-                    aria-pressed={whole}
-                    onClick={() => toggleRow(rowCodes)}
-                  >
-                    {letter}
-                  </button>
-                </th>
-                {rowCodes.map((code) => (
-                  <td key={code}>
-                    <button
-                      type="button"
-                      className={`filter-chips__chip${selected.includes(code) ? ' is-active' : ''}`}
-                      aria-pressed={selected.includes(code)}
-                      aria-label={code}
-                      title={code}
-                      onClick={() => toggle(code)}
-                    >
-                      {code.slice(1)}
-                    </button>
-                  </td>
-                ))}
-              </tr>
-            );
-            }),
-          ])}
-        </tbody>
-      </table>
+      {useMenus ? (
+        openRow ? (
+          <div className="filter-chips__code-row filter-chips__code-panel" id={`${idBase}-${openRow[0]}`}>
+            <button
+              type="button"
+              className={`filter-chips__chip filter-chips__chip--letter${wholeLetter(openRow[1]) ? ' is-active' : ''}`}
+              aria-pressed={wholeLetter(openRow[1])}
+              onClick={() => toggleRow(openRow[1])}
+            >
+              {`${allLabel} ${openRow[0]}`}
+            </button>
+            {grid(openRow[1])}
+          </div>
+        ) : null
+      ) : (
+        groups.flatMap((group) => [
+          ...(groups.length > 1 ? [<span key={`${group.key}-heading`} className="filter-chips__base-heading">{group.title}</span>] : []),
+          ...group.rows.map(([letter, rowCodes]) => (
+            <div key={letter} className="filter-chips__code-row">
+              <button
+                type="button"
+                className={`filter-chips__chip filter-chips__chip--letter${wholeLetter(rowCodes) ? ' is-active' : ''}`}
+                aria-pressed={wholeLetter(rowCodes)}
+                onClick={() => toggleRow(rowCodes)}
+              >
+                {letter}
+              </button>
+              {grid(rowCodes)}
+            </div>
+          )),
+        ])
+      )}
     </div>
   );
 }

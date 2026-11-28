@@ -227,31 +227,53 @@
   vertical-align: 0.05em;
 }
 
-/* Base codes as a table: a letter, then the codes that start with it. */
-.filter-chips__base-table {
-  border-collapse: separate;
-  border-spacing: 0.25rem 0.22rem;
-  margin: -0.22rem -0.25rem;
+/* Base / combination codes: fixed-width chips in a grid of at most 4 rows. The container wraps to
+   more rows when it is too narrow, so nothing is clipped; it never stretches on wide screens. */
+.filter-chips__code-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 0.25rem;
 }
 
-.filter-chips__base-table th,
-.filter-chips__base-table td {
-  padding: 0;
-  text-align: center;
-}
-
-.filter-chips__base-table .filter-chips__chip {
+.filter-chips__code-row > .filter-chips__chip--letter {
+  flex: none;
   min-width: 1.9rem;
-  padding: 0.18rem 0.4rem;
   text-align: center;
 }
 
-.filter-chips__base-table .filter-chips__base-heading {
-  text-align: left;
+.filter-chips__code-grid {
+  --code-chip-width: 2.4rem;
+  --code-chip-gap: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--code-chip-gap);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(var(--code-grid-columns, 6) * (var(--code-chip-width) + var(--code-chip-gap)));
+}
+
+.filter-chips__chip--code {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--code-chip-width);
+  padding: 0.18rem 0.2rem;
+  text-align: center;
+}
+
+.filter-chips__base-heading {
+  display: block;
+  margin-top: 0.3rem;
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--slate-500, #64748b);
-  padding-top: 0.15rem;
+}
+
+.filter-chips__chip--menu.is-open:not(.is-active) {
+  border-color: var(--slate-500);
+  background: var(--slate-100);
 }
 
 .filter-chips__chip--letter {
