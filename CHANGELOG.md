@@ -4,10 +4,15 @@
 
 ### Added
 - Tactical report, Setting distribution: each view in "Configure distribution views" has a Rotation filter with a "Draw together / Draw separately" switch and two shortcuts, "Setter back row (3 attackers)" for P1, P6, P5 and "Setter front row (2 attackers)" for P4, P3, P2. Draw together adds up the chosen rotations on one court (all six when none is chosen), and with Base drawn separately you get one summed court per base. Saved reports do not change; a view that keeps only some rotations prints no video QR code, because its clips would show every rotation.
+- Tactical report, Block and defence: next to the "Sheet notes" of an attacker you now see the note exactly as it will be printed in the box beside the court, with the same line breaks, for A4 or Booklet (switch between the two). If the note is too long for the box, a message says how many lines it takes and how many fit; the rest continues in the Staff notes pages, as before. On the other sheets a line under the field says that the note is printed in the Staff notes. If the note was rewritten in the Staff notes, a message says so and a button brings back the text written on the sheet. Nothing changes in the printed report.
+
+### Changed
+- Tactical report: the small QR codes are gone from the charts (attackers, setter and serve pages), so the courts and their titles get that room back. In their place a small play mark with a number points to the QR code with the same number on the Video page at the end of the report, where the codes are large enough to scan. Reports already saved change by themselves the next time you print or share them; there is no setting to bring the small codes back.
 
 ### Fixed
 - Shared video playlist (the page opened by a link or a QR code): a playlist that mixed matches whose video is a file and matches on YouTube stopped at the first YouTube clip. Each clip now plays on its own player, back and forth.
 - Pages opened from a shared link or a QR code (video playlist, tactical report, statistics) now take a new version of the app by themselves. Before, a phone that only opened such links could stay on an old version for weeks, corrections included. If someone still sees an old problem on such a page, closing every tab of the site once and opening the link again is enough; from then on it updates alone.
+- Zone analysis (Analysis tab and Team analysis), "Export this tab": the PDF, PPTX, ODS and SVG files drew the courts empty. They now show the values, the athletes and the red and black borders of every zone as on screen, each court stays whole on one page, and the filter buttons are no longer printed as empty frames: the choices are written under each court. "Share via web" now opens with the same filters, rotations and values you had on screen; before, the page opened with all six rotations and the default values. Links created earlier still open, with the defaults.
 
 ## 0.54.0 - 2026-11-28
 
