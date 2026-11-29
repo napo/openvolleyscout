@@ -4,10 +4,12 @@
  * JSON serialization, and self-contained SVG output shared by screen and PDF.
  */
 import type {
+  OpponentReportAreaShape,
   OpponentReportArrowShape,
   OpponentReportConeShape,
   OpponentReportDrawing,
   OpponentReportDrawingTeam,
+  OpponentReportFontWeight,
   OpponentReportPlayerShape,
   OpponentReportShape,
   OpponentReportTextShape,
@@ -17,6 +19,8 @@ export const TEAM_COLORS: Record<OpponentReportDrawingTeam, { fill: string; stro
   opponent: { fill: '#dc2626', stroke: '#991b1b', text: '#ffffff' },
   own: { fill: '#2563eb', stroke: '#1e40af', text: '#ffffff' },
 };
+
+const FONT_WEIGHTS = new Set<OpponentReportFontWeight>(['normal', 'bold', '500', '600', '700', '800']);
 
 export function clampCourtCoord(value: number): number {
   if (!Number.isFinite(value)) return 50;
@@ -161,8 +165,9 @@ function translateConeShape(
   dx: number,
   dy: number,
 ): OpponentReportConeShape {
-  const xs = [cone.x1, cone.x2, cone.x3];
-  const ys = [cone.y1, cone.y2, cone.y3];
+  const extra = cone.extraPoints ?? [];
+  const xs = [cone.x1, cone.x2, cone.x3, ...extra.map((point) => point.x)];
+  const ys = [cone.y1, cone.y2, cone.y3, ...extra.map((point) => point.y)];
   const minDx = -Math.min(...xs);
   const maxDx = 100 - Math.max(...xs);
   const minDy = -Math.min(...ys);
@@ -177,6 +182,7 @@ function translateConeShape(
     y2: clampCourtCoord(cone.y2 + clampedDy),
     x3: clampCourtCoord(cone.x3 + clampedDx),
     y3: clampCourtCoord(cone.y3 + clampedDy),
+    ...(cone.extraPoints ? { extraPoints: cone.extraPoints.map((point) => ({ x: clampCourtCoord(point.x + clampedDx), y: clampCourtCoord(point.y + clampedDy) })) } : {}),
   };
 }
 
@@ -351,6 +357,8 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
   const id = typeof record.id === 'string' && record.id.trim() ? record.id : null;
   if (!id) return null;
 
+  const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined);
+  const fontWeight = FONT_WEIGHTS.has(record.fontWeight as OpponentReportFontWeight) ? { fontWeight: record.fontWeight as OpponentReportFontWeight } : {};
   const legendLabel = typeof record.legendLabel === 'string' && record.legendLabel.trim()
     ? { legendLabel: record.legendLabel.trim() }
     : {};
@@ -375,6 +383,10 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
       ...(typeof record.strokeColor === 'string' && record.strokeColor ? { strokeColor: record.strokeColor } : {}),
       ...(typeof record.textColor === 'string' && record.textColor ? { textColor: record.textColor } : {}),
       ...(radius !== undefined && Number.isFinite(radius) && radius > 0 ? { radius } : {}),
+      ...(positive(record.strokeWidth) !== undefined ? { strokeWidth: positive(record.strokeWidth) } : {}),
+      ...(positive(record.fontSize) !== undefined ? { fontSize: positive(record.fontSize) } : {}),
+      ...fontWeight,
+      ...(typeof record.textDy === 'number' && Number.isFinite(record.textDy) ? { textDy: record.textDy } : {}),
       ...legendLabel,
     };
     return shape;
@@ -402,6 +414,14 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
       ...(typeof record.color === 'string' && record.color ? { color: record.color } : {}),
       ...(strokeWidth !== undefined && Number.isFinite(strokeWidth) && strokeWidth > 0 ? { strokeWidth } : {}),
       ...(record.variant === 'move' ? { variant: 'move' as const } : {}),
+      ...(typeof record.dash === 'string' && /^[\d.\s,]+$/.test(record.dash.trim()) && record.dash.trim() ? { dash: record.dash.trim() } : {}),
+      ...(typeof record.opacity === 'number' && Number.isFinite(record.opacity) ? { opacity: Math.min(1, Math.max(0.05, record.opacity)) } : {}),
+      ...(record.linecap === 'round' || record.linecap === 'butt' || record.linecap === 'square' ? { linecap: record.linecap } : {}),
+      ...(record.marker && typeof record.marker === 'object'
+        && typeof (record.marker as Record<string, unknown>).id === 'string'
+        && typeof (record.marker as Record<string, unknown>).color === 'string'
+        ? { marker: { id: String((record.marker as Record<string, unknown>).id), color: String((record.marker as Record<string, unknown>).color) } }
+        : {}),
       ...legendLabel,
     };
     return shape;
@@ -428,8 +448,16 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
       y3: clampCourtCoord(y3),
       ...(typeof record.color === 'string' && record.color ? { color: record.color } : {}),
       ...(opacity !== undefined && Number.isFinite(opacity) ? { opacity: Math.min(1, Math.max(0.05, opacity)) } : {}),
+      ...(Array.isArray(record.extraPoints)
+        ? { extraPoints: (record.extraPoints as unknown[])
+          .filter((point): point is { x: number; y: number } => Boolean(point) && typeof point === 'object'
+            && Number.isFinite((point as { x: unknown }).x) && Number.isFinite((point as { y: unknown }).y))
+          .map((point) => ({ x: clampCourtCoord(point.x), y: clampCourtCoord(point.y) })) }
+        : {}),
+      ...(typeof record.dotColor === 'string' && record.dotColor ? { dotColor: record.dotColor } : {}),
       ...legendLabel,
     };
+    if (shape.extraPoints && shape.extraPoints.length === 0) delete shape.extraPoints;
     return shape;
   }
 
@@ -450,8 +478,10 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
       y: clampCourtCoord(y),
       ...(typeof record.color === 'string' && record.color ? { color: record.color } : {}),
       ...(fontSize !== undefined && Number.isFinite(fontSize) && fontSize > 0 ? { fontSize } : {}),
-      ...(record.fontWeight === 'normal' || record.fontWeight === 'bold' ? { fontWeight: record.fontWeight } : {}),
+      ...fontWeight,
       ...(anchor ? { anchor } : {}),
+      ...(record.halo === false ? { halo: false } : {}),
+      ...(record.fontStyle === 'italic' ? { fontStyle: 'italic' as const } : {}),
       ...(record.isPlayerName === true ? { isPlayerName: true } : {}),
       ...legendLabel,
     };
@@ -483,6 +513,9 @@ export function normalizeOpponentReportDrawing(raw: unknown): OpponentReportDraw
     shapes,
     ...(typeof record.backgroundSvg === 'string' && record.backgroundSvg ? { backgroundSvg: record.backgroundSvg } : {}),
     ...(typeof record.legendFooter === 'string' && record.legendFooter ? { legendFooter: record.legendFooter } : {}),
+    ...(typeof record.defsSvg === 'string' && record.defsSvg ? { defsSvg: record.defsSvg } : {}),
+    ...(typeof record.overlaySvg === 'string' && record.overlaySvg ? { overlaySvg: record.overlaySvg } : {}),
+    ...(record.layered === true ? { layered: true } : {}),
     ...(viewBoxWidth !== undefined && Number.isFinite(viewBoxWidth) && viewBoxWidth > 0 ? { viewBoxWidth } : {}),
     ...(viewBoxHeight !== undefined && Number.isFinite(viewBoxHeight) && viewBoxHeight > 0 ? { viewBoxHeight } : {}),
   };
@@ -627,12 +660,36 @@ function readAttr(tag: string, name: string): string | undefined {
   return match ? match[1] : undefined;
 }
 
+/** Weight written on an element (SVG default: normal). */
+function readFontWeight(tag: string): OpponentReportFontWeight {
+  const raw = readAttr(tag, 'font-weight');
+  return raw && FONT_WEIGHTS.has(raw as OpponentReportFontWeight) ? raw as OpponentReportFontWeight : raw ? 'bold' : 'normal';
+}
+
+/**
+ * Gives every `id` of an analysis court its own name inside the drawing, so its arrowheads do not
+ * collide with the same ids of the calculated courts shown on the same page.
+ */
+function scopeSvgIds(parts: string[], scope: string): string[] {
+  const ids = new Set<string>();
+  parts.forEach((part) => { for (const match of part.matchAll(/\bid="([^"]+)"/g)) ids.add(match[1]); });
+  const prefix = scope.replace(/[^A-Za-z0-9_-]/g, '_');
+  const rename = (id: string) => (ids.has(id) ? `${prefix}-${id}` : id);
+  if (ids.size === 0) return parts;
+  return parts.map((part) => part
+    .replace(/\bid="([^"]+)"/g, (_, id: string) => `id="${rename(id)}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${rename(id)})`)
+    .replace(/href="#([^"]+)"/g, (_, id: string) => `href="#${rename(id)}"`));
+}
+
 /**
  * Converts a generated analysis court SVG (`buildReceptionFormationSvg`,
  * `buildSetterRotationCourtSvg`, `buildAttackerCourtSvg`, `buildServerCourtSvg`,
- * `buildServeTargetCourtSvg`) into an editable `OpponentReportDrawing` where
+ * `buildServeTargetCourtSvg`, zone analysis courts) into an editable `OpponentReportDrawing` where
  * cones/polygons, player/zone circles, arrows, and text labels become
  * selectable and draggable vector shapes while court lines/cells stay in `backgroundSvg`.
+ * The conversion keeps the look of the calculated court: dashes, opacity, line ends, arrowheads
+ * (`defsSvg`), font weights, labels without outline, fans with four corners, start dots (`overlaySvg`).
  */
 export function extractEditableDrawingFromSvg(
   svgString: string,
@@ -646,59 +703,76 @@ export function extractEditableDrawingFromSvg(
   const toPctX = (px: number) => clampCourtCoord((px / viewBoxWidth) * 100);
   const toPctY = (py: number) => clampCourtCoord((py / viewBoxHeight) * 100);
 
-  // Strip outer <svg ...>, </svg>, <title>...</title>, and <defs>...</defs>
-  const innerRaw = svgString
+  // Strip outer <svg ...>, </svg>, <title>...</title>; keep <defs> (arrowheads) apart
+  const body = svgString
     .replace(/^[\s\S]*?<svg[^>]*>/i, '')
     .replace(/<\/svg>[\s\S]*$/i, '')
-    .replace(/<title>[\s\S]*?<\/title>/gi, '')
-    .replace(/<defs>[\s\S]*?<\/defs>/gi, '');
-  const legendFooterMatch = innerRaw.match(/<g\s+data-legend-footer="true"[^>]*>[\s\S]*?<\/g>/i);
-  const legendFooter = legendFooterMatch ? legendFooterMatch[0] : undefined;
+    .replace(/<title>[\s\S]*?<\/title>/gi, '');
+  const defsRaw = [...body.matchAll(/<defs>([\s\S]*?)<\/defs>/gi)].map((match) => match[1]).join('');
+  const withoutDefs = body.replace(/<defs>[\s\S]*?<\/defs>/gi, '');
+  const legendFooterMatch = withoutDefs.match(/<g\s+data-legend-footer="true"[^>]*>[\s\S]*?<\/g>/i);
   const inner = legendFooterMatch
-    ? `${innerRaw.slice(0, legendFooterMatch.index!)}${innerRaw.slice(legendFooterMatch.index! + legendFooterMatch[0].length)}`
-    : innerRaw;
+    ? `${withoutDefs.slice(0, legendFooterMatch.index!)}${withoutDefs.slice(legendFooterMatch.index! + legendFooterMatch[0].length)}`
+    : withoutDefs;
+  const scoped = scopeSvgIds([defsRaw, inner, legendFooterMatch ? legendFooterMatch[0] : ''], id);
+  const [defsSvg, scopedInner, legendFooter] = scoped;
 
   const shapes: OpponentReportShape[] = [];
+  // Position of each shape among the elements of the calculated court, to paint them in the same order
+  const sourceIndex = new Map<OpponentReportShape, number>();
+  let tokenIndex = 0;
+  const place = <T extends OpponentReportShape>(shape: T, at = tokenIndex): T => { sourceIndex.set(shape, at); return shape; };
   let shapeIndex = 1;
   const nextId = (prefix: string) => `${id}-${prefix}-${shapeIndex++}`;
 
   // 1. Collect all <circle .../> and <text ...>...</text> so we can pair circles with inner jersey text
   interface ParsedCircle {
     raw: string;
+    at: number;
     cx: number;
     cy: number;
     r: number;
     fill: string;
     stroke: string;
+    strokeWidth: number;
   }
   interface ParsedText {
     raw: string;
+    at: number;
     x: number;
     y: number;
     text: string;
     fill: string;
     fontSize: number;
-    fontWeight?: 'normal' | 'bold';
+    fontWeight: OpponentReportFontWeight;
     anchor: 'start' | 'middle' | 'end';
+    italic: boolean;
     isHalo: boolean;
     isPlayerName: boolean;
     consumed: boolean;
   }
 
   const circles: ParsedCircle[] = [];
+  const smallCircles: Array<{ raw: string; cx: number; cy: number; fill?: string }> = [];
+  const coneApexes: Array<{ x: number; y: number; cone: OpponentReportConeShape }> = [];
   const texts: ParsedText[] = [];
   const backgroundParts: string[] = [];
 
   const tokenRegex = /<ellipse\b[^>]*\/>|<polygon\b[^>]*\/>|<circle\b[^>]*\/>|<line\b[^>]*\/>|<rect\b[^>]*\/>|<path\b[^>]*\/>|<text\b[^>]*>[\s\S]*?<\/text>/gi;
-  const tokens = inner.match(tokenRegex) ?? [];
+  const tokens = scopedInner.match(tokenRegex) ?? [];
+  const number = (token: string, name: string, fallback: number) => {
+    const value = Number(readAttr(token, name) ?? fallback);
+    return Number.isFinite(value) ? value : fallback;
+  };
 
-  for (const token of tokens) {
+  for (const [index, token] of tokens.entries()) {
+    tokenIndex = index;
     if (/^<ellipse\b/i.test(token)) {
       const x = Number(readAttr(token, 'cx'));
       const y = Number(readAttr(token, 'cy'));
       const rx = Number(readAttr(token, 'rx'));
       const ry = Number(readAttr(token, 'ry'));
-      if ([x, y, rx, ry].every(Number.isFinite)) shapes.push({ id: nextId('area'), kind: 'area', color: readAttr(token, 'fill'), opacity: Number(readAttr(token, 'fill-opacity') ?? .3), x: toPctX(x), y: toPctY(y), rx: rx / viewBoxWidth * 100, ry: ry / viewBoxHeight * 100 });
+      if ([x, y, rx, ry].every(Number.isFinite)) shapes.push(place({ id: nextId('area'), kind: 'area', color: readAttr(token, 'fill'), opacity: Number(readAttr(token, 'fill-opacity') ?? .3), x: toPctX(x), y: toPctY(y), rx: rx / viewBoxWidth * 100, ry: ry / viewBoxHeight * 100 }));
       continue;
     }
     if (/^<polygon\b/i.test(token)) {
@@ -711,7 +785,7 @@ export function extractEditableDrawingFromSvg(
       if (coords.length >= 3) {
         const fill = readAttr(token, 'fill') ?? '#dc2626';
         const opacity = Number(readAttr(token, 'fill-opacity') ?? 0.28);
-        shapes.push({
+        const cone: OpponentReportConeShape = place({
           id: nextId('cone'),
           kind: 'cone',
           team: fill === '#2563eb' ? 'own' : 'opponent',
@@ -721,9 +795,14 @@ export function extractEditableDrawingFromSvg(
           y2: toPctY(coords[1][1]),
           x3: toPctX(coords[2][0]),
           y3: toPctY(coords[2][1]),
+          ...(coords.length > 3 ? { extraPoints: coords.slice(3).map(([x, y]) => ({ x: toPctX(x), y: toPctY(y) })) } : {}),
           color: fill,
           opacity: Number.isFinite(opacity) ? opacity : 0.28,
         });
+        coneApexes.push({ x: coords[0][0], y: coords[0][1], cone });
+        shapes.push(cone);
+      } else {
+        backgroundParts.push(token);
       }
       continue;
     }
@@ -731,23 +810,27 @@ export function extractEditableDrawingFromSvg(
     if (/^<line\b/i.test(token)) {
       const markerEnd = readAttr(token, 'marker-end');
       if (markerEnd) {
-        const x1 = Number(readAttr(token, 'x1') ?? 0);
-        const y1 = Number(readAttr(token, 'y1') ?? 0);
-        const x2 = Number(readAttr(token, 'x2') ?? 0);
-        const y2 = Number(readAttr(token, 'y2') ?? 0);
         const stroke = readAttr(token, 'stroke') ?? '#111827';
-        const strokeWidth = Number(readAttr(token, 'stroke-width') ?? 2.5);
-        shapes.push({
+        const strokeWidth = number(token, 'stroke-width', 1);
+        const dash = readAttr(token, 'stroke-dasharray');
+        const opacity = Number(readAttr(token, 'stroke-opacity') ?? readAttr(token, 'opacity') ?? 1);
+        const linecap = readAttr(token, 'stroke-linecap');
+        const markerId = markerEnd.match(/^url\(#([^)]+)\)$/)?.[1];
+        shapes.push(place({
           id: nextId('arrow'),
           kind: 'arrow',
           team: 'opponent',
-          x1: toPctX(x1),
-          y1: toPctY(y1),
-          x2: toPctX(x2),
-          y2: toPctY(y2),
+          x1: toPctX(number(token, 'x1', 0)),
+          y1: toPctY(number(token, 'y1', 0)),
+          x2: toPctX(number(token, 'x2', 0)),
+          y2: toPctY(number(token, 'y2', 0)),
           color: stroke,
-          ...(Number.isFinite(strokeWidth) && strokeWidth > 0 ? { strokeWidth } : {}),
-        });
+          ...(strokeWidth > 0 ? { strokeWidth } : {}),
+          ...(dash && dash !== 'none' ? { dash } : {}),
+          ...(Number.isFinite(opacity) && opacity < 1 ? { opacity } : {}),
+          linecap: linecap === 'round' || linecap === 'square' ? linecap : 'butt',
+          ...(markerId && defsSvg.includes(`id="${markerId}"`) ? { marker: { id: markerId, color: stroke } } : {}),
+        }));
       } else {
         backgroundParts.push(token);
       }
@@ -755,49 +838,48 @@ export function extractEditableDrawingFromSvg(
     }
 
     if (/^<circle\b/i.test(token)) {
-      const cx = Number(readAttr(token, 'cx') ?? 0);
-      const cy = Number(readAttr(token, 'cy') ?? 0);
-      const r = Number(readAttr(token, 'r') ?? 14);
-      const fill = readAttr(token, 'fill') ?? '#dc2626';
-      const stroke = readAttr(token, 'stroke') ?? '#ffffff';
-      // Small vertex dots (r <= 5) belong to cones, which render their own apex dot
+      const cx = number(token, 'cx', 0);
+      const cy = number(token, 'cy', 0);
+      const r = number(token, 'r', 14);
+      const fill = readAttr(token, 'fill') ?? '#000000';
+      const stroke = readAttr(token, 'stroke') ?? 'none';
       if (r > 5) {
-        circles.push({ raw: token, cx, cy, r, fill, stroke });
+        circles.push({ raw: token, at: index, cx, cy, r, fill, stroke, strokeWidth: number(token, 'stroke-width', 1) });
+      } else {
+        smallCircles.push({ raw: token, cx, cy, fill: readAttr(token, 'fill') });
       }
       continue;
     }
 
     if (/^<text\b/i.test(token)) {
-      const x = Number(readAttr(token, 'x') ?? 0);
-      const y = Number(readAttr(token, 'y') ?? 0);
-      const fill = readAttr(token, 'fill') ?? '#0f172a';
-      const fontSize = Number(readAttr(token, 'font-size') ?? 10);
       const anchorRaw = readAttr(token, 'text-anchor');
       const anchor: 'start' | 'middle' | 'end' =
         anchorRaw === 'start' || anchorRaw === 'end' || anchorRaw === 'middle'
           ? anchorRaw
           : 'start';
       const isHalo = readAttr(token, 'stroke') === '#ffffff' && readAttr(token, 'paint-order') === 'stroke';
-      const fontWeightRaw = readAttr(token, 'font-weight');
-      const fontWeight: 'normal' | 'bold' | undefined =
-        fontWeightRaw === 'normal' || fontWeightRaw === 'bold' ? fontWeightRaw : undefined;
-      const isPlayerName = readAttr(token, 'data-player-name') === 'true';
+      const fontSize = number(token, 'font-size', 10);
       const contentMatch = token.match(/^<text\b[^>]*>([\s\S]*?)<\/text>$/i);
       const text = unescapeXml((contentMatch ? contentMatch[1] : '').trim());
-      if (text) {
+      if (text && !/</.test(text)) {
         texts.push({
           raw: token,
-          x,
-          y,
+          at: index,
+          x: number(token, 'x', 0),
+          y: number(token, 'y', 0),
           text,
-          fill,
-          fontSize: Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 10,
-          fontWeight,
+          fill: readAttr(token, 'fill') ?? '#000000',
+          fontSize: fontSize > 0 ? fontSize : 10,
+          fontWeight: readFontWeight(token),
           anchor,
+          italic: readAttr(token, 'font-style') === 'italic',
           isHalo,
-          isPlayerName,
+          isPlayerName: readAttr(token, 'data-player-name') === 'true',
           consumed: false,
         });
+      } else if (text) {
+        // Text with inner markup (tspans) is kept as drawn
+        backgroundParts.push(token);
       }
       continue;
     }
@@ -815,7 +897,7 @@ export function extractEditableDrawingFromSvg(
     if (innerText) {
       innerText.consumed = true;
     }
-    shapes.push({
+    shapes.push(place({
       id: nextId('player'),
       kind: 'player',
       team: 'opponent',
@@ -826,7 +908,9 @@ export function extractEditableDrawingFromSvg(
       strokeColor: circle.stroke,
       textColor: innerText ? innerText.fill : '#ffffff',
       radius: circle.r,
-    });
+      strokeWidth: circle.strokeWidth,
+      ...(innerText ? { fontSize: innerText.fontSize, fontWeight: innerText.fontWeight, textDy: Math.round((innerText.y - circle.cy) * 100) / 100 } : {}),
+    }, circle.at));
   }
 
   // Convert remaining texts (deduplicating stroke-halo copies)
@@ -843,7 +927,7 @@ export function extractEditableDrawingFromSvg(
     if (entry.isHalo && duplicate) {
       continue;
     }
-    shapes.push({
+    shapes.push(place({
       id: nextId('text'),
       kind: 'text',
       text: entry.text,
@@ -851,11 +935,26 @@ export function extractEditableDrawingFromSvg(
       y: toPctY(entry.y),
       color: entry.fill,
       fontSize: entry.fontSize,
-      ...(entry.fontWeight ? { fontWeight: entry.fontWeight } : {}),
+      fontWeight: entry.fontWeight,
       anchor: entry.anchor,
+      // A plain label stays without outline, unless an outlined copy sits right under it
+      ...(entry.isHalo || texts.some((other) => other !== entry && other.isHalo && other.text === entry.text
+        && Math.abs(other.x - entry.x) < 0.5 && Math.abs(other.y - entry.y) < 0.5) ? {} : { halo: false }),
+      ...(entry.italic ? { fontStyle: 'italic' as const } : {}),
       ...(entry.isPlayerName ? { isPlayerName: true } : {}),
-    });
+    }, entry.at));
   }
+
+  // Small dots: the apex dot of a fan is drawn by the cone itself; other dots (serve start) stay as drawn, above
+  // (all the fans of one origin share its dot, in the colour of the calculated court).
+  const atApex = (dot: { cx: number; cy: number }) => coneApexes.filter((apex) => Math.abs(apex.x - dot.cx) < 0.5 && Math.abs(apex.y - dot.cy) < 0.5);
+  smallCircles.forEach((dot) => atApex(dot).forEach(({ cone }) => {
+    if (dot.fill && dot.fill !== cone.color) cone.dotColor = dot.fill;
+  }));
+  const overlaySvg = smallCircles
+    .filter((dot) => atApex(dot).length === 0)
+    .map((dot) => dot.raw)
+    .join('');
 
   return {
     id,
@@ -863,9 +962,12 @@ export function extractEditableDrawingFromSvg(
     note: '',
     court: 'half',
     orientation: 'vertical',
-    shapes,
+    shapes: [...shapes].sort((left, right) => (sourceIndex.get(left) ?? 0) - (sourceIndex.get(right) ?? 0)),
+    layered: true,
     backgroundSvg: backgroundParts.join(''),
     ...(legendFooter ? { legendFooter } : {}),
+    ...(defsSvg.trim() ? { defsSvg } : {}),
+    ...(overlaySvg ? { overlaySvg } : {}),
     viewBoxWidth,
     viewBoxHeight,
   };
@@ -924,6 +1026,35 @@ export function buildTacticalBoardCourtLinesSvg(
   return lines.join('');
 }
 
+const PAINT_RANK: Record<OpponentReportShape['kind'], number> = { area: 0, cone: 1, arrow: 2, player: 3, text: 4 };
+
+/**
+ * Order in which the shapes are painted: as listed for a drawing taken from an analysis court
+ * (`layered`, the order of the calculated court), otherwise areas, cones, arrows, players, texts.
+ */
+export function drawingPaintOrder(drawing: Pick<OpponentReportDrawing, 'shapes' | 'layered'>): OpponentReportShape[] {
+  if (drawing.layered) return [...drawing.shapes];
+  return drawing.shapes
+    .map((shape, index) => ({ shape, index }))
+    .sort((left, right) => PAINT_RANK[left.shape.kind] - PAINT_RANK[right.shape.kind] || left.index - right.index)
+    .map((entry) => entry.shape);
+}
+
+/** Dash and opacity of an arrow line: its own when set, otherwise those of a 'move' arrow (or none). */
+export function arrowStrokeAttrs(arrow: OpponentReportArrowShape): string {
+  const isMove = arrow.variant === 'move';
+  const dash = arrow.dash ?? (isMove ? '4 3' : undefined);
+  const opacity = arrow.opacity ?? (isMove ? 0.85 : undefined);
+  return `${dash ? ` stroke-dasharray="${escapeXml(dash)}"` : ''}${opacity !== undefined ? ` stroke-opacity="${opacity}"` : ''}`;
+}
+
+/** Size of the number in a player circle: its own when set, otherwise by length. */
+export function playerNumberFontSize(player: OpponentReportPlayerShape): number {
+  if (player.fontSize) return player.fontSize;
+  const text = player.number || '•';
+  return text.length > 5 ? 8.5 : text.length > 2 ? 9.5 : 11;
+}
+
 /**
  * Self-contained SVG of a tactical or extracted court drawing sheet, used
  * directly in the PDF and matching the interactive board on screen.
@@ -936,32 +1067,38 @@ export function buildTacticalBoardSvg(
   const dims = getTacticalBoardDimensionsForDrawing(drawing);
   const { width, height } = dims;
 
-  const cones = drawing.shapes
-    .filter((shape): shape is OpponentReportConeShape => shape.kind === 'cone')
+  const coneShapes = drawing.shapes.filter((shape): shape is OpponentReportConeShape => shape.kind === 'cone');
+  const cones = coneShapes
     .map((cone) => {
       const p1 = courtPercentToSvgPoint(cone.x1, cone.y1, dims);
       const p2 = courtPercentToSvgPoint(cone.x2, cone.y2, dims);
       const p3 = courtPercentToSvgPoint(cone.x3, cone.y3, dims);
       const fill = cone.color ?? TEAM_COLORS[cone.team].fill;
       const opacity = cone.opacity ?? 0.28;
+      const points = [p1, p2, p3, ...(cone.extraPoints ?? []).map((point) => courtPercentToSvgPoint(point.x, point.y, dims))]
+        .map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`)
+        .join(' ');
       return [
-        `<polygon data-shape-id="${escapeXml(cone.id)}" data-shape-kind="cone" points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}" fill="${fill}" fill-opacity="${opacity}" stroke="${fill}" stroke-opacity="0.55" stroke-width="1"/>`,
-        `<circle cx="${p1.x.toFixed(1)}" cy="${p1.y.toFixed(1)}" r="3.2" fill="${fill}" stroke="#ffffff" stroke-width="1"/>`,
+        `<polygon data-shape-id="${escapeXml(cone.id)}" data-shape-kind="cone" points="${points}" fill="${fill}" fill-opacity="${opacity}" stroke="${fill}" stroke-opacity="0.55" stroke-width="1"/>`,
+        `<circle cx="${p1.x.toFixed(1)}" cy="${p1.y.toFixed(1)}" r="3.2" fill="${cone.dotColor ?? fill}" stroke="#ffffff" stroke-width="1"/>`,
       ].join('');
     });
 
   const customArrowDefs: string[] = [];
-  const arrows = drawing.shapes
-    .filter((shape): shape is OpponentReportArrowShape => shape.kind === 'arrow')
+  const arrowShapes = drawing.shapes.filter((shape): shape is OpponentReportArrowShape => shape.kind === 'arrow');
+  const arrows = arrowShapes
     .map((arrow, index) => {
       const start = courtPercentToSvgPoint(arrow.x1, arrow.y1, dims);
       const end = courtPercentToSvgPoint(arrow.x2, arrow.y2, dims);
       const isMove = arrow.variant === 'move';
       const color = arrow.color ?? (isMove ? '#475569' : TEAM_COLORS[arrow.team].stroke);
       const strokeWidth = arrow.strokeWidth ?? (isMove ? 1.6 : 2.6);
-      const dashAttr = isMove ? ' stroke-dasharray="4 3" stroke-opacity="0.85"' : '';
-      const markerId = arrow.color || isMove ? `board-arrow-custom-${index}` : `board-arrow-${arrow.team}`;
-      if (arrow.color || isMove) {
+      const dashAttr = arrowStrokeAttrs(arrow);
+      const sourceMarker = drawing.defsSvg && arrow.marker && arrow.marker.color === color && drawing.defsSvg.includes(`id="${arrow.marker.id}"`)
+        ? arrow.marker.id
+        : undefined;
+      const markerId = sourceMarker ?? (arrow.color || isMove ? `board-arrow-custom-${index}` : `board-arrow-${arrow.team}`);
+      if (!sourceMarker && (arrow.color || isMove)) {
         const markerSize = isMove ? 6 : 8.5;
         customArrowDefs.push(
           `<marker id="${markerId}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="${markerSize}" markerHeight="${markerSize}" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${color}"/></marker>`,
@@ -970,13 +1107,13 @@ export function buildTacticalBoardSvg(
       if (arrow.cx !== undefined && arrow.cy !== undefined) {
         const control = courtPercentToSvgPoint(arrow.cx, arrow.cy, dims);
         const d = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${control.x.toFixed(1)} ${control.y.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
-        return `<path data-shape-id="${escapeXml(arrow.id)}" data-shape-kind="arrow" d="${d}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="round" marker-end="url(#${markerId})"/>`;
+        return `<path data-shape-id="${escapeXml(arrow.id)}" data-shape-kind="arrow" d="${d}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="${arrow.linecap ?? 'round'}" marker-end="url(#${markerId})"/>`;
       }
-      return `<line data-shape-id="${escapeXml(arrow.id)}" data-shape-kind="arrow" x1="${start.x.toFixed(1)}" y1="${start.y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${color}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="round" marker-end="url(#${markerId})"/>`;
+      return `<line data-shape-id="${escapeXml(arrow.id)}" data-shape-kind="arrow" x1="${start.x.toFixed(1)}" y1="${start.y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${color}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="${arrow.linecap ?? 'round'}" marker-end="url(#${markerId})"/>`;
     });
 
-  const players = drawing.shapes
-    .filter((shape): shape is OpponentReportPlayerShape => shape.kind === 'player')
+  const playerShapes = drawing.shapes.filter((shape): shape is OpponentReportPlayerShape => shape.kind === 'player');
+  const players = playerShapes
     .map((player) => {
       const pt = courtPercentToSvgPoint(player.x, player.y, dims);
       const colors = TEAM_COLORS[player.team];
@@ -985,11 +1122,11 @@ export function buildTacticalBoardSvg(
       const textColor = player.textColor ?? colors.text;
       const radius = player.radius ?? 15;
       const text = player.number || '•';
-      const fontSize = text.length > 5 ? 8.5 : text.length > 2 ? 9.5 : 11;
+      const fontSize = playerNumberFontSize(player);
       return [
         `<g data-shape-id="${escapeXml(player.id)}" data-shape-kind="player" data-team="${player.team}">`,
-        `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`,
-        `<text x="${pt.x.toFixed(1)}" y="${(pt.y + 4).toFixed(1)}" font-size="${fontSize}" font-weight="bold" fill="${textColor}" text-anchor="middle">${escapeXml(text)}</text>`,
+        `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${player.strokeWidth ?? 1.6}"/>`,
+        `<text x="${pt.x.toFixed(1)}" y="${(pt.y + (player.textDy ?? 4)).toFixed(1)}" font-size="${fontSize}" font-weight="${player.fontWeight ?? 'bold'}" fill="${textColor}" text-anchor="middle">${escapeXml(text)}</text>`,
         showNames && player.label
           ? `<text x="${pt.x.toFixed(1)}" y="${(pt.y + radius + 11).toFixed(1)}" font-size="8.5" font-weight="600" fill="#1e293b" text-anchor="middle">${escapeXml(player.label)}</text>`
           : '',
@@ -997,30 +1134,44 @@ export function buildTacticalBoardSvg(
       ].join('');
     });
 
-  const texts = drawing.shapes
-    .filter((shape): shape is OpponentReportTextShape =>
-      shape.kind === 'text' && shape.text.trim().length > 0 && (showNames || !shape.isPlayerName),
-    )
+  const textShapes = drawing.shapes.filter((shape): shape is OpponentReportTextShape =>
+    shape.kind === 'text' && shape.text.trim().length > 0 && (showNames || !shape.isPlayerName),
+  );
+  const texts = textShapes
     .map((label) => {
       const pt = courtPercentToSvgPoint(label.x, label.y, dims);
       const fontSize = label.fontSize ?? 11;
       const fontWeight = label.fontWeight ?? 'bold';
       const color = label.color ?? '#0f172a';
       const anchor = label.anchor ?? 'middle';
+      const italic = label.fontStyle === 'italic' ? ' font-style="italic"' : '';
+      if (label.halo === false) {
+        return `<g data-shape-id="${escapeXml(label.id)}" data-shape-kind="text"><text${label.isPlayerName ? ' data-player-name="true"' : ''} x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" text-anchor="${anchor}"${italic}>${escapeXml(label.text)}</text></g>`;
+      }
       if (label.isPlayerName) {
         return [
           `<g data-shape-id="${escapeXml(label.id)}" data-shape-kind="text">`,
-          `<text data-player-name="true" x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" stroke="#ffffff" stroke-width="2.5" paint-order="stroke" text-anchor="${anchor}">${escapeXml(label.text)}</text>`,
+          `<text data-player-name="true" x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" stroke="#ffffff" stroke-width="2.5" paint-order="stroke" text-anchor="${anchor}"${italic}>${escapeXml(label.text)}</text>`,
           '</g>',
         ].join('');
       }
       return [
         `<g data-shape-id="${escapeXml(label.id)}" data-shape-kind="text">`,
-        `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" stroke="#ffffff" stroke-width="2.5" paint-order="stroke" text-anchor="${anchor}">${escapeXml(label.text)}</text>`,
-        `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" text-anchor="${anchor}">${escapeXml(label.text)}</text>`,
+        `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" stroke="#ffffff" stroke-width="2.5" paint-order="stroke" text-anchor="${anchor}"${italic}>${escapeXml(label.text)}</text>`,
+        `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${color}" text-anchor="${anchor}"${italic}>${escapeXml(label.text)}</text>`,
         '</g>',
       ].join('');
     });
+
+  const areaShapes = drawing.shapes.filter((shape): shape is OpponentReportAreaShape => shape.kind === 'area');
+  const areas = areaShapes.map((area) => {
+    const point = courtPercentToSvgPoint(area.x, area.y, dims);
+    return `<ellipse data-shape-id="${escapeXml(area.id)}" data-shape-kind="area" cx="${point.x}" cy="${point.y}" rx="${area.rx * dims.courtWidth / 100}" ry="${area.ry * dims.courtHeight / 100}" fill="${escapeXml(area.color ?? '#facc15')}" fill-opacity="${area.opacity ?? 0.3}" stroke="${escapeXml(area.color ?? '#92400e')}" stroke-width="2" stroke-dasharray="5 3"/>`;
+  });
+  const markupOf = new Map<OpponentReportShape, string>();
+  ([[areaShapes, areas], [coneShapes, cones], [arrowShapes, arrows], [playerShapes, players], [textShapes, texts]] as Array<[OpponentReportShape[], string[]]>)
+    .forEach(([list, markup]) => list.forEach((shape, index) => markupOf.set(shape, markup[index])));
+  const shapeMarkup = drawingPaintOrder(drawing).map((shape) => markupOf.get(shape) ?? '');
 
   const backdrop = drawing.backgroundSvg
     ? drawing.backgroundSvg
@@ -1036,16 +1187,11 @@ export function buildTacticalBoardSvg(
     `<marker id="board-arrow-opponent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${TEAM_COLORS.opponent.stroke}"/></marker>`,
     `<marker id="board-arrow-own" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8.5" markerHeight="8.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${TEAM_COLORS.own.stroke}"/></marker>`,
     ...customArrowDefs,
+    drawing.defsSvg ?? '',
     '</defs>',
     backdrop,
-    ...drawing.shapes.filter((shape) => shape.kind === 'area').map((area) => {
-      const point = courtPercentToSvgPoint(area.x, area.y, dims);
-      return `<ellipse data-shape-id="${escapeXml(area.id)}" data-shape-kind="area" cx="${point.x}" cy="${point.y}" rx="${area.rx * dims.courtWidth / 100}" ry="${area.ry * dims.courtHeight / 100}" fill="${escapeXml(area.color ?? '#facc15')}" fill-opacity="${area.opacity ?? 0.3}" stroke="${escapeXml(area.color ?? '#92400e')}" stroke-width="2" stroke-dasharray="5 3"/>`;
-    }),
-    ...cones,
-    ...arrows,
-    ...players,
-    ...texts,
+    ...shapeMarkup,
+    drawing.overlaySvg ?? '',
     drawing.legendFooter ?? '',
     '</svg>',
   ].join('');

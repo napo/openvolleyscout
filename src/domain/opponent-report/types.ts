@@ -50,7 +50,22 @@ export interface OpponentReportPlayerShape {
   strokeColor?: string;
   textColor?: string;
   radius?: number;
+  /** Optional details kept from an analysis court diagram; absent = the board's own look. */
+  strokeWidth?: number;
+  fontSize?: number;
+  fontWeight?: OpponentReportFontWeight;
+  /** Baseline of the number below the centre, in SVG units (4 when absent). */
+  textDy?: number;
   legendLabel?: string;
+}
+
+/** Font weights a drawing keeps: 'bold' and 'normal', plus the numeric weights of the report courts. */
+export type OpponentReportFontWeight = 'normal' | 'bold' | '500' | '600' | '700' | '800';
+
+/** Arrowhead kept from an analysis court diagram: a marker of `defsSvg`, used while the arrow keeps `color`. */
+export interface OpponentReportArrowMarker {
+  id: string;
+  color: string;
 }
 
 export interface OpponentReportArrowShape {
@@ -70,6 +85,14 @@ export interface OpponentReportArrowShape {
   strokeWidth?: number;
   /** 'move' renders a light dashed arrow with a small head for post-first-touch movement. */
   variant?: 'arrow' | 'move';
+  /** Dash pattern (SVG stroke-dasharray); absent = solid, or the dashes of a 'move' arrow. */
+  dash?: string;
+  /** Line opacity (0..1); absent = opaque, or the opacity of a 'move' arrow. */
+  opacity?: number;
+  /** Line ends; absent = round. */
+  linecap?: 'round' | 'butt' | 'square';
+  /** Arrowhead of the analysis court the arrow comes from. */
+  marker?: OpponentReportArrowMarker;
   legendLabel?: string;
 }
 
@@ -84,6 +107,10 @@ export interface OpponentReportConeShape {
   y2: number;
   x3: number;
   y3: number;
+  /** More base corners after (x3, y3), for fans that reach a corner of the court. */
+  extraPoints?: Array<{ x: number; y: number }>;
+  /** Colour of the dot on the apex (absent = the cone colour): the preferred direction of the attack court. */
+  dotColor?: string;
   color?: string;
   opacity?: number;
   legendLabel?: string;
@@ -99,8 +126,11 @@ export interface OpponentReportTextShape {
   y: number;
   color?: string;
   fontSize?: number;
-  fontWeight?: 'normal' | 'bold';
+  fontWeight?: OpponentReportFontWeight;
   anchor?: 'start' | 'middle' | 'end';
+  /** false = drawn without the white outline (absent = with it). */
+  halo?: boolean;
+  fontStyle?: 'italic';
   isPlayerName?: boolean;
   legendLabel?: string;
 }
@@ -136,6 +166,12 @@ export interface OpponentReportDrawing {
   backgroundSvg?: string;
   /** Optional non-editable legend footer preserved outside rotated courts. */
   legendFooter?: string;
+  /** Non-editable definitions (arrowheads) of the analysis court diagram the drawing comes from. */
+  defsSvg?: string;
+  /** Non-editable small marks (start dots) drawn above the shapes, as in the analysis court diagram. */
+  overlaySvg?: string;
+  /** true = shapes painted in the order listed (the order of the analysis court); absent = by kind. */
+  layered?: boolean;
   viewBoxWidth?: number;
   viewBoxHeight?: number;
 }

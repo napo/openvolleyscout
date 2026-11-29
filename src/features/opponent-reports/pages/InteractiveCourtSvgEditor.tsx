@@ -10,14 +10,15 @@ import {
   addDrawingShape,
   buildTacticalBoardCourtLinesSvg,
   clampCourtCoord,
-  
   courtPercentToSvgPoint,
   createDrawingHistory,
+  drawingPaintOrder,
   duplicateDrawingShape,
   drawingTextContrast,
   curveDrawingArrow,
   getTacticalBoardDimensionsForDrawing,
   moveDrawingShape,
+  playerNumberFontSize,
   pushDrawingHistory,
   redoDrawingHistory,
   removeDrawingShape,
@@ -500,6 +501,11 @@ export function InteractiveCourtSvgEditor({
             onLostPointerCapture={(event) => { if (dragRef.current) handleCanvasPointerUp(event); }}
             style={{ touchAction: 'none', userSelect: 'none' }}
           >
+            {drawing.defsSvg ? (
+              // Arrowheads kept from the analysis court diagram.
+              // eslint-disable-next-line react/no-danger
+              <defs dangerouslySetInnerHTML={{ __html: drawing.defsSvg }} />
+            ) : null}
             <defs>{drawing.shapes.filter((shape): shape is Extract<OpponentReportShape, { kind: 'arrow' }> => shape.kind === 'arrow').map((arrow) => {
               const size = arrow.variant === 'move' ? 4.2 : 6;
               return <marker key={arrow.id} id={`${editorId}-${arrow.id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={size} markerHeight={size} orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={arrow.color ?? (arrow.variant === 'move' ? '#475569' : TEAM_COLORS[arrow.team].stroke)} /></marker>;
@@ -524,28 +530,27 @@ export function InteractiveCourtSvgEditor({
               </>
             )}
 
-            {drawing.shapes.map((shape) => {
-              if (shape.kind !== 'area') return null;
+            {drawingPaintOrder(drawing).map((shape) => {
+              if (shape.kind === 'area') {
               const p = courtPercentToSvgPoint(shape.x, shape.y, dims);
               const handle = courtPercentToSvgPoint(shape.x + shape.rx, shape.y + shape.ry, dims);
               return <g key={shape.id} data-shape-id={shape.id} data-selected={selectedShapeId === shape.id || undefined}>
                 <ellipse cx={p.x} cy={p.y} rx={shape.rx * dims.courtWidth / 100} ry={shape.ry * dims.courtHeight / 100} fill={shape.color ?? '#facc15'} fillOpacity={shape.opacity ?? .3} stroke={selectedShapeId === shape.id ? '#2563eb' : shape.color ?? '#92400e'} strokeWidth={2} strokeDasharray="5 3" onPointerDown={(event) => startShapeDrag(event, { kind: 'shape', shapeId: shape.id }, shape.id)} />
                 {selectedShapeId === shape.id ? <circle data-handle="resize" cx={handle.x} cy={handle.y} r={9} fill="#fff" stroke="#2563eb" strokeWidth={2} onPointerDown={(event) => startShapeDrag(event, { kind: 'area-handle', shapeId: shape.id }, shape.id)} /> : null}
               </g>;
-            })}
-            {/* Cones / Triangles */}
-            {drawing.shapes.map((shape) => {
-              if (shape.kind !== 'cone') return null;
+              }
+              if (shape.kind === 'cone') {
               const p1 = courtPercentToSvgPoint(shape.x1, shape.y1, dims);
               const p2 = courtPercentToSvgPoint(shape.x2, shape.y2, dims);
               const p3 = courtPercentToSvgPoint(shape.x3, shape.y3, dims);
+              const extra = (shape.extraPoints ?? []).map((point) => courtPercentToSvgPoint(point.x, point.y, dims));
               const fill = shape.color ?? TEAM_COLORS[shape.team].fill;
               const opacity = shape.opacity ?? 0.28;
               const isSelected = shape.id === selectedShapeId;
               return (
                 <g key={shape.id} data-shape-id={shape.id} data-selected={isSelected || undefined}>
                   <polygon
-                    points={`${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`}
+                    points={[p1, p2, p3, ...extra].map((point) => `${point.x},${point.y}`).join(' ')}
                     fill={fill}
                     fillOpacity={opacity}
                     stroke={fill}
@@ -557,7 +562,7 @@ export function InteractiveCourtSvgEditor({
                       startShapeDrag(event, { kind: 'cone-body', shapeId: shape.id, lastX: pt.x, lastY: pt.y }, shape.id);
                     }}
                   />
-                  <circle cx={p1.x} cy={p1.y} r={3.5} fill={fill} stroke="#ffffff" strokeWidth={1} />
+                  <circle cx={p1.x} cy={p1.y} r={3.5} fill={shape.dotColor ?? fill} stroke="#ffffff" strokeWidth={1} />
                   {isSelected ? (
                     <>
                       <circle
@@ -594,11 +599,8 @@ export function InteractiveCourtSvgEditor({
                   ) : null}
                 </g>
               );
-            })}
-
-            {/* Arrows */}
-            {drawing.shapes.map((shape) => {
-              if (shape.kind !== 'arrow') return null;
+              }
+              if (shape.kind === 'arrow') {
               const start = courtPercentToSvgPoint(shape.x1, shape.y1, dims);
               const end = courtPercentToSvgPoint(shape.x2, shape.y2, dims);
               const mid = { x: shape.cx ?? (shape.x1 + shape.x2) / 2, y: shape.cy ?? (shape.y1 + shape.y2) / 2 };
@@ -607,7 +609,8 @@ export function InteractiveCourtSvgEditor({
               const color = shape.color ?? (isMove ? '#475569' : TEAM_COLORS[shape.team].stroke);
               const strokeWidth = shape.strokeWidth ?? (isMove ? 1.6 : 2.6);
               const isSelected = shape.id === selectedShapeId;
-              const markerId = `${editorId}-${shape.id}`;
+              const sourceMarker = drawing.defsSvg && shape.marker && shape.marker.color === color ? shape.marker.id : undefined;
+              const markerId = sourceMarker ?? `${editorId}-${shape.id}`;
               const pathD = shape.cx !== undefined && shape.cy !== undefined
                 ? (() => {
                   const ctrl = courtPercentToSvgPoint(shape.cx, shape.cy, dims);
@@ -633,9 +636,9 @@ export function InteractiveCourtSvgEditor({
                     fill="none"
                     stroke={color}
                     strokeWidth={isSelected ? strokeWidth + 0.8 : strokeWidth}
-                    strokeDasharray={isMove ? '4 3' : undefined}
-                    strokeOpacity={isMove ? 0.85 : undefined}
-                    strokeLinecap="round"
+                    strokeDasharray={shape.dash ?? (isMove ? '4 3' : undefined)}
+                    strokeOpacity={shape.opacity ?? (isMove ? 0.85 : undefined)}
+                    strokeLinecap={shape.linecap ?? 'round'}
                     markerEnd={`url(#${markerId})`}
                     pointerEvents="none"
                   />
@@ -675,11 +678,8 @@ export function InteractiveCourtSvgEditor({
                   ) : null}
                 </g>
               );
-            })}
-
-            {/* Players / Zone Badges */}
-            {drawing.shapes.map((shape) => {
-              if (shape.kind !== 'player') return null;
+              }
+              if (shape.kind === 'player') {
               const pt = courtPercentToSvgPoint(shape.x, shape.y, dims);
               const colors = TEAM_COLORS[shape.team];
               const fill = shape.fillColor ?? colors.fill;
@@ -688,7 +688,7 @@ export function InteractiveCourtSvgEditor({
               const radius = shape.radius ?? 15;
               const isSelected = shape.id === selectedShapeId;
               const text = shape.number || '•';
-              const fontSize = text.length > 5 ? 8.5 : text.length > 2 ? 9.5 : 11;
+              const fontSize = playerNumberFontSize(shape);
               return (
                 <g
                   key={shape.id}
@@ -700,12 +700,12 @@ export function InteractiveCourtSvgEditor({
                   {isSelected ? (
                     <circle cx={pt.x} cy={pt.y} r={radius + 4} fill="none" stroke="#f59e0b" strokeWidth={2.5} strokeDasharray="3 2" />
                   ) : null}
-                  <circle cx={pt.x} cy={pt.y} r={radius} fill={fill} stroke={stroke} strokeWidth={1.6} />
+                  <circle cx={pt.x} cy={pt.y} r={radius} fill={fill} stroke={stroke} strokeWidth={shape.strokeWidth ?? 1.6} />
                   <text
                     x={pt.x}
-                    y={pt.y + 4}
+                    y={pt.y + (shape.textDy ?? 4)}
                     fontSize={fontSize}
-                    fontWeight="bold"
+                    fontWeight={shape.fontWeight ?? 'bold'}
                     fill={textColor}
                     textAnchor="middle"
                     transform={rotation ? `rotate(${-rotation} ${pt.x} ${pt.y})` : undefined}
@@ -727,11 +727,8 @@ export function InteractiveCourtSvgEditor({
                   ) : null}
                 </g>
               );
-            })}
-
-            {/* Text labels */}
-            {drawing.shapes.map((shape) => {
-              if (shape.kind !== 'text') return null;
+              }
+              if (shape.kind === 'text') {
               const pt = courtPercentToSvgPoint(shape.x, shape.y, dims);
               const isSelected = shape.id === selectedShapeId;
               const fontSize = shape.fontSize ?? 11;
@@ -751,17 +748,25 @@ export function InteractiveCourtSvgEditor({
                     fontSize={fontSize}
                     fontWeight={shape.fontWeight ?? 'bold'}
                     fill={color}
-                    stroke={isSelected ? '#fde68a' : '#ffffff'}
-                    strokeWidth={3.5}
+                    stroke={isSelected ? '#fde68a' : shape.halo === false ? undefined : '#ffffff'}
+                    strokeWidth={isSelected || shape.halo !== false ? 3.5 : undefined}
                     paintOrder="stroke"
                     textAnchor={anchor}
+                    fontStyle={shape.fontStyle}
                     transform={rotation ? `rotate(${-rotation} ${pt.x} ${pt.y - fontSize * 0.35})` : undefined}
                   >
                     {shape.text}
                   </text>
                 </g>
               );
+              }
+              return null;
             })}
+            {drawing.overlaySvg ? (
+              // Non-editable dots kept from the analysis court diagram.
+              // eslint-disable-next-line react/no-danger
+              <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: drawing.overlaySvg }} />
+            ) : null}
             </g>
           </svg>
           <p className="opponent-report__hint">{t(tool === 'pan' ? 'tacticalEditorPanHint' : 'tacticalEditorCanvasHint')}</p>
