@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.56.0 - 2026-11-29
 
 ### Added
 - Tactical report, Zone analysis: the sheet now has "Configure zone analysis views", with the same choices as the Zone analysis tab: game phase, rotations (one court each, or added up on one court with "Draw together"), role, attacker, attack result, set, how the attacks are counted, 6 or 9 zones and the four values shown in each zone. Views share a page when they fit and none is split across two pages; rotations added up on one court are drawn larger, with more attackers listed in each zone. A view you do not name takes its title from its choices, and a view whose choices find no attack stays on the board but is not printed. Reports already saved do not change until you edit a view; the two pages you have today are the first two views.
