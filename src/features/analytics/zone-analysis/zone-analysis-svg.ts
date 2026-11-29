@@ -41,6 +41,13 @@ export interface ZoneCourtSvgOptions {
   playerLabel: (playerId: string) => string;
   /** Attackers listed per zone. */
   maxPlayers?: number;
+  /** Height of a zone box (default: 86 with 6 zones, 62 with 9). A taller box holds more attacker lines. */
+  boxHeight?: number;
+  /**
+   * Keeps the attacker lines clear of the zone number in the corner and, when a zone has more
+   * attackers than lines, gives the last line to "+N" (the ones left out).
+   */
+  overflowMark?: boolean;
 }
 
 export function buildZoneAnalysisCourtSvg(result: ZoneAnalysisResult, options: ZoneCourtSvgOptions): string {
@@ -51,7 +58,7 @@ export function buildZoneAnalysisCourtSvg(result: ZoneAnalysisResult, options: Z
   const courtTop = 30;
   const rows = grid === 9 ? 3 : 2;
   const boxW = (width - margin * 2) / 3;
-  const boxH = grid === 9 ? 62 : 86;
+  const boxH = options.boxHeight ?? (grid === 9 ? 62 : 86);
   const courtBottom = courtTop + boxH * rows;
   const setterH = options.showSetterBox || options.reserveSetterBox ? 46 : 0;
   const height = courtBottom + setterH + 10;
@@ -68,12 +75,21 @@ export function buildZoneAnalysisCourtSvg(result: ZoneAnalysisResult, options: Z
         const vy = y + 14 + Math.floor(i / 2) * 12;
         parts.push(`<text x="${vx}" y="${vy}" font-size="10" font-weight="bold" fill="${ZONE_SVG_VALUE_COLORS[i]}">${escapeXml(format(value, b.values[value]))}</text>`);
       });
-      const lineH = 9;
-      const firstLine = y + 14 + 24 + 2;
-      const room = Math.max(0, Math.floor((y + h - 8 - firstLine) / lineH) + 1);
-      b.players.slice(0, Math.min(maxPlayers, room)).forEach((p, i) => {
-        parts.push(`<text x="${x + w / 2}" y="${firstLine + i * lineH}" text-anchor="middle" font-size="8" fill="#1f2937">${escapeXml(`${options.playerLabel(p.playerId)} ${p.count}`)}</text>`);
+      // With `overflowMark` the lines stop above the zone number in the corner (its top, and the
+      // tails of the letters above it); in a low box (nine zones in a small court) they are set a
+      // little smaller and closer, so two of them fit.
+      const compact = options.overflowMark === true && h < 70;
+      const lineH = compact ? 8 : 9;
+      const size = compact ? 7 : 8;
+      const firstLine = y + 14 + 24 + (compact ? 0 : 2);
+      const room = Math.max(0, Math.floor((y + h - (options.overflowMark ? 15.5 : 8) - firstLine) / lineH) + 1);
+      const lines = Math.min(maxPlayers, room);
+      const overflow = options.overflowMark === true && b.players.length > lines && lines > 0;
+      const named = b.players.slice(0, overflow ? lines - 1 : lines);
+      named.forEach((p, i) => {
+        parts.push(`<text x="${x + w / 2}" y="${firstLine + i * lineH}" text-anchor="middle" font-size="${size}" fill="#1f2937">${escapeXml(`${options.playerLabel(p.playerId)} ${p.count}`)}</text>`);
       });
+      if (overflow) parts.push(`<text x="${x + w / 2}" y="${firstLine + named.length * lineH}" text-anchor="middle" font-size="${size}" fill="#1f2937">+${b.players.length - named.length}</text>`);
     }
     return `<g data-zone="${escapeXml(b.zone)}"><title>${escapeXml(`${tag}: ${b.attacks.length}`)}</title>${parts.join('')}</g>`;
   };

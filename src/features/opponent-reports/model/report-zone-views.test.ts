@@ -24,7 +24,7 @@ import { computeOpponentReportMetrics, toReportPlayer, type ReportMatchInput } f
 import { computeAttackingReportMetrics } from './attacking-metrics';
 import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
-import { buildReportBooklet } from './report-booklet';
+import { bookletTextWidth, buildReportBooklet } from './report-booklet';
 import { applyReportZoneViews, buildBoardPieceCatalog, resolveBoardPieces } from './board-pieces';
 import { buildReportMatchInputs } from './report-inputs';
 import {
@@ -358,38 +358,225 @@ describe('board pieces and pages of zone views', () => {
     expect(kept.courts!.find((court) => court.key === 'P4')!.sample).toBe('COACH CAPTION P4');
   });
 
-  it('prints one page per view with its own legend, every court inside the page and none over another', () => {
-    const zoneViews: ReportZoneViewConfig[] = [
-      BACK_ROW,
-      { id: 'nine', label: 'Nine zones by rotation', phase: 'reception', mode: 'served', grid: 9, values: ['total', 'kills', 'blocked', 'efficiency'] },
-      { id: 'outsides', label: 'Outside hitters', phase: 'all', mode: 'classic', grid: 6, roles: ['outside'], rotations: [4, 3, 2] },
-    ];
-    const { report, view } = build({ zoneViews });
-    expect(view.zones!.pages.map((page) => page.courts.length)).toEqual([1, 6, 3]);
+  it('gives a summed court more attacker lines, and keeps the lines of a nine-zone court clear of the zone number', () => {
+    const pooled = pieceOf([{ ...BACK_ROW, rotations: undefined, grid: 6, mode: 'classic' }], 'zones:back').piece!.courts![0];
+    const byRotation = pieceOf([{ ...BACK_ROW, rotations: undefined, rotationsTogether: false, grid: 6, mode: 'classic' }], 'zones:back').piece!.courts!;
+    const lines = (svg: string, zone: string) => [...svg.match(new RegExp(`<g data-zone="${zone}">.*?</g>`))![0].matchAll(/text-anchor="middle"[^>]*>([^<]*)</g)].map((match) => match[1]);
+    // All six rotations summed: zone 3 has four attackers, all named; a rotation court names three at most.
+    expect(lines(pooled.rawSvg, '3').length).toBeGreaterThan(3);
+    expect(Math.max(...byRotation.map((court) => lines(court.rawSvg, '3').length))).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('zone views in the booklet', () => {
+  const backRow: ReportZoneViewConfig = { id: 'back', label: '', phase: 'reception', mode: 'served', grid: 6, rotations: [1, 6, 5], rotationsTogether: true };
+  const frontRow: ReportZoneViewConfig = { ...backRow, id: 'front', rotations: [4, 3, 2] };
+  const byRotation: ReportZoneViewConfig = { id: 'three', label: 'Three rotations', phase: 'reception', mode: 'served', grid: 6, rotations: [4, 3, 2] };
+  const nineZones: ReportZoneViewConfig = { id: 'nine', label: 'Nine zones by rotation', phase: 'all', mode: 'classic', grid: 9 };
+  const empty: ReportZoneViewConfig = { id: 'nothing', label: 'Nothing here', phase: 'all', mode: 'served', grid: 6, playerKeys: ['nobody'] };
+  const plan = (zoneViews: ReportZoneViewConfig[], a4: boolean, patch: Partial<OpponentReport> = {}) => {
+    const { report, view } = build({ zoneViews, ...patch });
+    return { report, view, plan: buildReportBooklet(report, view, t, '', { a4, logo: null }) };
+  };
+  const zonePagesOf = (pages: readonly string[]) => pages.filter((page) => page.includes('data-zone='));
+  type Box = { x: number; y: number; width: number; height: number; what: string };
+  /** Everything drawn on a zone page between the title band and the footer: courts, and each line of text. */
+  const boxes = (page: string): { courts: Box[]; texts: Array<Box & { size: number; bold: boolean }>; pageHeight: number; pageWidth: number } => {
+    const [, pageWidth, pageHeight] = page.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)!.map(Number);
+    const courts = [...page.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"><svg[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"/g)]
+      .map((match) => ({ x: Number(match[1]), y: Number(match[2]), width: Number(match[4]) * Number(match[3]), height: Number(match[5]) * Number(match[3]), what: 'court' }));
+    const flat = page.replace(/<g transform="translate\([^"]*"><svg.*?<\/svg><\/g>/gs, '');
+    const texts = [...flat.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"( font-weight="bold")?[^>]*>([^<]*)<\/text>/g)]
+      .map((match) => ({ x: Number(match[1]), y: Number(match[2]) - Number(match[3]) * 0.8, width: bookletTextWidth(match[5], Number(match[3])), height: Number(match[3]), size: Number(match[3]), bold: Boolean(match[4]), what: match[5] }))
+      .filter((box) => box.y > 80 && box.y < pageHeight - 37);
+    return { courts, texts, pageHeight, pageWidth };
+  };
+  const apart = (a: Box, b: Box) => a.x + a.width <= b.x + 0.01 || b.x + b.width <= a.x + 0.01 || a.y + a.height <= b.y + 0.01 || b.y + b.height <= a.y + 0.01;
+
+  it('lets several views share a page, each under its own title, with nothing over anything else', () => {
     for (const a4 of [false, true]) {
-      const pages = zonePages(report, view, a4).filter((page) => !page.includes(`>${t('bookletNotes')}<`));
-      expect(pages.slice(0, 3).map((page) => ['Back row', 'Nine zones by rotation', 'Outside hitters'].find((label) => page.includes(`Zone analysis - ${label}`))), `a4=${a4}`).toEqual(['Back row', 'Nine zones by rotation', 'Outside hitters']);
-      const height = Number(pages[0].match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)![1]);
-      const width = Number(pages[0].match(/viewBox="0 0 ([\d.]+) [\d.]+"/)![1]);
-      pages.slice(0, 3).forEach((page, index) => {
-        const courts = [...page.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"><svg[^>]*viewBox="0 0 240 ([\d.]+)"/g)]
-          .map((match) => ({ x: Number(match[1]), y: Number(match[2]), width: 240 * Number(match[3]), height: Number(match[4]) * Number(match[3]) }));
-        expect(courts, `a4=${a4} page ${index}`).toHaveLength([1, 6, 3][index]);
-        for (const court of courts) {
-          expect(court.x).toBeGreaterThanOrEqual(0);
-          expect(court.x + court.width).toBeLessThanOrEqual(width);
-          expect(court.y + court.height).toBeLessThan(height - 37);
-        }
-        courts.forEach((a, i) => courts.slice(i + 1).forEach((b) => {
-          const apart = a.x + a.width <= b.x + 1e-6 || b.x + b.width <= a.x + 1e-6 || a.y + a.height <= b.y + 1e-6 || b.y + b.height <= a.y + 1e-6;
-          expect(apart, `a4=${a4} page ${index}`).toBe(true);
-        }));
-        // The legend of the page is the one of its view.
-        const words = [...page.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((match) => match[1]).join(' ');
-        expect(words).toContain(index === 1 ? 'Served attacker' : 'Classic zones');
-        expect(words).toContain(index === 1 ? 'Kills' : '% of attacks');
-        expect(words).not.toContain('one court per setter rotation');
+      const { plan: booklet } = plan([backRow, frontRow, byRotation], a4);
+      const pages = zonePagesOf(booklet.pages);
+      // Two summed courts side by side and a row of three rotation courts: one page.
+      expect(pages, `a4=${a4}`).toHaveLength(1);
+      expect(pages[0]).toContain('>Zone analysis<');
+      const { courts, texts, pageHeight, pageWidth } = boxes(pages[0]);
+      expect(courts).toHaveLength(5);
+      const headings = texts.filter((box) => box.bold && box.size === 8);
+      const titles = headings.map((box) => box.what).join(' ');
+      for (const title of ['Setter back row', 'Setter front row', 'Three rotations']) expect(titles.split(title), title).toHaveLength(2);
+      const all: Box[] = [...courts, ...texts];
+      all.forEach((box) => {
+        expect(box.x, box.what).toBeGreaterThanOrEqual(19.9);
+        expect(box.x + box.width, box.what).toBeLessThanOrEqual(pageWidth - 19.9);
+        expect(box.y + box.height, box.what).toBeLessThanOrEqual(pageHeight - 37);
       });
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b), `a4=${a4}: "${a.what}" over "${b.what}"`).toBe(true)));
+      // The two summed courts sit side by side; the rotation courts in one row below them.
+      const [first, second, ...rotationCourts] = courts;
+      expect(first.y).toBeCloseTo(second.y, 5);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(new Set(rotationCourts.map((court) => court.y.toFixed(3))).size).toBe(1);
+      expect(rotationCourts[0].y).toBeGreaterThan(Math.max(first.y + first.height, second.y + second.height));
+      // What the four values are is said once, at the top of the page; each band says its own choices.
+      const words = texts.map((box) => box.what).join(' ');
+      expect(words.split('In each zone:')).toHaveLength(2);
+      expect(words.split('Served attacker · 6 zones · After reception')).toHaveLength(4);
+    }
+  });
+
+  it('draws a summed court larger than the court of a rotation', () => {
+    for (const a4 of [false, true]) {
+      const { courts } = boxes(zonePagesOf(plan([backRow, byRotation], a4).plan.pages)[0]);
+      const [summed, ...rotationCourts] = courts;
+      expect(rotationCourts).toHaveLength(3);
+      expect(summed.width, `a4=${a4}`).toBeGreaterThan(rotationCourts[0].width * 1.3);
+      expect(summed.height, `a4=${a4}`).toBeGreaterThan(rotationCourts[0].height);
+      // Four summed views: two rows of two on one page.
+      const four = zonePagesOf(plan([backRow, frontRow, { ...backRow, id: 'a', phase: 'transition' }, { ...frontRow, id: 'b', phase: 'transition' }], a4).plan.pages);
+      expect(four, `a4=${a4}`).toHaveLength(1);
+      expect(boxes(four[0]).courts).toHaveLength(4);
+      expect(new Set(boxes(four[0]).courts.map((court) => Math.round(court.y))).size).toBe(2);
+    }
+  });
+
+  it('lets a summed court with a page to itself grow to two thirds of the page, inside the page', () => {
+    for (const a4 of [false, true]) {
+      const shared = boxes(zonePagesOf(plan([backRow, frontRow], a4).plan.pages)[0]).courts[0];
+      const pages = zonePagesOf(plan([backRow], a4).plan.pages);
+      expect(pages).toHaveLength(1);
+      const { courts, texts, pageHeight, pageWidth } = boxes(pages[0]);
+      expect(courts).toHaveLength(1);
+      const [alone] = courts;
+      expect(alone.width, `a4=${a4}`).toBeGreaterThan(shared.width * 1.25);
+      expect(alone.width, `a4=${a4}`).toBeLessThanOrEqual((pageWidth - 40) * 2 / 3 + 0.01);
+      expect(alone.y + alone.height).toBeLessThanOrEqual(pageHeight - 37);
+      const all: Box[] = [...courts, ...texts];
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b), `a4=${a4}: "${a.what}" over "${b.what}"`).toBe(true)));
+    }
+  });
+
+  it('puts the two rows of a six-court view right under each other, captions included', () => {
+    for (const a4 of [false, true]) {
+      const pages = zonePagesOf(plan([nineZones], a4).plan.pages);
+      expect(pages).toHaveLength(1);
+      const { courts, texts } = boxes(pages[0]);
+      expect(courts).toHaveLength(6);
+      const rows = [courts.slice(0, 3), courts.slice(3)];
+      rows.forEach((row) => expect(new Set(row.map((court) => court.y.toFixed(3))).size).toBe(1));
+      const captions = texts.filter((box) => /attacks$/.test(box.what));
+      expect(captions).toHaveLength(6);
+      // Each caption starts within 12 points of its court; the second row within 30 points of the first row's captions.
+      captions.forEach((caption, index) => {
+        const court = courts[index];
+        expect(caption.y - (court.y + court.height), `a4=${a4} caption ${index}`).toBeGreaterThanOrEqual(0);
+        expect(caption.y - (court.y + court.height), `a4=${a4} caption ${index}`).toBeLessThan(12);
+      });
+      expect(rows[1][0].y - (captions[0].y + captions[0].height), `a4=${a4}`).toBeLessThan(30);
+    }
+  });
+
+  it('never splits a view across pages, and starts a new page when the next view does not fit', () => {
+    const { plan: booklet } = plan([nineZones, { ...nineZones, id: 'nine-2', label: 'Second nine' }, { ...nineZones, id: 'nine-3', label: 'Third nine' }], false);
+    const pages = zonePagesOf(booklet.pages);
+    expect(pages.length).toBeGreaterThan(1);
+    // Every page holds whole views: a multiple of six courts, and as many titles as views.
+    let views = 0;
+    for (const page of pages) {
+      const { courts, texts } = boxes(page);
+      expect(courts.length % 6).toBe(0);
+      views += texts.filter((box) => box.bold && box.size === 8).length;
+      expect(texts.filter((box) => box.bold && box.size === 8)).toHaveLength(courts.length / 6);
+    }
+    expect(views).toBe(3);
+  });
+
+  it('wraps a long title on three lines at most, keeps the legend to its lines, and sends the whole title to the notes', () => {
+    const long = 'Distribution with the setter in the back row after a good or perfect reception, first and second set, outside hitters and opposite only, kills and errors, to be read together with the page of the front row rotations and with the notes of the last match against them';
+    for (const a4 of [false, true]) {
+      // A name typed in the view stops at 120 characters; a title typed on the board piece has no limit.
+      const { plan: booklet } = plan([{ ...backRow, setNumbers: [1, 2], roles: ['outside', 'opposite'], values: ['total', 'kills', 'blocked', 'efficiency'] }, frontRow], a4, { pieceEdits: { 'zones:back': { title: long } } });
+      const [page] = zonePagesOf(booklet.pages);
+      const { courts, texts } = boxes(page);
+      const titleLines = texts.filter((box) => box.bold && box.size === 8 && (long.includes(box.what.replace('…', '').trim()) || box.what.endsWith('…')));
+      expect(titleLines.length, `a4=${a4}`).toBeLessThanOrEqual(3);
+      expect(titleLines.length).toBeGreaterThan(1);
+      const all: Box[] = [...courts, ...texts];
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b), `a4=${a4}: "${a.what}" over "${b.what}"`).toBe(true)));
+      // The two views show different values: each band explains its own.
+      const words = texts.map((box) => box.what).join(' ');
+      expect(words.split('In each zone:')).toHaveLength(3);
+      expect(titleLines[titleLines.length - 1].what.endsWith('…'), `a4=${a4}`).toBe(true);
+      expect(booklet.staffNotes?.some((note) => note.body.includes(long)), `a4=${a4}`).toBe(true);
+    }
+  });
+
+  it('writes a long caption (attacks without a start zone, or the coach\'s words) under the court and its setter box', () => {
+    const caption = '31 attacks · No start zone: 3 · and a few more words written by the coach under this court';
+    for (const a4 of [false, true]) {
+      const { plan: booklet } = plan([backRow, frontRow], a4, { pieceEdits: { 'zones:front': { courtSamples: { pool: caption } } } });
+      const [page] = zonePagesOf(booklet.pages);
+      expect(page).toContain('data-zone="setter"');
+      const { courts, texts } = boxes(page);
+      const { pageWidth } = boxes(page);
+      const lines = texts.filter((box) => caption.includes(box.what) && box.size === 6 && box.x > pageWidth / 2 - 10);
+      expect(lines.length, `a4=${a4}`).toBeGreaterThan(1);
+      expect(lines.map((line) => line.what).join(' ')).toBe(caption);
+      lines.forEach((line) => {
+        expect(line.y).toBeGreaterThanOrEqual(courts[1].y + courts[1].height);
+        expect(line.x + line.width).toBeLessThanOrEqual(pageWidth - 19.9);
+      });
+      const all: Box[] = [...courts, ...texts];
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b), `a4=${a4}: "${a.what}" over "${b.what}"`).toBe(true)));
+    }
+  });
+
+  it('leaves a view with no attack out of every page, and keeps it on the board', () => {
+    for (const a4 of [false, true]) {
+      const { report, view, plan: booklet } = plan([backRow, empty], a4);
+      const pieces = resolveBoardPieces(report, view, t).filter((piece) => piece.sheetId === 'zones');
+      expect(pieces.map((piece) => [piece.id, piece.unprinted === true])).toEqual([['zones:back', false], ['zones:nothing', true]]);
+      expect(pieces[1].courts).toHaveLength(6);
+      const printed = booklet.pages.join('\n');
+      expect(printed, `a4=${a4}`).not.toContain('Nothing here');
+      expect(printed).toContain('Setter back row (3 attackers)');
+      expect(zonePagesOf(booklet.pages)).toHaveLength(1);
+      expect(boxes(zonePagesOf(booklet.pages)[0]).courts).toHaveLength(1);
+      expect(booklet.staffNotes?.some((note) => `${note.title} ${note.body}`.includes('Nothing here'))).toBe(false);
+      // Only the empty view: the sheet prints nothing at all.
+      const only = plan([empty], a4);
+      expect(zonePagesOf(only.plan.pages)).toHaveLength(0);
+      expect(only.plan.pages.join('\n')).not.toContain('Nothing here');
+      expect(resolveBoardPieces(only.report, only.view, t).some((piece) => piece.id === 'zones:nothing')).toBe(true);
+    }
+  });
+
+  it('keeps the page count of the booklet consistent when views are added or removed', () => {
+    const counts = (zoneViews: ReportZoneViewConfig[] | undefined, a4: boolean) => {
+      const { report, view } = build({ zoneViews });
+      const booklet = buildReportBooklet(report, view, t, '', { a4, logo: null });
+      expect(booklet.pages).toHaveLength(booklet.contentPages + booklet.paddingPages);
+      if (!a4) {
+        expect(booklet.pages.length % 4).toBe(0);
+        expect(booklet.sheets).toBe(booklet.pages.length / 4);
+      }
+      return { content: booklet.contentPages, zones: zonePagesOf(booklet.pages).length };
+    };
+    for (const a4 of [false, true]) {
+      const defaults = counts(undefined, a4);
+      expect(defaults.zones).toBe(2);
+      const one = counts([backRow], a4);
+      const two = counts([backRow, frontRow], a4);
+      const withEmpty = counts([backRow, frontRow, empty], a4);
+      const three = counts([backRow, frontRow, nineZones], a4);
+      expect(one.zones).toBe(1);
+      // A second summed view sits beside the first; an empty view adds nothing; a six-court view needs its own page.
+      expect(two).toEqual(one);
+      expect(withEmpty).toEqual(two);
+      expect(three.zones).toBe(2);
+      expect(three.content - two.content).toBeGreaterThanOrEqual(0);
+      expect(three.content - two.content).toBeLessThanOrEqual(1);
+
     }
   });
 });
@@ -465,7 +652,7 @@ describe('the board selection when the zone views change', () => {
     expect(applyReportZoneViews(next, [])).not.toHaveProperty('zoneViews');
   });
 
-  it('puts new views where the zone pages are, drops the removed ones and follows the order of the views', () => {
+  it('puts a new view after the view before it, drops the removed ones and follows views moved up or down', () => {
     const selection = ['keys:main', 'zones:reception', 'zones:transition', 'serve:x'];
     // The first edit of a default view: both pages stay where they were.
     expect(applyReportZoneViews(report(selection), [{ ...reception, roles: ['outside'] }, transition]).boardPieceIds).toEqual(selection);
@@ -478,6 +665,22 @@ describe('the board selection when the zone views change', () => {
     expect(swapped.boardPieceIds).toEqual(['keys:main', 'zones:a', 'zones:transition', 'serve:x']);
     // Back to the defaults: the view goes, and the two default pages are there again, in their order.
     expect(applyReportZoneViews(swapped, undefined).boardPieceIds).toEqual(['keys:main', 'zones:reception', 'zones:transition', 'serve:x']);
+  });
+
+  it('leaves the board as the coach arranged it when only the choices of a view change', () => {
+    const arranged = ['zones:transition', 'keys:main', 'zones:a', 'serve:x', 'zones:reception'];
+    const views = [reception, transition, view('a')];
+    const edited = applyReportZoneViews(report(arranged, views), [{ ...reception, grid: 9 }, transition, { ...view('a'), label: 'Named' }]);
+    expect(edited.boardPieceIds).toEqual(arranged);
+    expect(edited.zoneViews?.[0].grid).toBe(9);
+    // A view moved up in the editor: the zone pieces take the order of the views, in the places they hold.
+    expect(applyReportZoneViews(report(arranged, views), [reception, view('a'), transition]).boardPieceIds)
+      .toEqual(['zones:reception', 'keys:main', 'zones:a', 'serve:x', 'zones:transition']);
+    // A view added (a copy goes last) enters after the view before it; a view removed only leaves.
+    expect(applyReportZoneViews(report(arranged, views), [...views, view('b')]).boardPieceIds)
+      .toEqual(['zones:transition', 'keys:main', 'zones:a', 'zones:b', 'serve:x', 'zones:reception']);
+    expect(applyReportZoneViews(report(arranged, views), [reception, view('a')]).boardPieceIds)
+      .toEqual(['keys:main', 'zones:a', 'serve:x', 'zones:reception']);
   });
 
   it('keeps a page the coach took off the board off, and a selection without zone pages as it is', () => {

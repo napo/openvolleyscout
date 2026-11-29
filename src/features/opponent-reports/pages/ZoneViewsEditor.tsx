@@ -9,6 +9,7 @@ import { ZONE_ANALYSIS_VALUES } from '@src/features/analytics/zone-analysis/zone
 import { ZONE_ANALYSIS_EVALUATIONS } from '@src/features/analytics/zone-analysis/zone-analysis-choices';
 import {
   REPORT_ZONE_VALUES,
+  REPORT_ZONE_VIEW_LABEL_MAX,
   ZONE_VALUE_KEYS,
   defaultReportZoneViews,
   readReportZoneViews,
@@ -128,6 +129,7 @@ export function ZoneViewsEditor({ views, options = NO_OPTIONS, onChange }: ZoneV
                       <span>{t('setterViewLabel')}</span>
                       <DraftTextField
                         type="text"
+                        maxLength={REPORT_ZONE_VIEW_LABEL_MAX}
                         value={view.label}
                         // An empty name: the title follows the choices of the view.
                         placeholder={reportZoneViewAutoLabel(view, playerLabel, viewT)}

@@ -353,16 +353,9 @@ export function TacticalBoardSheet({
             type="button"
             className="btn-secondary btn-small"
             onClick={() => {
-              const initial = openPieceCourtForEditing(piece, court.key);
-              if (initial && !hasCustomDrawing) {
-                update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
-                  ...prev,
-                  courtDrawings: {
-                    ...(prev.courtDrawings ?? {}),
-                    [court.key]: initial,
-                  },
-                })));
-              }
+              // Opening the editor changes nothing: the court is turned into an editable drawing
+              // only when the coach really changes something. Saving it on opening would replace
+              // the calculated picture by its approximate redrawing even if he just closes it.
               setEditingCourtTarget({ kind: 'piece-court', pieceId: piece.id, courtKey: court.key, title: `${piece.title} · ${court.label}` });
             }}
           >
@@ -741,6 +734,8 @@ export function TacticalBoardSheet({
                     </div>
                   </details>
                 </header>
+                {/* A zone view with no attack in it stays here, where it can be changed, and is left out of the files. */}
+                {piece.unprinted ? <p className="opponent-report__hint" role="note">{t('opponentReportZonesViewNotPrinted')}</p> : null}
 
                 {piece.id === PIECE_TEAM_STARTS ? (
                   <div className="opponent-report__team-chart-editor">

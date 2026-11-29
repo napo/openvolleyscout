@@ -450,6 +450,158 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       });
     }
   };
+  /**
+   * The Zone analysis pages of the coach's views. Each view is a band: its title, its choices, its
+   * courts with their captions right under them. Bands flow down the page and share it when they
+   * fit; none is split. A view by rotation takes rows of three courts; views of one court (several
+   * rotations summed) sit side by side, drawn larger than a rotation court: two in a row, or three
+   * in a row on A4 when there are three or more of them.
+   */
+  const zoneViewBands = (pieces: readonly ResolvedBoardPiece[]) => {
+    const sheetTitle = t('opponentReportSheet_zones');
+    const prefix = `${sheetTitle} - `;
+    const GAP = 10, BAND_GAP = 14;
+    const bands = pieces.map((piece) => {
+      const source = zonePageOf.get(report.pieceCopies?.[piece.id] ?? piece.id);
+      return {
+        piece,
+        // The page already says "Zone analysis": the band carries the name of the view.
+        heading: piece.title.startsWith(prefix) ? piece.title.slice(prefix.length) : piece.title,
+        choices: source?.choices ?? '',
+        valuesLegend: source?.valuesLegend ?? '',
+        courts: piece.courts ?? [],
+      };
+    });
+    // What the four values and the frames are: once per page when every view shows the same four.
+    const sharedLegend = bands.every((band) => band.valuesLegend === bands[0].valuesLegend) ? bands[0].valuesLegend : '';
+    const pageLegendLines = sharedLegend ? wrapBookletText(sharedLegend, WIDTH, 6) : [];
+    const top = TOP + (pageLegendLines.length ? pageLegendLines.length * 8 + 6 : 0);
+    const room = BOTTOM - top;
+    // A row holds one band by rotation, or the next bands of one court: two side by side, each half
+    // the page wide; on A4 three, a third of the page each, when three or more follow each other
+    // (four make two rows of two). The courts of one run are all drawn the same width.
+    type Band = (typeof bands)[number];
+    const rows: Array<{ bands: Band[]; cells: number }> = [];
+    for (let i = 0; i < bands.length;) {
+      if (bands[i].courts.length !== 1) { rows.push({ bands: [bands[i]], cells: 1 }); i += 1; continue; }
+      let run = 0;
+      while (i + run < bands.length && bands[i + run].courts.length === 1) run += 1;
+      const cells = a4 && run >= 3 && run !== 4 ? 3 : 2;
+      for (let start = 0; start < run; start += cells) rows.push({ bands: bands.slice(i + start, i + Math.min(run, start + cells)), cells });
+      i += run;
+    }
+    const aspectOf = (svg: string) => {
+      const vb = svg.match(/viewBox=["']([^"']+)["']/)?.[1].split(/[ ,]+/).map(Number);
+      return Math.max(1, vb?.[2] ?? 240) / Math.max(1, vb?.[3] ?? 254);
+    };
+    /** The caption of a court: three lines at most; a longer one is cut here and goes whole to the notes when drawn. */
+    const captionOf = (court: ResolvedBoardCourt, width: number) => {
+      const whole = court.sample ? wrapBookletText(court.sample, width - 8, 6) : [];
+      return whole.length > 3 ? { lines: [...whole.slice(0, 2), '…'], cut: true } : { lines: whole, cut: false };
+    };
+    /** The title of a band (three lines at most, the rest goes to the notes) and its choices, wrapped. */
+    const wording = (band: Band, textWidth: number) => {
+      const headingLines = wrapBookletText(band.heading, textWidth, 8);
+      if (headingLines.length > 3) deferred.push({ title: t('bookletNotes'), body: band.piece.title });
+      // The third line makes room for the ellipsis, so it stays within the band.
+      let last = headingLines[2] ?? '';
+      while (headingLines.length > 3 && last && bookletTextWidth(`${last}…`, 8) > textWidth) last = last.slice(0, -1).trimEnd();
+      const heading = headingLines.length > 3 ? [...headingLines.slice(0, 2), `${last}…`] : headingLines;
+      const legend = wrapBookletText(sharedLegend ? band.choices : [band.choices, band.valuesLegend].filter(Boolean).join('. '), textWidth, 6);
+      return { heading, legend, height: heading.length * 10 + legend.length * 7.5 + 4 };
+    };
+    /**
+     * The courts of a band under `textHeight` of wording (the tallest of its row, so the courts of a
+     * row line up). `alone`: the band is the only thing on its page, so its one court may use the page.
+     */
+    const measure = (band: Band, width: number, columns: number, textHeight: number, shrink = 1, alone = false) => {
+      const cell = (width - (columns - 1) * GAP) / columns;
+      const courtRows = [];
+      for (let start = 0; start < band.courts.length; start += columns) {
+        const courts = band.courts.slice(start, start + columns);
+        const captions = courts.map((court) => captionOf(court, cell));
+        const captionHeight = Math.max(0, ...captions.map((caption) => caption.lines.length)) * 8;
+        // A court the coach redrew has no label of its own: it is written above it.
+        const label = courts.some((court) => court.drawing) ? 10 : 0;
+        const natural = Math.max(...courts.map((court) => cell / aspectOf(court.svg)));
+        // A summed court is as tall as lets two rows of them share a page, and never smaller than a rotation court.
+        const smallest = Math.max(...courts.map((court) => (WIDTH - 2 * GAP) / 3 / aspectOf(court.svg)));
+        const fits = room - textHeight - label - 4 - captionHeight;
+        const cap = columns !== 1 ? Infinity : alone ? fits : Math.max(smallest, (room - BAND_GAP) / 2 - textHeight - label - 4 - captionHeight);
+        const courtHeight = Math.min(cap, natural) * shrink;
+        courtRows.push({ courts, captions, label, courtHeight, height: label + courtHeight + 4 + captionHeight });
+      }
+      const courtsHeight = courtRows.reduce((sum, row) => sum + row.height, 0) + Math.max(0, courtRows.length - 1) * 6;
+      return { cell, courtRows, courtsHeight, height: textHeight + courtsHeight };
+    };
+    const laidOut = rows.map((row) => {
+      const single = row.cells > 1;
+      const width = (WIDTH - (row.cells - 1) * GAP) / row.cells;
+      const columns = single ? 1 : 3;
+      // A court alone in its row: its title and choices may run across the page.
+      const textWidth = row.bands.length === 1 ? WIDTH : width;
+      const words = row.bands.map((band) => wording(band, textWidth));
+      const textHeight = Math.max(...words.map((entry) => entry.height));
+      let measured = row.bands.map((band) => measure(band, width, columns, textHeight));
+      let height = Math.max(...measured.map((entry) => entry.height));
+      // A band taller than a page (never with six courts of the usual shape): its courts are drawn smaller.
+      if (height > room) {
+        const tallest = measured.reduce((a, b) => (b.height > a.height ? b : a));
+        const courtsOnly = tallest.courtRows.reduce((sum, courtRow) => sum + courtRow.courtHeight, 0);
+        const shrink = Math.max(0.3, (room - (tallest.height - courtsOnly)) / courtsOnly);
+        measured = row.bands.map((band) => measure(band, width, columns, textHeight, shrink));
+        height = Math.max(...measured.map((entry) => entry.height));
+      }
+      return { row, width, columns, words, textHeight, measured, height };
+    });
+    // Rows flow down the pages; a row never splits.
+    const sheets: Array<typeof laidOut> = [];
+    let used = 0;
+    for (const entry of laidOut) {
+      if (!sheets.length || used + entry.height > room + 0.5) { sheets.push([entry]); used = 0; }
+      else sheets[sheets.length - 1].push(entry);
+      used += entry.height + BAND_GAP;
+    }
+    // A summed court with a page to itself grows: two thirds of the page wide, as far as the page lets it.
+    for (const sheet of sheets) {
+      const [only] = sheet;
+      if (sheet.length !== 1 || only.row.cells === 1 || only.row.bands.length !== 1) continue;
+      only.width = (WIDTH - 2 * GAP) / 3 * 2 + GAP;
+      only.measured = [measure(only.row.bands[0], only.width, 1, only.textHeight, 1, true)];
+      only.height = only.measured[0].height;
+    }
+    let rowIndex = 0;
+    for (const sheet of sheets) {
+      const page = add(sheetTitle);
+      page.elements.push(...pageLegendLines.map((line, i) => text(M, TOP + 6 + i * 8, line, 6)));
+      let y = top;
+      for (const { row, width, columns, words, textHeight, measured, height } of sheet) {
+        measured.forEach((layout, bandIndex) => {
+          const band = row.bands[bandIndex];
+          const x = M + bandIndex * (width + GAP);
+          const { heading, legend } = words[bandIndex];
+          heading.forEach((line, i) => page.elements.push(text(x, y + 8 + i * 10, line, 8, true, theme.accent)));
+          legend.forEach((line, i) => page.elements.push(text(x, y + heading.length * 10 + 6 + i * 7.5, line, 6)));
+          let cursor = y + textHeight;
+          layout.courtRows.forEach((courtRow, courtRowIndex) => {
+            courtRow.courts.forEach((court, col) => {
+              const cx = x + col * (layout.cell + GAP);
+              const caption = courtRow.captions[col];
+              if (caption.cut) deferred.push({ title: `${band.piece.title} · ${court.label}`, body: court.sample ?? '' });
+              if (court.drawing) page.elements.push(text(cx + 4, cursor + 8, court.label, 7.2, true));
+              // A court held back by its height starts under its title, at the left of its cell, not in the middle of it.
+              const drawnWidth = Math.min(layout.cell, courtRow.courtHeight * aspectOf(court.svg));
+              page.elements.push(fitBookletCourt(court.svg, cx, cursor + courtRow.label, drawnWidth, courtRow.courtHeight, `p${pages.length}z${rowIndex}b${bandIndex}c${courtRowIndex * columns + col}`));
+              caption.lines.forEach((line, j) => page.elements.push(text(cx + 4, cursor + courtRow.label + courtRow.courtHeight + 10 + j * 8, line, 6)));
+            });
+            cursor += courtRow.height + 6;
+          });
+        });
+        y += height + BAND_GAP;
+        rowIndex += 1;
+      }
+    }
+  };
   const rememberNotes = (piece?: ResolvedBoardPiece) => {
     if (piece?.note.trim()) deferred.push({ id: `${piece.id}:note`, title: piece.title, body: piece.note, inBox: notesInBox.has(`${piece.id}:note`) });
     if (piece && report.pieceEdits?.[piece.id]?.subtitle !== undefined && piece.subtitle) deferred.push({ id: `${piece.id}:subtitle`, title: piece.title, body: piece.subtitle });
@@ -912,14 +1064,20 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   }
   // Zone analysis: one page per phase (or per custom view), the six rotations as on the setter's page.
   // On the board, or (without a board selection) when the sheet is switched on.
-  const zonePieces = resolvedBoardPieces.filter((p) => p.sheetId === 'zones');
-  if (zonePieces.length) {
+  // A view with no attack in it stays on the board and is not printed.
+  const zonePieces = resolvedBoardPieces.filter((p) => p.sheetId === 'zones' && !p.unprinted);
+  const zonePageOf = new Map((view.zones?.pages ?? []).map((zonePage) => [zonesPieceId(zonePage.key), zonePage]));
+  const zonePage = (piece: ResolvedBoardPiece) => zonePageOf.get(report.pieceCopies?.[piece.id] ?? piece.id);
+  if (zonePieces.length && zonePieces.every((piece) => zonePage(piece)?.custom)) {
+    // The coach's views: bands that share the pages (see zoneViewBands).
     component = 'zones';
-    // A custom view says what it shows in its own legend; the default pages share the sheet's.
-    const zoneLegends = new Map((view.zones?.pages ?? []).map((zonePage) => [zonesPieceId(zonePage.key), zonePage.legend]));
+    zonePieces.forEach(rememberNotes);
+    zoneViewBands(zonePieces);
+  } else if (zonePieces.length) {
+    component = 'zones';
     for (const piece of zonePieces) {
       rememberNotes(piece);
-      const legend = zoneLegends.get(report.pieceCopies?.[piece.id] ?? piece.id) ?? view.zones?.legend ?? '';
+      const legend = zonePage(piece)?.legend ?? view.zones?.legend ?? '';
       grids(piece.title, (piece.courts ?? []).map((court) => ({ title: court.label, court, body: court.sample, descriptionBelow: true, titleInCourt: !court.drawing })), 3, 2, BOTTOM, legend);
     }
   }
@@ -967,7 +1125,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   if (custom && settings.includeBoardExtras) {
     const included = new Set([...zonePieces.map((p) => p.id), PIECE_TEAM_ROSTER, PIECE_TEAM_STARTS, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTERS, PIECE_KEYS_MAIN, PIECE_OVERVIEW_BREAK_REACTION, PIECE_RECEPTION_SERVE_TARGETS, ...attackers.map(p => p.id), ...setters.flatMap(s => s.bands.map(b => setterPieceId(s.player.key,b.key))),
       ...(drawable.size ? servers.map(p => p.id) : [])]);
-    const extraPieces = resolveBoardPieces(report, view, t).filter((p) => !included.has(p.id));
+    const extraPieces = resolveBoardPieces(report, view, t).filter((p) => !included.has(p.id) && !p.unprinted);
     const extraCards: Card[] = [];
     const extraParagraphs: Array<{ label?: string; body: string }> = [];
     for (const piece of extraPieces) {
@@ -1011,7 +1169,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   }
   if (a4) {
     // Keep the full report's statistical detail alongside the mandatory booklet diagrams.
-    const detailed = new Map(resolveBoardPieces(report, view, t).map(piece => [piece.id, piece]));
+    const detailed = new Map(resolveBoardPieces(report, view, t).filter(piece => !piece.unprinted).map(piece => [piece.id, piece]));
     if (!showAttackers) for (const piece of attackers) detailed.delete(piece.id);
     if (breakLines.length) detailed.delete(PIECE_OVERVIEW_BREAK_REACTION);
     // Already drawn on the "Team" page.
@@ -1059,6 +1217,8 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         table.rows.forEach(row => drawRow(row.map(formatViewCell), false));
         detailPage = page; detailY = y + 20;
       }
+      // The legend of a zone view of the coach is printed on its own page: not again in the notes.
+      if (piece.sheetId === 'zones' && zonePage(piece)?.custom && report.pieceEdits?.[piece.id]?.subtitle === undefined) continue;
       const body = [piece.subtitle, ...(piece.id === PIECE_KEYS_MAIN ? [] : piece.items ?? []), ...(piece.secondaryItems ?? [])].filter(Boolean).join('\n');
       if (body) deferred.push({ id: `${piece.id}:details`, title: piece.title, body });
     }

@@ -108,6 +108,8 @@ export interface ResolvedBoardPiece {
   drawing?: OpponentReportDrawing;
   note: string;
   isModified: boolean;
+  /** On the board only (a zone view with no attack in it): no page in the booklet, the files or the share link. */
+  unprinted?: boolean;
 }
 
 function applyTableEdit(base: ViewTable, edit?: OpponentReportPieceEdit['table']): ViewTable {
@@ -540,6 +542,8 @@ export function buildBoardPieceCatalog(
       courts: page.courts.map((court) => resolveCourt(id, court.key, court.label, court.svg, edit, netLabel, court.sample)),
       note: edit?.note ?? '',
       isModified: hasPieceEdit(edit),
+      // A view with no attack stays on the board, where the coach can change it, and is not printed.
+      ...(page.custom && page.total === 0 ? { unprinted: true } : {}),
     });
   }
 
@@ -867,25 +871,40 @@ export function resolveBoardPieces(
 
 /**
  * Saves the zone analysis views of the coach (none = back to the two default pages) and keeps her
- * board selection in step: the pieces of removed views leave it, new views enter it right where the
- * zone pages are, in the order of the views, and a page she had taken off the board stays off.
+ * board selection in step. A change of choices inside a view leaves the board as she arranged it;
+ * views moved up or down swap the places of their pieces; the piece of a removed view leaves the
+ * board, a new view enters it after the view before it, and a page she took off the board stays off.
  */
 export function applyReportZoneViews(report: OpponentReport, nextViews: readonly ReportZoneViewConfig[] | undefined): OpponentReport {
   const keysOf = (views: readonly ReportZoneViewConfig[] | undefined) => (views && views.length > 0 ? views : defaultReportZoneViews()).map((view) => view.id);
-  const previous = keysOf(readReportZoneViews(report.zoneViews));
-  const next = keysOf(nextViews);
+  const previous = keysOf(readReportZoneViews(report.zoneViews)).map(zonesPieceId);
+  const next = keysOf(nextViews).map(zonesPieceId);
   const { zoneViews: _replaced, ...rest } = report;
   const result: OpponentReport = { ...rest, ...(nextViews && nextViews.length > 0 ? { zoneViews: [...nextViews] } : {}) };
   const selection = report.boardPieceIds;
   if (!selection) return result;
-  const zoneIds = new Set([...previous, ...next].map(zonesPieceId));
+  // The same views in the same order: only their choices changed.
+  if (previous.length === next.length && previous.every((id, index) => id === next[index])) return result;
+  const zoneIds = new Set([...previous, ...next]);
   const at = selection.findIndex((id) => zoneIds.has(id));
   // No zone page in the selection: the sheet is added by its booklet option, which follows the views by itself.
   if (at < 0) return result;
-  const kept = next.filter((key) => selection.includes(zonesPieceId(key)) || !previous.includes(key)).map(zonesPieceId);
-  const before = selection.slice(0, at).filter((id) => !zoneIds.has(id));
-  const after = selection.slice(at).filter((id) => !zoneIds.has(id));
-  return { ...result, boardPieceIds: [...before, ...kept, ...after] };
+  if (previous.length === next.length && previous.every((id) => next.includes(id))) {
+    // Views moved up or down: their pieces take the order of the views, in the places they hold.
+    const order = next.filter((id) => selection.includes(id));
+    let slot = 0;
+    return { ...result, boardPieceIds: selection.map((id) => (zoneIds.has(id) ? order[slot++] : id)) };
+  }
+  // Views added or removed: the other pieces keep the order the coach gave them.
+  const ids = selection.filter((id) => !zoneIds.has(id) || next.includes(id));
+  next.forEach((id, index) => {
+    if (previous.includes(id) || ids.includes(id)) return;
+    let anchor = -1;
+    for (let before = index - 1; before >= 0 && anchor < 0; before -= 1) anchor = ids.indexOf(next[before]);
+    const firstZone = ids.findIndex((entry) => zoneIds.has(entry));
+    ids.splice(anchor >= 0 ? anchor + 1 : firstZone >= 0 ? firstZone : at, 0, id);
+  });
+  return { ...result, boardPieceIds: ids };
 }
 
 /** Duplicate an analysis instance, preserving its current manual edits independently. */

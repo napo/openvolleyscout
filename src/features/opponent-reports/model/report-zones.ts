@@ -76,6 +76,9 @@ export interface ReportZonePage {
   legend: string;
   /** A view of the coach: it stays on the board even with no attack in it, so she sees it and can change it. */
   custom?: boolean;
+  /** A view of the coach, the two halves of its legend: its choices, and what the four values and the frames are. */
+  choices?: string;
+  valuesLegend?: string;
 }
 
 export interface ReportZoneView {
@@ -94,7 +97,9 @@ export function defaultReportZoneViews(): ReportZoneViewConfig[] {
 }
 
 const MAX_ZONE_VIEWS = 24;
-const MAX_LABEL_LENGTH = 120;
+/** Longest name of a view: about what three lines of a band title hold. The editor's field stops there. */
+export const REPORT_ZONE_VIEW_LABEL_MAX = 120;
+const MAX_LABEL_LENGTH = REPORT_ZONE_VIEW_LABEL_MAX;
 const ZONE_VIEW_ID = /^[\w.~-]{1,80}$/;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isListOrAbsent = (value: unknown) => value === undefined || value === null || Array.isArray(value);
@@ -314,7 +319,7 @@ export function reportZoneViewAutoLabel(view: ReportZoneViewConfig, playerLabel:
  * them under a court; the rotations are in the court titles), then what the four values of a box
  * and the two frames are.
  */
-function customLegend(view: ReportZoneViewConfig, labels: ReadonlyMap<string, string>, t: ViewT): string {
+function customLegend(view: ReportZoneViewConfig, labels: ReadonlyMap<string, string>, t: ViewT): { legend: string; choices: string; valuesLegend: string } {
   const choices = [
     t(view.mode === 'served' ? 'zoneAnalysisModeServed' : 'zoneAnalysisModeClassic'),
     t(view.grid === 9 ? 'zoneAnalysisGrid9' : 'zoneAnalysisGrid6'),
@@ -325,7 +330,8 @@ function customLegend(view: ReportZoneViewConfig, labels: ReadonlyMap<string, st
     view.evaluations?.length ? `${t('zoneAnalysisResult')}: ${view.evaluations.join(' ')}` : null,
   ].filter(Boolean).join(' · ');
   const [v1, v2, v3, v4] = reportZoneViewValues(view).map((value) => t(ZONE_VALUE_KEYS[value]));
-  return `${choices}. ${t('opponentReportZonesLegendCustom', { v1, v2, v3, v4 })}`;
+  const valuesLegend = t('opponentReportZonesLegendCustom', { v1, v2, v3, v4 });
+  return { legend: `${choices}. ${valuesLegend}`, choices, valuesLegend };
 }
 
 function customPage(source: ReportZoneAttacks, view: ReportZoneViewConfig, t: ViewT): ReportZonePage {
@@ -350,6 +356,10 @@ function customPage(source: ReportZoneAttacks, view: ReportZoneViewConfig, t: Vi
         reserveSetterBox,
         setterLabel: t('zoneAnalysisSetterBox'),
         playerLabel: (id) => source.labels.get(id) ?? '?',
+        // One court for several rotations is printed large: more attackers per zone, in boxes a little
+        // taller when they are nine. Nine zones in a small court: the lines that fit. Either way the
+        // lines stay clear of the zone number and "+N" counts the attackers left out.
+        ...(rotation === null ? { maxPlayers: 5, overflowMark: true, ...(view.grid === 9 ? { boxHeight: 74 } : {}) } : view.grid === 9 ? { overflowMark: true } : {}),
       }),
     };
   });
@@ -358,7 +368,7 @@ function customPage(source: ReportZoneAttacks, view: ReportZoneViewConfig, t: Vi
     title: view.label.trim() || reportZoneViewAutoLabel(view, (key) => source.labels.get(key) ?? '?', t),
     total: results.reduce((sum, { result }) => sum + result.total, 0),
     courts,
-    legend: customLegend(view, source.labels, t),
+    ...customLegend(view, source.labels, t),
     custom: true,
   };
 }
