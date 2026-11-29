@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Tactical report, Setting distribution: each view in "Configure distribution views" has a Rotation filter with a "Draw together / Draw separately" switch and two shortcuts, "Setter back row (3 attackers)" for P1, P6, P5 and "Setter front row (2 attackers)" for P4, P3, P2. Draw together adds up the chosen rotations on one court (all six when none is chosen), and with Base drawn separately you get one summed court per base. Saved reports do not change; a view that keeps only some rotations prints no video QR code, because its clips would show every rotation.
+
+### Fixed
+- Shared video playlist (the page opened by a link or a QR code): a playlist that mixed matches whose video is a file and matches on YouTube stopped at the first YouTube clip. Each clip now plays on its own player, back and forth.
+- Pages opened from a shared link or a QR code (video playlist, tactical report, statistics) now take a new version of the app by themselves. Before, a phone that only opened such links could stay on an old version for weeks, corrections included. If someone still sees an old problem on such a page, closing every tab of the site once and opening the link again is enough; from then on it updates alone.
+
 ## 0.54.0 - 2026-11-28
 
 ### Added
