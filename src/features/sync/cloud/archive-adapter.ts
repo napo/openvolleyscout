@@ -11,7 +11,7 @@
 import { normalizeMatchProject } from '@src/domain/match';
 import type { MatchProject } from '@src/domain/match/types';
 import { matchProjectDb } from '@src/infrastructure/db/match-project-db';
-import { buildMatchSummary, loadStoredProject } from '@src/infrastructure/storage/match-project-storage';
+import { buildMatchSummary } from '@src/infrastructure/storage/match-project-storage';
 import { useDefenseSystemStore, useReceptionSystemStore } from '@src/features/systems/model';
 import type { DefenseSystemBlock, ReceptionSystemBlock } from '@src/domain/systems/types';
 import { refreshPrintBrandingFromDatabase } from '@src/features/branding/print-branding';
@@ -19,27 +19,17 @@ import type { AppAssetRecord } from '@src/infrastructure/db/match-project-db';
 import { CloudSyncController } from './controller';
 import type { CloudSyncArchive } from './engine';
 import { notifyLocalDataChanged } from './local-change-bus';
+import { SYNC_TABLES, pauseForScreen, readLocalSnapshot } from './local-snapshot';
+import { getRoundOffload } from './round-offload';
 import {
   type CloudCollection,
   type CloudSnapshot,
   type CloudSystemRecord,
-  type DeletionMap,
   type SnapshotDiff,
   keyOf,
   recordStamp,
 } from './merge';
 
-const SYNC_TABLES = () => [
-  matchProjectDb.matchProjects,
-  matchProjectDb.matchSummaries,
-  matchProjectDb.archivedTeams,
-  matchProjectDb.archivedRosters,
-  matchProjectDb.archivedCompetitions,
-  matchProjectDb.opponentReports,
-  matchProjectDb.systemBlocks,
-  matchProjectDb.appAssets,
-  matchProjectDb.syncDeletions,
-];
 
 /** Table holding each collection, and how to find a record in it by id. */
 async function readRecord(collection: CloudCollection, id: string): Promise<unknown> {
@@ -137,32 +127,10 @@ export function createLiveCloudSyncArchive(): CloudSyncArchive {
     },
 
     async snapshot(): Promise<CloudSnapshot> {
-      return matchProjectDb.transaction('r', SYNC_TABLES(), async () => {
-        const [matches, teams, rosters, competitions, opponentReports, systems, appAssets, deletionRows] = await Promise.all([
-          matchProjectDb.matchProjects.toArray(),
-          matchProjectDb.archivedTeams.toArray(),
-          matchProjectDb.archivedRosters.toArray(),
-          matchProjectDb.archivedCompetitions.toArray(),
-          matchProjectDb.opponentReports.toArray(),
-          matchProjectDb.systemBlocks.toArray(),
-          matchProjectDb.appAssets.toArray(),
-          matchProjectDb.syncDeletions.toArray(),
-        ]);
-        const deletions: DeletionMap = {};
-        for (const row of deletionRows) deletions[row.key] = row.deletedAt;
-        return {
-          matches: matches.map((match) => loadStoredProject(match)),
-          teams,
-          rosters,
-          competitions,
-          opponentReports,
-          receptionSystems: systems.filter((row) => row.kind === 'receptionSystems').map((row) => row.block),
-          defenseSystems: systems.filter((row) => row.kind === 'defenseSystems').map((row) => row.block),
-          appAssets,
-          deletions,
-        };
-      });
+      return readLocalSnapshot(pauseForScreen);
     },
+
+    offload: () => getRoundOffload(),
 
     async applySync(diff: SnapshotDiff, read: ReadonlyMap<string, string>): Promise<number> {
       let systemsChanged = false;

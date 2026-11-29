@@ -29,7 +29,12 @@ function asSystemRecords(items: readonly unknown[]): CloudSystemRecord[] {
   ));
 }
 
-export function writeCloudSyncFile(snapshot: CloudSnapshot, presence: Presence = snapshot.presence ?? EMPTY_PRESENCE): Uint8Array {
+export function writeCloudSyncFile(
+  snapshot: CloudSnapshot,
+  presence: Presence = snapshot.presence ?? EMPTY_PRESENCE,
+  /** Passed by the sync worker, which cannot read the id kept in the page's storage. */
+  deviceId: string = getOrCreateDeviceId(),
+): Uint8Array {
   const baseBytes = buildOvsBackupBundle(
     [...snapshot.matches],
     {
@@ -46,7 +51,7 @@ export function writeCloudSyncFile(snapshot: CloudSnapshot, presence: Presence =
       includeSystems: true,
       includeAppAssets: true,
     },
-    getOrCreateDeviceId(),
+    deviceId,
     {
       receptionSystems: [...snapshot.receptionSystems],
       defenseSystems: [...snapshot.defenseSystems],
