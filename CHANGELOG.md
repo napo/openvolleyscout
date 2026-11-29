@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.55.0 - 2026-11-29
 
 ### Added
 - Tactical report, Setting distribution: each view in "Configure distribution views" has a Rotation filter with a "Draw together / Draw separately" switch and two shortcuts, "Setter back row (3 attackers)" for P1, P6, P5 and "Setter front row (2 attackers)" for P4, P3, P2. Draw together adds up the chosen rotations on one court (all six when none is chosen), and with Base drawn separately you get one summed court per base. Saved reports do not change; a view that keeps only some rotations prints no video QR code, because its clips would show every rotation.
