@@ -2620,6 +2620,28 @@
     color: var(--color-text-primary);
 }
 
+.scouting-screen__manage-action-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.scouting-screen__manage-action-toggle input {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+}
+
+.scouting-screen__manage-action-hint {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.35;
+    color: var(--color-text-secondary);
+}
+
 .scouting-screen__manage-action-proposal>span,
 .scouting-screen__manage-action-confirmation>span {
     font-size: 0.72rem;

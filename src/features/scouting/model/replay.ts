@@ -256,12 +256,39 @@ function applyReplayEvent(liveMatch: LiveMatchState, event: MatchEvent, roleOf?:
     case 'replay_action':
     case 'video_check_correction':
     case 'sanction_recorded':
-    case 'dead_ball_event_recorded':
       return {
         ...liveMatch,
         updatedAt: event.createdAt,
         eventLog: [...liveMatch.eventLog, event],
       };
+    case 'dead_ball_event_recorded': {
+      const base = { ...liveMatch, updatedAt: event.createdAt, eventLog: [...liveMatch.eventLog, event] };
+      if (typeof event.liberoAutoMiddleReplacement !== 'boolean') {
+        return base;
+      }
+
+      // The scout turned the automatic libero change on or off for this team.
+      const lineupKey = event.teamSide === 'home' ? 'homeActiveLineup' : 'awayActiveLineup';
+      const lineup = liveMatch[lineupKey];
+      if (!lineup) {
+        return base;
+      }
+
+      // A fresh start for the automatic change: it no longer leaves alone a
+      // player sent back by hand before (the libero going out when it is
+      // turned off is recorded as such an exchange).
+      const { liberoHeldOutForPlayerId: _released, ...personnelState } = lineup.personnelState;
+      return {
+        ...base,
+        [lineupKey]: {
+          ...lineup,
+          personnelState: {
+            ...personnelState,
+            liberoAutoMiddleReplacement: event.liberoAutoMiddleReplacement,
+          },
+        },
+      };
+    }
     case 'manual_correction': {
       // Between rallies only, like the scorer's corrections in DataVolley.
       if (!liveMatch.isSetStarted || liveMatch.isRallyActive) {

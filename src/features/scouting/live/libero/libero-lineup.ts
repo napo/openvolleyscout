@@ -47,7 +47,7 @@ export function applyLiberoReplacementToLineup(
   });
   // The libero who comes in becomes the first one: the next automatic or
   // proposed entry offers them, not the libero chosen at set start.
-  const personnel = normalizedLineup.personnelState;
+  const { liberoHeldOutForPlayerId: _previouslyHeldOut, ...personnel } = normalizedLineup.personnelState;
   const swapsLiberoOrder = event.action !== 'regular_returns'
     && event.playerInId === personnel.secondLiberoPlayerId
     && Boolean(personnel.liberoPlayerId);
@@ -56,8 +56,13 @@ export function applyLiberoReplacementToLineup(
     ...(swapsLiberoOrder
       ? { liberoPlayerId: personnel.secondLiberoPlayerId, secondLiberoPlayerId: personnel.liberoPlayerId }
       : {}),
-    onCourtPlayerIds: updateOnCourtAfterLiberoSwap(normalizedLineup.personnelState, event.playerOutId, event.playerInId),
+    onCourtPlayerIds: updateOnCourtAfterLiberoSwap(personnel, event.playerOutId, event.playerInId),
     lastLiberoReplacementRallyNumber: event.rallyNumber,
+    // Sent back by the scout while still in the back row: the automatic change
+    // does not put the libero in for them again (see updateLiberoFrontRowStatus).
+    ...(event.action === 'regular_returns' && event.reason === 'manual'
+      ? { liberoHeldOutForPlayerId: event.replacedPlayerId }
+      : {}),
     activeLiberoState: event.action === 'regular_returns'
       ? undefined
       : {

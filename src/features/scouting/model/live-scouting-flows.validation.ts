@@ -3368,10 +3368,13 @@ function validateLiberoRulesEngine(): number {
   assertions += expectTruthy(enteredLineup, 'rules engine applies legal back-row libero entry');
 
   const sameRallyLiveMatch = createLiveMatch({ homeLineup: enteredLineup!, currentRallyNumber: 1 });
+  // The scout records what happens: an exchange can be corrected at once, so
+  // the manual proposals do not wait for a rally (the libero back out, or the
+  // other libero in).
   assertions += expectDeepEqual(
-    getManualLiberoReplacementProposals(sameRallyLiveMatch, 'home'),
-    [],
-    'rules engine blocks repeated libero replacements in same rally',
+    getManualLiberoReplacementProposals(sameRallyLiveMatch, 'home').map((proposal) => proposal.action),
+    ['regular_returns', 'second_libero_enters'],
+    'rules engine offers the manual libero exchanges also in the same rally',
   );
   const sameRallySecondLiberoEvent: Extract<MatchEvent, { type: 'libero_replacement_made' }> = {
     id: 'same-rally-second-libero',

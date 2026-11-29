@@ -54,7 +54,11 @@ export function ScoutingLockGate({ project }: { project: MatchProject }) {
     if (!heldElsewhere) return undefined;
     const reload = async () => {
       const fresh = await matchRepository.getById(matchId).catch(() => null);
-      if (fresh) setActiveProject(fresh);
+      if (!fresh) return;
+      // The live match follows the other device's copy together with the match itself:
+      // a copy shown without it would be taken for a save of this screen and ignored.
+      useScoutingStore.getState().syncWithProject(fresh);
+      setActiveProject(fresh);
     };
     void reload();
     const stop = subscribeDataChanges((origin) => {

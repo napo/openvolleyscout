@@ -190,19 +190,16 @@ export function getNormalSubstitutionEligibility(input: {
   const playerOutSlot = getSlotByPlayerId(lineup, input.playerOutId);
   const onCourtPlayerIds = new Set(lineup.personnelState.onCourtPlayerIds);
   const liberoPlayerIds = getRegisteredLiberoPlayerIds(lineup);
-  const outgoingRosterPlayer = input.rosterPlayers.find((player) => player.id === input.playerOutId);
-  const incomingRosterPlayer = input.rosterPlayers.find((player) => player.id === input.playerInId);
 
   if (!playerOutSlot || playerOutSlot.isLibero) {
     return { isEligible: false, reason: 'player_out_not_on_court' };
   }
 
-  if (
-    liberoPlayerIds.has(input.playerOutId)
-    || liberoPlayerIds.has(input.playerInId)
-    || outgoingRosterPlayer?.isLibero
-    || incomingRosterPlayer?.isLibero
-  ) {
+  // Only the liberos of this set are out of a substitution (their exchanges
+  // are recorded apart). A player marked libero in the roster who is not a
+  // libero in this set comes in and goes out like anyone else: the scout
+  // records what the team does.
+  if (liberoPlayerIds.has(input.playerOutId) || liberoPlayerIds.has(input.playerInId)) {
     return { isEligible: false, reason: 'libero_not_allowed' };
   }
 

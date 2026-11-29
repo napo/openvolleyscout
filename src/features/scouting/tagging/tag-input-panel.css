@@ -455,6 +455,11 @@
     color: var(--color-primary, #4b61d1);
 }
 
+/* The player out for the libero: a tap brings them back on court. */
+.tag-input .tag-court__extra--replaced:not(.is-selected) {
+    border-style: dashed;
+}
+
 .tag-court__extras > .tag-input__player,
 .tag-court__extras > .tag-input__bench-toggle {
     flex: 1 1 4.5rem;

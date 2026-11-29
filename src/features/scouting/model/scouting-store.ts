@@ -27,13 +27,12 @@ import {
   buildUndoLastPointEventLog,
   getUndoLastPointAvailability,
 } from './score-corrections';
-import { getLineupForTeamSide, isActiveLiberoServing } from '../live/libero';
 import {
   buildGroupedUndoResult,
   createUndoEntry,
   getGroupedUndoAvailability } from './live-undo-stack';
 import { loadUndoStack, saveUndoStack } from './live-undo-persistence';
-import { shiftUndoEntriesForInsertion } from './live-undo-entry';
+import { realignUndoEntries, shiftUndoEntriesForInsertion } from './live-undo-entry';
 
 // Roster roles of the project being scouted, so a replay can tell a setter from a stand-in after
 // a substitution. Set whenever the store is synced with the project (it holds one match at a time).
@@ -59,11 +58,26 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
   liveMatch: null,
   activeConfig: null,
   undoStack: [],
+  eventLogRevision: 0,
 
-  syncWithProject: (project) => {
+  syncWithProject: (project, options) => {
     playerRoleLookup = project ? createPlayerRoleLookup(project) : undefined;
     const currentLiveMatch = get().liveMatch;
     const incomingProjectId = project?.metadata.id;
+
+    // A copy of the match this screen is scouting came back from a save (the
+    // match itself, the video position, a note): the live match is the newer
+    // one. Rebuilding it from that copy would bring back rallies just undone
+    // or codes just deleted, since a save started before them carries them.
+    if (
+      options?.preferLiveMatch
+      && currentLiveMatch
+      && project
+      && currentLiveMatch.activeProjectId === incomingProjectId
+    ) {
+      set({ activeConfig: project.scoutingConfig ?? null });
+      return;
+    }
 
     // Guard: do not rebuild liveMatch when the persisted project is behind or equal to the
     // current in-flight live match.  This prevents persistence write-backs from overwriting
@@ -136,16 +150,9 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
   startRally: () => {
     const state = get().liveMatch;
     if (!state || !state.isSetStarted || state.isRallyActive) return;
-    if (state.servingTeam) {
-      const servingLineup = getLineupForTeamSide(state, state.servingTeam);
-      if (servingLineup && isActiveLiberoServing({
-        lineup: servingLineup,
-        servingTeam: state.servingTeam,
-        teamSide: state.servingTeam,
-      })) {
-        return;
-      }
-    }
+    // No check on who is in position 1: with the libero there the app sends
+    // the regular player back by itself before the serve, and when it has not
+    // (an exchange just made by hand) the rally must still be recorded.
 
     const event = buildRallyStartedEvent();
     const liveMatch = rebuildLiveMatch([...state.eventLog, event], state.activeProjectId);
@@ -325,7 +332,7 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
       return false;
     }
 
-    set({ liveMatch: nextLiveMatch });
+    set((state) => ({ liveMatch: nextLiveMatch, eventLogRevision: state.eventLogRevision + 1 }));
     return true;
   },
 
@@ -341,6 +348,10 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
 
   shiftUndoStackForInsertion: (insertedAt) => {
     set((state) => ({ undoStack: shiftUndoEntriesForInsertion(state.undoStack, insertedAt) }));
+  },
+
+  realignUndoStack: (previousLog, nextLog) => {
+    set((state) => ({ undoStack: realignUndoEntries(state.undoStack, previousLog, nextLog) }));
   },
 
   clearUndoStack: () => {

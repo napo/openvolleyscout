@@ -87,7 +87,9 @@ import {
   isOperationalScoutingStage,
   updateScoutingConfig,
   usesFixedScoutingShell,
+  useLiveMatchFromProject,
   useScoutingPersistence,
+  withLiveMatchEvents,
   buildReplayCorrectionEventLog,
   buildRedCardCorrectionEventLog,
   buildManualCorrectionEventLog,
@@ -118,9 +120,12 @@ import {
 import {
   buildLiberoReplacementMadeEvent,
   buildLiberoTapEventLog,
+  buildLiberoAutomationEvents,
   getAutomaticLiberoReplacementProposal,
   getLiberoTapProposal,
   getSidelinePlayers,
+  insertBetweenRallies,
+  isLiberoAutomationOn,
   getManualLiberoReplacementProposals,
   validateLiberoTouch,
   type LiberoReplacementProposal,
@@ -276,7 +281,6 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   }, [isLiveMenuOpen, setLiveMenuOpen]);
   const setCourtOrientation = useCourtOrientationStore((state) => state.setOrientation);
   const liveMatch = useScoutingStore((state) => state.liveMatch);
-  const syncWithProject = useScoutingStore((state) => state.syncWithProject);
   const startSet = useScoutingStore((state) => state.startSet);
   const startRally = useScoutingStore((state) => state.startRally);
   const recordTouch = useScoutingStore((state) => state.recordTouch);
@@ -460,10 +464,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   }, [searchParams]);
 
   useScoutingPersistence(activeProject);
-
-  useEffect(() => {
-    syncWithProject(activeProject);
-  }, [activeProject, syncWithProject]);
+  useLiveMatchFromProject(activeProject);
 
   const stageSummary = useMemo(
     () => getScoutingStageSummary(activeProject, liveMatch),
@@ -922,7 +923,10 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       : currentLiveMatch.awayActiveLineup;
     // When automatic middle replacement is off, tapping the libero beside the
     // court selects them directly for a touch without recording an exchange.
-    if (!(teamLineup?.personnelState?.liberoAutoMiddleReplacement ?? true)) {
+    // The player a libero is on court for (an exchange recorded by hand) still
+    // comes back with a tap: they must never be out of reach.
+    const isReplacedPlayer = teamLineup?.personnelState?.activeLiberoState?.replacedPlayerId === playerId;
+    if (!(teamLineup?.personnelState?.liberoAutoMiddleReplacement ?? true) && !isReplacedPlayer) {
       return true;
     }
 
@@ -1103,25 +1107,55 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       hasReentered: Boolean(reentryPair),
     });
 
-    const log = currentLiveMatch.eventLog;
-    let insertAt = log.length;
-    if (currentLiveMatch.currentRallyTouches.length > 0) {
-      for (let index = log.length - 1; index >= 0; index -= 1) {
-        if (log[index].type === 'rally_started') {
-          insertAt = index;
-          break;
-        }
-      }
-    }
-    if (!replaceLiveMatchEvents([...log.slice(0, insertAt), substitution, ...log.slice(insertAt)])) {
+    // Before the start of the rally whenever one is open, also when its
+    // touches were all taken back: a substitution inside a rally cannot be read back.
+    const { eventLog, insertedAt } = insertBetweenRallies(currentLiveMatch, [substitution]);
+    if (!replaceLiveMatchEvents(eventLog)) {
       return false;
     }
     // Undo entries count events: an insertion in the middle shifts the later ones.
-    if (insertAt < log.length) {
-      useScoutingStore.getState().shiftUndoStackForInsertion(insertAt);
+    if (insertedAt !== null) {
+      useScoutingStore.getState().shiftUndoStackForInsertion(insertedAt);
     }
     syncCourtStateFromLiveMatch();
     return true;
+  };
+
+  // The automatic libero change for the middle blockers, turned on or off for
+  // one team during the set (it was only possible when entering a lineup).
+  const handleLiberoAutomationChange = (teamSide: TeamSide, enabled: boolean) => {
+    const currentLiveMatch = useScoutingStore.getState().liveMatch;
+    if (!currentLiveMatch || isLiberoAutomationOn(currentLiveMatch, teamSide) === enabled) {
+      return;
+    }
+
+    const events = buildLiberoAutomationEvents(currentLiveMatch, teamSide, enabled);
+    const eventCountBefore = currentLiveMatch.eventLog.length;
+    const { eventLog, insertedAt } = insertBetweenRallies(currentLiveMatch, events);
+    if (events.length === 0 || !replaceLiveMatchEvents(eventLog)) {
+      return;
+    }
+
+    if (insertedAt === null) {
+      pushUndoEntry({ eventCountBefore, label: 'libero_automation', actionType: 'libero_automation' });
+    } else {
+      events.forEach(() => useScoutingStore.getState().shiftUndoStackForInsertion(insertedAt));
+    }
+    syncCourtStateFromLiveMatch();
+
+    // The exchange offered in the events window was worked out before the change.
+    const updatedLiveMatch = useScoutingStore.getState().liveMatch;
+    setManageActionDraft((currentDraft) => (
+      currentDraft?.eventType === 'libero_replacement' && updatedLiveMatch
+        ? {
+            ...currentDraft,
+            liberoProposal: getManualLiberoReplacementProposals(updatedLiveMatch, currentDraft.teamSide)[0] ?? null,
+          }
+        : currentDraft
+    ));
+    showTransientCourtMessage(t(enabled ? 'liberoAutomationTurnedOn' : 'liberoAutomationTurnedOff', {
+      team: teamSide === 'home' ? homeTeamName : awayTeamName,
+    }));
   };
 
   // A position left empty at set start gets its player by jersey number. The
@@ -1375,8 +1409,9 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       skill: draft.skill,
     });
     if (!liberoTouchValidation.isValid) {
+      // The scout records what happens on court: the touch is kept and the
+      // rule is only recalled (the scout may then correct the player).
       showTransientCourtMessage(getLiberoTouchViolationMessage(liberoTouchValidation.violation));
-      return;
     }
 
     if (!latestLiveMatch.isRallyActive) {
@@ -1717,8 +1752,10 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   };
 
   const persistPointNotes = (nextNotes: PointNote[]) => {
-    const latestProject = useAppStore.getState().activeProject;
-    if (!latestProject) return;
+    const shownProject = useAppStore.getState().activeProject;
+    if (!shownProject) return;
+    // With the events being scouted: the match on screen can be a save behind.
+    const latestProject = withLiveMatchEvents(shownProject);
     const currentVideoAnalysis = latestProject.videoAnalysis ?? createDefaultMatchVideoAnalysis();
     const updatedProject = {
       ...latestProject,
@@ -1771,9 +1808,12 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     setPointNoteModal(null);
   };
 
-  const replaceLiveMatchEventsAndClearUndo = (events: MatchEvent[]) => {
+  // Code list: a code edited, deleted or inserted. The undo history follows
+  // the events that are still there, so Undo keeps working after a correction.
+  const replaceLiveMatchEventsFromCodeList = (events: MatchEvent[]) => {
+    const previousLog = useScoutingStore.getState().liveMatch?.eventLog ?? [];
     const ok = replaceLiveMatchEvents(events);
-    if (ok) useScoutingStore.getState().clearUndoStack();
+    if (ok) useScoutingStore.getState().realignUndoStack(previousLog, events);
     return ok;
   };
 
@@ -1942,6 +1982,8 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     }
 
     let nextEventLog: MatchEvent[] | null = null;
+    // Set when the event went before the start of the open rally instead of at the end.
+    let insertedAt: number | null = null;
 
     switch (manageActionDraft.eventType) {
       case 'replay':
@@ -2017,8 +2059,9 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           && !pair.hasReentered
         ));
 
-        nextEventLog = [
-          ...liveMatch.eventLog,
+        // With a rally open the change is recorded before its start: appended
+        // after the touches it could not be read back and nothing would be recorded.
+        ({ eventLog: nextEventLog, insertedAt } = insertBetweenRallies(liveMatch, [
           buildSubstitutionMadeEvent({
             liveMatch,
             teamSide: manageActionDraft.teamSide,
@@ -2029,7 +2072,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               : manageActionDraft.substitutionPlayerInId,
             hasReentered: Boolean(reentryPair),
           }),
-        ];
+        ]));
 
         // If the setter goes out, mark that we need to ask for a new setter. The same when the setter
         // is a stand-in who came in during this break (setter-opposite double change) and the roster
@@ -2040,6 +2083,11 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           && rosterPlayers.find((player) => player.id === lineup.setterPlayerId)?.role !== 'setter';
         if (setterGoingOut || standInPending) {
           if (!replaceLiveMatchEvents(nextEventLog)) return;
+          if (insertedAt !== null) {
+            useScoutingStore.getState().shiftUndoStackForInsertion(insertedAt);
+          } else {
+            pushUndoEntry({ eventCountBefore: liveMatch.eventLog.length, label: 'substitution', actionType: 'event' });
+          }
           const updatedMatch = useScoutingStore.getState().liveMatch;
           const updatedLineup = updatedMatch
             ? (manageActionDraft.teamSide === 'home' ? updatedMatch.homeActiveLineup : updatedMatch.awayActiveLineup)
@@ -2067,10 +2115,9 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           return;
         }
 
-        nextEventLog = [
-          ...liveMatch.eventLog,
+        ({ eventLog: nextEventLog, insertedAt } = insertBetweenRallies(liveMatch, [
           buildLiberoReplacementMadeEvent(liveMatch, manageActionDraft.liberoProposal),
-        ];
+        ]));
         break;
       case 'sanction':
         nextEventLog = [...liveMatch.eventLog, buildSanctionRecordedEvent(liveMatch, manageActionDraft.teamSide)];
@@ -2105,12 +2152,20 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       return;
     }
 
-    if (isManualCorrectionType(manageActionDraft.eventType)) {
-      // Ctrl+Z / the undo button reverts the correction as one step.
+    if (insertedAt !== null) {
+      // Undo entries count events: an insertion in the middle shifts the later ones.
+      useScoutingStore.getState().shiftUndoStackForInsertion(insertedAt);
+    } else if (
+      nextEventLog.length > eventCountBefore
+      && nextEventLog[eventCountBefore - 1]?.id === liveMatch.eventLog[eventCountBefore - 1]?.id
+    ) {
+      // Ctrl+Z / the undo button reverts the event as one step of its own
+      // (a correction, a timeout, a substitution, a libero exchange). Without
+      // its own step it went away together with the action recorded before it.
       pushUndoEntry({
         eventCountBefore,
         label: manageActionDraft.eventType,
-        actionType: 'manual_correction',
+        actionType: isManualCorrectionType(manageActionDraft.eventType) ? 'manual_correction' : 'event',
       });
     }
 
@@ -2779,6 +2834,16 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               <span>{t('secondLibero')}: {selectedSecondLiberoId ? getPlayerLabel(manageActionDraft.teamSide, selectedSecondLiberoId) : t('notSpecified')}</span>
             </div>
 
+            <label className="scouting-screen__manage-action-toggle">
+              <input
+                type="checkbox"
+                checked={isLiberoAutomationOn(liveMatch, manageActionDraft.teamSide)}
+                onChange={(event) => handleLiberoAutomationChange(manageActionDraft.teamSide, event.target.checked)}
+              />
+              <span>{t('liberoAutomationLabel', { team: selectedTeamName })}</span>
+            </label>
+            <p className="scouting-screen__manage-action-hint">{t('liberoAutomationHint')}</p>
+
             <label className="scouting-screen__correction-field">
               <span>{t('liberoReplacement')}</span>
               <select
@@ -3087,7 +3152,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               }
               isCollapsed={codeListCollapsed}
               onToggleCollapsed={() => setCodeListCollapsed((v) => !v)}
-              onReplaceEvents={replaceLiveMatchEventsAndClearUndo}
+              onReplaceEvents={replaceLiveMatchEventsFromCodeList}
             />
           )}
           <div className="scouting-screen__main-area">
@@ -3106,7 +3171,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                       onDeleteNote={handleDeletePointNote}
                       isCollapsed={false}
                       onToggleCollapsed={() => undefined}
-                      onReplaceEvents={replaceLiveMatchEventsAndClearUndo}
+                      onReplaceEvents={replaceLiveMatchEventsFromCodeList}
                     />
                   )}
                   homeTeam={homeTeam}
@@ -3124,6 +3189,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                   onOpenNote={openCreatePointNote}
                   canUndo={canEditLiveScore && groupedUndoAvailability.canApply}
                   onSubstitute={recordSubstitutionBeforeRally}
+                  onLiberoReturn={(teamSide, playerId) => handleSidelinePlayerTap(playerId, teamSide)}
                   recordTeams={tagRecordTeams}
                   onRecordTeamsChange={setTagRecordTeams}
                   onAssignJersey={assignJerseyFromTagInput}

@@ -67,8 +67,22 @@ export function getLastConfirmedLineups(
     .at(-1);
   const fallbackFirstSet = setStartedEvents[0];
   const sourceEvent = latestBeforeNextSet ?? fallbackFirstSet;
+  if (!sourceEvent) {
+    return null;
+  }
 
-  return sourceEvent ? toConfirmedSetLineups(sourceEvent) : null;
+  // The automatic libero change turned on or off during that set is what the
+  // scout wants now: the next set starts with it, not with the choice made
+  // when that set started.
+  const lineups = toConfirmedSetLineups(sourceEvent);
+  for (const event of eventLog.slice(eventLog.indexOf(sourceEvent) + 1)) {
+    if (event.type === 'set_started') break;
+    if (event.type !== 'dead_ball_event_recorded' || typeof event.liberoAutoMiddleReplacement !== 'boolean') continue;
+    const lineup = event.teamSide === 'home' ? lineups.homeStartingLineup : lineups.awayStartingLineup;
+    lineup.liberoAutoMiddleReplacement = event.liberoAutoMiddleReplacement;
+  }
+
+  return lineups;
 }
 
 export function getNextSetPrefillConfig(input: {

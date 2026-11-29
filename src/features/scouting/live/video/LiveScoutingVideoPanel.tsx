@@ -36,6 +36,7 @@ import { useTranslation } from '@src/i18n';
 import { matchRepository } from '@src/infrastructure/repositories';
 import { useTauriCapability } from '@src/lib/hooks/useTauriCapability';
 import { pickFilePath, VIDEO_FILE_DIALOG_FILTERS } from '@src/lib/utils/pick-file';
+import { withLiveMatchEvents } from '../../model/use-scouting-persistence';
 import { useVideoClock } from './use-video-clock';
 import { useTransportControls } from './use-transport-controls';
 import { handleVideoPlaybackShortcut, useVideoPlaybackShortcut } from './use-video-playback-shortcut';
@@ -416,7 +417,9 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     }, [videoAnalysis.lastPlaybackPositionSeconds]);
 
     const persistVideoAnalysis = useCallback((patch: Partial<MatchVideoAnalysis>) => {
-      const latestProject = projectRef.current;
+      // With the events being scouted: the match on screen can be a save behind
+      // (an undo, a deleted code), and saving it alone would bring them back.
+      const latestProject = withLiveMatchEvents(projectRef.current);
       const current = latestProject.videoAnalysis ?? createDefaultMatchVideoAnalysis();
       const nextProject: MatchProject = {
         ...latestProject,

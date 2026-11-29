@@ -142,8 +142,10 @@ function findLatestUndoablePointWindow(events: MatchEvent[]) {
   }
 
   const trailingEvents = events.slice(latestPointAwardIndex + 1);
+  // A libero exchange made after the rally (the app makes them by itself when
+  // the libero reaches the front row) goes away with the point it followed.
   const hasUnsupportedTrailingEvent = trailingEvents.some((event) => (
-    event.type !== 'rally_ended' && event.type !== 'set_ended'
+    event.type !== 'rally_ended' && event.type !== 'set_ended' && event.type !== 'libero_replacement_made'
   ));
   if (hasUnsupportedTrailingEvent) {
     return null;
@@ -194,6 +196,14 @@ export function buildUndoLastPointEventLog(liveMatch: LiveMatchState): MatchEven
   }
 
   return liveMatch.eventLog.slice(0, latestPointWindow.startIndex);
+}
+
+/**
+ * Where the log is cut to take back its last point, when the point is the
+ * last thing in it (only the end of the rally or of the set may follow).
+ */
+export function findUndoLastPointCut(events: MatchEvent[]): number | null {
+  return findLatestUndoablePointWindow(events)?.startIndex ?? null;
 }
 
 export function buildManualPointEventLog(input: {

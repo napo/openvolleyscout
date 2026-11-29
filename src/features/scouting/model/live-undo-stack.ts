@@ -1,7 +1,7 @@
 import type { MatchEvent } from '@src/domain/events/types';
 import type { LiveMatchState } from './index';
 import { getLiveMatchReplayStatus } from './replay';
-import { buildUndoLastPointEventLog, getUndoLastPointAvailability } from './score-corrections';
+import { buildFallbackUndoEventLog } from './live-undo-fallback';
 import type { ScoutingActionAvailability } from './corrections';
 import {
   createUndoEntry,
@@ -30,9 +30,8 @@ export function getGroupedUndoAvailability(
     return { canApply: true };
   }
 
-  // Fallback: no valid stack entry - check if undoLastPoint is available
-  const fallback = getUndoLastPointAvailability(liveMatch);
-  if (fallback.canApply) {
+  // No valid stack entry: the last thing recorded in the set can still be taken back.
+  if (buildFallbackUndoEventLog(liveMatch)) {
     return { canApply: true };
   }
 
@@ -43,7 +42,7 @@ export type GroupedUndoResult = {
   nextEventLog: MatchEvent[];
   nextStack: LiveUndoEntry[];
   diagnostics: {
-    source: 'stack' | 'fallback_last_point';
+    source: 'stack' | 'fallback_last_step';
     removedEventCount: number;
     stackLabel?: string;
     wasStaleEntry: boolean;
@@ -69,17 +68,17 @@ export function buildGroupedUndoResult(
     };
   }
 
-  // Stale or empty stack: pop the stale entry and fall back to undoLastPoint
+  // Stale or empty stack: pop the stale entry and take back the last recorded step.
   const nextStack = lastEntry ? undoStack.slice(0, -1) : [...undoStack];
   const wasStaleEntry = Boolean(lastEntry);
 
-  const fallbackLog = buildUndoLastPointEventLog(liveMatch);
+  const fallbackLog = buildFallbackUndoEventLog(liveMatch);
   if (fallbackLog) {
     return {
       nextEventLog: fallbackLog,
       nextStack,
       diagnostics: {
-        source: 'fallback_last_point',
+        source: 'fallback_last_step',
         removedEventCount: liveMatch.eventLog.length - fallbackLog.length,
         stackLabel: lastEntry?.label,
         wasStaleEntry,

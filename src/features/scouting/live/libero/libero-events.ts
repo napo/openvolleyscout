@@ -23,6 +23,7 @@ export function buildLiberoReplacementMadeEvent(
     playerOutId: proposal.playerOutId,
     playerInId: proposal.playerInId,
     action: proposal.action,
+    reason: proposal.reason,
   };
 }
 

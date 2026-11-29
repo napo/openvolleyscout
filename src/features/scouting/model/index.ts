@@ -23,7 +23,19 @@ export type ScoutingState = {
   liveMatch: LiveMatchState | null;
   activeConfig: ScoutingMatchConfig | null;
   undoStack: LiveUndoEntry[];
-  syncWithProject: (project: MatchProject | null) => void;
+  /**
+   * Counts the times the event log was replaced as a whole (a code edited,
+   * deleted or inserted, a lineup completed), not appended to. An edit can
+   * leave the log with the same length and the same last event, so the save
+   * of the match follows this counter too.
+   */
+  eventLogRevision: number;
+  /**
+   * Rebuilds the live match from the project. With `preferLiveMatch`, a live
+   * match of the same project is kept as it is: the project is a copy saved
+   * from this screen, never newer than what is being scouted.
+   */
+  syncWithProject: (project: MatchProject | null, options?: { preferLiveMatch?: boolean }) => void;
   startSet: (input: {
     activeProjectId: string;
     setNumber: number;
@@ -51,11 +63,13 @@ export type ScoutingState = {
   clearUndoStack: () => void;
   /** Keeps the undo stack aligned after one event was inserted mid-log at `insertedAt`. */
   shiftUndoStackForInsertion: (insertedAt: number) => void;
+  /** Keeps the undo stack aligned after the event log was edited as a whole (code list). */
+  realignUndoStack: (previousLog: readonly MatchEvent[], nextLog: readonly MatchEvent[]) => void;
   performGroupedUndo: () => ScoutingStoreActionResult;
 };
 
 export { useScoutingStore } from './scouting-store';
-export { useScoutingPersistence } from './use-scouting-persistence';
+export { useLiveMatchFromProject, useScoutingPersistence, withLiveMatchEvents } from './use-scouting-persistence';
 
 export {
   getScoutingStageSummary,

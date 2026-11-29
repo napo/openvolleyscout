@@ -38,3 +38,40 @@ export function shiftUndoEntriesForInsertion(
       : entry
   ));
 }
+
+/**
+ * Undo entries after the event log was edited as a whole (a code edited,
+ * deleted or inserted in the code list). An entry cuts the log before the
+ * first event of its action: it follows that event to its new place, or the
+ * next one of the action that is still there. An action left with no events
+ * loses its entry; if the events changed order the history is dropped.
+ */
+export function realignUndoEntries(
+  stack: readonly LiveUndoEntry[],
+  previousLog: readonly { id: string }[],
+  nextLog: readonly { id: string }[],
+): LiveUndoEntry[] {
+  const nextIndexById = new Map(nextLog.map((event, index) => [event.id, index]));
+  const realigned: LiveUndoEntry[] = [];
+
+  for (let entryIndex = 0; entryIndex < stack.length; entryIndex += 1) {
+    const entry = stack[entryIndex];
+    const actionEnd = stack[entryIndex + 1]?.eventCountBefore ?? previousLog.length;
+    let nextIndex: number | undefined;
+    for (let index = entry.eventCountBefore; index < actionEnd && nextIndex === undefined; index += 1) {
+      const event = previousLog[index];
+      nextIndex = event ? nextIndexById.get(event.id) : undefined;
+    }
+    if (nextIndex === undefined) {
+      continue;
+    }
+
+    const previousCut = realigned.at(-1)?.eventCountBefore;
+    if (previousCut !== undefined && nextIndex <= previousCut) {
+      return [];
+    }
+    realigned.push(nextIndex === entry.eventCountBefore ? entry : { ...entry, eventCountBefore: nextIndex });
+  }
+
+  return realigned;
+}

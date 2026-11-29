@@ -202,6 +202,12 @@ interface TagInputPanelProps {
   /** Records a substitution before the current rally; false when it is not allowed. */
   onSubstitute: (teamSide: TeamSide, playerOutId: string, playerInId: string) => boolean;
   /**
+   * The player a libero is on court for was tapped: they come back and the
+   * libero goes out (a libero exchange, not a substitution). False when the
+   * exchange could not be recorded.
+   */
+  onLiberoReturn?: (teamSide: TeamSide, playerId: string) => boolean;
+  /**
    * A jersey number picked from the number grid: adds the player to the team when
    * new and, with a position, puts them in that empty lineup position. Resolves to
    * the player's id, or null when it could not be done.
@@ -243,6 +249,7 @@ export function TagInputPanel({
   onOpenNote,
   canUndo,
   onSubstitute,
+  onLiberoReturn,
   onAssignJersey,
   extra,
   codeList,
@@ -345,10 +352,22 @@ export function TagInputPanel({
     const onCourt = onCourtIds(side);
     return getTeam(side).players.filter((player) => getLineup(side)?.liberoPlayerIds.includes(player.id) && !onCourt.has(player.id));
   };
+  /**
+   * The player a libero is on court for (usually a middle blocker in the back
+   * row). They are not on the six keys while the libero is in, so they get a
+   * key of their own beside the liberos: a tap brings them back.
+   */
+  const replacedByLiberoOf = (side: TeamSide): Player | null => {
+    const replacedId = getLineup(side)?.personnelState?.activeLiberoState?.replacedPlayerId;
+    if (!replacedId || !onLiberoReturn || onCourtIds(side).has(replacedId)) return null;
+    return getTeam(side).players.find((player) => player.id === replacedId) ?? null;
+  };
+  const isReplacedByLibero = (side: TeamSide, playerId: string) => replacedByLiberoOf(side)?.id === playerId;
   const benchOf = (side: TeamSide) => {
     const onCourt = onCourtIds(side);
     const liberos = new Set(liberosOf(side).map((player) => player.id));
-    return getTeam(side).players.filter((player) => !onCourt.has(player.id) && !liberos.has(player.id));
+    return getTeam(side).players.filter((player) => !onCourt.has(player.id) && !liberos.has(player.id)
+      && !isReplacedByLibero(side, player.id));
   };
   const emptyPositionsOf = (side: TeamSide) => ([1, 2, 3, 4, 5, 6] as CourtPosition[]).filter((position) => !playerAt(side, position));
   const isOnCourtOrLibero = (side: TeamSide, playerId: string) => (
@@ -441,10 +460,10 @@ export function TagInputPanel({
     return setTouch;
   };
 
-  const commit = (side: TeamSide, playerId: string, cell: GridCell) => {
+  const commit = (side: TeamSide, playerId: string, cell: GridCell, isBackOnCourt = false) => {
     const player = getTeam(side).players.find((candidate) => candidate.id === playerId);
     if (!player) return;
-    if (!isOnCourtOrLibero(side, playerId)) {
+    if (!isBackOnCourt && !isOnCourtOrLibero(side, playerId)) {
       setSubstitutionError(false);
       setPendingSubstitution({ teamSide: side, playerId, cell });
       return;
@@ -542,13 +561,20 @@ export function TagInputPanel({
   };
 
   const tapPlayer = (side: TeamSide, playerId: string) => {
+    // Out for the libero: the tap brings them back first (a libero exchange),
+    // then they are the player of the play like anyone on court.
+    let isBackOnCourt = false;
+    if (isReplacedByLibero(side, playerId)) {
+      if (!onLiberoReturn?.(side, playerId)) return;
+      isBackOnCourt = true;
+    }
     if (pendingCell) {
-      commit(side, playerId, pendingCell);
+      commit(side, playerId, pendingCell, isBackOnCourt);
       return;
     }
     // A suggested partner play with one possible evaluation needs only its player.
     if (partner && partner.side === side && partner.evaluations.length === 1 && !skillOverride) {
-      commit(side, playerId, { skill: partner.skill, evaluation: partner.evaluations[0]! });
+      commit(side, playerId, { skill: partner.skill, evaluation: partner.evaluations[0]! }, isBackOnCourt);
       return;
     }
     setSelected((current) => (current?.playerId === playerId ? null : { teamSide: side, playerId }));
@@ -596,7 +622,8 @@ export function TagInputPanel({
       return;
     }
     const existing = getTeam(side).players.find((player) => player.jerseyNumber === jerseyNumber);
-    if (existing && isOnCourtOrLibero(side, existing.id)) {
+    // Their number typed on the keypad: the player out for the libero comes back, it is not a substitution.
+    if (existing && (isOnCourtOrLibero(side, existing.id) || isReplacedByLibero(side, existing.id))) {
       closePicker();
       tapPlayer(side, existing.id);
       return;
@@ -669,17 +696,19 @@ export function TagInputPanel({
   };
   const likely = selected || pendingSubstitution ? new Set<string>() : likelyPlayers(activeSide, activeSkill);
 
-  const renderPlayerButton = (side: TeamSide, player: Player, caption: string, extraClass = '') => {
+  const renderPlayerButton = (side: TeamSide, player: Player, caption: string, extraClass = '', title?: string) => {
     const isSelected = selected?.playerId === player.id;
     const isLikely = side === activeSide && likely.has(player.id);
     const isUnlikely = !selected && side === activeSide && likely.size > 0 && !isLikely;
-    const badge = roleBadgeOf(side, player);
+    // With a title the caption says why the key is there: it keeps the room of the role badge.
+    const badge = title ? undefined : roleBadgeOf(side, player);
     return (
       <button
         key={player.id}
         type="button"
         className={`tag-input__player${extraClass}${isSelected ? ' is-selected' : ''}${isLikely ? ' is-likely' : ''}${isUnlikely ? ' is-unlikely' : ''}${player.isLibero ? ' is-libero' : ''}`}
         aria-pressed={isSelected}
+        title={title}
         onClick={() => tapPlayer(side, player.id)}
       >
         <strong>{player.jerseyNumber}</strong>
@@ -720,6 +749,12 @@ export function TagInputPanel({
     <div className={`tag-court__extras${expected?.teamSide === side ? ' is-active' : ''}`} key={side}>
       {recordTeams === 'both' ? <span className="tag-court__team-name">{teamName(side)}</span> : null}
       {liberosOf(side).map((player) => renderPlayerButton(side, player, playerLabel(player) || t('libero'), ' tag-court__extra'))}
+      {(() => {
+        const replaced = replacedByLiberoOf(side);
+        return replaced
+          ? renderPlayerButton(side, replaced, t('tagOutForLibero'), ' tag-court__extra tag-court__extra--replaced', t('liberoReplacedSidelineHint'))
+          : null;
+      })()}
       <button type="button" className="tag-input__bench-toggle" onClick={() => openPicker(side, null)}>
         {t('tagBenchAndNumbers')}
       </button>

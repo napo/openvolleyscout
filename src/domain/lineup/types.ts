@@ -42,6 +42,12 @@ export interface TeamSetPersonnelState {
   liberoAutoMiddleReplacement: boolean;
   activeLiberoState?: ActiveLiberoState;
   lastLiberoReplacementRallyNumber?: number;
+  /**
+   * The player the scout sent back on court by hand in place of the libero:
+   * the automatic change leaves them on court until they have been through
+   * the front row (what the scout records wins over the automatic change).
+   */
+  liberoHeldOutForPlayerId?: string;
   substitutionPairs: NormalSubstitutionRecord[];
   substitutionHistory: NormalSubstitutionRecord[];
 }

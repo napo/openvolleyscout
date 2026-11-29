@@ -115,6 +115,11 @@ export type MatchEvent =
       playerOutId: string;
       playerInId: string;
       action: 'libero_enters' | 'regular_returns' | 'second_libero_enters';
+      /**
+       * Why the exchange was recorded: by the scout ("manual") or by the app
+       * itself. Absent in matches saved before it was kept and in imported files.
+       */
+      reason?: 'middle_back_row' | 'front_row_exit' | 'service_exit' | 'manual' | 'illegal_state';
     }
   | {
       id: string;
@@ -162,6 +167,12 @@ export type MatchEvent =
       rallyNumber: number;
       teamSide: TeamSide;
       reason: 'other';
+      /**
+       * The scout turned the automatic libero change for the middle blockers
+       * on or off for this team during the set: it holds from here to the end
+       * of the set. Versions that do not know it read a plain "other" event.
+       */
+      liberoAutoMiddleReplacement?: boolean;
     }
   | {
       id: string;

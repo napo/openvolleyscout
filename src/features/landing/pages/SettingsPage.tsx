@@ -426,6 +426,9 @@ export function SettingsPage() {
                 {t('liberoReplacesMiddlesByDefault')}
               </label>
               <p className="settings-page__text">{t('liberoAutoMiddleReplacementDescription')}</p>
+              <p className="settings-page__text">
+                {t('liberoAutoMiddleReplacementDuringMatch', { events: t('manageAction'), libero: t('liberoReplacement') })}
+              </p>
             </section>
             <section className="settings-page__section" id="settings-compound">
               <h2 className="settings-page__section-title">{t('compoundCodesTitle')}</h2>

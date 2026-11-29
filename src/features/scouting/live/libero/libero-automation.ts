@@ -87,7 +87,10 @@ export function getAutomaticLiberoReplacementProposal(
   }
 
   const backRowMiddle = normalizedLineup.slots.find((slot) => (
-    canLiberoReplaceMiddleSlot({
+    // What the scout records wins: a middle sent back on court by hand stays
+    // there for this turn in the back row.
+    slot.playerId !== personnel.liberoHeldOutForPlayerId
+    && canLiberoReplaceMiddleSlot({
       lineup: normalizedLineup,
       slot,
       servingTeam: liveMatch.servingTeam,
@@ -124,10 +127,9 @@ export function getManualLiberoReplacementProposals(
   const personnel = normalizedLineup.personnelState;
   const activeLiberoState = personnel.activeLiberoState;
 
-  if (!hasCompletedRallySinceLastLiberoReplacement(normalizedLineup, liveMatch.currentRallyNumber)) {
-    return [];
-  }
-
+  // No "one rally between two exchanges" rule here: the scout records what
+  // happens on court, also to correct an exchange just made (by hand or by
+  // the app). Only the automatic proposals above wait for a rally.
   if (activeLiberoState) {
     const proposals: LiberoReplacementProposal[] = [
       {

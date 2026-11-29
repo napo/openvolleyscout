@@ -29,6 +29,9 @@ export function normalizePersonnelState(lineup: ActiveLineup): TeamSetPersonnelS
     liberoAutoMiddleReplacement: existingPersonnel?.liberoAutoMiddleReplacement ?? true,
     activeLiberoState: existingPersonnel?.activeLiberoState,
     lastLiberoReplacementRallyNumber: existingPersonnel?.lastLiberoReplacementRallyNumber,
+    ...(existingPersonnel?.liberoHeldOutForPlayerId
+      ? { liberoHeldOutForPlayerId: existingPersonnel.liberoHeldOutForPlayerId }
+      : {}),
     substitutionPairs: existingPersonnel?.substitutionPairs ?? [],
     substitutionHistory: existingPersonnel?.substitutionHistory ?? [],
   };
@@ -153,8 +156,28 @@ export function updateOnCourtAfterLiberoSwap(
   )));
 }
 
+/**
+ * A player the scout sent back by hand is left alone by the automatic change
+ * only for that turn in the back row: once in the front row (or off court)
+ * the automatic change follows them again.
+ */
+function releaseHeldOutPlayer(lineup: ActiveLineup): ActiveLineup {
+  const heldOutPlayerId = lineup.personnelState.liberoHeldOutForPlayerId;
+  if (!heldOutPlayerId) {
+    return lineup;
+  }
+
+  const heldOutSlot = getSlotByPlayerId(lineup, heldOutPlayerId);
+  if (heldOutSlot && !isFrontRowPosition(heldOutSlot.courtPosition)) {
+    return lineup;
+  }
+
+  const { liberoHeldOutForPlayerId: _released, ...personnelState } = lineup.personnelState;
+  return { ...lineup, personnelState };
+}
+
 export function updateLiberoFrontRowStatus(lineup: ActiveLineup): ActiveLineup {
-  const normalizedLineup = normalizeActiveLineup(lineup);
+  const normalizedLineup = releaseHeldOutPlayer(normalizeActiveLineup(lineup));
   const activeLiberoState = normalizedLineup.personnelState.activeLiberoState;
 
   if (activeLiberoState) {

@@ -47,6 +47,15 @@ describe('substitution eligibility is permissive', () => {
       .toContain('p1');
   });
 
+  it('lets a player marked libero in the roster, but not a libero in this set, come in', () => {
+    const rosterWithSpareLibero = [...roster, { id: 'L2', isLibero: true }] as unknown as Player[];
+    const l = lineup([]);
+    expect(getNormalSubstitutionEligibility({ lineup: l, playerOutId: 'p1', playerInId: 'L2', rosterPlayers: rosterWithSpareLibero }))
+      .toEqual({ isEligible: true });
+    expect(getEligiblePlayersInForSubstitution({ lineup: l, playerOutId: 'p1', rosterPlayers: rosterWithSpareLibero }).map((p) => p.id))
+      .toContain('L2');
+  });
+
   it('still blocks structurally impossible changes', () => {
     const l = lineup([]);
     expect(getNormalSubstitutionEligibility({ lineup: l, playerOutId: 'p1', playerInId: 'L', rosterPlayers: roster }).isEligible).toBe(false);

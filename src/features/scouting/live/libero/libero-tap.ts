@@ -2,6 +2,7 @@ import type { TeamSide } from '@src/domain/common/enums';
 import type { MatchEvent } from '@src/domain/events/types';
 import type { LiberoLiveMatchSnapshot } from './libero-automation';
 import { canLiberoReplaceMiddleSlot, canLiberoReplaceSlot } from './libero-eligibility';
+import { insertBetweenRallies } from './libero-automation-toggle';
 import { buildLiberoReplacementMadeEvent } from './libero-events';
 import { getLineupForTeamSide, type LiberoReplacementProposal } from './libero-rules';
 import { updateLiberoFrontRowStatus } from './libero-state';
@@ -186,26 +187,5 @@ export function buildLiberoTapEventLog(
   liveMatch: LiberoLiveMatchSnapshot & { currentSetNumber: number; isRallyActive: boolean; eventLog: MatchEvent[] },
   proposal: LiberoReplacementProposal,
 ): MatchEvent[] {
-  const event = buildLiberoReplacementMadeEvent(liveMatch, proposal);
-  if (!liveMatch.isRallyActive) {
-    return [...liveMatch.eventLog, event];
-  }
-
-  let rallyStartIndex = -1;
-  for (let index = liveMatch.eventLog.length - 1; index >= 0; index -= 1) {
-    if (liveMatch.eventLog[index].type === 'rally_started') {
-      rallyStartIndex = index;
-      break;
-    }
-  }
-  if (rallyStartIndex < 0) {
-    return [...liveMatch.eventLog, event];
-  }
-
-  const rallyStart = liveMatch.eventLog[rallyStartIndex];
-  return [
-    ...liveMatch.eventLog.slice(0, rallyStartIndex),
-    { ...event, createdAt: Math.min(event.createdAt, rallyStart.createdAt) },
-    ...liveMatch.eventLog.slice(rallyStartIndex),
-  ];
+  return insertBetweenRallies(liveMatch, [buildLiberoReplacementMadeEvent(liveMatch, proposal)]).eventLog;
 }

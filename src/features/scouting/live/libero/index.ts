@@ -62,3 +62,8 @@ export {
   type LiberoTapResult,
   type SidelinePlayer,
 } from './libero-tap';
+export {
+  buildLiberoAutomationEvents,
+  insertBetweenRallies,
+  isLiberoAutomationOn,
+} from './libero-automation-toggle';
