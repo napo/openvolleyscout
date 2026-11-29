@@ -9,6 +9,8 @@ import { buildQrSvg } from './qr-svg';
 import { buildAttackDefenseLegendSvg, buildCustomLegendSvg, buildServeHowLegendSvg, buildServeTargetsLegendSvg } from './reception-formation';
 import { collectCustomLegendEntries, drawingHasMoveArrows, findMoveArrowColor } from './tactical-board';
 import { videoLinkWatchKey } from './attacker-video-links';
+import { splitViewParentId } from './split-views';
+import { SETTER_POOLED_COURT_KEY } from './setter-rotations';
 import { activePrintTheme, PRINT_THEMES, readPrintLogo, type PrintTheme } from '@src/lib/theme/print-theme';
 import { athleteSilhouetteSvg, type AthletePose } from '@src/components/athlete-silhouettes/athlete-silhouettes';
 import { isAthletePhoto } from '@src/features/branding/athlete-photos';
@@ -204,7 +206,50 @@ export function chartedSetterKeys(booklet: Partial<OpponentReportBooklet> | unde
   if (booklet?.setterChartKeys) return ranked.filter((key) => booklet.setterChartKeys!.includes(key));
   return booklet?.includeSecondSetter ? ranked : ranked.slice(0, 1);
 }
-interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; descriptionLineLimit?: number; qrSvg?: string; note?: { id: string; body: string } }
+/** Where a card of a grid goes: page, row and column, and how many rows of band headings sit above it on its page. */
+interface GridSlot { page: number; row: number; col: number; headings: number; /** First card of its band on this page: the band heading is written above it. */ bandStart: boolean; /** Courts in its band. */ bandSize: number }
+
+/**
+ * Lays out cards grouped in bands (runs of cards with the same key) on pages of `columns` x `rows`.
+ * A band of several courts starts a new row and keeps its rows on one page when they fit; bands of
+ * one court (several rotations summed) sit side by side, and the parts of a view drawn separately
+ * (one court per base) start on a row of their own. Every band gets a heading above its first card,
+ * in a strip shared by the bands that start on the same row.
+ */
+export function placeBandCards(bandKeys: ReadonlyArray<string | undefined>, columns: number, rows: number): GridSlot[] {
+  const bands: Array<{ size: number; key: string | undefined }> = [];
+  bandKeys.forEach((key, index) => {
+    if (index > 0 && key !== undefined && key === bandKeys[index - 1]) bands[bands.length - 1].size += 1;
+    else bands.push({ size: 1, key });
+  });
+  const slots: GridSlot[] = [];
+  let page = 0, row = 0, col = 0, headings = 0, rowHasHeading = false, previousSize = 0, previousKey: string | undefined;
+  const nextRow = () => { row += 1; col = 0; rowHasHeading = false; };
+  const nextPage = () => { page += 1; row = 0; col = 0; headings = 0; rowHasHeading = false; };
+  // The parts of one split view stay together; another view, or its parts, starts a new row.
+  const viewOf = (key: string | undefined) => (key === undefined ? undefined : splitViewParentId(key) ?? key);
+  const isPart = (key: string | undefined) => key !== undefined && splitViewParentId(key) !== null;
+  for (const { size, key } of bands) {
+    const otherSplitView = (isPart(key) || isPart(previousKey)) && viewOf(key) !== viewOf(previousKey);
+    if (col > 0 && (size > 1 || previousSize > 1 || col === columns || otherSplitView)) nextRow();
+    const neededRows = Math.ceil(size / columns);
+    if (row >= rows || (row > 0 && row + neededRows > rows && neededRows <= rows)) nextPage();
+    for (let index = 0; index < size; index += 1) {
+      if (col === columns) nextRow();
+      if (row === rows) nextPage();
+      // The heading is repeated when a band longer than a page goes on.
+      const bandStart = index === 0 || (row === 0 && col === 0);
+      if (bandStart && !rowHasHeading) { headings += 1; rowHasHeading = true; }
+      slots.push({ page, row, col, headings, bandStart, bandSize: size });
+      col += 1;
+    }
+    previousSize = size;
+    previousKey = key;
+  }
+  return slots;
+}
+
+interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; qrSvg?: string; note?: { id: string; body: string } }
 export interface ReportStaffNote { id: string; title: string; body: string }
 export interface ReportBookletPlan {
   staffNotes?: ReportStaffNote[];
@@ -281,18 +326,46 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     const top = TOP + (legendLines.length ? legendLines.length * 8 + 6 : 0);
     const capacity = columns * rows;
     if (!cards.length) { prose(title, [{ body: t('bookletMissing') }]); return; }
-    const cw = (WIDTH - (columns - 1) * 10) / columns, ch = (bottom - top - (rows - 1) * 10 - (bandHeadings ? 32 : 0)) / rows;
-    for (let start = 0; start < cards.length; start += capacity) {
+    const cw = (WIDTH - (columns - 1) * 10) / columns;
+    // Plain grids fill the page card by card; grids with band headings are laid out band by band.
+    const slots: GridSlot[] = bandHeadings
+      ? placeBandCards(cards.map((card) => card.bandKey), columns, rows)
+      : cards.map((_, i) => ({ page: Math.floor(i / capacity), row: Math.floor((i % capacity) / columns), col: i % columns, headings: 0, bandStart: false, bandSize: 0 }));
+    const pageCount = slots[slots.length - 1].page + 1;
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
       const page = add(title);
       page.elements.push(...legendLines.map((line, i) => text(M, TOP + 6 + i * 8, line, 6)));
-      cards.slice(start, start + capacity).forEach((card, i) => {
-        const x = M + (i % columns) * (cw + 10), y = top + Math.floor(i / columns) * (ch + 10) + (bandHeadings ? (Math.floor(i / (columns * 2)) + 1) * 16 : 0);
-        if (bandHeadings && card.bandKey && i % (columns * 2) === 0) {
-          const heading = bandHeadings[card.bandKey];
-          if (heading) page.elements.push(text(M, y - 4, heading, 8, true, theme.accent));
-        }
+      const placed = cards.map((card, index) => ({ card, slot: slots[index], next: slots[index + 1] })).filter((entry) => entry.slot.page === pageIndex);
+      // Bands of six courts (one per rotation): four rows a page with room for two headings, as always.
+      // Any other page (fewer rotations, rotations summed in one court) gives its rows the height they
+      // can use, up to a court as wide as its column, and its headings the lines they need.
+      const sixCourtBands = !bandHeadings || placed.every((entry) => entry.slot.bandSize === columns * 2);
+      const usedRows = Math.max(...placed.map((entry) => entry.slot.row)) + 1;
+      // The heading above the first card of a band. A band of one court may share its row: its heading
+      // wraps on two lines within the card's width, so the end of it (the base, K1) stays readable.
+      const headingLines = placed.map(({ card, slot, next }) => {
+        const heading = bandHeadings && card.bandKey && slot.bandStart ? bandHeadings[card.bandKey] : undefined;
+        if (!heading) return [];
+        if (slot.bandSize !== 1) return [heading];
+        const sharesRow = next?.page === slot.page && next.row === slot.row;
+        const wrapped = wrapBookletText(heading, sharesRow ? cw - 4 : WIDTH - slot.col * (cw + 10), 8);
+        return wrapped.length > 2 ? [wrapped[0], `${wrapped[1]}…`] : wrapped;
+      });
+      // Height of the strip of headings above each row: 16 points, 9 more for a second line.
+      const stripHeights = Array.from({ length: usedRows }, (_, row) => {
+        const inRow = placed.flatMap((entry, i) => (entry.slot.row === row && entry.slot.bandStart ? [headingLines[i].length] : []));
+        return inRow.length ? 16 + (Math.max(1, ...inRow) - 1) * 9 : 0;
+      });
+      const stripsAbove = (row: number) => stripHeights.slice(0, row + 1).reduce((total, height) => total + height, 0);
+      const ch = sixCourtBands
+        ? (bottom - top - (rows - 1) * 10 - (bandHeadings ? 32 : 0)) / rows
+        : Math.min(cw * 1.125 + 60, (bottom - top - (usedRows - 1) * 10 - stripsAbove(usedRows - 1)) / usedRows);
+      placed.forEach(({ card, slot }, i) => {
+        const x = M + slot.col * (cw + 10), y = top + slot.row * (ch + 10) + (bandHeadings ? stripsAbove(slot.row) : 0);
+        const lastLine = headingLines[i].length - 1;
+        headingLines[i].forEach((line, j) => page.elements.push(text(x, y - 4 - (lastLine - j) * 9, line, 8, true, theme.accent)));
         const qrSize = card.qrSvg ? (a4 ? 26 : 22) : 0;
-        const fullLabel = card.titleInCourt ? [] : wrapBookletText(card.title, cw - 10 - (qrSize ? qrSize + 4 : 0), 7.2);
+        const fullLabel = card.titleInCourt || (card.titleWhenRoomy && usedRows > 2) ? [] : wrapBookletText(card.title, cw - 10 - (qrSize ? qrSize + 4 : 0), 7.2);
         const labelLines = fullLabel.length > 3 ? fullLabel.slice(0, 2).concat(['…']) : fullLabel;
         if (fullLabel.length > 3) deferred.push({ title: t('bookletNotes'), body: card.title });
         const headingHeight = Math.max(labelLines.length * 10, qrSize ? qrSize + 2 : 0);
@@ -733,7 +806,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     return activeBands.flatMap((band) => {
       const p = catalog.get(setterPieceId(group!.player.key, band.key));
       rememberNotes(p);
-      return (p?.courts ?? []).map((court, idx) => ({ title: report.pieceEdits?.[p?.id ?? '']?.title ? `${p?.title} · ${court.label}` : court.label, court, body: [court.sample, report.pieceEdits?.[p?.id ?? '']?.courtBadges?.[court.key]].filter(Boolean).join('\n'), bandKey: band.key, qrSvg: idx === 0 && p?.videoLink ? buildQrSvg(p.videoLink.url) ?? undefined : undefined }));
+      return (p?.courts ?? []).map((court, idx) => ({ title: report.pieceEdits?.[p?.id ?? '']?.title ? `${p?.title} · ${court.label}` : court.label, titleWhenRoomy: court.key === SETTER_POOLED_COURT_KEY && !report.pieceEdits?.[p?.id ?? '']?.title, court, body: [court.sample, report.pieceEdits?.[p?.id ?? '']?.courtBadges?.[court.key]].filter(Boolean).join('\n'), bandKey: band.key, qrSvg: idx === 0 && p?.videoLink ? buildQrSvg(p.videoLink.url) ?? undefined : undefined }));
     });
   };
   const setterGrid = (group: SetterGroup | undefined, bottom = BOTTOM) => {

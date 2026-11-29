@@ -29,6 +29,7 @@ import {
   type ViewT,
   type ViewTable } from './report-view';
 import { buildTacticalBoardSvg, extractEditableDrawingFromSvg } from './tactical-board';
+import { SETTER_POOLED_COURT_KEY } from './setter-rotations';
 import { zonesPieceId } from './report-zones';
 
 export const PIECE_KEYS_MAIN = 'keys:main';
@@ -442,11 +443,13 @@ export function buildBoardPieceCatalog(
           .join(' · ')}`
         : '';
       const courts = [...band.courts].sort((a, b) => SETTER_ROTATION_ORDER.findIndex(rotation => rotation === a.rotation) - SETTER_ROTATION_ORDER.findIndex(rotation => rotation === b.rotation)).map((court) => {
-        const courtKey = `P${court.rotation}`;
+        // One rotation: its own key. Several rotations summed: one key whatever the rotations,
+        // so the coach's edits on that court stay when the choice of rotations changes.
+        const courtKey = court.rotation === null ? SETTER_POOLED_COURT_KEY : `P${court.rotation}`;
         return resolveCourt(
           id,
           courtKey,
-          rotationLabel(t, court.rotation),
+          court.rotation === null ? court.label ?? t('allRotations') : rotationLabel(t, court.rotation),
           court.svg,
           edit,
           netLabel,

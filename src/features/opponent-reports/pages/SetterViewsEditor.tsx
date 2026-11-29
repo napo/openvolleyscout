@@ -9,7 +9,9 @@ import type {
   SetterDistributionServeType,
   SetterDistributionViewConfig,
 } from '@src/domain/opponent-report/types';
+import { rotationLabel } from '@src/i18n/rotation-label';
 import type { ReportPlayer } from '../model/report-metrics';
+import { SETTER_ROTATION_PRESETS, SETTER_VIEW_ROTATION_ORDER, chosenSetterRotations, setterRotationPresetOf, type SetterRotationPreset } from '../model/setter-rotations';
 
 const SERVE_TYPES: ReadonlyArray<{ value: SetterDistributionServeType; labelKey: 'setterViewServeJumpSpin' | 'setterViewServeJumpFloat' | 'setterViewServeFloat' | 'setterViewServeOther' }> = [
   { value: 'jump_spin', labelKey: 'setterViewServeJumpSpin' },
@@ -24,6 +26,11 @@ const SERVE_START_ZONES = ['1', '9', '6', '7', '5'] as const;
 const RECEPTION_ZONES = ['1', '6', '5', '9', '8', '7', '2', '3', '4'] as const;
 
 const RECEPTION_EVALS: readonly SetterDistributionReceptionEval[] = ['#', '+', '!', '-'];
+
+const ROTATION_PRESETS: ReadonlyArray<{ preset: SetterRotationPreset; labelKey: 'setterViewRotationsBackRow' | 'setterViewRotationsFrontRow' }> = [
+  { preset: 'backRow', labelKey: 'setterViewRotationsBackRow' },
+  { preset: 'frontRow', labelKey: 'setterViewRotationsFrontRow' },
+];
 
 function getEffectiveReceptionEvals(view: SetterDistributionViewConfig): SetterDistributionReceptionEval[] {
   if (view.receptionEvaluations && view.receptionEvaluations.length > 0) {
@@ -62,8 +69,11 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
     if (index >= 0) patchView(index, { label });
   };
 
+  // A filter put back to "all" leaves the view without that field, as before it was ever chosen.
   const patchView = (index: number, patch: Partial<SetterDistributionViewConfig>) => {
-    const next = latestViews.current.map((v, i) => (i === index ? { ...v, ...patch } : v));
+    const next = latestViews.current.map((v, i) => (i === index
+      ? Object.fromEntries(Object.entries({ ...v, ...patch }).filter(([, value]) => value !== undefined)) as unknown as SetterDistributionViewConfig
+      : v));
     latestViews.current = next;
     onChange(next);
   };
@@ -88,6 +98,12 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
     }
   };
 
+  // Saved in reading order (P1, P6, P5, P4, P3, P2); none or all six chosen = no field.
+  const setRotations = (index: number, next: readonly number[]) => {
+    const rotations = chosenSetterRotations({ rotations: [...next] });
+    patchView(index, { rotations: rotations.length > 0 ? rotations : undefined });
+  };
+
   const addView = (base?: SetterDistributionViewConfig) => {
     const id = `view-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     const entry: SetterDistributionViewConfig = base
@@ -102,6 +118,7 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
           receiverKeys: base.receiverKeys ? [...base.receiverKeys] : undefined,
           setterCalls: base.setterCalls ? [...base.setterCalls] : undefined,
           attackBallTypes: base.attackBallTypes ? [...base.attackBallTypes] : undefined,
+          ...(base.rotations ? { rotations: [...base.rotations] } : {}),
         }
       : {
           id,
@@ -244,6 +261,33 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
                       selected={view.receptionZones ?? []}
                       onChange={(next) => patchView(index, { receptionZones: next.length > 0 ? next : undefined })}
                     />
+                  </FilterGroup>
+
+                  {/* Rotation: one court per rotation, or the chosen rotations summed in one court. */}
+                  <FilterGroup title={t('opponentReportColRotation')} active={chosenSetterRotations(view).length > 0 || view.rotationsTogether === true}>
+                    <SplitToggle separate={view.rotationsTogether !== true} onChange={(separate) => patchView(index, { rotationsTogether: separate ? undefined : true })} />
+                    <ChipSelect
+                      allLabel={all}
+                      options={SETTER_VIEW_ROTATION_ORDER.map((rotation) => ({ value: rotation, label: rotationLabel(t, rotation) }))}
+                      selected={chosenSetterRotations(view)}
+                      onChange={(next) => setRotations(index, next)}
+                    />
+                    <div className="filter-chips__row">
+                      {ROTATION_PRESETS.map(({ preset, labelKey }) => {
+                        const active = setterRotationPresetOf(view.rotations) === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            className={`filter-chips__chip${active ? ' is-active' : ''}`}
+                            aria-pressed={active}
+                            onClick={() => setRotations(index, SETTER_ROTATION_PRESETS[preset])}
+                          >
+                            {t(labelKey)}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </FilterGroup>
 
                   {/* Set type: the type of the attack that follows the set. */}

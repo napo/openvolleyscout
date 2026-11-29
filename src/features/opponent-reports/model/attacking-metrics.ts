@@ -33,6 +33,7 @@ import type { ReportMatchInput, ReportPlayer, Ratio } from './report-metrics';
 import { ratio, toReportPlayer } from './report-metrics';
 import { compareReportPlayers } from './report-keys';
 import { serveStartZone, serveTargetZone, serveTypeValue } from './serving-metrics';
+import { countedSetterRotations } from './setter-rotations';
 
 export interface AttackDistribution {
   value: string;
@@ -123,9 +124,23 @@ export interface SetterCustomViewRotationMetrics {
   band: SetterReceptionBandMetrics;
 }
 
+/** The rotations of a view summed in one court ("draw together"). */
+export interface SetterCustomViewPooledMetrics {
+  /** The summed rotations in reading order (P1, P6, P5, P4, P3, P2); all six when the view chooses none. */
+  rotations: number[];
+  band: SetterReceptionBandMetrics;
+  /** Sets after a positive reception (# +) in the same rotations: the colours of the court are read on it. */
+  positive: SetterReceptionBandMetrics;
+  /** Most used zone after a positive reception in the same rotations. */
+  preferredPositiveZone: number | null;
+}
+
 export interface SetterCustomViewMetrics {
   config: SetterDistributionViewConfig;
+  /** One entry per rotation the view keeps (all six unless it chooses some). */
   rotations: SetterCustomViewRotationMetrics[];
+  /** Present when the view draws its rotations together. */
+  pooled?: SetterCustomViewPooledMetrics;
 }
 
 export interface SetterCustomGroupMetrics {
@@ -814,9 +829,18 @@ export function computeSetterDistributionViews(
     sideOutWins: 0,
   });
 
+  // The rotations each view counts, and whether it sums them in one court.
+  const plans = views.map((view) => ({
+    view,
+    rotations: new Set(countedSetterRotations(view)),
+    pooled: view.rotationsTogether === true,
+  }));
+
   const bySetter = new Map<string, {
     player: ReportPlayer;
     views: Map<string, Map<number, MutableSetterBand>>;
+    /** Views drawn together: every counted rotation in one band, with the positive receptions of the same rotations. */
+    pooled: Map<string, { band: MutableSetterBand; positive: MutableSetterBand }>;
   }>();
 
   for (const match of inputs) {
@@ -858,7 +882,7 @@ export function computeSetterDistributionViews(
 
       let entry = bySetter.get(setterPlayer.key);
       if (!entry) {
-        entry = { player: setterPlayer, views: new Map() };
+        entry = { player: setterPlayer, views: new Map(), pooled: new Map() };
         bySetter.set(setterPlayer.key, entry);
       }
 
@@ -866,7 +890,20 @@ export function computeSetterDistributionViews(
       const serve = serveByRally.get(rallyKey);
       const won = wonByRally.get(rallyKey) === true;
       const receiverKey = sequence.receive.playerId ? playerById.get(sequence.receive.playerId)?.key : undefined;
-      for (const view of views) {
+      const attacker = sequence.attack ? playerById.get(sequence.attack.playerId ?? '') : undefined;
+      const positiveReception = sequence.receive.evaluation === '#' || sequence.receive.evaluation === '+';
+      for (const { view, rotations, pooled } of plans) {
+        if (!rotations.has(rotation)) continue;
+        let pool = pooled ? entry.pooled.get(view.id) : undefined;
+        if (pooled && !pool) {
+          pool = { band: createBand(), positive: createBand() };
+          entry.pooled.set(view.id, pool);
+        }
+        // The colours of a summed court: every set after a positive reception in its rotations,
+        // whatever else the view filters (the same rule as the courts of one rotation).
+        if (pool && positiveReception && sequence.attack) {
+          recordSetterBandChoice(pool.positive, match.matchId, sequence.attack, attacker);
+        }
         if (!matchesSetterDistributionFilter({
           serve,
           receive: sequence.receive,
@@ -874,6 +911,12 @@ export function computeSetterDistributionViews(
           callCode: sequence.callCode,
           attackBallType: sequence.attackBallType,
         }, view)) continue;
+        if (pool) {
+          pool.band.sideOutAttempts = (pool.band.sideOutAttempts ?? 0) + 1;
+          if (won) pool.band.sideOutWins = (pool.band.sideOutWins ?? 0) + 1;
+          pool.band.matches.add(match.matchId);
+          if (sequence.attack) recordSetterBandChoice(pool.band, match.matchId, sequence.attack, attacker);
+        }
         let rotMap = entry.views.get(view.id);
         if (!rotMap) {
           rotMap = new Map();
@@ -888,7 +931,7 @@ export function computeSetterDistributionViews(
         if (won) band.sideOutWins = (band.sideOutWins ?? 0) + 1;
         band.matches.add(match.matchId);
         if (sequence.attack) {
-          recordSetterBandChoice(band, match.matchId, sequence.attack, playerById.get(sequence.attack.playerId ?? ''));
+          recordSetterBandChoice(band, match.matchId, sequence.attack, attacker);
         }
       }
     }
@@ -899,9 +942,9 @@ export function computeSetterDistributionViews(
     const preferredByRotation = new Map(base.rotations.map((r) => [r.rotation, r.preferredPositiveZone]));
     return {
       player: base.player,
-      views: views.map((config) => {
+      views: plans.map(({ view: config, rotations: counted, pooled }) => {
         const rotMap = entry?.views.get(config.id);
-        const rotations: SetterCustomViewRotationMetrics[] = base.rotations.map((baseRot) => {
+        const rotations: SetterCustomViewRotationMetrics[] = base.rotations.filter((baseRot) => counted.has(baseRot.rotation)).map((baseRot) => {
           const mutable = rotMap?.get(baseRot.rotation);
           const band = mutable ? finishSetterBand(mutable) : finishSetterBand(createBand());
           return {
@@ -910,7 +953,19 @@ export function computeSetterDistributionViews(
             band,
           };
         });
-        return { config, rotations };
+        if (!pooled) return { config, rotations };
+        const pool = entry?.pooled.get(config.id);
+        const positive = finishSetterBand(pool?.positive ?? createBand());
+        return {
+          config,
+          rotations,
+          pooled: {
+            rotations: countedSetterRotations(config),
+            band: finishSetterBand(pool?.band ?? createBand()),
+            positive,
+            preferredPositiveZone: positive.topZone ?? null,
+          },
+        };
       }),
     };
   });

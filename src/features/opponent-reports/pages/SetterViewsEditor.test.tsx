@@ -50,6 +50,75 @@ describe('setter view filters', () => {
   });
 });
 
+describe('setter view rotation filter', () => {
+  const open = async () => {
+    const user = userEvent.setup();
+    render(<Editor />);
+    await user.click(screen.getByRole('button', { name: /Configure distribution views/ }));
+    return { user, rotation: firstGroup('Rotation') };
+  };
+  const pressed = (group: HTMLElement) => within(group).getAllByRole('button', { pressed: true }).map((button) => button.textContent);
+
+  it('offers the rotations in the order P1, P6, P5, P4, P3, P2, all of them and drawn separately to start with', async () => {
+    const { rotation } = await open();
+    const labels = within(rotation).getAllByRole('button').map((button) => button.textContent);
+    expect(labels.filter((label) => /^P\d$/.test(label ?? ''))).toEqual(['P1', 'P6', 'P5', 'P4', 'P3', 'P2']);
+    expect(labels).toContain('Setter back row (3 attackers)');
+    expect(labels).toContain('Setter front row (2 attackers)');
+    expect(pressed(rotation)).toEqual(['Draw separately', 'All']);
+  });
+
+  it('saves the chosen rotations in reading order and takes them off again', async () => {
+    const { user, rotation } = await open();
+    await user.click(within(rotation).getByRole('button', { name: 'P5' }));
+    await user.click(within(rotation).getByRole('button', { name: 'P1' }));
+    expect(saved?.[0].rotations).toEqual([1, 5]);
+    expect(saved?.[1].rotations).toBeUndefined();
+    await user.click(within(rotation).getByRole('button', { name: 'All' }));
+    expect(saved?.[0]).not.toHaveProperty('rotations');
+    expect(saved?.[0]).toStrictEqual({ id: 'positive', label: 'distribution on R# and R+', receptionBand: 'positive' });
+  });
+
+  it('sets the back row and the front row with one tap', async () => {
+    const { user, rotation } = await open();
+    await user.click(within(rotation).getByRole('button', { name: 'Setter back row (3 attackers)' }));
+    expect(saved?.[0].rotations).toEqual([1, 6, 5]);
+    expect(pressed(rotation)).toEqual(['Draw separately', 'P1', 'P6', 'P5', 'Setter back row (3 attackers)']);
+    await user.click(within(rotation).getByRole('button', { name: 'Setter front row (2 attackers)' }));
+    expect(saved?.[0].rotations).toEqual([4, 3, 2]);
+    // One more rotation: no longer the preset.
+    await user.click(within(rotation).getByRole('button', { name: 'P1' }));
+    expect(saved?.[0].rotations).toEqual([1, 4, 3, 2]);
+    expect(pressed(rotation)).toEqual(['Draw separately', 'P1', 'P4', 'P3', 'P2']);
+  });
+
+  it('draws the rotations together or separately, without touching the split of the other filters', async () => {
+    const user = userEvent.setup();
+    render(<Editor setterCallCodes={['K1', 'KC']} />);
+    await user.click(screen.getByRole('button', { name: /Configure distribution views/ }));
+    const rotation = firstGroup('Rotation');
+    await user.click(within(firstGroup('Base')).getByRole('button', { name: 'Draw separately' }));
+    await user.click(within(rotation).getByRole('button', { name: 'Setter back row (3 attackers)' }));
+    await user.click(within(rotation).getByRole('button', { name: 'Draw together' }));
+    expect(saved?.[0]).toMatchObject({ rotations: [1, 6, 5], rotationsTogether: true, splitBy: 'setterCalls' });
+    await user.click(within(rotation).getByRole('button', { name: 'Draw separately' }));
+    expect(saved?.[0]).not.toHaveProperty('rotationsTogether');
+    expect(saved?.[0]).toMatchObject({ rotations: [1, 6, 5], splitBy: 'setterCalls' });
+    await user.click(within(rotation).getByRole('button', { name: 'All' }));
+    expect(saved?.[0]).toStrictEqual({ id: 'positive', label: 'distribution on R# and R+', receptionBand: 'positive', splitBy: 'setterCalls' });
+  });
+
+  it('copies the rotation choice to a duplicated view', async () => {
+    const { user, rotation } = await open();
+    await user.click(within(rotation).getByRole('button', { name: 'Setter front row (2 attackers)' }));
+    await user.click(within(rotation).getByRole('button', { name: 'Draw together' }));
+    await user.click(screen.getAllByRole('button', { name: 'Duplicate' })[0]);
+    expect(saved).toHaveLength(3);
+    expect(saved?.[2]).toMatchObject({ rotations: [4, 3, 2], rotationsTogether: true });
+    expect(saved?.[2].rotations).not.toBe(saved?.[0].rotations);
+  });
+});
+
 describe('setter view label typed just before deleting the view', () => {
   it('does not bring the deleted view back when the label is handed over late', async () => {
     const user = userEvent.setup();

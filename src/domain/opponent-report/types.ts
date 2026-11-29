@@ -210,7 +210,7 @@ export interface OpponentReportBooklet {
 
 export type OpponentReportComponentId = OpponentReportSheetId | 'notes';
 
-/** Custom setter distribution view filter (serve type, serve start zone, reception band, base, set type). */
+/** Custom setter distribution view filter (serve type, serve start zone, reception band, rotation, base, set type). */
 export type SetterDistributionServeType = 'jump_spin' | 'jump_float' | 'float' | 'other';
 export type SetterDistributionReceptionBand = 'all' | 'positive' | 'negative';
 export type SetterDistributionReceptionEval = '#' | '+' | '!' | '-';
@@ -238,6 +238,14 @@ export interface SetterDistributionViewConfig {
   attackBallTypes?: string[];
   /** Draw one card per value of this filter ("draw separately"); omitted = one card ("draw together"). */
   splitBy?: 'serveStartZones' | 'receptionZones' | 'serveTypes' | 'setterCalls' | 'attackBallTypes';
+  /** Rotations (setter position, 1..6) the view keeps. Empty or omitted = all six. */
+  rotations?: number[];
+  /**
+   * True = ONE court that sums the chosen rotations (all six when none is chosen).
+   * Omitted or false = one court per rotation. Independent of `splitBy`: a view split by Base
+   * with the rotations drawn together gives one summed court per base.
+   */
+  rotationsTogether?: boolean;
 }
 
 /** Custom attacker direction view filter (phase, reception, rotation, zone, subtype, set type, base, combination, blockers, evaluation). */

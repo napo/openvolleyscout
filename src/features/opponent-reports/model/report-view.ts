@@ -22,11 +22,13 @@ import type {
   AttackingReportMetrics,
   AttackPerformance,
   SetterCustomGroupMetrics,
+  SetterCustomViewPooledMetrics,
   SetterReceptionBandMetrics,
   SetterRepeatMetrics,
   SetterReportMetrics,
 } from './attacking-metrics';
 import type { AttackerVideoLink } from './attacker-video-links';
+import { chosenSetterRotations, setterRotationPresetOf, type SetterRotationPreset } from './setter-rotations';
 import type { ReportZoneView } from './report-zones';
 import { buildReceptionFormations, type ReceptionFormation } from './reception-formation';
 import { compareReportPlayers, keyTextParams, percent, playerLabel, type KeySuggestion } from './report-keys';
@@ -126,8 +128,15 @@ export interface ReportView {
         title: string;
         summary?: string;
         players: ReportPlayer[];
+        /** The rotations the view chose, when it does not keep all six. */
+        rotations?: number[];
         courts: Array<{
-          rotation: number;
+          /** The rotation of the court; null for the one court that sums several rotations. */
+          rotation: number | null;
+          /** Summed court only: its rotations in reading order (P1, P6, P5, P4, P3, P2). */
+          pooledRotations?: number[];
+          /** Summed court only: the card title ("P1 + P6 + P5", a preset name, "All rotations"). */
+          label?: string;
           svg: string;
           sample: string;
           predictability: ViewCell;
@@ -180,6 +189,8 @@ export interface ReportView {
   };
   minSample: number;
 }
+
+type SetterBandView = ReportView['setter']['groups'][number]['bands'][number];
 
 /** Textual band markers and a low-sample marker remain legible without colour. */
 export function formatViewCell(value: ViewCell): string {
@@ -933,13 +944,41 @@ function setterPredictabilityCell(band: SetterReceptionBandMetrics, thresholds: 
   };
 }
 
-export function buildSetterRotationCourtSvg(
-  rotation: number,
+/** Attackers named in a zone bubble of a summed court; the others are counted as "+N". */
+const POOLED_ZONE_PLAYER_LIMIT = 3;
+
+/** "P1 + P6 + P5": the rotations of a summed court, as written in its centre. */
+export function pooledRotationsLabel(rotations: readonly number[], t: ViewT): string {
+  return rotations.length >= 6 || rotations.length === 0
+    ? t('allRotations')
+    : rotations.map((rotation) => rotationLabel(t, rotation)).join(' + ');
+}
+
+const SETTER_ROTATION_PRESET_KEYS: Record<SetterRotationPreset, string> = {
+  backRow: 'setterViewRotationsBackRow',
+  frontRow: 'setterViewRotationsFrontRow',
+};
+
+/** Card title of a summed court: the preset's name when the rotations are one, else the rotations. */
+export function pooledRotationsTitle(rotations: readonly number[], t: ViewT): string {
+  const preset = setterRotationPresetOf(rotations);
+  return preset ? t(SETTER_ROTATION_PRESET_KEYS[preset]) : pooledRotationsLabel(rotations, t);
+}
+
+type SetterZonePlayers = SetterReceptionBandMetrics['zones'][number]['players'];
+const setterZoneJersey = (entry: SetterZonePlayers[number]) => entry.player.jersey || entry.player.name || '-';
+/** The attackers of a zone, most sets first. */
+const byMostSets = (players: SetterZonePlayers) => [...players]
+  .sort((left, right) => right.attempts - left.attempts || compareReportPlayers(left.player, right.player));
+
+function setterCourtSvg(
+  centreLabel: string,
+  pooled: boolean,
   band: SetterReceptionBandMetrics,
   positivePreference: SetterReceptionBandMetrics,
   preferredPositiveZone: number | null,
   t: ViewT,
-  thresholds: OpponentReportThresholds = DEFAULT_THRESHOLDS,
+  thresholds: OpponentReportThresholds,
 ): string {
   const width = 240;
   const height = 270;
@@ -964,37 +1003,73 @@ export function buildSetterRotationCourtSvg(
       ? '#16a34a'
       : mixColor([241, 245, 249], [147, 197, 253], intensity);
     const textColor = layout.zone === preferredPositiveZone ? '#ffffff' : '#1f2937';
-    const playerLabels = zone.players.map((entry) => entry.player.jersey || entry.player.name || '-');
+    // Several rotations bring several attackers to the same zone: most sets first.
+    const playerLabels = (pooled ? byMostSets(zone.players) : zone.players).map(setterZoneJersey);
     const labels = playerLabels.length > 0 ? playerLabels.join(' | ') : '-';
     const distributionRate = band.attempts > 0 ? Math.round((zone.attempts / band.attempts) * 100) : 0;
     const pointRate = band.attempts > 0 ? Math.round((zone.kills / band.attempts) * 100) : 0;
     const distributionLabel = t('opponentReportSetterAttackDistribution', { rate: `${distributionRate}%` });
     const pointLabel = t('opponentReportSetterAttackPointRate', { rate: `${pointRate}%` });
+    // A summed court names at most three attackers in the bubble, on two lines, and counts the rest.
+    const shown = playerLabels.slice(0, POOLED_ZONE_PLAYER_LIMIT);
+    const hidden = playerLabels.length - shown.length;
+    const bubbleText = pooled && playerLabels.length > 2
+      ? [
+        `<text x="${x}" y="${y - 1.5}" text-anchor="middle" font-size="7" font-weight="bold" fill="${textColor}">${escapeXml(shown.slice(0, 2).join(' | '))}</text>`,
+        `<text x="${x}" y="${y + 7.5}" text-anchor="middle" font-size="7" font-weight="bold" fill="${textColor}">${escapeXml([shown[2], hidden > 0 ? `+${hidden}` : ''].filter(Boolean).join(' '))}</text>`,
+      ]
+      : [`<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="${playerLabels.length > 1 ? 7 : 9}" font-weight="bold" fill="${textColor}">${escapeXml(labels)}</text>`];
     return [
       `<g data-attack-zone="${layout.zone}">`,
       `<title>${escapeXml(`${t('opponentReportAttackZone')} ${layout.zone}: ${labels}, ${distributionLabel}, ${pointLabel}`)}</title>`,
       `<circle cx="${x}" cy="${y}" r="23" fill="${fill}" stroke="#334155" stroke-width="1"/>`,
-      `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="${playerLabels.length > 1 ? 7 : 9}" font-weight="bold" fill="${textColor}">${escapeXml(labels)}</text>`,
+      ...bubbleText,
       `<text x="${x}" y="${y + 34}" text-anchor="middle" font-size="9" font-weight="600" fill="#1f2937">${distributionRate}%</text>`,
       `<text x="${x}" y="${y + 44}" text-anchor="middle" font-size="9" fill="#1f2937">${pointRate}%</text>`,
       '</g>',
     ].join('');
   });
+  // The centre box: wide enough for "P1 + P6 + P5" on a summed court, as before for one rotation.
+  const centreSize = pooled ? 10 : 13;
+  const centreWidth = pooled ? Math.min(courtWidth - 8, Math.max(40, Math.ceil(centreLabel.length * centreSize * 0.62) + 14)) : 40;
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `<title>${escapeXml(rotationLabel(t, rotation))}</title>`,
+    `<title>${escapeXml(centreLabel)}</title>`,
     '<rect width="100%" height="100%" fill="#fff"/>',
     `<rect data-predictability-band="${predictability.band ?? 'none'}" x="${margin}" y="6" width="${courtWidth}" height="20" rx="6" fill="${badgeFill}" stroke="#cbd5e1" stroke-width="0.8"/>`,
     `<text x="${width / 2}" y="19" text-anchor="middle" font-size="8.5" font-weight="600" fill="${predictability.few ? '#64748b' : '#1f2937'}"${predictability.few ? ' font-style="italic"' : ''}>${escapeXml(badgeText)}</text>`,
     `<rect x="${margin}" y="${courtTop}" width="${courtWidth}" height="${courtHeight}" fill="#f8fafc" stroke="#002554" stroke-width="1.2"/>`,
     `<line x1="${margin}" y1="${courtTop + courtHeight / 3}" x2="${width - margin}" y2="${courtTop + courtHeight / 3}" stroke="#64748b" stroke-dasharray="3 2"/>`,
     `<line x1="${margin - 5}" y1="${courtTop}" x2="${width - margin + 5}" y2="${courtTop}" stroke="#002554" stroke-width="3"/>`,
-    `<rect x="${width / 2 - 20}" y="145" width="40" height="23" rx="8" fill="#fff" stroke="#002554" stroke-width="1"/>`,
-    `<text x="${width / 2}" y="161" text-anchor="middle" font-size="13" font-weight="bold" fill="#002554">${escapeXml(rotationLabel(t, rotation))}</text>`,
+    `<rect${pooled ? ' data-pooled-rotations="true"' : ''} x="${width / 2 - centreWidth / 2}" y="145" width="${centreWidth}" height="23" rx="8" fill="#fff" stroke="#002554" stroke-width="1"/>`,
+    `<text x="${width / 2}" y="${pooled ? 160 : 161}" text-anchor="middle" font-size="${centreSize}" font-weight="bold" fill="#002554">${escapeXml(centreLabel)}</text>`,
     ...zones,
     '</svg>',
   ].join('');
+}
+
+export function buildSetterRotationCourtSvg(
+  rotation: number,
+  band: SetterReceptionBandMetrics,
+  positivePreference: SetterReceptionBandMetrics,
+  preferredPositiveZone: number | null,
+  t: ViewT,
+  thresholds: OpponentReportThresholds = DEFAULT_THRESHOLDS,
+): string {
+  return setterCourtSvg(rotationLabel(t, rotation), false, band, positivePreference, preferredPositiveZone, t, thresholds);
+}
+
+/** One court for several rotations summed: `band` and `positivePreference` count the same rotations. */
+export function buildSetterPooledCourtSvg(
+  rotations: readonly number[],
+  band: SetterReceptionBandMetrics,
+  positivePreference: SetterReceptionBandMetrics,
+  preferredPositiveZone: number | null,
+  t: ViewT,
+  thresholds: OpponentReportThresholds = DEFAULT_THRESHOLDS,
+): string {
+  return setterCourtSvg(pooledRotationsLabel(rotations, t), true, band, positivePreference, preferredPositiveZone, t, thresholds);
 }
 
 function buildSetterBandEntry(
@@ -1008,34 +1083,56 @@ function buildSetterBandEntry(
   }>,
   thresholds: OpponentReportThresholds,
   t: ViewT,
-) {
-  const courts = Array.from({ length: 6 }, (_, index) => {
-    const rotationNumber = (index + 1) as CourtPosition;
-    const entry = rotationEntries.find((r) => r.rotation === rotationNumber);
-    const band = entry?.band ?? { attempts: 0, matches: 0, zones: [] };
-    const positive = entry?.positive ?? { attempts: 0, matches: 0, zones: [] };
-    return {
-      rotation: rotationNumber,
-      svg: buildSetterRotationCourtSvg(
-        rotationNumber,
-        band,
-        positive,
-        entry?.preferredPositiveZone ?? null,
-        t,
-        thresholds,
-      ),
+  /** The rotations the view chose (empty = all six) and, when it draws them together, their sum. */
+  choice: { rotations?: readonly number[]; pooled?: SetterCustomViewPooledMetrics } = {},
+): SetterBandView {
+  const chosen = choice.rotations ?? [];
+  const sampleOf = (band: SetterReceptionBandMetrics) => [
+    t('opponentReportSetterCourtSample', {
+      matches: band.matches,
+      actions: band.attempts,
+    }),
+    ...(band.sideOut && band.sideOut.total > 0
+      ? [`SO ${percent(band.sideOut.rate)} (${band.sideOut.count}/${band.sideOut.total})`]
+      : []),
+  ];
+  const pooled = choice.pooled;
+  const courts: SetterBandView['courts'] = pooled
+    ? [{
+      rotation: null,
+      pooledRotations: [...pooled.rotations],
+      label: pooledRotationsTitle(pooled.rotations, t),
+      svg: buildSetterPooledCourtSvg(pooled.rotations, pooled.band, pooled.positive, pooled.preferredPositiveZone, t, thresholds),
       sample: [
-        t('opponentReportSetterCourtSample', {
-          matches: band.matches,
-          actions: band.attempts,
+        ...sampleOf(pooled.band),
+        // Who the "+N" of a crowded bubble are.
+        ...pooled.band.zones.flatMap((zone) => {
+          const hidden = byMostSets(zone.players).slice(POOLED_ZONE_PLAYER_LIMIT).map(setterZoneJersey);
+          return hidden.length > 0 ? [`${t('opponentReportAttackZone')} ${zone.zone} +${hidden.length}: ${hidden.join(', ')}`] : [];
         }),
-        ...(band.sideOut && band.sideOut.total > 0
-          ? [`SO ${percent(band.sideOut.rate)} (${band.sideOut.count}/${band.sideOut.total})`]
-          : []),
       ].join(' · '),
-      predictability: setterPredictabilityCell(band, thresholds),
-    };
-  });
+      predictability: setterPredictabilityCell(pooled.band, thresholds),
+    }]
+    : Array.from({ length: 6 }, (_, index) => (index + 1) as CourtPosition)
+      .filter((rotationNumber) => chosen.length === 0 || chosen.includes(rotationNumber))
+      .map((rotationNumber) => {
+        const entry = rotationEntries.find((r) => r.rotation === rotationNumber);
+        const band = entry?.band ?? { attempts: 0, matches: 0, zones: [] };
+        const positive = entry?.positive ?? { attempts: 0, matches: 0, zones: [] };
+        return {
+          rotation: rotationNumber,
+          svg: buildSetterRotationCourtSvg(
+            rotationNumber,
+            band,
+            positive,
+            entry?.preferredPositiveZone ?? null,
+            t,
+            thresholds,
+          ),
+          sample: sampleOf(band).join(' · '),
+          predictability: setterPredictabilityCell(band, thresholds),
+        };
+      });
   const playersByKey = new Map<string, ReportPlayer>();
   rotationEntries.forEach((entry) => {
     entry.band.zones.forEach((zone) => {
@@ -1062,7 +1159,7 @@ function buildSetterBandEntry(
     ...(soTotal > 0 ? [`SO: ${percent(soWins / soTotal)} (${soWins}/${soTotal})`] : []),
     ...zoneParts,
   ].join(' · ');
-  return { key, title, players, courts, summary };
+  return { key, title, players, courts, summary, ...(chosen.length > 0 ? { rotations: [...chosen] } : {}) };
 }
 
 function setterRepeatTable(entry: SetterRepeatMetrics | undefined, thresholds: OpponentReportThresholds, t: ViewT): ViewTable | undefined {
@@ -1095,7 +1192,7 @@ function setterDistributionView(
     const bands = custom && custom.views.length > 0
       ? (hasAnySetterChoice
         // A view (or a "draw separately" part) without any set is not drawn.
-        ? custom.views.filter((customView) => customView.rotations.some((r) => r.band.attempts > 0)).map((customView) => buildSetterBandEntry(
+        ? custom.views.filter((customView) => (customView.pooled ? customView.pooled.band.attempts > 0 : customView.rotations.some((r) => r.band.attempts > 0))).map((customView) => buildSetterBandEntry(
           customView.config.id,
           customView.config.label.trim() || customView.config.id,
           customView.rotations.map((r) => ({
@@ -1106,6 +1203,7 @@ function setterDistributionView(
           })),
           thresholds,
           t,
+          { rotations: chosenSetterRotations(customView.config), pooled: customView.pooled },
         ))
         : [])
       : (['positive', 'negative'] as const).flatMap((key) => {
@@ -1574,7 +1672,8 @@ export function buildReportView(
     setter: (() => {
       const setter = setterDistributionView(attacking, report, thresholds, t, setterCustomGroups, metrics.touchesByPlayer);
       return { ...setter, groups: setter.groups.map((group) => ({ ...group, bands: group.bands.map((band) => ({
-        ...band, videoLink: extraVideoLinks.setter?.get(`${group.player.key}:${band.key}`),
+        // The clips of a band are its sets in every rotation: a view that keeps only some rotations gets no link.
+        ...band, videoLink: band.rotations?.length ? undefined : extraVideoLinks.setter?.get(`${group.player.key}:${band.key}`),
       })) })) };
     })(),
     serve: (() => {

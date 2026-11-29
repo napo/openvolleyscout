@@ -37,6 +37,15 @@ export const SETTER_SPLIT_VALUES: { [K in Exclude<SetterSplitField, 'setterCalls
 
 type SplittableView = { id: string; label: string; splitBy?: string };
 
+/** Between the id of a split view and the value of one of its parts. */
+const SPLIT_PART_SEPARATOR = '~';
+
+/** The id of the view a "draw separately" part comes from; null for a view that is not a part. */
+export function splitViewParentId(id: string): string | null {
+  const at = id.indexOf(SPLIT_PART_SEPARATOR);
+  return at > 0 ? id.slice(0, at) : null;
+}
+
 function expand<V extends SplittableView>(
   views: readonly V[],
   allValues: Record<string, ReadonlyArray<string | number>>,
@@ -50,7 +59,7 @@ function expand<V extends SplittableView>(
     if (values.length === 0) return [view];
     return values.map((value) => ({
       ...view,
-      id: `${view.id}~${value}`,
+      id: `${view.id}${SPLIT_PART_SEPARATOR}${value}`,
       label: `${view.label} · ${valueLabel(field, value)}`,
       [field]: [value],
       splitBy: undefined,
