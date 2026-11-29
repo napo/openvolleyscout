@@ -268,7 +268,7 @@ describe('setter pages of a report without rotation choices', () => {
     expect(hashes).toEqual([
       '1:87423dd13fa69b834529697c497910a5c79757e67ce7caf8bb4a40841cf60905',
       '1:fc29fe9c013de747fdb46c30aad515a7ef35709b8c27102cc9bf798e5996210a',
-      '2:9fd516ed15fdc0e37a84eb5238563123b49d5aa1eaf20e23be3da9a79c61a2d4',
+      '2:eba2919ac390afaf85aced28b065a8e2a3f3e85dfdb583979b7463c637505648',
       '2:7a28475ad7c744db1fb0a07a954da46cd22f792458b5f5f1faf9ec340c1f1093',
     ]);
   });

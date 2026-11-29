@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.2 - 2026-11-29
+
+### Changed
+- The tables of the Team pages of the tactical report (the roster and the starters' statistics) now look like the other tables of the printed reports: a heading band in the colour of the chosen report look, the shirt numbers in its second colour and light stripes on alternate rows.
+
+### Fixed
+- On the Block and defence pages of the tactical report, the two courts of a row are now always the same size and level, and the "Matches" lines under them sit at the same height, even when only one of the two has the main attacker caption. The same holds for every other page with courts side by side, such as Setting distribution.
+- Zone analysis courts (Analysis tab and tactical report): a long attacker name in a zone box no longer runs out of the box and over its neighbour. It is set smaller or goes on two lines, and when there is no room left the rest is counted as "+N".
+
 ## 0.56.1 - 2026-11-29
 
 ### Changed

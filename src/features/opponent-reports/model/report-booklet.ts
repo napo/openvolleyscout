@@ -389,7 +389,25 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       const ch = sixCourtBands
         ? (bottom - top - (rows - 1) * 10 - (bandHeadings ? 32 : 0)) / rows
         : Math.min(cw * 1.125 + 60, (bottom - top - (usedRows - 1) * 10 - stripsAbove(usedRows - 1)) / usedRows);
+      // What each card puts above and below its court. The cards of one row share the largest of
+      // each, so their courts come out the same size at the same height and their captions end level.
+      const cardRoom = placed.map(({ card }) => {
+        const markRoom = card.videoNumber ? videoMarkWidth(card.videoNumber, 7.2) + 4 : 0;
+        const fullLabel = card.titleInCourt || (card.titleWhenRoomy && usedRows > 2) ? [] : wrapBookletText(card.title, cw - 10 - markRoom, 7.2);
+        const labelCount = Math.min(fullLabel.length, 3);
+        if (!card.court) return { labelCount, sampleCount: 0 };
+        const sample = columns === 1 && card.body ? '' : card.body ?? card.court.sample ?? '';
+        const sampleLines = wrapBookletText(sample, cw - 8, 6);
+        const maxLines = card.descriptionBelow ? Math.min(card.descriptionLineLimit ?? Infinity, Math.max(3, Math.floor((ch - labelCount * 10 - 80) / 8))) : 3;
+        const sampleCount = sampleLines.length <= maxLines ? sampleLines.length : card.descriptionBelow ? maxLines : 0;
+        return { labelCount, sampleCount };
+      });
+      const rowRoom = (row: number) => {
+        const inRow = cardRoom.filter((_, i) => placed[i].slot.row === row);
+        return { labelCount: Math.max(0, ...inRow.map((room) => room.labelCount)), sampleCount: Math.max(0, ...inRow.map((room) => room.sampleCount)) };
+      };
       placed.forEach(({ card, slot }, i) => {
+        const shared = rowRoom(slot.row);
         const x = M + slot.col * (cw + 10), y = top + slot.row * (ch + 10) + (bandHeadings ? stripsAbove(slot.row) : 0);
         const lastLine = headingLines[i].length - 1;
         headingLines[i].forEach((line, j) => page.elements.push(text(x, y - 4 - (lastLine - j) * 9, line, 8, true, theme.accent)));
@@ -415,7 +433,9 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
           const maxLines = card.descriptionBelow ? Math.min(card.descriptionLineLimit ?? Infinity, Math.max(3, Math.floor((ch - headingHeight - 80) / 8))) : 3;
           const visibleSample = sampleLines.length <= maxLines ? sampleLines : card.descriptionBelow ? [...sampleLines.slice(0, maxLines - 1), '…'] : [];
           if (sample && sampleLines.length > maxLines) deferred.push({ title: card.title, body: sample });
-          const availableHeight = Math.max(20, ch - headingHeight - visibleSample.length * 8 - 10);
+          const courtTop = shared.labelCount * 10;
+          const sampleShift = card.descriptionBelow ? Math.max(0, shared.sampleCount - visibleSample.length) * 8 : 0;
+          const availableHeight = Math.max(20, ch - courtTop - Math.max(visibleSample.length, shared.sampleCount) * 8 - 10);
           const vb = card.court.svg.match(/viewBox=["']([^"']+)["']/)?.[1].split(/[ ,]+/).map(Number);
           const aspect = Math.max(1, vb?.[2] ?? 240) / (vb?.[3] ?? 254);
           // A note sits in a box beside the court, which keeps its size unless the free space is too narrow.
@@ -424,9 +444,9 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
           const drawingHeight = card.descriptionBelow ? Math.min(availableHeight, courtWidth / aspect) : availableHeight;
           // The text under the court stays level with the cards beside it, which have no note.
           const rowHeight = card.descriptionBelow ? Math.min(availableHeight, svgWidth / aspect) : availableHeight;
-          page.elements.push(fitBookletCourt(card.court.svg, x, y + headingHeight + 4, courtWidth, drawingHeight, `p${pages.length}c${i}`));
+          page.elements.push(fitBookletCourt(card.court.svg, x, y + courtTop + 4, courtWidth, drawingHeight, `p${pages.length}c${i}`));
           if (card.note && card.descriptionBelow) {
-            const boxX = x + courtWidth + 6, boxY = y + headingHeight + 4, boxWidth = cw - courtWidth - 6, boxHeight = Math.max(drawingHeight, rowHeight);
+            const boxX = x + courtWidth + 6, boxY = y + courtTop + 4, boxWidth = cw - courtWidth - 6, boxHeight = Math.max(drawingHeight, rowHeight);
             // Same padding on both sides; the note wraps with the real widths of the printed font.
             const size = a4 ? 7 : 6, step = size * 1.35, pad = NOTE_BOX_PAD;
             const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, ubuntuTextWidth);
@@ -439,7 +459,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
             page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
           }
-          const sampleY = card.descriptionBelow ? y + headingHeight + Math.max(drawingHeight, rowHeight) + 12 : y + ch - visibleSample.length * 8;
+          const sampleY = card.descriptionBelow ? y + courtTop + Math.max(drawingHeight, rowHeight) + 12 + sampleShift : y + ch - visibleSample.length * 8;
           visibleSample.forEach((line, j) => page.elements.push(text(x + 4, sampleY + j * 8, line, 6)));
           if (sideText) {
             const bodyLines = wrapBookletText(card.body!, cw - svgWidth - 15, 8);
@@ -653,7 +673,9 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       const shown = rows.slice(0, perColumn * columns);
       shown.forEach((row, i) => {
         const x = M + Math.floor(i / perColumn) * (columnWidth + 12), rowY = y + (i % perColumn) * step + size;
-        page.elements.push(text(x, rowY, row[0] ?? '', size, true));
+        // Same look as the other tables of the printed reports: a band in the theme colour, light stripes.
+        if (i % perColumn % 2 === 1) page.elements.push(`<rect x="${x}" y="${rowY - size - 1}" width="${columnWidth}" height="${step}" fill="${theme.soft}"/>`);
+        page.elements.push(text(x + 2, rowY, row[0] ?? '', size, true, theme.accent));
         const nameX = x + size * 2.6, nameWidth = Math.min(columnWidth * 0.5, size * 20) - size * 2.6;
         const roleX = nameX + nameWidth + 6, roleWidth = Math.min(size * 11, columnWidth - (roleX - x) - size * 3);
         page.elements.push(text(nameX, rowY, wrapBookletText(row[1] ?? '', nameWidth, size)[0] ?? '', size));
@@ -662,8 +684,9 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         if (i % perColumn === 0) {
           // Column headings above each column of athletes.
           const headingY = y - 3;
-          [[x, headers[0]], [nameX, headers[1]], [roleX, headers[2]]].forEach(([left, label]) => { if (label) page.elements.push(text(left as number, headingY, label as string, 6.5, true, theme.muted)); });
-          if (headers[3]) page.elements.push(`<text x="${matchesX}" y="${headingY}" font-size="6.5" font-weight="bold" fill="${theme.muted}" text-anchor="end">${xml(headers[3])}</text>`);
+          page.elements.push(`<rect x="${x}" y="${y - 12}" width="${columnWidth}" height="12" fill="${theme.primary}"/>`);
+          [[x + 2, headers[0]], [nameX, headers[1]], [roleX, headers[2]]].forEach(([left, label]) => { if (label) page.elements.push(text(left as number, headingY, label as string, 6.5, true, theme.onPrimary)); });
+          if (headers[3]) page.elements.push(`<text x="${matchesX}" y="${headingY}" font-size="6.5" font-weight="bold" fill="${theme.onPrimary}" text-anchor="end">${xml(headers[3])}</text>`);
         }
         if (row[3]) page.elements.push(`<text x="${matchesX}" y="${rowY}" font-size="${size}" fill="${theme.ink}" text-anchor="end">${xml(row[3])}</text>`);
       });
@@ -691,7 +714,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         const rows = 2 + (liberoCells.length ? 1 : 0);
         // Taller cells for the portraits, as long as the starters' table below still fits on the page.
         const startersStep = (a4 ? 8 : 7) * 1.6;
-        const startersHeight = teamStarters?.table ? 22 + (teamStarters.table.rows.length + 1) * startersStep + 4 : 0;
+        const startersHeight = teamStarters?.table ? 26 + (teamStarters.table.rows.length + 1) * startersStep + 4 : 0;
         const room = BOTTOM - top - 6 - rows * gap - 10 - caption.length * 8 - startersHeight;
         const cellHeight = lineupCellHeight(a4, room, rows);
         // The net above the front row: zones 4, 3, 2 in front, 5, 6, 1 behind; the liberos below.
@@ -796,21 +819,25 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       if (teamStarters?.table) {
         const table = teamStarters.table;
         second.elements.push(text(M, top + 12, teamStarters.title, 10, true));
-        top += 22;
+        top += 26;
         const size = a4 ? 8 : 7, step = size * 1.6;
         const numberWidth = size * 2.4, nameWidth = WIDTH * (a4 ? 0.3 : 0.27);
         const valueWidth = (WIDTH - numberWidth - nameWidth) / Math.max(1, table.columns.length - 2);
-        const columnRight = (index: number) => M + numberWidth + nameWidth + valueWidth * (index - 1);
+        const columnRight = (index: number) => M + numberWidth + nameWidth + valueWidth * (index - 1) - 3;
         const drawRow = (cells: string[], y: number, header: boolean) => {
-          const fill = header ? theme.muted : color;
-          second.elements.push(text(M, y, cells[0] ?? '', size, true, fill));
+          const fill = header ? theme.onPrimary : theme.ink;
+          second.elements.push(text(M + 2, y, cells[0] ?? '', size, true, header ? fill : theme.accent));
           second.elements.push(text(M + numberWidth, y, wrapBookletText(cells[1] ?? '', nameWidth - 4, size)[0] ?? '', size, header, fill));
           cells.slice(2).forEach((value, i) => second.elements.push(`<text x="${columnRight(i + 2)}" y="${y}" font-size="${size}"${header ? ' font-weight="bold"' : ''} fill="${fill}" text-anchor="end">${xml(value)}</text>`));
         };
+        // Same look as the other tables of the printed reports: a band in the theme colour, light stripes.
+        second.elements.push(`<rect x="${M}" y="${top - size - 2}" width="${WIDTH}" height="${size + 6}" fill="${theme.primary}"/>`);
         drawRow(table.columns, top, true);
-        second.elements.push(`<line x1="${M}" y1="${top + 3}" x2="${M + WIDTH}" y2="${top + 3}" stroke="${theme.border}" stroke-width=".6"/>`);
         table.rows.map((row) => row.map(formatViewCell)).forEach((row, i) => {
-          if (top + (i + 1) * step < BOTTOM) drawRow(row, top + (i + 1) * step, false);
+          const rowY = top + (i + 1) * step;
+          if (rowY >= BOTTOM) return;
+          if (i % 2 === 1) second.elements.push(`<rect x="${M}" y="${rowY - size - 1.5}" width="${WIDTH}" height="${step}" fill="${theme.soft}"/>`);
+          drawRow(row, rowY, false);
         });
         rememberNotes(teamStarters);
       }
