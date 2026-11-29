@@ -2,6 +2,7 @@
 import { zipSync, strToU8, type Zippable } from 'fflate';
 import { APP_METADATA } from '@src/lib/constants/app';
 import { saveFile } from '@src/lib/utils/save-file';
+import type { PrintTheme } from '@src/lib/theme/print-theme';
 import { BOOKLET_WIDTH, BOOKLET_HEIGHT, type ReportBookletPlan } from './report-booklet';
 import { embeddedImage, svgPagesToPresentationScene, type PresentationScene, type SceneObject, type ScenePaint } from './report-presentation-scene';
 const xml = (s: string) => s.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]!));
@@ -47,7 +48,19 @@ function pptObject(object:SceneObject,index:number,pictureId:(href:string)=>stri
 }
 
 /** Implements the PresentationML package relationships described by ISO/IEC 29500. */
-export function buildReportPptx(scene:PresentationScene,title:string):Uint8Array {
+/** The OVS colour scheme of the deck, as it always was. */
+const OVS_PALETTE={dk1:'142E42',lt1:'FFFFFF',dk2:'203847',lt2:'EAF3F3',accent1:'007E80',accent2:'DC2626',accent3:'2563EB',accent4:'64748B',accent5:'B97813',accent6:'CDDBDF',hlink:'007E80',folHlink:'536775'};
+const hex=(value:string)=>value.replace('#','').toUpperCase();
+/**
+ * The colour scheme PowerPoint offers when the deck is edited: the print theme's frame colours. Red, blue and
+ * amber (accent2, accent3, accent5) carry a meaning and never change; the OVS theme keeps the scheme it always had.
+ */
+export function pptxPalette(theme?:PrintTheme):Record<string,string>{
+  if(!theme||theme.id==='ovs')return OVS_PALETTE;
+  return {...OVS_PALETTE,dk1:hex(theme.ink),dk2:hex(theme.primary),lt2:hex(theme.accentSoft),accent1:hex(theme.accent),accent4:hex(theme.muted),accent6:hex(theme.neutral),hlink:hex(theme.accent),folHlink:hex(theme.muted)};
+}
+
+export function buildReportPptx(scene:PresentationScene,title:string,theme?:PrintTheme):Uint8Array {
   const files:Zippable={};const put=(path:string,value:string)=>{files[path]=strToU8(value);};
   const media=sceneMedia(scene);
   media.forEach(({name,bytes})=>{files[`ppt/media/${name}`]=bytes;});
@@ -64,7 +77,7 @@ export function buildReportPptx(scene:PresentationScene,title:string):Uint8Array
   put('ppt/slideMasters/_rels/slideMaster1.xml.rels',relationships([['rId1','slideLayout','../slideLayouts/slideLayout1.xml'],['rId2','theme','../theme/theme1.xml']]));
   put('ppt/slideLayouts/slideLayout1.xml',`${declaration}<p:sldLayout xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${emptyTree}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`);
   put('ppt/slideLayouts/_rels/slideLayout1.xml.rels',relationships([['rId1','slideMaster','../slideMasters/slideMaster1.xml']]));
-  const palette={dk1:'142E42',lt1:'FFFFFF',dk2:'203847',lt2:'EAF3F3',accent1:'007E80',accent2:'DC2626',accent3:'2563EB',accent4:'64748B',accent5:'B97813',accent6:'CDDBDF',hlink:'007E80',folHlink:'536775'};
+  const palette=pptxPalette(theme);
   const fills=Array.from({length:3},()=>'<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>').join('');
   const fonts='<a:latin typeface="Ubuntu"/><a:ea typeface="Ubuntu"/><a:cs typeface="Ubuntu"/>';
   put('ppt/theme/theme1.xml',`${declaration}<a:theme xmlns:a="${A}" name="OpenVolleyScout"><a:themeElements><a:clrScheme name="OpenVolleyScout">${Object.entries(palette).map(([key,value])=>`<a:${key}><a:srgbClr val="${value}"/></a:${key}>`).join('')}</a:clrScheme><a:fontScheme name="Ubuntu"><a:majorFont>${fonts}</a:majorFont><a:minorFont>${fonts}</a:minorFont></a:fontScheme><a:fmtScheme name="OpenVolleyScout"><a:fillStyleLst>${fills}</a:fillStyleLst><a:lnStyleLst>${Array.from({length:3},()=>'<a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln>').join('')}</a:lnStyleLst><a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fills}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
@@ -118,9 +131,9 @@ export function buildReportOdp(scene:PresentationScene,title:string):Uint8Array 
   return zipSync(files,{level:6});
 }
 
-export async function exportReportPresentation(plan:ReportBookletPlan,format:'pptx'|'odp',fileName:string,title:string):Promise<void>{
+export async function exportReportPresentation(plan:ReportBookletPlan,format:'pptx'|'odp',fileName:string,title:string,theme?:PrintTheme):Promise<void>{
   const scene=await svgPagesToPresentationScene(plan.pages,plan.width??BOOKLET_WIDTH,plan.height??BOOKLET_HEIGHT);
-  const bytes=format==='pptx'?buildReportPptx(scene,title):buildReportOdp(scene,title);
+  const bytes=format==='pptx'?buildReportPptx(scene,title,theme):buildReportOdp(scene,title);
   const mime=format==='pptx'?'application/vnd.openxmlformats-officedocument.presentationml.presentation':ODP;
   await saveFile(fileName.replace(/\.pdf$/,`.${format}`),new Blob([new Uint8Array(bytes).buffer],{type:mime}),mime);
 }

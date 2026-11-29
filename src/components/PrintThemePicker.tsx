@@ -37,17 +37,19 @@ interface PrintThemePickerProps {
   onChange: (choice: PrintThemeChoice | undefined) => void;
   /** Offers "As in Settings" (a report keeps the default of the app until it picks its own). */
   allowInherit?: boolean;
+  /** On the Settings page itself "As in Settings" makes no sense: the same choice reads "Default". */
+  inheritIsDefault?: boolean;
 }
 
 /** Choice of the look of printed documents: the five themes, the club colours, and a preview. */
-export function PrintThemePicker({ value, onChange, allowInherit = false }: PrintThemePickerProps) {
+export function PrintThemePicker({ value, onChange, allowInherit = false, inheritIsDefault = false }: PrintThemePickerProps) {
   const { t } = useTranslation();
   const INHERIT = 'inherit';
   const selected: string = value?.id ?? (allowInherit ? INHERIT : 'ovs');
   const club = value?.club ?? DEFAULT_CLUB_COLORS;
   const theme = resolvePrintTheme(value?.id, club);
   const options = [
-    ...(allowInherit ? [{ value: INHERIT, label: t('printThemeInherit') }] : []),
+    ...(allowInherit ? [{ value: INHERIT, label: t(inheritIsDefault ? 'printThemeDefault' : 'printThemeInherit') }] : []),
     ...PRINT_THEME_IDS.map((id) => ({ value: id as string, label: t(`printTheme_${id}` as TranslationKey) })),
   ];
   const pick = (next: string) => {
@@ -67,7 +69,7 @@ export function PrintThemePicker({ value, onChange, allowInherit = false }: Prin
           ))}
         </div>
       ) : null}
-      {selected === INHERIT ? <p className="print-theme-picker__note">{t('printThemeInheritNote')}</p> : <ThemePreview theme={theme} />}
+      {selected === INHERIT ? <p className="print-theme-picker__note">{t(inheritIsDefault ? 'printThemeDefaultNote' : 'printThemeInheritNote')}</p> : <ThemePreview theme={theme} />}
     </div>
   );
 }

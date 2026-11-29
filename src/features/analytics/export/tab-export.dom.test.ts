@@ -86,6 +86,12 @@ describe('a zone analysis court in the exported files', () => {
     expect([...root.querySelectorAll(UNBREAKABLE_BLOCKS)].map((block) => block.className)).toEqual(['zone-analysis__court-card']);
   });
 
+  it('puts the club logo in the band of the SVG only when there is one', () => {
+    const logo = 'data:image/png;base64,iVBORw0KGgo=';
+    expect(buildTabSvg(court(), 'Zone analysis', 'A - B', { logo: null })).not.toContain('<image href="data:image/png');
+    expect(buildTabSvg(court(), 'Zone analysis', 'A - B', { logo })).toContain(`<image href="${logo}"`);
+  });
+
   it('writes the box values and the athlete lines in the SVG, with the borders that mark a zone, and no control', () => {
     const svg = buildTabSvg(court(), 'Zone analysis', 'A - B');
     for (const text of ['P1 + P6 + P5', '64 attacks', '20', '31%', '6', '14', 'Toffoli E 12', 'Grandi I 8', 'No zone: 2', 'Melodic Spikers · Classic zones · 9 zones']) {

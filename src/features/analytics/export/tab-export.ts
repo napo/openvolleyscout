@@ -401,8 +401,9 @@ export function buildTabSvg(
   root: HTMLElement,
   title: string,
   matchLabel: string,
-  options: { headerSubtitle?: string; footer?: string } = {},
+  options: { headerSubtitle?: string; footer?: string; logo?: string | null } = {},
 ): string {
+  const logo = options.logo !== undefined ? options.logo : readPrintLogo();
   const origin = root.getBoundingClientRect();
   const width = Math.max(root.scrollWidth, origin.width);
   const height = Math.max(root.scrollHeight, origin.height);
@@ -458,7 +459,7 @@ export function buildTabSvg(
   visit(root);
   const totalHeight = height + offset + footerHeight;
   const lineY = totalHeight - 32;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalHeight}" viewBox="0 0 ${width} ${totalHeight}"><title>${xml(title)}</title><rect width="100%" height="100%" fill="white"/><rect width="100%" height="65" fill="${tabTheme().primary}"/><text x="20" y="20" font-family="sans-serif" font-size="11" font-weight="bold" fill="${tabTheme().onPrimary}">${xml(headerSubtitle)}</text><text x="20" y="44" font-family="sans-serif" font-size="18" font-weight="bold" fill="${tabTheme().onPrimary}">${xml(title)}</text><text x="20" y="80" font-family="sans-serif" font-size="11" fill="${tabTheme().ink}">${xml(matchLabel)}</text>${objects.join('')}<line x1="20" y1="${lineY}" x2="${Math.max(20, width - 20)}" y2="${lineY}" stroke="#cbd5e1"/><text x="20" y="${lineY + 14}" font-family="sans-serif" font-size="10" fill="${tabTheme().ink}">${xml(footer)}</text><text x="20" y="${lineY + 26}" font-family="sans-serif" font-size="10" fill="${tabTheme().ink}">1 / 1</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalHeight}" viewBox="0 0 ${width} ${totalHeight}"><title>${xml(title)}</title><rect width="100%" height="100%" fill="white"/><rect width="100%" height="65" fill="${tabTheme().primary}"/><text x="20" y="20" font-family="sans-serif" font-size="11" font-weight="bold" fill="${tabTheme().onPrimary}">${xml(headerSubtitle)}</text><text x="20" y="44" font-family="sans-serif" font-size="18" font-weight="bold" fill="${tabTheme().onPrimary}">${xml(title)}</text>${logo ? `<image href="${logo}" x="${Math.max(20, width - 68)}" y="8" width="48" height="48" preserveAspectRatio="xMaxYMid meet"/>` : ''}<text x="20" y="80" font-family="sans-serif" font-size="11" fill="${tabTheme().ink}">${xml(matchLabel)}</text>${objects.join('')}<line x1="20" y1="${lineY}" x2="${Math.max(20, width - 20)}" y2="${lineY}" stroke="#cbd5e1"/><text x="20" y="${lineY + 14}" font-family="sans-serif" font-size="10" fill="${tabTheme().ink}">${xml(footer)}</text><text x="20" y="${lineY + 26}" font-family="sans-serif" font-size="10" fill="${tabTheme().ink}">1 / 1</text></svg>`;
 }
 
 function logoSize(logo: string): { width: number; height: number } | null {
@@ -558,7 +559,7 @@ export function buildTabPptx(
         rtl: false,
       },
     ]),
-  }, title));
+  }, title, tabTheme()));
   const contentTypes = new TextDecoder().decode(files['[Content_Types].xml']);
   // The logo may already have declared PNG pictures.
   if (!contentTypes.includes('Extension="png"')) files['[Content_Types].xml'] = strToU8(contentTypes.replace('</Types>', '<Default Extension="png" ContentType="image/png"/></Types>'));

@@ -23,7 +23,7 @@ function snapshot(): PrintThemeChoice | null {
   return lastValue;
 }
 
-/** Settings: the look of the report and of every PDF and export. */
+/** Settings, Reports and exports tab: the look of the reports and of every PDF, PPTX, ODP and SVG export. */
 export function PrintThemeSetting() {
   const { t } = useTranslation();
   const choice = useSyncExternalStore(subscribePrintTheme, snapshot, () => null);
@@ -32,10 +32,11 @@ export function PrintThemeSetting() {
   const [logoNote, setLogoNote] = useState<'' | 'trimmed' | 'wide'>('');
   return (
     <section className="settings-page__section" id="settings-print-theme">
-      <span className="form-label">{t('printThemeTitle')}</span>
+      <h2 className="settings-page__section-title">{t('printThemeTitle')}</h2>
       <PrintThemePicker
         value={choice ?? undefined}
         allowInherit
+        inheritIsDefault
         onChange={(next) => (next ? savePrintThemeChoice(next) : resetPrintThemeChoice())}
       />
       <p className="settings-page__text">{t('printThemeHint')}</p>

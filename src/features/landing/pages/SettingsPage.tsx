@@ -200,6 +200,7 @@ function EvaluationKeyBindingsTable() {
 
 const SETTINGS_TABS = [
   ['settingsTabDisplay', 'display'],
+  ['settingsTabPrint', 'print'],
   ['scoutingSettingsTitle', 'scouting'],
   ['settingsTabShortcuts', 'shortcuts'],
   ['analysis', 'analysis'],
@@ -338,7 +339,6 @@ export function SettingsPage() {
               />
             </section>
             <AppearanceSetting />
-            <PrintThemeSetting />
             <section className="settings-page__section">
               <label className="form-label" htmlFor="settings-toolbar-size">
                 {t('toolbarSize')}
@@ -379,6 +379,16 @@ export function SettingsPage() {
                 </span>
               </div>
             </section>
+          </div>
+          <div
+            id="settings-panel-print"
+            className="tabbed-page__panel settings-page__panel"
+            role="tabpanel"
+            aria-labelledby="settings-tab-print"
+            tabIndex={0}
+            hidden={activeTab !== 'print'}
+          >
+            <PrintThemeSetting />
           </div>
           <div
             id="settings-panel-scouting"

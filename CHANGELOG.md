@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.1 - 2026-11-29
+
+### Changed
+- The look of reports and exports (colours and club logo) now has its own tab in Settings, called Reports and exports, instead of sitting under Display. The choice you already made is kept.
+
+### Fixed
+- The chosen look now also reaches PowerPoint and SVG files: the colour scheme offered when you edit an exported PowerPoint follows your theme, and the SVG export of an Analysis tab shows the club logo in its header. With no theme chosen, every file looks as before.
+- Version 0.56.0 was never published because its build stopped on a check that ran too slowly on the build machine. Everything listed under 0.56.0 below is in this version.
+
 ## 0.56.0 - 2026-11-29
 
 ### Added

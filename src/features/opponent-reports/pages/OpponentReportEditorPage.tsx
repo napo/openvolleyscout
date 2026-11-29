@@ -4,6 +4,7 @@ import { opponentReportTitle } from '../model/report-title';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { zipSync, strToU8 } from 'fflate';
 import { useTranslation, type TranslationKey } from '@src/i18n';
+import { activePrintTheme } from '@src/lib/theme/print-theme';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { DraftTextField, flushDraftFields } from '@src/components/DraftTextField';
 import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/components/LoadingProgressBanner';
@@ -296,7 +297,7 @@ export function OpponentReportEditorPage() {
             await yieldToUi();
             if (kind === 'pptx' || kind === 'odp') {
                 const { exportReportPresentation } = await import('../model/report-presentation-export');
-                await exportReportPresentation(plan, kind, name, opponentReportTitle(target));
+                await exportReportPresentation(plan, kind, name, opponentReportTitle(target), activePrintTheme(target.booklet?.printTheme));
             } else if (kind === 'pdf') {
                 await exportReportBooklet(plan, layout !== 'a4', name);
             } else if (kind === 'preview') {

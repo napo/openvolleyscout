@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { unzipSync, strFromU8 } from 'fflate';
 import { posix } from 'node:path';
-import { buildReportOdp, buildReportPptx } from './report-presentation-export';
+import { buildReportOdp, buildReportPptx, pptxPalette } from './report-presentation-export';
+import { PRINT_THEMES, clubPrintTheme } from '@src/lib/theme/print-theme';
 import { embeddedImage, embeddedImageSize, fitImageBox, markerViewportScale, type PresentationScene } from './report-presentation-scene';
 const paint={fill:'EAF3F3',fillOpacity:.4,stroke:'142E42',strokeOpacity:1,strokeWidth:1,dashed:true};
 const scene:PresentationScene={width:419.528,height:595.276,pages:[[
@@ -13,6 +14,23 @@ const scene:PresentationScene={width:419.528,height:595.276,pages:[[
  {kind:'text',x:25,y:60,width:170,height:15,fontSize:10,bold:false,color:'142E42',text:'نص عربي 日本語',rtl:true},
 ],[]]};
 describe('editable report presentation exports',()=>{
+ it('keeps the OVS colour scheme of the deck unless another print theme is chosen',()=>{
+  const theme1=(t?:Parameters<typeof buildReportPptx>[2])=>strFromU8(unzipSync(buildReportPptx(scene,'T',t))['ppt/theme/theme1.xml']);
+  const pinned=theme1();
+  expect(theme1(PRINT_THEMES.ovs)).toBe(pinned);
+  expect(pinned).toContain('<a:accent1><a:srgbClr val="007E80"/></a:accent1>');
+  expect(pinned).toContain('<a:dk2><a:srgbClr val="203847"/></a:dk2>');
+  const club=clubPrintTheme({primary:'#123456',accent:'#aa0000'});
+  const themed=theme1(club);
+  expect(themed).toContain('<a:dk2><a:srgbClr val="123456"/></a:dk2>');
+  expect(themed).toContain(`<a:accent1><a:srgbClr val="${club.accent.slice(1).toUpperCase()}"/></a:accent1>`);
+  // Colours with a meaning (red, blue, amber) never follow the theme.
+  for(const id of ['black-white','high-contrast','ovs-blue'] as const){
+   const palette=pptxPalette(PRINT_THEMES[id]);
+   expect([palette.accent2,palette.accent3,palette.accent5]).toEqual(['DC2626','2563EB','B97813']);
+  }
+  expect(pptxPalette(PRINT_THEMES['black-white']).dk1).toBe('000000');
+ });
  it('supports Firefox markers with a null viewBox without aborting presentation export',()=>{
   expect(markerViewportScale(null,4,4)).toBe(1);
   expect(markerViewportScale(undefined,4,4)).toBe(1);
