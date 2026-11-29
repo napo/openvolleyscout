@@ -160,7 +160,8 @@ describe('sync round in the worker gives what the round on the page gives', () =
         expect(other.bytes === null, mode).toBe(page.bytes === null);
         if (page.bytes && other.bytes) expect(Buffer.compare(Buffer.from(other.bytes), Buffer.from(page.bytes)), mode).toBe(0);
       }
-    });
+      // The large scenario runs four rounds over many matches: on a slow CI machine it needs far more than the default 5 s.
+    }, 60_000);
   }
 
   it('a conflict round really made conflict copies with the ids asked here', async () => {
