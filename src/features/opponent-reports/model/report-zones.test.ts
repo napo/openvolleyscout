@@ -32,9 +32,9 @@ describe('report zone analysis', () => {
       input('m1', ['a1', 'b1'], [sideOut('a1', '4', 'X5', 1), sideOut('b1', '3', 'V3', 1)]),
       input('m2', ['a2', 'b2'], [sideOut('a2', '4', 'X5', 1), sideOut('b2', '2', undefined, 4)]),
     ], t);
-    const reception = view.phases.find((p) => p.key === 'reception')!;
+    const reception = view.pages.find((p) => p.key === 'reception')!;
     expect(reception.total).toBe(4);
-    expect(view.phases.find((p) => p.key === 'transition')!.total).toBe(0);
+    expect(view.pages.find((p) => p.key === 'transition')!.total).toBe(0);
     const p1 = reception.courts.find((c) => c.rotation === 1)!;
     expect(p1.sample).toContain('"n":3');
     // Rossi from both matches counted as one athlete, Bianchi's cross from 2 to 3 in zone 2.
@@ -48,12 +48,12 @@ describe('report zone analysis', () => {
       input('m1', ['a1', 'b1'], [sideOut('a1', '4', 'X5', 1), sideOut('b1', '3', 'PP', 4)]),
     ], t);
     const height = (svg: string) => Number(svg.match(/<svg[^>]* height="([\d.]+)"/)![1]);
-    const reception = view.phases.find((p) => p.key === 'reception')!;
+    const reception = view.pages.find((p) => p.key === 'reception')!;
     expect(new Set(reception.courts.map((c) => height(c.svg))).size).toBe(1);
     const boxes = reception.courts.filter((c) => c.svg.includes('data-zone="setter"'));
     expect(boxes.map((c) => c.rotation)).toEqual([4]);
     // A phase without setter attacks keeps the short court.
-    const transition = view.phases.find((p) => p.key === 'transition')!;
+    const transition = view.pages.find((p) => p.key === 'transition')!;
     expect(new Set(transition.courts.map((c) => height(c.svg)))).toEqual(new Set([height(transition.courts[0].svg)]));
     expect(height(transition.courts[0].svg)).toBeLessThan(height(reception.courts[0].svg));
   });

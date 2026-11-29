@@ -202,12 +202,15 @@ export function OpponentReportEditorPage() {
         ? computeAttackerDirectionViews(inputs, expandAttackerViews(views, (field, value) => field === 'attackZones' ? `Z${value}` : field === 'rotations' ? rotationLabel(t, Number(value)) : field === 'attackBallTypes' ? String(value) : t(SPLIT_PHASE_KEYS[value as keyof typeof SPLIT_PHASE_KEYS])), attacking.attackers)
         : [], [inputs, attacking.attackers, t]);
     const attackerCustomViews = useMemo(() => computeAttackerViews(report?.attackerViews), [computeAttackerViews, report?.attackerViews]);
-    const zones = useMemo(() => buildReportZoneView(inputs, viewT), [inputs, viewT]);
+    // The Zone analysis pages: the coach's views when the report has some, else the two default ones.
+    const computeZones = useCallback((zoneViews: OpponentReport['zoneViews']) => buildReportZoneView(inputs, viewT, zoneViews), [inputs, viewT]);
+    const zones = useMemo(() => computeZones(report?.zoneViews), [computeZones, report?.zoneViews]);
     const view = useMemo(() => report ? buildReportView(report, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, { serve: serveLinks, setter: setterLinks }, setterCustomGroups, attackerCustomViews, zones) : null, [report, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, serveLinks, setterLinks, setterCustomGroups, attackerCustomViews, zones]);
     // The view of any report, for exports built from the latest edits rather than the last render.
     const viewOf = (target: OpponentReport) => target === report && view ? view : buildReportView(target, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, { serve: serveLinks, setter: setterLinks },
         target.setterViews === report?.setterViews ? setterCustomGroups : computeSetterGroups(target.setterViews),
-        target.attackerViews === report?.attackerViews ? attackerCustomViews : computeAttackerViews(target.attackerViews), zones);
+        target.attackerViews === report?.attackerViews ? attackerCustomViews : computeAttackerViews(target.attackerViews),
+        target.zoneViews === report?.zoneViews ? zones : computeZones(target.zoneViews));
     useEffect(() => {
         if (!report || !view) return;
         const stale = inputs.some(input => {

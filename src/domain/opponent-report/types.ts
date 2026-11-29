@@ -299,6 +299,42 @@ export function normalizeAttackerDirectionView(view: AttackerDirectionViewConfig
   };
 }
 
+/**
+ * Custom view of the "Zone analysis" sheet: the choices of the Zone analysis tab of the Analysis
+ * page (same words and values), made for the report's opponent. The rotations and the athletes use
+ * the report's own names (`rotations` + `rotationsTogether` as on the setter views, athlete keys).
+ */
+export type ReportZoneViewPhase = 'all' | 'reception' | 'transition';
+export type ReportZoneViewMode = 'classic' | 'served';
+export type ReportZoneViewRole = 'setter' | 'outside' | 'opposite' | 'middle' | 'libero';
+export type ReportZoneViewValue = 'total' | 'totalPct' | 'kills' | 'killPct' | 'errors' | 'blocked' | 'efficiency' | 'pointsWon' | 'pointsLost';
+
+export interface ReportZoneViewConfig {
+  /** Stable id: the board piece is `zones:<id>`, so the coach's edits follow the view. */
+  id: string;
+  label: string;
+  /** Attacks after reception, in transition, or both together ('all'). */
+  phase: ReportZoneViewPhase;
+  /** Where an attack counts: the zone it started from, or the zone of the served attacker. */
+  mode: ReportZoneViewMode;
+  /** 6 zones as DataVolley draws them (7, 8, 9 counted in 5, 6, 1), or all 9. */
+  grid: 6 | 9;
+  /** Empty or omitted = every set. */
+  setNumbers?: number[];
+  /** Rotations (setter position, 1..6) the view keeps. Empty or omitted = all six. */
+  rotations?: number[];
+  /** True = ONE court that sums the chosen rotations (all six when none is chosen); omitted or false = one court per rotation. */
+  rotationsTogether?: boolean;
+  /** Attacker roles kept. Empty or omitted = every role. */
+  roles?: ReportZoneViewRole[];
+  /** Attackers kept (ReportPlayer.key). Empty or omitted = everyone. */
+  playerKeys?: string[];
+  /** Attack results kept. Empty or omitted = every result. */
+  evaluations?: AttackerDirectionEvaluation[];
+  /** The four values of each box, in their order. Omitted = attacks, share, errors, kill rate. */
+  values?: ReportZoneViewValue[];
+}
+
 export interface OpponentReport {
   /** One-time recovery of sheets omitted by archived DVW setter references. */
   setterDistributionRecovered?: boolean;
@@ -332,6 +368,12 @@ export interface OpponentReport {
   attackDirectionMinPercent?: number;
   /** Custom attacker direction views configured by the coach; absent = single default view (all attacks). */
   attackerViews?: AttackerDirectionViewConfig[];
+  /**
+   * Custom zone analysis views configured by the coach; absent or empty = the two default pages
+   * (after reception, in transition; one court per rotation, served attacker, 6 zones).
+   * Always read through `readReportZoneViews`: a synced report can hold anything here.
+   */
+  zoneViews?: ReportZoneViewConfig[];
   /** Absent on legacy reports, which retain their original selection. */
   draftCreatedAt?: number;
   draftStatus?: 'preparing' | 'editing';

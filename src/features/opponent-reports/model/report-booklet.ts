@@ -10,6 +10,7 @@ import { buildAttackDefenseLegendSvg, buildCustomLegendSvg, buildServeHowLegendS
 import { collectCustomLegendEntries, drawingHasMoveArrows, findMoveArrowColor } from './tactical-board';
 import { videoLinkWatchKey } from './attacker-video-links';
 import { splitViewParentId } from './split-views';
+import { zonesPieceId } from './report-zones';
 import { SETTER_POOLED_COURT_KEY } from './setter-rotations';
 import { activePrintTheme, PRINT_THEMES, readPrintLogo, type PrintTheme } from '@src/lib/theme/print-theme';
 import { athleteSilhouetteSvg, type AthletePose } from '@src/components/athlete-silhouettes/athlete-silhouettes';
@@ -909,14 +910,17 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       deferred.push({ id: `${piece.id}:lines`, title: piece.title, body: [piece.subtitle, ...lines].filter(Boolean).join('\n') });
     }
   }
-  // Zone analysis: one page per phase, the six rotations as on the setter's page.
+  // Zone analysis: one page per phase (or per custom view), the six rotations as on the setter's page.
   // On the board, or (without a board selection) when the sheet is switched on.
   const zonePieces = resolvedBoardPieces.filter((p) => p.sheetId === 'zones');
   if (zonePieces.length) {
     component = 'zones';
+    // A custom view says what it shows in its own legend; the default pages share the sheet's.
+    const zoneLegends = new Map((view.zones?.pages ?? []).map((zonePage) => [zonesPieceId(zonePage.key), zonePage.legend]));
     for (const piece of zonePieces) {
       rememberNotes(piece);
-      grids(piece.title, (piece.courts ?? []).map((court) => ({ title: court.label, court, body: court.sample, descriptionBelow: true, titleInCourt: !court.drawing })), 3, 2, BOTTOM, view.zones?.legend ?? '');
+      const legend = zoneLegends.get(report.pieceCopies?.[piece.id] ?? piece.id) ?? view.zones?.legend ?? '';
+      grids(piece.title, (piece.courts ?? []).map((court) => ({ title: court.label, court, body: court.sample, descriptionBelow: true, titleInCourt: !court.drawing })), 3, 2, BOTTOM, legend);
     }
   }
   // "How they serve": the six main servers with serve directions on one page; the others

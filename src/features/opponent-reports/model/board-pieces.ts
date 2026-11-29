@@ -526,16 +526,17 @@ export function buildBoardPieceCatalog(
   }
 
   // ── 5b. Zone analysis ──────────────────────────────────────────────────────
-  for (const phase of view.zones?.phases ?? []) {
-    const id = zonesPieceId(phase.key);
+  // One piece per page of the sheet: the two default phases, or the coach's custom views.
+  for (const page of view.zones?.pages ?? []) {
+    const id = zonesPieceId(page.key);
     const edit = edits[id];
     catalog.set(id, {
       id,
       sheetId: 'zones',
       kind: 'court-grid',
-      title: edit?.title ?? `${t('opponentReportSheet_zones')} - ${phase.title}`,
-      subtitle: edit?.subtitle ?? view.zones?.legend,
-      courts: phase.courts.map((court) => resolveCourt(id, `P${court.rotation}`, rotationLabel(t, court.rotation), court.svg, edit, netLabel, court.sample)),
+      title: edit?.title ?? `${t('opponentReportSheet_zones')} - ${page.title}`,
+      subtitle: edit?.subtitle ?? page.legend,
+      courts: page.courts.map((court) => resolveCourt(id, court.key, court.label, court.svg, edit, netLabel, court.sample)),
       note: edit?.note ?? '',
       isModified: hasPieceEdit(edit),
     });
@@ -680,7 +681,7 @@ export function getPieceIdsForSheet(
         )
         : view.attackers.map((attacker) => attackerPieceId(attacker.player.key));
     case 'zones':
-      return (view.zones?.phases ?? []).filter((phase) => phase.total > 0).map((phase) => zonesPieceId(phase.key));
+      return (view.zones?.pages ?? []).filter((page) => page.total > 0).map((page) => zonesPieceId(page.key));
     case 'serve':
       return view.serve.servers.map((server) => servePieceId(server.player.key));
     case 'board':
@@ -723,9 +724,9 @@ export function resolveActiveBoardPieceIds(
   }
   // The booklet's "Zone analysis" option adds its pages (phases with attacks).
   if (report.booklet?.includeZones) {
-    for (const phase of view.zones?.phases ?? []) {
-      const id = zonesPieceId(phase.key);
-      if (phase.total > 0 && !base.includes(id)) base.push(id);
+    for (const page of view.zones?.pages ?? []) {
+      const id = zonesPieceId(page.key);
+      if (page.total > 0 && !base.includes(id)) base.push(id);
     }
   }
   // The booklet's "How they serve" option drives the serve cards too (when directions exist).

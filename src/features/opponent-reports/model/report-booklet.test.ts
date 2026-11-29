@@ -612,8 +612,8 @@ describe('persistent multilingual priorities',()=>{
 describe('zone analysis pages',()=>{
   const zonePage=(a4:boolean)=>{
     const {report,view}=fixture();
-    const court=(rotation:number)=>({rotation,sample:`${rotation*10} attacks`,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="${rotation===4?316:270}" viewBox="0 0 240 ${rotation===4?316:270}"><text x="10" y="19">P${rotation}</text></svg>`});
-    view.zones={legend:'Zones legend',phases:[{key:'reception',title:'Reception',total:60,courts:[4,3,2,5,6,1].map(court)}]};
+    const court=(rotation:number)=>({key:`P${rotation}`,label:`P${rotation}`,rotation,sample:`${rotation*10} attacks`,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="${rotation===4?316:270}" viewBox="0 0 240 ${rotation===4?316:270}"><text x="10" y="19">P${rotation}</text></svg>`});
+    view.zones={legend:'Zones legend',pages:[{key:'reception',title:'Reception',total:60,legend:'Zones legend',courts:[4,3,2,5,6,1].map(court)}]};
     report.booklet={...report.booklet!,includeZones:true};
     const pages=buildReportBooklet(report,view,t,'',{a4}).pages.filter(page=>page.includes('>P4<')&&page.includes('>60 attacks<'));
     expect(pages,`a4=${a4}`).toHaveLength(1);
