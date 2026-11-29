@@ -50,6 +50,20 @@ export interface ZoneCourtSvgOptions {
   overflowMark?: boolean;
 }
 
+/** Rough width of a text in a serif face: capitals and digits are wider than small letters. */
+function textWidth(text: string, size: number): number {
+  let em = 0;
+  for (const ch of text) em += ch === ' ' ? 0.25 : /[A-Z]/.test(ch) ? 0.7 : /[iljtfr.,]/.test(ch) ? 0.3 : 0.52;
+  return em * size;
+}
+
+/** The font size (not above `size`, not below `min`) at which `text` fits `avail`, or null. */
+function fitSize(text: string, size: number, min: number, avail: number): number | null {
+  if (textWidth(text, size) <= avail) return size;
+  const fitted = Math.floor((avail / textWidth(text, 1)) * 10) / 10;
+  return fitted >= min ? fitted : null;
+}
+
 export function buildZoneAnalysisCourtSvg(result: ZoneAnalysisResult, options: ZoneCourtSvgOptions): string {
   const grid = options.grid ?? 6;
   const maxPlayers = options.maxPlayers ?? 3;
@@ -83,13 +97,41 @@ export function buildZoneAnalysisCourtSvg(result: ZoneAnalysisResult, options: Z
       const size = compact ? 7 : 8;
       const firstLine = y + 14 + 24 + (compact ? 0 : 2);
       const room = Math.max(0, Math.floor((y + h - (options.overflowMark ? 15.5 : 8) - firstLine) / lineH) + 1);
-      const lines = Math.min(maxPlayers, room);
-      const overflow = options.overflowMark === true && b.players.length > lines && lines > 0;
-      const named = b.players.slice(0, overflow ? lines - 1 : lines);
-      named.forEach((p, i) => {
-        parts.push(`<text x="${x + w / 2}" y="${firstLine + i * lineH}" text-anchor="middle" font-size="${size}" fill="#1f2937">${escapeXml(`${options.playerLabel(p.playerId)} ${p.count}`)}</text>`);
+      // A long "number NAME count" line must stay inside its box: it is set smaller, and when it
+      // is still too wide it goes on two lines (the count stays with the last word).
+      const avail = w - 8;
+      const minSize = compact ? 5 : 5.5;
+      const rowsFor = (text: string): Array<{ text: string; size: number }> => {
+        const one = fitSize(text, size, minSize, avail);
+        if (one) return [{ text, size: one }];
+        const words = text.split(' ');
+        let best: Array<{ text: string; size: number }> | null = null;
+        for (let cut = 1; cut < words.length; cut += 1) {
+          const a = words.slice(0, cut).join(' ');
+          const c = words.slice(cut).join(' ');
+          const sa = fitSize(a, size, minSize, avail);
+          const sc = fitSize(c, size, minSize, avail);
+          if (sa && sc && (!best || Math.min(sa, sc) > Math.min(best[0].size, best[1].size))) best = [{ text: a, size: sa }, { text: c, size: sc }];
+        }
+        return best ?? [{ text, size: minSize }];
+      };
+      const placed: Array<{ text: string; size: number }> = [];
+      // The rows available, "+N" included: a long name that goes on two lines takes two of them.
+      const budget = Math.min(maxPlayers, room);
+      let shown = 0;
+      for (const p of b.players) {
+        const rows = rowsFor(`${options.playerLabel(p.playerId)} ${p.count}`);
+        // The "+N" line, when asked for, keeps a row unless this is the last attacker of the zone.
+        const reserve = options.overflowMark === true && shown < b.players.length - 1 ? 1 : 0;
+        if (placed.length + rows.length + reserve > budget) break;
+        placed.push(...rows);
+        shown += 1;
+      }
+      const overflow = options.overflowMark === true && b.players.length > shown && shown > 0;
+      placed.forEach((row, i) => {
+        parts.push(`<text x="${x + w / 2}" y="${firstLine + i * lineH}" text-anchor="middle" font-size="${row.size}" fill="#1f2937">${escapeXml(row.text)}</text>`);
       });
-      if (overflow) parts.push(`<text x="${x + w / 2}" y="${firstLine + named.length * lineH}" text-anchor="middle" font-size="${size}" fill="#1f2937">+${b.players.length - named.length}</text>`);
+      if (overflow) parts.push(`<text x="${x + w / 2}" y="${firstLine + placed.length * lineH}" text-anchor="middle" font-size="${size}" fill="#1f2937">+${b.players.length - shown}</text>`);
     }
     return `<g data-zone="${escapeXml(b.zone)}"><title>${escapeXml(`${tag}: ${b.attacks.length}`)}</title>${parts.join('')}</g>`;
   };

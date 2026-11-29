@@ -54,4 +54,14 @@ describe('zone analysis court drawing', () => {
     const height = (svg: string) => Number(svg.match(/<svg[^>]* height="([\d.]+)"/)![1]);
     expect(height(nine)).toBe(height(draw(9)) + 3 * 12);
   });
+
+  it('sets a long attacker name smaller, or on two lines, so it stays inside its box', () => {
+    const svg = draw(6, { playerLabel: () => '12 GYLLING NIELSEN-BERGSTROM' });
+    const drawn = lines(svg, '4');
+    // Nothing is written at the normal size: the name would run over the neighbouring box.
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const line of drawn) expect(line.size).toBeLessThan(8);
+    // The count stays with the last word when the name goes on two lines.
+    expect(drawn.some((line) => /\s5$|^5$|\b5$/.test(line.text))).toBe(true);
+  });
 });
