@@ -13,6 +13,8 @@ import {
 } from '../model/competition-comparison';
 import '../trends-panel.css';
 import { formatPercent } from '@src/lib/utils/format-percent';
+import { ExportChoicesLine } from '../../export/ExportChoicesLine';
+import { useStatsCapture } from '../../export/stats-capture-context';
 
 function competitionKey(option: CompetitionOption): string {
   return option.competitionEntryId ?? `name:${(option.competitionName ?? '').toLowerCase().trim()}`;
@@ -24,6 +26,8 @@ export interface CompetitionComparisonPanelProps {
 
 export function CompetitionComparisonPanel({ teamRef }: CompetitionComparisonPanelProps) {
   const { t } = useTranslation();
+  // In a file the menus are written as text.
+  const capturing = useStatsCapture();
   const [isLoading, setIsLoading] = useState(true);
   const [allMatches, setAllMatches] = useState<MatchProject[]>([]);
   const [selectedAxis, setSelectedAxis] = useState<RadarAxisId>('attackEfficiency');
@@ -93,7 +97,11 @@ export function CompetitionComparisonPanel({ teamRef }: CompetitionComparisonPan
 
   return (
     <div className="competition-comparison-panel">
-      <div className="competition-comparison-panel__pickers">
+      <ExportChoicesLine choices={[
+        { label: t('competitionComparisonPickerLabel'), value: competitionOptions.find((option) => competitionKey(option) === selectedCompetitionKey)?.label ?? '' },
+        { label: t('seasonTrendMetricPickerLabel'), value: t(RADAR_AXES.find((axis) => axis.id === selectedAxis)?.labelKey ?? 'seasonTrendMetricPickerLabel') },
+      ]} />
+      {capturing ? null : <div className="competition-comparison-panel__pickers">
         <div className="competition-comparison-panel__picker">
           <label htmlFor="competition-picker" className="season-trend-panel__picker-label">
             {t('competitionComparisonPickerLabel')}
@@ -124,7 +132,7 @@ export function CompetitionComparisonPanel({ teamRef }: CompetitionComparisonPan
             ))}
           </select>
         </div>
-      </div>
+      </div>}
 
       {ranked.length <= 1 ? (
         <EmptyState>{t('competitionComparisonNoOtherTeams')}</EmptyState>

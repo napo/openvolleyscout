@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The choices of a tab written in its exported files, in place of the controls. */
+.export-choices {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--color-text, #1e293b);
+}
+
+.export-choices:empty {
+  display: none;
+}
+
+.export-choices--groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.1rem;
+}

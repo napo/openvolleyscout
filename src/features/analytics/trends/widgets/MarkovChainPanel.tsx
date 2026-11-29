@@ -5,6 +5,8 @@ import type { MatchProject } from '@src/domain/match/types';
 import { computeMarkovChain, type MarkovChainKind } from '../model/markov-rally-model';
 import '../trends-panel.css';
 import { formatPercent } from '@src/lib/utils/format-percent';
+import { ExportChoicesLine } from '../../export/ExportChoicesLine';
+import { useStatsCapture } from '../../export/stats-capture-context';
 
 function probabilityColor(value: number | null): string {
   if (value === null) return 'var(--color-text-secondary)';
@@ -20,13 +22,16 @@ export interface MarkovChainPanelProps {
 
 export function MarkovChainPanel({ matches, teamRef }: MarkovChainPanelProps) {
   const { t } = useTranslation();
+  // In a file the menus are written as text.
+  const capturing = useStatsCapture();
   const [kind, setKind] = useState<MarkovChainKind>('side_out');
 
   const result = useMemo(() => computeMarkovChain(matches, teamRef, kind), [matches, teamRef, kind]);
 
   return (
     <div className="markov-chain-panel">
-      <div className="markov-chain-panel__toggle" role="tablist">
+      <ExportChoicesLine choices={[{ label: t('visualization'), value: t(kind === 'side_out' ? 'rallyModelSideOutToggle' : 'rallyModelBreakPointToggle') }]} />
+      {capturing ? null : <div className="markov-chain-panel__toggle" role="tablist">
         <button
           type="button"
           role="tab"
@@ -45,7 +50,7 @@ export function MarkovChainPanel({ matches, teamRef }: MarkovChainPanelProps) {
         >
           {t('rallyModelBreakPointToggle')}
         </button>
-      </div>
+      </div>}
 
       <p className="markov-chain-panel__explanation">{t('rallyModelExplanation')}</p>
 

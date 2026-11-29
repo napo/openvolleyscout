@@ -8,6 +8,8 @@ import { CompetitionComparisonPanel } from './widgets/CompetitionComparisonPanel
 import { MarkovChainPanel } from './widgets/MarkovChainPanel';
 import { TRENDS_FEATURE_IDS, useExperimentalFeaturesStore, type TrendsFeatureId } from '@src/app/store/experimental-features-store';
 import { useTrendsViewStore } from './trends-data-source';
+import { ExportChoicesLine } from '../export/ExportChoicesLine';
+import { useStatsCapture } from '../export/stats-capture-context';
 import './trends-panel.css';
 
 export type TrendsSubTab = 'priorities' | 'season-trend' | TrendsFeatureId;
@@ -54,10 +56,16 @@ export function TrendsPanel({ subTabs, similarityFocus, teamOptions }: TrendsPan
   const selectedKey = teamOptions.some((option) => option.key === storedKey) ? storedKey! : teamOptions[0]?.key ?? '';
 
   const selectedOption = teamOptions.find((o) => o.key === selectedKey) ?? teamOptions[0];
+  // In a file the sub-tabs and the team switch are written as one line of text.
+  const capturing = useStatsCapture();
 
   return (
     <div className="trends-panel">
-      <div className="trends-panel__tabs" role="tablist">
+      <ExportChoicesLine choices={[
+        { label: t('trendsTitle'), value: subTab ? t(SUB_TAB_LABEL_KEY[subTab]) : '' },
+        { label: t('filterTeam'), value: subTab !== 'similarity' ? selectedOption?.label ?? '' : '' },
+      ]} />
+      {capturing ? null : <div className="trends-panel__tabs" role="tablist">
         {enabledSubTabs.map((id) => (
           <button
             key={id}
@@ -70,7 +78,7 @@ export function TrendsPanel({ subTabs, similarityFocus, teamOptions }: TrendsPan
             {t(SUB_TAB_LABEL_KEY[id])}
           </button>
         ))}
-      </div>
+      </div>}
 
       {subTab === 'similarity' ? (
         <div className="trends-panel__section">
@@ -79,7 +87,7 @@ export function TrendsPanel({ subTabs, similarityFocus, teamOptions }: TrendsPan
         </div>
       ) : (
         <div className="trends-panel__section">
-          {(teamOptions.length > 1 || subTabs) && (
+          {!capturing && (teamOptions.length > 1 || subTabs) && (
             <div className="trends-panel__team-toggle" role="tablist">
               {teamOptions.map((option) => (
                 <button

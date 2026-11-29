@@ -20,6 +20,7 @@ import {
   type TouchPhase,
 } from './dashboard-filters';
 import { rotationLabel } from '@src/i18n/rotation-label';
+import { useStatsCapture } from '../../export/stats-capture-context';
 
 const PHASE_LABELS: Record<TouchPhase, TranslationKey> = {
   break_point: 'rallyPhaseBreakPoint',
@@ -80,6 +81,9 @@ export function DashboardFilterPanel({
 }: DashboardFilterPanelProps) {
   const { t } = useTranslation();
   const { updateFilter, resetFilters } = useFilterActions();
+  // While a file is made the groups are written as one line of text (see FilterGroups): the
+  // menus, hints, athlete picker and reset button are left out.
+  const capturing = useStatsCapture();
   // The rules of Settings > Analysis, shown under the score filter so the reading is clear.
   const scoreRules = useSyncExternalStore(subscribeScoreSituationSettings, getScoreSituationSettings, getScoreSituationSettings);
   const sets = getAvailableSets(stats);
@@ -108,7 +112,7 @@ export function DashboardFilterPanel({
   const playHintAt = codeGroupsActive < 2 ? null
     : selectedBallTypes.length > 0 ? 'ballTypes'
       : 'combinations';
-  const playHint = <span className="perf-dashboard__filter-hint">{t('dashboardFilterPlayHint')}</span>;
+  const playHint = capturing ? null : <span className="perf-dashboard__filter-hint">{t('dashboardFilterPlayHint')}</span>;
   const activeCount = getActiveFilterCount(lockedTeam ? { ...filters, team: 'all' } : filters);
   const all = t('setterViewReceptionAll');
 
@@ -133,7 +137,16 @@ export function DashboardFilterPanel({
     labelKey: 'filterServer' | 'filterReceiver' | 'filterAttacker',
     allKey: 'allServers' | 'allReceivers' | 'allAttackers',
     skill: 'serve' | 'receive' | 'attack',
-  ) => (
+  ) => (capturing ? (
+    filters[key] === 'all' ? null : (
+      <FilterGroup key={key} title={t(labelKey)} active>
+        {(() => {
+          const player = players.find((p) => p.playerId === filters[key]);
+          return player ? playerLabel(player) : filters[key];
+        })()}
+      </FilterGroup>
+    )
+  ) : (
     <label className="dashboard-filter-panel__select">
       <span className="filter-chips__row-label">{t(labelKey)}</span>
       <select
@@ -157,12 +170,12 @@ export function DashboardFilterPanel({
         })}
       </select>
     </label>
-  );
+  ));
 
-  return (
-    <div className="perf-dashboard__filters dashboard-filter-panel" aria-label={t('dashboardFilters')}>
-      {playerPicker ? <div className="dashboard-filter-panel__picker">{playerPicker}</div> : null}
+  const groups = (
       <FilterGroups>
+        {/* On a page about one team the file still says which team it is. */}
+        {capturing && lockedTeam ? <FilterGroup title={t('filterTeam')}>{stats.teamStats[lockedTeam].teamName}</FilterGroup> : null}
         {showTeam && !lockedTeam ? (
           <FilterGroup title={t('filterTeam')} active={filters.team !== 'all'}>
             <ChipSelect
@@ -241,12 +254,12 @@ export function DashboardFilterPanel({
             onChange={(next) => updateFilter('scoreRange', next)}
           />
           {/* The rule behind each situation chosen, from Settings > Analysis. */}
-          {filters.scoreRange.includes('clutch') ? (
+          {!capturing && filters.scoreRange.includes('clutch') ? (
             <span className="perf-dashboard__filter-hint">
               {t('scoreSituationCloseRule', { from: scoreRules.closeFrom, decidingFrom: scoreRules.closeFromDecidingSet, gap: scoreRules.closeMaxGap })}
             </span>
           ) : null}
-          {filters.scoreRange.includes('leading') || filters.scoreRange.includes('trailing') ? (
+          {!capturing && (filters.scoreRange.includes('leading') || filters.scoreRange.includes('trailing')) ? (
             <span className="perf-dashboard__filter-hint">
               {t('scoreSituationLeadRule', { gap: scoreRules.leadMinGap })}
             </span>
@@ -287,7 +300,21 @@ export function DashboardFilterPanel({
           </FilterGroup>
         ) : null}
 
-        {teams.length > 0 || showRole || showSource ? (
+        {capturing ? (
+          <>
+            {teams.length > 0 ? (
+              <>
+                {playerSelect('server', 'filterServer', 'allServers', 'serve')}
+                {playerSelect('receiver', 'filterReceiver', 'allReceivers', 'receive')}
+                {playerSelect('attacker', 'filterAttacker', 'allAttackers', 'attack')}
+              </>
+            ) : null}
+            {showRole && filters.role !== 'all' ? <FilterGroup title={t('filterRole')} active>{t(filters.role as TranslationKey)}</FilterGroup> : null}
+            {showSource && filters.source !== 'all' ? (
+              <FilterGroup title={t('filterSource')} active>{t(filters.source === 'explicit' ? 'explicitTouches' : 'inferredTouches')}</FilterGroup>
+            ) : null}
+          </>
+        ) : teams.length > 0 || showRole || showSource ? (
           <FilterGroup
             title={t('dashboardFilterPlayersTitle')}
             active={filters.server !== 'all' || filters.receiver !== 'all' || filters.attacker !== 'all' || filters.role !== 'all' || filters.source !== 'all'}
@@ -334,6 +361,15 @@ export function DashboardFilterPanel({
           </FilterGroup>
         ) : null}
       </FilterGroups>
+  );
+
+  // In a file: only the line of the choices, without the frame of the panel.
+  if (capturing) return groups;
+
+  return (
+    <div className="perf-dashboard__filters dashboard-filter-panel" aria-label={t('dashboardFilters')}>
+      {playerPicker ? <div className="dashboard-filter-panel__picker">{playerPicker}</div> : null}
+      {groups}
 
       <ResetFiltersButton count={activeCount} onReset={resetFilters} />
     </div>

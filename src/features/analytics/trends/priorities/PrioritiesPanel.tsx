@@ -8,6 +8,7 @@ import { useIsSharedTrends, useTrendsSource, useTrendsViewStore } from '../trend
 import { CategoryRadarChart } from './CategoryRadarChart';
 import { RotationBarCharts } from './RotationBarCharts';
 import { PlayerPicker } from './PlayerPicker';
+import { useStatsCapture } from '../../export/stats-capture-context';
 import './priorities-panel.css';
 
 export interface PrioritiesPanelProps {
@@ -30,6 +31,8 @@ export function PrioritiesPanel({ matches, teamRef }: PrioritiesPanelProps) {
   const availablePlayers = useMemo(() => source.availablePlayers(), [source]);
   const storedPlayerIds = useTrendsViewStore((state) => state.priorityPlayerIds);
   const togglePlayer = useTrendsViewStore((state) => state.togglePriorityPlayer);
+  // In a file the athletes chosen are named on their charts; the checkboxes are left out.
+  const capturing = useStatsCapture();
   // Athletes picked for another team (or match) are not shown here.
   const selectedPlayerIds = useMemo(
     () => new Set(storedPlayerIds.filter((id) => availablePlayers.some((player) => player.playerId === id))),
@@ -72,7 +75,7 @@ export function PrioritiesPanel({ matches, teamRef }: PrioritiesPanelProps) {
       {shared && availablePlayers.length === 0 ? null : (
       <section className="priorities-panel__section">
         <h3 className="priorities-panel__title">{t('prioritiesPlayerTechnicalTitle')}</h3>
-        <PlayerPicker players={availablePlayers} selectedIds={selectedPlayerIds} onToggle={togglePlayer} />
+        {capturing ? null : <PlayerPicker players={availablePlayers} selectedIds={selectedPlayerIds} onToggle={togglePlayer} />}
         {selectedPlayerIds.size === 0 ? (
           <EmptyState>{t('prioritiesNoPlayerSelected')}</EmptyState>
         ) : (

@@ -12,6 +12,7 @@ import {
   type RadarAxisId,
 } from '../../radar/model/radar-metrics';
 import type { RadarSeries, RadarScaleMode } from '../../radar/model/radar-normalization';
+import { useStatsCapture } from '../../export/stats-capture-context';
 
 export interface PlayerRadarWidgetProps {
   stats: MatchStats;
@@ -27,6 +28,8 @@ export function PlayerRadarWidget({ stats, player, filters }: PlayerRadarWidgetP
   const [axisIds, setAxisIds] = useState<RadarAxisId[]>([...DEFAULT_RADAR_AXIS_IDS]);
   const [scaleMode, setScaleMode] = useState<RadarScaleMode>('fixed');
   const [overlayPlayerIds, setOverlayPlayerIds] = useState<Set<string>>(new Set());
+  // In a file the teammates added are named in the chart legend; the checkboxes are left out.
+  const capturing = useStatsCapture();
 
   const setFilter = useMemo(() => filters?.set ?? [], [filters?.set]);
 
@@ -72,7 +75,7 @@ export function PlayerRadarWidget({ stats, player, filters }: PlayerRadarWidgetP
 
   return (
     <div className="perf-dashboard__section">
-      {teammates.length > 0 && (
+      {!capturing && teammates.length > 0 && (
         <div className="radar-chart__axis-picker" role="group" aria-label={t('radarAddPlayer')}>
           {teammates.map((p) => (
             <label key={p.playerId} className="radar-chart__axis-option">

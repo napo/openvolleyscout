@@ -9,3 +9,10 @@
     color: var(--color-text-secondary);
     font-size: 1rem;
 }
+
+/* The trend in words, written next to the arrow in the exported files only. */
+.priorities-trend-arrow__label {
+  margin-left: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+}

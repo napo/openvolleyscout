@@ -34,9 +34,10 @@ export function isCapturedNode(node: unknown): boolean {
 
 /**
  * Blocks a page break never cuts: a chart, a card, a table row, a court with its title and the
- * line of its filters.
+ * line of its filters. A block taller than a page (the whole radar block of the Trends priorities,
+ * with its rates and indicators) is not listed: its parts are, or the page before it is left blank.
  */
-export const UNBREAKABLE_BLOCKS = '.sideout-study__rotation, .sideout-seq__col, .zone-analysis__court-card, .perf-dashboard__section, .heatmap-widget, .priorities-panel__rotation-chart, .priorities-panel__chart-block, .priorities-panel__player-block, .season-trend-panel__chart, .trends-card, .cross-rotation-analysis__grid > *, .recharts-wrapper, tr, svg, canvas, img';
+export const UNBREAKABLE_BLOCKS = '.sideout-study__rotation, .sideout-seq__col, .zone-analysis__court-card, .perf-dashboard__section, .heatmap-widget, .priorities-panel__rotation-chart, .radar-chart, .priorities-panel__raw-rate, .priorities-panel__drilldown-item, .season-trend-panel__chart, .trends-card, .cross-rotation-analysis__grid > *, .recharts-wrapper, tr, svg, canvas, img';
 
 /** Rows a block hands to the spreadsheet in `data-export-rows` (JSON), in place of its loose words. */
 function exportRowsOf(element: HTMLElement): string[][] | null {

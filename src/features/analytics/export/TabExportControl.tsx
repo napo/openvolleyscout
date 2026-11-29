@@ -50,9 +50,14 @@ export function TabExportControl({ panelRef, title, matchLabel, tabId = 'generic
     if (!panel || pending.current) return;
     pending.current = true;
     panel.inert = true;
-    setBusy(true);
-    onBusyChange(true);
-    setError(false);
+    // The tab redraws itself for the file (choices written as text, controls left out) before it is read.
+    flushSync(() => {
+      setBusy(true);
+      onBusyChange(true);
+      setError(false);
+    });
+    // A short wait lets the charts measure their new size (a frame may never come in a hidden window).
+    await new Promise<void>((resolve) => { setTimeout(resolve, 60); });
     try {
       if (format === 'pdf' && onExportPdf) {
         await onExportPdf();

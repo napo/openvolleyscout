@@ -1,4 +1,5 @@
-import { useStatsChartAnimation } from '@src/features/analytics/export/stats-capture-context';
+import { useStatsCapture, useStatsChartAnimation } from '@src/features/analytics/export/stats-capture-context';
+import { ExportChoicesLine } from '@src/features/analytics/export/ExportChoicesLine';
 import { useEffect, useMemo, useState } from 'react';
 import {
   RadarChart,
@@ -119,6 +120,9 @@ export function RadarComparisonChart({
   title,
 }: RadarComparisonChartProps) {
   const animate = useStatsChartAnimation();
+  // In a file the scale switch and the axis checkboxes are written as text: the scale chosen and
+  // the axes drawn, in the order of the list.
+  const capturing = useStatsCapture();
   const { t } = useTranslation();
   const narrow = useIsNarrow();
 
@@ -162,7 +166,7 @@ export function RadarComparisonChart({
     <div className="radar-chart">
       <div className="radar-chart__header">
         <h3 className="radar-chart__title">{title}</h3>
-        <div className="radar-chart__scale-toggle" role="group" aria-label={t('radarScaleModeRelative')}>
+        {capturing ? null : <div className="radar-chart__scale-toggle" role="group" aria-label={t('radarScaleModeRelative')}>
           <button
             type="button"
             className={`radar-chart__scale-btn${scaleMode === 'relative' ? ' radar-chart__scale-btn--active' : ''}`}
@@ -177,10 +181,14 @@ export function RadarComparisonChart({
           >
             {t('radarScaleModeFixed')}
           </button>
-        </div>
+        </div>}
       </div>
 
-      <div className="radar-chart__axis-picker" role="group" aria-label={t('radarAxisPicker')}>
+      <ExportChoicesLine choices={[
+        { label: t('radarScaleLabel'), value: t(scaleMode === 'fixed' ? 'radarScaleModeFixed' : 'radarScaleModeRelative') },
+        { label: t('radarAxisPicker'), value: RADAR_AXES.filter((axis) => axisIds.includes(axis.id)).map((axis) => t(axis.labelKey)).join(', ') },
+      ]} />
+      {capturing ? null : <div className="radar-chart__axis-picker" role="group" aria-label={t('radarAxisPicker')}>
         {RADAR_AXES.map((axis) => (
           <label key={axis.id} className="radar-chart__axis-option">
             <input
@@ -191,8 +199,8 @@ export function RadarComparisonChart({
             {t(axis.labelKey)}
           </label>
         ))}
-      </div>
-      {axisIds.length <= MIN_AXES && (
+      </div>}
+      {!capturing && axisIds.length <= MIN_AXES && (
         <p className="radar-chart__hint">{t('radarMinAxesWarning')}</p>
       )}
 

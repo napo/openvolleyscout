@@ -1,5 +1,6 @@
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import type { TrendTier } from './deficit-score';
+import { useStatsCapture } from '../../export/stats-capture-context';
 import './trend-arrow.css';
 
 interface TierConfig {
@@ -33,13 +34,15 @@ export interface TrendArrowProps {
 
 export function TrendArrow({ tier }: TrendArrowProps) {
   const { t } = useTranslation();
+  // A file does not keep the turn of the arrow (SVG, spreadsheet): the trend is also written in words.
+  const capturing = useStatsCapture();
 
   if (tier === null) {
     return <span className="priorities-trend-arrow priorities-trend-arrow--none" aria-hidden="true">-</span>;
   }
 
   const config = TIER_CONFIG[tier];
-  return (
+  const arrow = (
     <span
       className="priorities-trend-arrow"
       style={{ color: config.color, transform: `rotate(${config.rotation}deg) scale(${config.scale})` }}
@@ -50,4 +53,6 @@ export function TrendArrow({ tier }: TrendArrowProps) {
       &#9650;
     </span>
   );
+  if (!capturing) return arrow;
+  return <>{arrow}<span className="priorities-trend-arrow__label">{t(config.labelKey)}</span></>;
 }

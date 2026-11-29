@@ -12,6 +12,8 @@ import { useTrendsSource, useTrendsViewStore } from '../trends-data-source';
 import '../trends-panel.css';
 import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { formatPercent } from '@src/lib/utils/format-percent';
+import { ExportChoicesLine } from '../../export/ExportChoicesLine';
+import { useStatsCapture } from '../../export/stats-capture-context';
 
 const CHART_COLORS = {
   line: 'var(--color-primary)',
@@ -34,6 +36,8 @@ export interface SeasonTrendPanelProps {
 export function SeasonTrendPanel({ matches, teamRef }: SeasonTrendPanelProps) {
   const animate = useStatsChartAnimation();
   const { t } = useTranslation();
+  // In a file the menus are written as text.
+  const capturing = useStatsCapture();
   const selectedAxis = useTrendsViewStore((state) => state.seasonAxis);
   const setSelectedAxis = useTrendsViewStore((state) => state.setSeasonAxis);
 
@@ -54,7 +58,8 @@ export function SeasonTrendPanel({ matches, teamRef }: SeasonTrendPanelProps) {
 
   return (
     <div className="season-trend-panel">
-      <div className="season-trend-panel__picker">
+      <ExportChoicesLine choices={[{ label: t('seasonTrendMetricPickerLabel'), value: t(RADAR_AXES.find((axis) => axis.id === selectedAxis)?.labelKey ?? 'seasonTrendMetricPickerLabel') }]} />
+      {capturing ? null : <div className="season-trend-panel__picker">
         <label htmlFor="season-trend-metric" className="season-trend-panel__picker-label">
           {t('seasonTrendMetricPickerLabel')}
         </label>
@@ -67,7 +72,7 @@ export function SeasonTrendPanel({ matches, teamRef }: SeasonTrendPanelProps) {
             <option key={axis.id} value={axis.id}>{t(axis.labelKey)}</option>
           ))}
         </select>
-      </div>
+      </div>}
 
       <div className="season-trend-panel__chart">
         <ResponsiveContainer width="100%" height={260}>

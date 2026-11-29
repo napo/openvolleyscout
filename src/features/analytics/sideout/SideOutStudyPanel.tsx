@@ -26,6 +26,8 @@ import {
   type SideOutStudyFilters,
 } from './sideout-distribution';
 import './sideout-study.css';
+import { ExportChoicesLine } from '@src/features/analytics/export/ExportChoicesLine';
+import { useStatsCapture } from '@src/features/analytics/export/stats-capture-context';
 import { formatPercent } from '@src/lib/utils/format-percent';
 import { useRememberedState } from '@src/lib/hooks/useRememberedState';
 import { countChangedFilters, statsScopeKey } from '@src/lib/utils/stats-scope';
@@ -98,6 +100,8 @@ const TARGET_AREAS: TargetArea[] = [
 
 export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps) {
   const { t } = useTranslation();
+  // While a file is made the controls are written as text (the team is written even when the page fixes it).
+  const capturing = useStatsCapture();
   // The filters are still there when the user comes back from another tab.
   const scope = `${statsScopeKey(stats)}|${lockedTeam ?? ''}`;
   const defaultFilters = (): SideOutStudyFilters => ({
@@ -245,7 +249,7 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
   const renderFilters = () => (
     <section className="sideout-study__filters" aria-label={t('sideOutStudy')}>
       <FilterGroups>
-        {!lockedTeam && (
+        {(!lockedTeam || capturing) && (
           <FilterGroup title={t('filterTeam')}>
             <ChipSelect
               single
@@ -555,7 +559,7 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
     }
     return (
       <div className="sideout-study__calls">
-        <label className="sideout-study__rotation-filter">
+        {capturing ? null : <label className="sideout-study__rotation-filter">
           <span>{t('sideOutFilterRotation')}</span>
           <select
             value={String(filters.setterPosition)}
@@ -569,7 +573,7 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
               <option key={pos} value={pos}>{`${t('setterPositionPrefix')}${pos}`}</option>
             ))}
           </select>
-        </label>
+        </label>}
         <div className="sideout-study__rotations">
           {callGroups.map((group) => renderCallCard(group))}
         </div>
@@ -607,7 +611,15 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
     <section className="sideout-study">
       <p className="sideout-study__description">{t('sideOutStudyDescription')}</p>
       {renderFilters()}
-      <div className="sideout-study__view-toggle">
+      {/* In a file the switch is written as text: the buttons are left out. */}
+      <ExportChoicesLine choices={[
+        { label: t('visualization'), value: t(viewMode === 'zone' ? 'sideOutViewZone' : viewMode === 'calls' ? 'sideOutViewCalls' : 'sideOutViewSequential') },
+        ...(viewMode === 'calls' && callHasCodes ? [{
+          label: t('sideOutFilterRotation'),
+          value: filters.setterPosition === 'all' ? t('sideOutOverallLabel') : `${t('setterPositionPrefix')}${filters.setterPosition}`,
+        }] : []),
+      ]} />
+      {capturing ? null : <div className="sideout-study__view-toggle">
         <button
           type="button"
           className={`sideout-study__view-btn${viewMode === 'zone' ? ' sideout-study__view-btn--active' : ''}`}
@@ -629,7 +641,7 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
         >
           {t('sideOutViewSequential')}
         </button>
-      </div>
+      </div>}
       <p className="sideout-study__summary">
         {`${overall.totalSets} ${t('sideOutTotalSetsLabel')} · ${overall.receptionsWithoutSet} ${t('sideOutNoSetReceptionsLabel')}`}
       </p>

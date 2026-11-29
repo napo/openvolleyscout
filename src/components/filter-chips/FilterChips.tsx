@@ -11,6 +11,8 @@ import {
 import { ATTACK_BALL_TYPES, isSetterCallCode } from '@src/domain/match/code-tables';
 import { useTranslation } from '@src/i18n';
 import type { TranslationKey } from '@src/i18n';
+import { useStatsCapture } from '@src/features/analytics/export/stats-capture-context';
+import '@src/features/analytics/export/export-choices.css';
 import './filter-chips.css';
 
 /**
@@ -20,10 +22,20 @@ import './filter-chips.css';
  * the groups that make sense in its context.
  */
 
+/**
+ * While a tab is drawn for a file (PDF, PPTX, ODS, SVG) the chips are left out of it: the groups
+ * become one line of text, "Title: chosen values", with only the groups where something is chosen
+ * (a group that always holds a choice, such as the team studied, says so by leaving out `active`).
+ */
+function chosenText(labels: readonly string[], allLabel?: string): string {
+  return labels.length > 0 ? labels.join(', ') : allLabel ?? '';
+}
+
 /** "Reset filters (n)": shown by every analysis tab with filters, only while some filter is set. */
 export function ResetFiltersButton({ count, onReset }: { count: number; onReset: () => void }) {
   const { t } = useTranslation();
-  if (count <= 0) return null;
+  const capturing = useStatsCapture();
+  if (count <= 0 || capturing) return null;
   return (
     <button type="button" className="filter-chips__reset" onClick={onReset} aria-label={t('resetFilters')}>
       {t('resetFilters')} ({count})
@@ -32,16 +44,25 @@ export function ResetFiltersButton({ count, onReset }: { count: number; onReset:
 }
 
 export function FilterGroups({ children }: { children: ReactNode }) {
+  const capturing = useStatsCapture();
+  if (capturing) return <div className="export-choices export-choices--groups filter-chips__summary" data-export-choices="true">{children}</div>;
   return <div className="filter-chips__groups">{children}</div>;
 }
 
-export function FilterGroup({ title, active = false, wide = false, children }: {
+export function FilterGroup({ title, active, wide = false, children }: {
   title: string;
-  /** Highlights the group when something in it is chosen. */
+  /**
+   * Highlights the group when something in it is chosen. In an exported file a group with
+   * `active={false}` is left out; a group without it (a choice always made) is always written.
+   */
   active?: boolean;
   wide?: boolean;
   children: ReactNode;
 }) {
+  const capturing = useStatsCapture();
+  if (capturing) {
+    return active === false ? null : <span className="filter-chips__summary-item">{title}: {children}</span>;
+  }
   return (
     <div className={`filter-chips__group${active ? ' is-filtered' : ''}${wide ? ' filter-chips__group--wide' : ''}`}>
       <span className="filter-chips__group-title">{title}</span>
@@ -87,6 +108,11 @@ export function ChipSelect<T extends string | number>({ options, selected, onCha
   single?: boolean;
   layout?: 'row' | 'court' | 'baseline';
 }) {
+  const capturing = useStatsCapture();
+  if (capturing) {
+    const labels = options.filter((option) => selected.includes(option.value)).map((option) => option.label);
+    return <>{label ? `${label} ` : ''}{chosenText(labels, allLabel)}</>;
+  }
   const toggle = (value: T) => {
     if (single) {
       if (selected.includes(value)) {
@@ -174,6 +200,7 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
   label?: string;
 }) {
   const { t } = useTranslation();
+  const capturing = useStatsCapture();
   // A chosen code missing from the offered ones (an old saved choice, or data that changed) still
   // gets its chip, so a choice that keeps filtering is never hidden and can be taken off.
   const missing = selected.filter((code) => !offered.includes(code));
@@ -225,6 +252,7 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
     </div>
   );
   const wholeLetter = (rowCodes: readonly string[]) => rowCodes.every((code) => selected.includes(code));
+  if (capturing) return <>{label ? `${label} ` : ''}{chosenText(selected, allLabel)}</>;
 
   return (
     <div className="filter-chips__select">
@@ -342,6 +370,7 @@ export function EvaluationChips({ skill, selected, onChange, allLabel, label, ev
   evaluations?: readonly SkillEvaluation[];
   presets?: readonly EvaluationPreset[];
 }) {
+  const capturing = useStatsCapture();
   const scale = getEvaluationScale(skill).filter((evaluation) => !evaluations || evaluations.includes(evaluation));
   const isPreset = (value: readonly SkillEvaluation[]) => (
     value.length === selected.length && value.every((evaluation) => selected.includes(evaluation))
@@ -350,6 +379,11 @@ export function EvaluationChips({ skill, selected, onChange, allLabel, label, ev
     const next = selected.includes(evaluation) ? selected.filter((item) => item !== evaluation) : [...selected, evaluation];
     onChange(next.length === scale.length ? [] : next);
   };
+  if (capturing) {
+    const preset = selected.length > 0 ? presets.find((item) => isPreset(item.value)) : undefined;
+    const symbols = scale.filter((evaluation) => selected.includes(evaluation));
+    return <>{label ? `${label} ` : ''}{preset ? preset.label : chosenText(symbols, allLabel)}</>;
+  }
   // "All" and the groups of symbols (positive, negative) on the first row, the symbols on the second.
   return (
     <div className="filter-chips__select">
