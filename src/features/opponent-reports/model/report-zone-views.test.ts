@@ -25,14 +25,17 @@ import { computeAttackingReportMetrics } from './attacking-metrics';
 import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
 import { buildReportBooklet } from './report-booklet';
-import { buildBoardPieceCatalog } from './board-pieces';
+import { applyReportZoneViews, buildBoardPieceCatalog, resolveBoardPieces } from './board-pieces';
 import { buildReportMatchInputs } from './report-inputs';
 import {
   REPORT_ZONE_VALUES,
   ZONES_POOLED_COURT_KEY,
   buildReportZoneView,
+  collectReportZoneOptions,
   computeReportZoneCourts,
+  defaultReportZoneViews,
   readReportZoneViews,
+  reportZoneViewAutoLabel,
   reportZoneViewFilters,
   zonesPieceId,
 } from './report-zones';
@@ -144,7 +147,8 @@ describe('zone views read from a stored report', () => {
 
   it('tidies what means the same: rotations in reading order, all six as none, empty lists left out, unknown fields dropped', () => {
     const [view] = readReportZoneViews([{ ...full, rotations: [5, 1, 6], setNumbers: [3, 1], roles: [], playerKeys: null, rotationsTogether: false, label: '  Spaces  ', onClick: 'x', team: 'away' }]);
-    expect(view).toEqual({ id: 'view-1', label: 'Spaces', phase: 'reception', mode: 'served', grid: 9, setNumbers: [1, 3], rotations: [1, 6, 5], evaluations: ['#', '='], values: ['blocked', 'killPct', 'efficiency', 'total'] });
+    // The label stays as typed (the editor shows it while the coach writes) and is trimmed where it is printed.
+    expect(view).toEqual({ id: 'view-1', label: '  Spaces  ', phase: 'reception', mode: 'served', grid: 9, setNumbers: [1, 3], rotations: [1, 6, 5], evaluations: ['#', '='], values: ['blocked', 'killPct', 'efficiency', 'total'] });
     expect(readReportZoneViews([{ ...full, rotations: [1, 2, 3, 4, 5, 6] }])[0]).not.toHaveProperty('rotations');
     expect(readReportZoneViews([{ ...full, label: 'x'.repeat(500) }])[0].label).toHaveLength(120);
   });
@@ -258,9 +262,11 @@ describe('a zone view counts as the Zone analysis tab does', () => {
     expect([...drawn.matchAll(/font-weight="bold"[^>]*>([^<]*)</g)].map((match) => match[1])).toEqual([zone4.values.total, zone4.values.kills, zone4.values.errors, zone4.values.blocked].map(String));
     expect(page.courts[0].svg).toContain('>P1 + P6 + P5</text>');
     // The legend says the choices and the four values, in the words of the tab.
-    expect(page.legend).toBe('Classic zones · 9 zones · Values to show: Total attacks, Kills, Errors, Blocked');
+    expect(page.legend).toBe('Classic zones · 9 zones. In each zone: Total attacks (black, the first value), Kills (blue), Errors (red), Blocked (green), then the main attackers. Red frame = lowest first value, black frame = highest.');
     const filtered = buildReportZoneView(inputs, t, [{ ...view, phase: 'reception', mode: 'served', grid: 6, setNumbers: [1, 2], roles: ['outside'], playerKeys: [toffoli], evaluations: ['#', '+'], values: undefined }]).pages[0];
-    expect(filtered.legend).toBe('Served attacker · 6 zones · After reception · Set 1, 2 · Role: OH · Attacker: 1 Toffoli · Attack result: # + · Values to show: Total attacks, % of attacks, Errors, Kill %');
+    expect(filtered.legend).toBe('Served attacker · 6 zones · After reception · Set 1, 2 · Role: OH · Attacker: 1 Toffoli · Attack result: # +. In each zone: Total attacks (black, the first value), % of attacks (blue), Errors (red), Kill % (green), then the main attackers. Red frame = lowest first value, black frame = highest.');
+    // The default pages keep their own legend, word for word.
+    expect(buildReportZoneView(inputs, t).pages.map((entry) => entry.legend)).toEqual([en.opponentReportZonesLegend, en.opponentReportZonesLegend]);
     expect(REPORT_ZONE_VALUES).toEqual(['total', 'totalPct', 'errors', 'killPct']);
   });
 
@@ -387,3 +393,111 @@ describe('board pieces and pages of zone views', () => {
     }
   });
 });
+
+describe('titles of zone views the coach has not named', () => {
+  const label = (patch: Partial<ReportZoneViewConfig>) => reportZoneViewAutoLabel({ id: 'v', label: '', phase: 'all', mode: 'served', grid: 6, ...patch }, (key) => ({ a: '1 Toffoli', b: '11 Pausini' }[key] ?? '?'), t);
+
+  it('are made from the choices, in a few words', () => {
+    expect(label({})).toBe('All attacks');
+    expect(label({ phase: 'reception' })).toBe('After reception');
+    expect(label({ phase: 'transition' })).toBe('Transition');
+    expect(label({ rotations: [1, 6, 5], rotationsTogether: true })).toBe('Setter back row (3 attackers)');
+    expect(label({ rotations: [5, 6, 1] })).toBe('Setter back row (3 attackers)');
+    expect(label({ rotations: [4, 3, 2], rotationsTogether: true })).toBe('Setter front row (2 attackers)');
+    expect(label({ rotations: [1, 4], rotationsTogether: true })).toBe('P1 + P4');
+    expect(label({ rotations: [4, 1] })).toBe('P1 · P4');
+    expect(label({ rotationsTogether: true })).toBe('All rotations');
+    expect(label({ roles: ['outside', 'opposite'] })).toBe('Outside hitter, Opposite');
+    expect(label({ playerKeys: ['a', 'b'] })).toBe('1 Toffoli, 11 Pausini');
+    expect(label({ evaluations: ['#', '='] })).toBe('# =');
+    expect(label({ setNumbers: [1, 2] })).toBe('Set 1, 2');
+    expect(label({ mode: 'classic', grid: 9 })).toBe('Classic zones · 9 zones');
+    expect(label({ phase: 'reception', rotations: [1, 6, 5], rotationsTogether: true, roles: ['outside'], evaluations: ['#'], setNumbers: [1], mode: 'classic', grid: 9 }))
+      .toBe('After reception · Setter back row (3 attackers) · Outside hitter · # · Set 1 · Classic zones · 9 zones');
+  });
+
+  it('follow the choices on the page and on the board until the coach types a name', () => {
+    const titled = (view: ReportZoneViewConfig) => pieceOf([view], zonesPieceId(view.id)).piece!.title;
+    const view: ReportZoneViewConfig = { id: 'v', label: '', phase: 'reception', mode: 'served', grid: 6 };
+    expect(titled(view)).toBe('Zone analysis - After reception');
+    expect(titled({ ...view, roles: ['outside'] })).toBe('Zone analysis - After reception · Outside hitter');
+    expect(titled({ ...view, label: '   ' })).toBe('Zone analysis - After reception');
+    expect(titled({ ...view, roles: ['outside'], label: ' My outsides ' })).toBe('Zone analysis - My outsides');
+  });
+});
+
+describe('the default pages listed as two views', () => {
+  it('have the ids of the default pieces and print the same courts and titles', () => {
+    expect(defaultReportZoneViews()).toEqual([
+      { id: 'reception', label: '', phase: 'reception', mode: 'served', grid: 6 },
+      { id: 'transition', label: '', phase: 'transition', mode: 'served', grid: 6 },
+    ]);
+    expect(readReportZoneViews(defaultReportZoneViews())).toEqual(defaultReportZoneViews());
+    const plain = build();
+    const asViews = build({ zoneViews: defaultReportZoneViews() });
+    const pieces = (target: typeof plain) => ['zones:reception', 'zones:transition'].map((id) => {
+      const { title, courts } = buildBoardPieceCatalog(target.report, target.view, t).get(id)!;
+      return { title, courts };
+    });
+    expect(pieces(asViews)).toEqual(pieces(plain));
+  });
+
+  it('offers the attackers, their roles and the sets of the matches', () => {
+    const options = collectReportZoneOptions(inputs);
+    expect(options.attackers.map((attacker) => attacker.label)).toEqual(['1 Toffoli', '4 Grandi', '11 Pausini', '14 Scarrone', '18 Consoli', '19 Gozzi']);
+    expect(options.attackers.every((attacker) => attacker.role !== null)).toBe(true);
+    expect(options.roles).toEqual(['setter', 'outside', 'opposite', 'middle']);
+    expect(options.setNumbers).toEqual([1, 2, 3]);
+  });
+});
+
+describe('the board selection when the zone views change', () => {
+  const report = (boardPieceIds?: string[], zoneViews?: ReportZoneViewConfig[]): OpponentReport => ({ ...build().report, ...(boardPieceIds ? { boardPieceIds } : {}), ...(zoneViews ? { zoneViews } : {}) });
+  const view = (id: string): ReportZoneViewConfig => ({ id, label: '', phase: 'all', mode: 'served', grid: 6 });
+  const [reception, transition] = defaultReportZoneViews();
+
+  it('stores the views and leaves a report without a board selection alone', () => {
+    const next = applyReportZoneViews(report(), [reception, view('a')]);
+    expect(next.zoneViews).toEqual([reception, view('a')]);
+    expect(next).not.toHaveProperty('boardPieceIds');
+    // Back to the defaults: no views stored at all.
+    expect(applyReportZoneViews(next, undefined)).not.toHaveProperty('zoneViews');
+    expect(applyReportZoneViews(next, [])).not.toHaveProperty('zoneViews');
+  });
+
+  it('puts new views where the zone pages are, drops the removed ones and follows the order of the views', () => {
+    const selection = ['keys:main', 'zones:reception', 'zones:transition', 'serve:x'];
+    // The first edit of a default view: both pages stay where they were.
+    expect(applyReportZoneViews(report(selection), [{ ...reception, roles: ['outside'] }, transition]).boardPieceIds).toEqual(selection);
+    // A view added, then one removed, then two swapped.
+    const added = applyReportZoneViews(report(selection), [reception, transition, view('a')]);
+    expect(added.boardPieceIds).toEqual(['keys:main', 'zones:reception', 'zones:transition', 'zones:a', 'serve:x']);
+    const removed = applyReportZoneViews(added, [transition, view('a')]);
+    expect(removed.boardPieceIds).toEqual(['keys:main', 'zones:transition', 'zones:a', 'serve:x']);
+    const swapped = applyReportZoneViews(removed, [view('a'), transition]);
+    expect(swapped.boardPieceIds).toEqual(['keys:main', 'zones:a', 'zones:transition', 'serve:x']);
+    // Back to the defaults: the view goes, and the two default pages are there again, in their order.
+    expect(applyReportZoneViews(swapped, undefined).boardPieceIds).toEqual(['keys:main', 'zones:reception', 'zones:transition', 'serve:x']);
+  });
+
+  it('keeps a page the coach took off the board off, and a selection without zone pages as it is', () => {
+    const onlyTransition = ['keys:main', 'zones:transition'];
+    expect(applyReportZoneViews(report(onlyTransition), [{ ...reception, grid: 9 }, transition, view('a')]).boardPieceIds).toEqual(['keys:main', 'zones:transition', 'zones:a']);
+    expect(applyReportZoneViews(report(['keys:main']), [reception, view('a')]).boardPieceIds).toEqual(['keys:main']);
+  });
+
+  it('shows on the board the pieces of the edited views, also one with no attack in it', () => {
+    const edited = applyReportZoneViews(report(), [
+      { ...BACK_ROW, label: '' },
+      { id: 'nothing', label: 'Nothing here', phase: 'all', mode: 'served', grid: 6, playerKeys: ['nobody'] },
+    ]);
+    const built = build({ zoneViews: edited.zoneViews });
+    const pieces = resolveBoardPieces(built.report, built.view, t).filter((piece) => piece.sheetId === 'zones');
+    expect(pieces.map((piece) => [piece.id, piece.title])).toEqual([
+      ['zones:back', 'Zone analysis - Setter back row (3 attackers) · Classic zones · 9 zones'],
+      ['zones:nothing', 'Zone analysis - Nothing here'],
+    ]);
+    expect(pieces[1].courts!.map((court) => court.sample)).toEqual(Array(6).fill('0 attacks'));
+  });
+});
+

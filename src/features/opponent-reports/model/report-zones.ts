@@ -26,11 +26,11 @@ import {
 } from '@src/features/analytics/zone-analysis/zone-analysis';
 import { sanitizeZoneAnalysisChoices } from '@src/features/analytics/zone-analysis/zone-analysis-choices';
 import { buildZoneAnalysisCourtSvg } from '@src/features/analytics/zone-analysis/zone-analysis-svg';
-import { ROLE_GROUP_SHORT_KEYS, lineupRoles, resolveRoleGroup, type RoleGroup } from '@src/components/player-role/player-role';
+import { ROLE_GROUPS, ROLE_GROUP_NAME_KEYS, ROLE_GROUP_SHORT_KEYS, lineupRoles, resolveRoleGroup, type RoleGroup } from '@src/components/player-role/player-role';
 import type { RotationNumber } from '@src/features/scouting/model/match-stats';
 import { toReportPlayer, type ReportMatchInput } from './report-metrics';
-import { SETTER_ROTATION_ORDER, pooledRotationsLabel, type ViewT } from './report-view';
-import { SETTER_POOLED_COURT_KEY, chosenSetterRotations, countedSetterRotations } from './setter-rotations';
+import { SETTER_ROTATION_ORDER, pooledRotationsLabel, pooledRotationsTitle, type ViewT } from './report-view';
+import { SETTER_POOLED_COURT_KEY, chosenSetterRotations, countedSetterRotations, setterRotationPresetOf } from './setter-rotations';
 
 export const REPORT_ZONE_PHASES = ['reception', 'transition'] as const;
 export type ReportZonePhase = (typeof REPORT_ZONE_PHASES)[number];
@@ -74,12 +74,23 @@ export interface ReportZonePage {
   courts: ReportZoneCourt[];
   /** What the page shows, in words. The default pages share the sheet's legend. */
   legend: string;
+  /** A view of the coach: it stays on the board even with no attack in it, so she sees it and can change it. */
+  custom?: boolean;
 }
 
 export interface ReportZoneView {
   pages: ReportZonePage[];
   /** Legend of the default pages. */
   legend: string;
+}
+
+/**
+ * The two default pages written as views: what the editor lists before the coach changes anything.
+ * Their ids are the default pieces' (`zones:reception`, `zones:transition`), so what was edited on
+ * those pages stays when the views are saved.
+ */
+export function defaultReportZoneViews(): ReportZoneViewConfig[] {
+  return REPORT_ZONE_PHASES.map((phase) => ({ id: phase, label: '', phase, mode: 'served', grid: 6 }));
 }
 
 const MAX_ZONE_VIEWS = 24;
@@ -125,7 +136,8 @@ export function readReportZoneViews(raw: unknown): ReportZoneViewConfig[] {
     ids.add(item.id);
     views.push({
       id: item.id,
-      label: (item.label ?? '').trim().slice(0, MAX_LABEL_LENGTH),
+      // Kept as typed (the editor shows it while the coach writes); trimmed where it is printed.
+      label: (item.label ?? '').slice(0, MAX_LABEL_LENGTH),
       phase: filters.phase,
       mode: filters.mode,
       grid: filters.grid,
@@ -199,6 +211,29 @@ function collectReportZoneAttacks(inputs: readonly ReportMatchInput[]): ReportZo
   return { attacks, labels, roleOf: (playerKey) => (playerKey ? roles.get(playerKey) ?? null : null) };
 }
 
+/** What the editor of the views offers, from the matches of the report. */
+export interface ReportZoneOptions {
+  /** The opponent's attackers, by jersey number. */
+  attackers: Array<{ key: string; label: string; role: RoleGroup | null }>;
+  /** The roles those attackers have, in the usual order. */
+  roles: RoleGroup[];
+  /** The set numbers played: "set 1" is the first set of every match. */
+  setNumbers: number[];
+}
+
+export function collectReportZoneOptions(inputs: readonly ReportMatchInput[]): ReportZoneOptions {
+  const { attacks, labels, roleOf } = collectReportZoneAttacks(inputs);
+  const keys = [...new Set(attacks.flatMap((attack) => (attack.touch.playerId ? [attack.touch.playerId] : [])))];
+  const attackers = keys
+    .map((key) => ({ key, label: labels.get(key) ?? '?', role: roleOf(key) }))
+    .sort((a, b) => (parseInt(a.label, 10) || 0) - (parseInt(b.label, 10) || 0) || a.label.localeCompare(b.label));
+  return {
+    attackers,
+    roles: ROLE_GROUPS.filter((role) => attackers.some((attacker) => attacker.role === role)),
+    setNumbers: [...new Set(attacks.map((attack) => attack.setNumber))].sort((a, b) => a - b),
+  };
+}
+
 /** The numbers of one court of a custom view, before they are drawn. */
 export interface ReportZoneCourtResult {
   key: string;
@@ -233,7 +268,7 @@ function zoneCourtResults({ attacks, roleOf }: ReportZoneAttacks, view: ReportZo
   }));
 }
 
-const ZONE_VALUE_KEYS: Record<ZoneAnalysisValue, string> = {
+export const ZONE_VALUE_KEYS: Record<ZoneAnalysisValue, string> = {
   total: 'zoneAnalysisValueTotal',
   totalPct: 'zoneAnalysisValueTotalPct',
   kills: 'zoneAnalysisValueKills',
@@ -247,10 +282,37 @@ const ZONE_VALUE_KEYS: Record<ZoneAnalysisValue, string> = {
 
 const phaseTitle = (phase: ReportZonePhase, t: ViewT) => t(phase === 'reception' ? 'zoneAnalysisPhaseReception' : 'zoneAnalysisPhaseTransition');
 
+/** The rotations of a view in words: the preset's name, "P1 + P6" when summed, "P1 · P6" one court each; null when it keeps all six, one court each. */
+function rotationWords(view: ReportZoneViewConfig, t: ViewT): string | null {
+  const chosen = chosenSetterRotations(view);
+  if (view.rotationsTogether) return pooledRotationsTitle(countedSetterRotations(view), t);
+  if (chosen.length === 0) return null;
+  const preset = setterRotationPresetOf(chosen);
+  return preset ? pooledRotationsTitle(chosen, t) : chosen.map((rotation) => rotationLabel(t, rotation)).join(' · ');
+}
+
 /**
- * What a custom view shows, in the words of the Zone analysis tab: its choices (as the tab writes
- * them under a court) and the four values of a box in their order (top left, top right, bottom
- * left, bottom right). The rotations are in the court titles.
+ * The title of a view the coach has not named: its choices in a few words ("After reception",
+ * "Setter back row (3 attackers) · Outside hitter"). The two default pages keep their titles.
+ */
+export function reportZoneViewAutoLabel(view: ReportZoneViewConfig, playerLabel: (key: string) => string, t: ViewT): string {
+  const parts = [
+    view.phase === 'all' ? null : phaseTitle(view.phase, t),
+    rotationWords(view, t),
+    view.roles?.length ? view.roles.map((role) => t(ROLE_GROUP_NAME_KEYS[role])).join(', ') : null,
+    view.playerKeys?.length ? view.playerKeys.map(playerLabel).join(', ') : null,
+    view.evaluations?.length ? view.evaluations.join(' ') : null,
+    view.setNumbers?.length ? `${t('filterSet')} ${view.setNumbers.join(', ')}` : null,
+    view.mode === 'classic' ? t('zoneAnalysisModeClassic') : null,
+    view.grid === 9 ? t('zoneAnalysisGrid9') : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : t('opponentReportAttackAll');
+}
+
+/**
+ * What a custom view shows: its choices in the words of the Zone analysis tab (as the tab writes
+ * them under a court; the rotations are in the court titles), then what the four values of a box
+ * and the two frames are.
  */
 function customLegend(view: ReportZoneViewConfig, labels: ReadonlyMap<string, string>, t: ViewT): string {
   const choices = [
@@ -262,7 +324,8 @@ function customLegend(view: ReportZoneViewConfig, labels: ReadonlyMap<string, st
     view.playerKeys?.length ? `${t('zoneAnalysisPlayer')}: ${view.playerKeys.map((key) => labels.get(key) ?? '?').join(', ')}` : null,
     view.evaluations?.length ? `${t('zoneAnalysisResult')}: ${view.evaluations.join(' ')}` : null,
   ].filter(Boolean).join(' · ');
-  return `${choices} · ${t('zoneAnalysisValues')}: ${reportZoneViewValues(view).map((value) => t(ZONE_VALUE_KEYS[value])).join(', ')}`;
+  const [v1, v2, v3, v4] = reportZoneViewValues(view).map((value) => t(ZONE_VALUE_KEYS[value]));
+  return `${choices}. ${t('opponentReportZonesLegendCustom', { v1, v2, v3, v4 })}`;
 }
 
 function customPage(source: ReportZoneAttacks, view: ReportZoneViewConfig, t: ViewT): ReportZonePage {
@@ -292,10 +355,11 @@ function customPage(source: ReportZoneAttacks, view: ReportZoneViewConfig, t: Vi
   });
   return {
     key: view.id,
-    title: view.label || (view.phase === 'all' ? t('opponentReportSheet_zones') : phaseTitle(view.phase, t)),
+    title: view.label.trim() || reportZoneViewAutoLabel(view, (key) => source.labels.get(key) ?? '?', t),
     total: results.reduce((sum, { result }) => sum + result.total, 0),
     courts,
     legend: customLegend(view, source.labels, t),
+    custom: true,
   };
 }
 

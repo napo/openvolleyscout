@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { buildReportZoneView } from '../model/report-zones';
+import { buildReportZoneView, collectReportZoneOptions } from '../model/report-zones';
 import { opponentReportTitle } from '../model/report-title';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { zipSync, strToU8 } from 'fflate';
@@ -205,6 +205,7 @@ export function OpponentReportEditorPage() {
     // The Zone analysis pages: the coach's views when the report has some, else the two default ones.
     const computeZones = useCallback((zoneViews: OpponentReport['zoneViews']) => buildReportZoneView(inputs, viewT, zoneViews), [inputs, viewT]);
     const zones = useMemo(() => computeZones(report?.zoneViews), [computeZones, report?.zoneViews]);
+    const zoneOptions = useMemo(() => collectReportZoneOptions(inputs), [inputs]);
     const view = useMemo(() => report ? buildReportView(report, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, { serve: serveLinks, setter: setterLinks }, setterCustomGroups, attackerCustomViews, zones) : null, [report, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, serveLinks, setterLinks, setterCustomGroups, attackerCustomViews, zones]);
     // The view of any report, for exports built from the latest edits rather than the last render.
     const viewOf = (target: OpponentReport) => target === report && view ? view : buildReportView(target, metrics, suggestions, thresholds, viewT, system, attacking, attackLinks, serving, receiveLinks, { serve: serveLinks, setter: setterLinks },
@@ -401,7 +402,7 @@ export function OpponentReportEditorPage() {
       {sample.actions < thresholds.minSample ? <p className="opponent-report__warning">{t('opponentReportLowSampleWarning', { n: thresholds.minSample })}</p> : null}
       {preview.length ? <details open><summary><ActionIcon name="preview" />{t('tacticalPreview')}</summary>{preview.map((svg, index) => <img className="tactical-preview" key={index} alt={`${opponentReportTitle(report)} · ${index + 1}`} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}/>)}</details> : null}
 
-      {booklet ? <TacticalBoardSheet report={report} plan={booklet} athletePhotos={athletePhotos} getStaffNotes={() => staffNotesOf(report, view)} buildNotePlan={(target, targetView, a4) => buildFullPlan(target, targetView, a4)} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} suggestions={suggestions} update={update}/> : null}
+      {booklet ? <TacticalBoardSheet report={report} plan={booklet} athletePhotos={athletePhotos} getStaffNotes={() => staffNotesOf(report, view)} buildNotePlan={(target, targetView, a4) => buildFullPlan(target, targetView, a4)} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} zoneOptions={zoneOptions} suggestions={suggestions} update={update}/> : null}
     </>}
   </AppPageLayout>;
 }

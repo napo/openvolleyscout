@@ -3,7 +3,7 @@ import { nextChartRotation } from '@src/lib/utils/chart-rotation';
 import { expandAttackerViews, expandSetterViews } from '../model/split-views';
 import { BookletSettings } from './BookletSettings';
 import { chartedServerKeys, chartedSetterKeys, DEFAULT_BOOKLET, rankSetterGroups, TEAM_CHART_BAR, TEAM_CHART_HIGHLIGHT, teamStartsElements, type ReportBookletPlan, type ReportStaffNote } from '../model/report-booklet';
-import { attackerBoardViews, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTS, selectedAttackers, setSelectedAttackers } from '../model/board-pieces';
+import { applyReportZoneViews, attackerBoardViews, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTS, selectedAttackers, setSelectedAttackers } from '../model/board-pieces';
 import { AthleteChecks, AttackerPicker } from './AttackerPicker';
 import { TeamLineupEditor } from './TeamLineupEditor';
 import { playerLabel } from '../model/report-keys';
@@ -39,6 +39,8 @@ import {
 import { InteractiveCourtSvgEditor } from './InteractiveCourtSvgEditor';
 import { AttackerViewsEditor } from './AttackerViewsEditor';
 import { SetterViewsEditor } from './SetterViewsEditor';
+import { ZoneViewsEditor } from './ZoneViewsEditor';
+import type { ReportZoneOptions } from '../model/report-zones';
 import type { ReportPlayer } from '../model/report-metrics';
 import { formatViewCell, type ReportView, type ViewT, type ViewTable } from '../model/report-view';
 import { ViewTableView } from './OpponentReportSheets';
@@ -206,6 +208,7 @@ export function TacticalBoardSheet({
   rosterPlayers,
   attackCodeOptions = NO_ATTACK_CODE_OPTIONS,
   setterCallCodes = [],
+  zoneOptions,
   suggestions,
   update,
   athletePhotos,
@@ -222,6 +225,8 @@ export function TacticalBoardSheet({
   /** Base and Combination codes of the opponent's attacks, for the attacker view filters. */
   attackCodeOptions?: AttackCodeOptions;
   setterCallCodes?: readonly string[];
+  /** Attackers, roles and sets of the opponent, for the zone analysis view filters. */
+  zoneOptions?: ReportZoneOptions;
   suggestions: readonly KeySuggestion[];
   update: Update;
   /** Athlete photos by report player key, shown in the line-up editor. */
@@ -545,6 +550,13 @@ export function TacticalBoardSheet({
                   ...(nextBoardPieceIds ? { boardPieceIds: nextBoardPieceIds } : {}),
                 };
               })}
+            />
+          ) : null}
+          {selected === 'zones' ? (
+            <ZoneViewsEditor
+              views={report.zoneViews}
+              options={zoneOptions}
+              onChange={(nextViews) => update((current) => applyReportZoneViews(current, nextViews))}
             />
           ) : null}
           {selected === 'attackers' && attackerBoardViews(view).some((entry) => entry.attackers.length) ? (

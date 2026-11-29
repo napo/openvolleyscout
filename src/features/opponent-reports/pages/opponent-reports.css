@@ -1450,3 +1450,40 @@
 .note-print-preview__drawing { font-family: 'Ubuntu', sans-serif; max-width: 100%; }
 .note-print-preview__drawing svg { display: block; width: 100%; height: auto; }
 .note-print-preview__notice { margin: 0.4rem 0 0; }
+
+/* Zone analysis views: the four values of a box, in the colours they are drawn with. */
+.zone-views-editor__values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.zone-views-editor__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.zone-views-editor__value select {
+  max-width: 100%;
+  padding: 0.28rem 0.4rem;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--surface-0);
+  color: inherit;
+  font-size: 0.8rem;
+}
+
+.zone-views-editor__swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.zone-views-editor__value.is-v2 { color: #1d4ed8; }
+.zone-views-editor__value.is-v3 { color: #b91c1c; }
+.zone-views-editor__value.is-v4 { color: #15803d; }

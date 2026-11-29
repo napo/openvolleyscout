@@ -12,6 +12,7 @@ import {
   type OpponentReportDrawing,
   type OpponentReportPieceEdit,
   type OpponentReportSheetId,
+  type ReportZoneViewConfig,
 } from '@src/domain/opponent-report/types';
 import type { AttackerVideoLink } from './attacker-video-links';
 import { buildReceptionFormationSvg } from './reception-formation';
@@ -30,7 +31,7 @@ import {
   type ViewTable } from './report-view';
 import { buildTacticalBoardSvg, extractEditableDrawingFromSvg } from './tactical-board';
 import { SETTER_POOLED_COURT_KEY } from './setter-rotations';
-import { zonesPieceId } from './report-zones';
+import { defaultReportZoneViews, readReportZoneViews, zonesPieceId } from './report-zones';
 
 export const PIECE_KEYS_MAIN = 'keys:main';
 export const PIECE_TEAM_ROSTER = 'team:roster';
@@ -681,7 +682,7 @@ export function getPieceIdsForSheet(
         )
         : view.attackers.map((attacker) => attackerPieceId(attacker.player.key));
     case 'zones':
-      return (view.zones?.pages ?? []).filter((page) => page.total > 0).map((page) => zonesPieceId(page.key));
+      return (view.zones?.pages ?? []).filter((page) => page.total > 0 || page.custom).map((page) => zonesPieceId(page.key));
     case 'serve':
       return view.serve.servers.map((server) => servePieceId(server.player.key));
     case 'board':
@@ -726,7 +727,7 @@ export function resolveActiveBoardPieceIds(
   if (report.booklet?.includeZones) {
     for (const page of view.zones?.pages ?? []) {
       const id = zonesPieceId(page.key);
-      if (page.total > 0 && !base.includes(id)) base.push(id);
+      if ((page.total > 0 || page.custom) && !base.includes(id)) base.push(id);
     }
   }
   // The booklet's "How they serve" option drives the serve cards too (when directions exist).
@@ -862,6 +863,29 @@ export function resolveBoardPieces(
   return activeIds
     .map((id) => catalog.get(id))
     .filter((entry): entry is ResolvedBoardPiece => entry !== undefined);
+}
+
+/**
+ * Saves the zone analysis views of the coach (none = back to the two default pages) and keeps her
+ * board selection in step: the pieces of removed views leave it, new views enter it right where the
+ * zone pages are, in the order of the views, and a page she had taken off the board stays off.
+ */
+export function applyReportZoneViews(report: OpponentReport, nextViews: readonly ReportZoneViewConfig[] | undefined): OpponentReport {
+  const keysOf = (views: readonly ReportZoneViewConfig[] | undefined) => (views && views.length > 0 ? views : defaultReportZoneViews()).map((view) => view.id);
+  const previous = keysOf(readReportZoneViews(report.zoneViews));
+  const next = keysOf(nextViews);
+  const { zoneViews: _replaced, ...rest } = report;
+  const result: OpponentReport = { ...rest, ...(nextViews && nextViews.length > 0 ? { zoneViews: [...nextViews] } : {}) };
+  const selection = report.boardPieceIds;
+  if (!selection) return result;
+  const zoneIds = new Set([...previous, ...next].map(zonesPieceId));
+  const at = selection.findIndex((id) => zoneIds.has(id));
+  // No zone page in the selection: the sheet is added by its booklet option, which follows the views by itself.
+  if (at < 0) return result;
+  const kept = next.filter((key) => selection.includes(zonesPieceId(key)) || !previous.includes(key)).map(zonesPieceId);
+  const before = selection.slice(0, at).filter((id) => !zoneIds.has(id));
+  const after = selection.slice(at).filter((id) => !zoneIds.has(id));
+  return { ...result, boardPieceIds: [...before, ...kept, ...after] };
 }
 
 /** Duplicate an analysis instance, preserving its current manual edits independently. */
