@@ -3274,4 +3274,11 @@ export const es = {
   cloudSyncPrivacyLink: "Política de privacidad",
   aboutLogoCredit: "El logotipo fue diseñado por Maurizio Napolitano y Fabio d'Amico con el apoyo de herramientas de inteligencia artificial.",
   aboutVibeCoding: "OpenVolleyScout nació con vibe coding: su código se ha escrito con asistentes de programación basados en inteligencia artificial, guiados, revisados y probados en la cancha por el autor junto con entrenadores y scouts.",
+  tacticalNotePreviewTitle: "Cómo se imprimirá",
+  tacticalNotePreviewBooklet: "Cuadernillo",
+  tacticalNotePreviewLayout: "Formato de la vista previa",
+  tacticalNoteNotFit: "La nota no cabe entera en el recuadro: se ve el comienzo y continúa completa en las Notas del cuerpo técnico ({{written}} líneas, caben {{fit}}).",
+  tacticalNoteInStaffNotes: "Esta nota se imprime en las Notas del cuerpo técnico, al final del informe.",
+  tacticalNoteOverride: "En las Notas del cuerpo técnico esta nota fue reescrita: en la impresión aparece ese texto.",
+  tacticalNoteUseHere: "Usar el texto escrito aquí",
 };

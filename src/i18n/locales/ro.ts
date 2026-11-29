@@ -3274,4 +3274,11 @@ export const ro = {
   cloudSyncPrivacyLink: "Politica de confidențialitate",
   aboutLogoCredit: "Logoul a fost proiectat de Maurizio Napolitano și Fabio d'Amico cu sprijinul unor instrumente de inteligență artificială.",
   aboutVibeCoding: "OpenVolleyScout s-a născut prin vibe coding: codul a fost scris cu asistenți de programare bazați pe inteligență artificială, ghidați, verificați și testați pe teren de autor împreună cu antrenori și scouteri.",
+  tacticalNotePreviewTitle: "Cum va fi tipărită",
+  tacticalNotePreviewBooklet: "Broșură",
+  tacticalNotePreviewLayout: "Formatul previzualizării",
+  tacticalNoteNotFit: "Nota nu încape toată în casetă: se vede începutul și continuă întreagă în Notițele antrenorilor ({{written}} rânduri, încap {{fit}}).",
+  tacticalNoteInStaffNotes: "Această notă se tipărește în Notițele antrenorilor, la sfârșitul raportului.",
+  tacticalNoteOverride: "În Notițele antrenorilor această notă a fost rescrisă: la tipărire apare acel text.",
+  tacticalNoteUseHere: "Folosește textul scris aici",
 };

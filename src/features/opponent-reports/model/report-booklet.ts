@@ -251,7 +251,25 @@ export function placeBandCards(bandKeys: ReadonlyArray<string | undefined>, colu
 
 interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; /** Number of this card's cell on the video page, printed as a small play mark. */ videoNumber?: number; note?: { id: string; body: string } }
 export interface ReportStaffNote { id: string; title: string; body: string }
+/** Where a card with a note box was printed: for the "as printed" preview in the editor. */
+export interface ReportNoteCard {
+  /** Note id (`<piece id>:note`), as in the staff notes. */
+  id: string;
+  /** Index of the page in `pages`. */
+  page: number;
+  /** The card's rectangle on the page (court, note box and the text under them). */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The whole note fits in the box. */
+  fits: boolean;
+  /** Lines of the whole note, and lines the box can hold. */
+  lines: number;
+  capacity: number;
+}
 export interface ReportBookletPlan {
+  noteCards?: ReportNoteCard[];
   staffNotes?: ReportStaffNote[];
   pages: string[];
   width?: number;
@@ -309,6 +327,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   const deferred: Array<{ id?: string; title: string; body: string; inBox?: boolean }> = [];
   // Notes printed in full in the box beside their court: still editable, not repeated in the staff notes.
   const notesInBox = new Set<string>();
+  const noteCards: Array<Omit<ReportNoteCard, 'page'> & { page: Page }> = [];
   let component: OpponentReportComponentId = 'keys';
   const add = (title: string): Page => { const page = { title, elements: [] as string[], component }; pages.push(page); return page; };
   const prose = (title: string, paragraphs: Array<{ body: string; primary?: boolean; label?: string }>) => {
@@ -415,6 +434,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
             // A longer note shows its start and continues, whole, in the staff notes.
             const shown = fits ? noteLines : [...noteLines.slice(0, capacity - 1), '…'];
             if (fits) notesInBox.add(card.note.id);
+            noteCards.push({ id: card.note.id, page, x, y, width: cw, height: ch, fits, lines: noteLines.length, capacity });
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
             page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
           }
@@ -1101,6 +1121,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   return {
     pages: pages.map((page, i) => `<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${pageHeight}" viewBox="0 0 ${pageWidth} ${pageHeight}"><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="65" fill="${theme.primary}"/>${text(M, 18, report.opponent.name, 8, true, theme.onPrimary)}${logoImage}${wrapBookletText(page.title, titleWidth, 13).slice(0, 2).map((line, j) => text(M, 36 + j * 15, line, 13, true, theme.onPrimary)).join('')}${text(M, 77, wrapBookletText(context, WIDTH, 6)[0] ?? '', 6)}${page.elements.join('')}<line x1="${M}" y1="${pageHeight - 30}" x2="${pageWidth - M}" y2="${pageHeight - 30}" stroke="${theme.border}"/>${text(M, pageHeight - 24, footer, footerSize)}${attributionLines.map((line, j) => text(M, pageHeight - 18 + j * 4.6, line, attributionSize)).join('')}${text(M, pageHeight - 4, `${i + 1} / ${pages.length}`, 5)}</svg>`),
     staffNotes,
+    noteCards: noteCards.map(({ page, ...card }) => ({ ...card, page: pages.indexOf(page) })),
     width: pageWidth, height: pageHeight,
     contentPages, paddingPages: pages.length - contentPages, sheets: pages.length / 4, format: settings,
   };

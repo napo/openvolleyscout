@@ -3268,4 +3268,11 @@ export const tr = {
   cloudSyncPrivacyLink: "Gizlilik politikası",
   aboutLogoCredit: "Logo, yapay zekâ araçlarının desteğiyle Maurizio Napolitano ve Fabio d'Amico tarafından tasarlandı.",
   aboutVibeCoding: "OpenVolleyScout vibe coding ile doğdu: kodu, yazar tarafından antrenörler ve scout'larla birlikte yönlendirilen, gözden geçirilen ve sahada test edilen yapay zekâ programlama asistanlarıyla yazıldı.",
+  tacticalNotePreviewTitle: "Nasıl basılacak",
+  tacticalNotePreviewBooklet: "Kitapçık",
+  tacticalNotePreviewLayout: "Önizleme biçimi",
+  tacticalNoteNotFit: "Not kutuya tamamen sığmıyor: başlangıcı görünür, tamamı Antrenör notlarında devam eder ({{written}} satır, {{fit}} satır sığıyor).",
+  tacticalNoteInStaffNotes: "Bu not raporun sonundaki Antrenör notlarında basılır.",
+  tacticalNoteOverride: "Antrenör notlarında bu not yeniden yazılmış: baskıda o metin çıkar.",
+  tacticalNoteUseHere: "Burada yazılan metni kullan",
 };

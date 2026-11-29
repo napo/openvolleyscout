@@ -11,7 +11,8 @@ import { moveReportComponent, reportComponentOrder } from '../model/report-compo
 import { ReportPriorities } from './ReportPriorities';
 import { reportPriorities } from '../model/report-priorities';
 import type { KeySuggestion } from '../model/report-keys';
-import { useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { NotePrintPreview, readNotePreviewLayout, saveNotePreviewLayout, type NotePreviewLayout } from './NotePrintPreview';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { DraftTextField, flushDraftFields, useDraftValue } from '@src/components/DraftTextField';
 import { useTranslation } from '@src/i18n';
@@ -199,6 +200,7 @@ export function TacticalBoardSheet({
   report,
   plan,
   getStaffNotes,
+  buildNotePlan,
   view,
   viewT,
   rosterPlayers,
@@ -212,6 +214,8 @@ export function TacticalBoardSheet({
   plan: ReportBookletPlan;
   /** The notes of the full report, asked for only while the notes are open (they need the whole plan). */
   getStaffNotes: () => readonly ReportStaffNote[];
+  /** The plan the export makes for a layout, for the "as printed" preview of the sheet notes. */
+  buildNotePlan?: (report: OpponentReport, view: ReportView, a4: boolean) => ReportBookletPlan;
   view: ReportView;
   viewT: ViewT;
   rosterPlayers: readonly ReportPlayer[];
@@ -251,6 +255,22 @@ export function TacticalBoardSheet({
   const navigatorRef = useRef<HTMLDetailsElement>(null);
   const components = reportComponentOrder(report).filter(id => id === 'notes' || activePieces.some(piece => piece.sheetId === id));
   const selected = selectedComponent === 'format' || components.includes(selectedComponent) ? selectedComponent : components[0] ?? 'format';
+  // "As printed" preview of the sheet notes printed in a box beside the court (Block and defence).
+  const [notePreviewLayout, setNotePreviewLayout] = useState<NotePreviewLayout>(readNotePreviewLayout);
+  const [focusedNote, setFocusedNote] = useState<string | null>(null);
+  const deferredReport = useDeferredValue(report);
+  const deferredView = useDeferredValue(view);
+  const buildNotePlanRef = useRef(buildNotePlan);
+  buildNotePlanRef.current = buildNotePlan;
+  const noteBoxCandidate = (piece: ResolvedBoardPiece) => piece.sheetId === 'attackers' && piece.kind === 'player-card' && Boolean(piece.court);
+  const notePreviewWanted = selected === 'attackers' && activePieces.some((piece) => noteBoxCandidate(piece)
+    && (piece.note.trim() || focusedNote === piece.id || report.staffNoteEdits?.[`${piece.id}:note`] !== undefined));
+  // Built after the change is painted (deferred), only while a preview is on screen; never per key.
+  const notePlan = useMemo(
+    () => notePreviewWanted && buildNotePlanRef.current ? buildNotePlanRef.current(deferredReport, deferredView, notePreviewLayout === 'a4') : null,
+    [notePreviewWanted, deferredReport, deferredView, notePreviewLayout],
+  );
+  const chooseNotePreviewLayout = (layout: NotePreviewLayout) => { setNotePreviewLayout(layout); saveNotePreviewLayout(layout); };
   const getStaffNotesRef = useRef(getStaffNotes);
   getStaffNotesRef.current = getStaffNotes;
   const staffNotes = useMemo(() => selected === 'notes' ? getStaffNotesRef.current() : [], [selected, report, view]);
@@ -990,11 +1010,24 @@ export function TacticalBoardSheet({
                   })()
                   : null}
 
+                {(() => {
+                const noteId = `${piece.id}:note`;
+                const override = report.staffNoteEdits?.[noteId];
+                const noteCard = notePlan?.noteCards?.find((card) => card.id === noteId);
+                const notePage = noteCard ? notePlan?.pages[noteCard.page] : undefined;
+                const showPreview = Boolean(noteCard && notePage && noteBoxCandidate(piece) && (piece.note.trim() || focusedNote === piece.id || override !== undefined));
+                // Not printed beside the court: the note goes to the staff notes at the end.
+                const inStaffNotes = !noteBoxCandidate(piece) || Boolean(notePlan && !noteCard && (piece.note.trim() || override));
+                return (
+                <div className={`opponent-report__note-row${showPreview ? ' has-preview' : ''}`}>
+                <div>
                 <label className="opponent-report__notes">
                   <span>{t('opponentReportBoardSheetNote')}</span>
                   <DraftTextField
                     multiline
                     rows={2}
+                    onFocus={() => setFocusedNote(piece.id)}
+                    onBlur={() => setFocusedNote((current) => (current === piece.id ? null : current))}
                     value={piece.note}
                     onCommit={(value) => {
                       if (piece.kind === 'extra-sheet' && piece.drawingId) {
@@ -1014,6 +1047,22 @@ export function TacticalBoardSheet({
                     }}
                   />
                 </label>
+                {override !== undefined ? (
+                  <div className="opponent-report__note-override" role="note">
+                    <p className="opponent-report__warning">{t('tacticalNoteOverride')}</p>
+                    <button type="button" className="btn-secondary btn-small" onClick={() => update((current) => {
+                      const edits = { ...current.staffNoteEdits };
+                      delete edits[noteId];
+                      return { ...current, staffNoteEdits: edits };
+                    })}>{t('tacticalNoteUseHere')}</button>
+                  </div>
+                ) : null}
+                {inStaffNotes ? <p className="opponent-report__hint">{t('tacticalNoteInStaffNotes')}</p> : null}
+                </div>
+                {showPreview ? <NotePrintPreview card={noteCard!} pageSvg={notePage!} layout={notePreviewLayout} onLayout={chooseNotePreviewLayout} /> : null}
+                </div>
+                );
+                })()}
               </article>
             );
           })}

@@ -3272,4 +3272,11 @@ export const sl = {
   cloudSyncPrivacyLink: "Pravilnik o zasebnosti",
   aboutLogoCredit: "Logotip sta oblikovala Maurizio Napolitano in Fabio d'Amico s pomočjo orodij umetne inteligence.",
   aboutVibeCoding: "OpenVolleyScout je nastal z vibe codingom: koda je napisana s pomočniki za programiranje na osnovi umetne inteligence, ki jih je avtor skupaj s trenerji in skavti vodil, preverjal in preizkušal na igrišču.",
+  tacticalNotePreviewTitle: "Kako bo natisnjena",
+  tacticalNotePreviewBooklet: "Knjižica",
+  tacticalNotePreviewLayout: "Oblika predogleda",
+  tacticalNoteNotFit: "Opomba ne gre v celoti v okvir: viden je začetek, v celoti pa se nadaljuje v Zapiskih trenerjev ({{written}} vrstic, prostora je za {{fit}}).",
+  tacticalNoteInStaffNotes: "Ta opomba se natisne v Zapiskih trenerjev na koncu poročila.",
+  tacticalNoteOverride: "V Zapiskih trenerjev je bila ta opomba prepisana: natisne se tisto besedilo.",
+  tacticalNoteUseHere: "Uporabi tukaj napisano besedilo",
 };

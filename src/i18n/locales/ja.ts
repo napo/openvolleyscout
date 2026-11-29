@@ -3253,4 +3253,11 @@ export const ja = {
   cloudSyncPrivacyLink: "プライバシーポリシー",
   aboutLogoCredit: "ロゴは Maurizio Napolitano と Fabio d'Amico が AI ツールの支援を受けてデザインしました。",
   aboutVibeCoding: "OpenVolleyScout はバイブコーディングから生まれました。コードは AI プログラミングアシスタントで書かれ、作者がコーチやスカウトとともに方向づけ、確認し、コートで試しています。",
+  tacticalNotePreviewTitle: "印刷時の表示",
+  tacticalNotePreviewBooklet: "小冊子",
+  tacticalNotePreviewLayout: "プレビューの形式",
+  tacticalNoteNotFit: "メモが枠に収まりません。冒頭だけが表示され、全文はスタッフメモに続きます（{{written}} 行、収まるのは {{fit}} 行）。",
+  tacticalNoteInStaffNotes: "このメモはレポート末尾のスタッフメモに印刷されます。",
+  tacticalNoteOverride: "スタッフメモでこのメモが書き直されています。印刷されるのはその文章です。",
+  tacticalNoteUseHere: "ここで書いた文章を使う",
 };

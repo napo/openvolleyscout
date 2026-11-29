@@ -3277,4 +3277,11 @@ export const en = {
   cloudSyncPrivacyLink: "Privacy policy",
   aboutLogoCredit: "The logo was designed by Maurizio Napolitano and Fabio d'Amico with the support of AI tools.",
   aboutVibeCoding: "OpenVolleyScout was born through vibe coding: its code has been written with AI programming assistants, guided, reviewed and tested on court by the author together with coaches and scouts.",
+  tacticalNotePreviewTitle: "How it will be printed",
+  tacticalNotePreviewBooklet: "Booklet",
+  tacticalNotePreviewLayout: "Layout of the preview",
+  tacticalNoteNotFit: "The note does not fit in the box: its beginning is shown and the whole note continues in the Staff notes ({{written}} lines, {{fit}} fit).",
+  tacticalNoteInStaffNotes: "This note is printed in the Staff notes, at the end of the report.",
+  tacticalNoteOverride: "In the Staff notes this note has been rewritten: that text is the one printed.",
+  tacticalNoteUseHere: "Use the text written here",
 };

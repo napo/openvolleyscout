@@ -1433,3 +1433,20 @@
   margin-bottom: 0.75rem;
   font-size: 0.9rem;
 }
+
+/* Sheet note and its "as printed" preview: side by side on wide screens, the preview under the field on narrow ones. */
+.opponent-report__note-row { display: grid; gap: 0.75rem; min-width: 0; }
+.opponent-report__note-row > * { min-width: 0; }
+@media (min-width: 900px) {
+  .opponent-report__note-row.has-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+.opponent-report__note-override { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.opponent-report__note-override p { margin: 0; }
+.note-print-preview { border: 1px solid var(--border-color, #cbd5e1); border-radius: 6px; padding: 0.5rem; background: #fff; color: #142e42; min-width: 0; }
+.note-print-preview__header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+.note-print-preview__layouts { display: flex; gap: 0.25rem; }
+.note-print-preview__layouts button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }
+/* The printed font: the page drawings name none, so the text takes it from here. */
+.note-print-preview__drawing { font-family: 'Ubuntu', sans-serif; max-width: 100%; }
+.note-print-preview__drawing svg { display: block; width: 100%; height: auto; }
+.note-print-preview__notice { margin: 0.4rem 0 0; }

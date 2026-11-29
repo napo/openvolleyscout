@@ -3272,4 +3272,11 @@ export const zh = {
   cloudSyncPrivacyLink: "隐私政策",
   aboutLogoCredit: "标志由 Maurizio Napolitano 和 Fabio d'Amico 在人工智能工具的辅助下设计。",
   aboutVibeCoding: "OpenVolleyScout 诞生于 vibe coding：代码由人工智能编程助手编写，并由作者与教练和球探一起指导、审查并在球场上测试。",
+  tacticalNotePreviewTitle: "打印效果",
+  tacticalNotePreviewBooklet: "小册子",
+  tacticalNotePreviewLayout: "预览格式",
+  tacticalNoteNotFit: "备注在框内放不下：只显示开头，完整内容接续在教练笔记中（共 {{written}} 行，可容纳 {{fit}} 行）。",
+  tacticalNoteInStaffNotes: "此备注打印在报告末尾的教练笔记中。",
+  tacticalNoteOverride: "此备注已在教练笔记中改写：打印的是那段文字。",
+  tacticalNoteUseHere: "使用此处写的文字",
 };

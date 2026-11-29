@@ -398,7 +398,7 @@ export function OpponentReportEditorPage() {
       {sample.actions < thresholds.minSample ? <p className="opponent-report__warning">{t('opponentReportLowSampleWarning', { n: thresholds.minSample })}</p> : null}
       {preview.length ? <details open><summary><ActionIcon name="preview" />{t('tacticalPreview')}</summary>{preview.map((svg, index) => <img className="tactical-preview" key={index} alt={`${opponentReportTitle(report)} · ${index + 1}`} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}/>)}</details> : null}
 
-      {booklet ? <TacticalBoardSheet report={report} plan={booklet} athletePhotos={athletePhotos} getStaffNotes={() => staffNotesOf(report, view)} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} suggestions={suggestions} update={update}/> : null}
+      {booklet ? <TacticalBoardSheet report={report} plan={booklet} athletePhotos={athletePhotos} getStaffNotes={() => staffNotesOf(report, view)} buildNotePlan={(target, targetView, a4) => buildFullPlan(target, targetView, a4)} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} suggestions={suggestions} update={update}/> : null}
     </>}
   </AppPageLayout>;
 }

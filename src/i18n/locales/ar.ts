@@ -3274,4 +3274,11 @@ export const ar = {
   cloudSyncPrivacyLink: "سياسة الخصوصية",
   aboutLogoCredit: "صمّم الشعار Maurizio Napolitano وFabio d'Amico بدعم من أدوات الذكاء الاصطناعي.",
   aboutVibeCoding: "وُلد OpenVolleyScout عبر البرمجة بالإيحاء (vibe coding): كُتبت شيفرته بمساعدي برمجة يعتمدون على الذكاء الاصطناعي، يوجّههم المؤلف ويراجعهم ويختبرهم في الملعب مع المدربين والكشافين.",
+  tacticalNotePreviewTitle: "كيف ستُطبع",
+  tacticalNotePreviewBooklet: "كتيّب",
+  tacticalNotePreviewLayout: "تنسيق المعاينة",
+  tacticalNoteNotFit: "الملاحظة لا تتّسع كلها في الإطار: تظهر بدايتها وتكتمل في ملاحظات الجهاز الفني ({{written}} أسطر، يتّسع الإطار لـ {{fit}}).",
+  tacticalNoteInStaffNotes: "تُطبع هذه الملاحظة في ملاحظات الجهاز الفني في نهاية التقرير.",
+  tacticalNoteOverride: "أُعيدت كتابة هذه الملاحظة في ملاحظات الجهاز الفني: النص المطبوع هو ذلك النص.",
+  tacticalNoteUseHere: "استخدم النص المكتوب هنا",
 };
