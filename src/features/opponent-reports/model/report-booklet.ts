@@ -249,7 +249,7 @@ export function placeBandCards(bandKeys: ReadonlyArray<string | undefined>, colu
   return slots;
 }
 
-interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; qrSvg?: string; note?: { id: string; body: string } }
+interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; /** Number of this card's cell on the video page, printed as a small play mark. */ videoNumber?: number; note?: { id: string; body: string } }
 export interface ReportStaffNote { id: string; title: string; body: string }
 export interface ReportBookletPlan {
   staffNotes?: ReportStaffNote[];
@@ -280,6 +280,13 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   // The club logo sits at the right of the band; titles leave it room.
   const logo = options.logo !== undefined ? options.logo : report.booklet?.hideClubLogo ? null : readPrintLogo();
   const text = (x: number, y: number, value: string, size = 8, bold = false, fill = theme.ink) => svgText(x, y, value, size, bold, fill);
+  // A play triangle (a shape: the printed font may lack the character) and the number of a cell on the video page.
+  const markTriangle = (size: number) => size * 0.72;
+  const videoMarkWidth = (n: number, size: number) => markTriangle(size) * 0.9 + 1.5 + bookletTextWidth(String(n), size);
+  const videoMark = (x: number, baseline: number, n: number, size: number) => {
+    const h = markTriangle(size), w = h * 0.9, top = baseline - h, f = (value: number) => Number(value.toFixed(2));
+    return `<path d="M${f(x)} ${f(top)}L${f(x + w)} ${f(top + h / 2)}L${f(x)} ${f(top + h)}Z" fill="${theme.accent}" data-video-mark="${n}"/>${text(f(x + w + 1.5), baseline, String(n), size, true, theme.accent)}`;
+  };
   // Legends: the frame and its words follow the theme; the coloured symbols keep their meaning.
   const legend = (svg: string) => theme.id === 'ovs' ? svg : svg
     .replaceAll('fill="#f8fafc" stroke="#cbd5e1"', `fill="${theme.soft}" stroke="${theme.border}"`)
@@ -348,7 +355,9 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         if (!heading) return [];
         if (slot.bandSize !== 1) return [heading];
         const sharesRow = next?.page === slot.page && next.row === slot.row;
-        const wrapped = wrapBookletText(heading, sharesRow ? cw - 4 : WIDTH - slot.col * (cw + 10), 8);
+        // A heading that carries the play mark of its first court leaves it room.
+        const markRoom = card.videoNumber ? videoMarkWidth(card.videoNumber, 8) + 6 : 0;
+        const wrapped = wrapBookletText(heading, (sharesRow ? cw - 4 : WIDTH - slot.col * (cw + 10)) - markRoom, 8);
         return wrapped.length > 2 ? [wrapped[0], `${wrapped[1]}…`] : wrapped;
       });
       // Height of the strip of headings above each row: 16 points, 9 more for a second line.
@@ -364,14 +373,18 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         const x = M + slot.col * (cw + 10), y = top + slot.row * (ch + 10) + (bandHeadings ? stripsAbove(slot.row) : 0);
         const lastLine = headingLines[i].length - 1;
         headingLines[i].forEach((line, j) => page.elements.push(text(x, y - 4 - (lastLine - j) * 9, line, 8, true, theme.accent)));
-        const qrSize = card.qrSvg ? (a4 ? 26 : 22) : 0;
-        const fullLabel = card.titleInCourt || (card.titleWhenRoomy && usedRows > 2) ? [] : wrapBookletText(card.title, cw - 10 - (qrSize ? qrSize + 4 : 0), 7.2);
+        // The play mark takes only its own width at the end of the title row, never extra height.
+        const markRoom = card.videoNumber ? videoMarkWidth(card.videoNumber, 7.2) + 4 : 0;
+        const fullLabel = card.titleInCourt || (card.titleWhenRoomy && usedRows > 2) ? [] : wrapBookletText(card.title, cw - 10 - markRoom, 7.2);
         const labelLines = fullLabel.length > 3 ? fullLabel.slice(0, 2).concat(['…']) : fullLabel;
         if (fullLabel.length > 3) deferred.push({ title: t('bookletNotes'), body: card.title });
-        const headingHeight = Math.max(labelLines.length * 10, qrSize ? qrSize + 2 : 0);
+        const headingHeight = labelLines.length * 10;
         page.elements.push(...labelLines.map((line, j) => text(x + 4, y + 10 + j * 10, line, 7.2, true)));
-        if (card.qrSvg) {
-          page.elements.push(fitBookletCourt(card.qrSvg, x + cw - qrSize - 2, y + 2, qrSize, qrSize, `p${pages.length}c${i}qr`));
+        if (card.videoNumber) {
+          if (labelLines.length) page.elements.push(videoMark(x + cw - markRoom + 2, y + 10, card.videoNumber, 7.2));
+          // No title row: after the band heading above the court, else in the card's top margin.
+          else if (headingLines[i].length) page.elements.push(videoMark(x + bookletTextWidth(headingLines[i][lastLine], 8) * 1.08 + 5, y - 4, card.videoNumber, 8));
+          else page.elements.push(videoMark(x + cw - videoMarkWidth(card.videoNumber, 6) - 2, y + 3, card.videoNumber, 6));
         }
         if (card.court) {
           const sideText = columns === 1 && card.body;
@@ -705,6 +718,12 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   const showAttackers = hasBoardSelection
     ? settings.includeAttackers !== false && attackers.length > 0
     : settings.includeAttackers !== false;
+  // Paper has no links: one QR code per chart with synced YouTube video, on the video page at the end.
+  // Its cells are numbered, and each chart prints the number of its cell as a small play mark.
+  const videoPieces = [...catalog.values()].filter((piece) => piece.videoLink
+    && (showAttackers || piece.sheetId !== 'attackers')
+    && (settings.includeServe !== false || piece.sheetId !== 'serve'));
+  const videoNumbers = new Map(videoPieces.map((piece, index) => [piece.id, index + 1]));
   if (showAttackers && (drawnAttackers.length || !attackers.length)) {
     const attackerDrawings = drawnAttackers.map((p) => p.court?.drawing);
     const attackLegendSvg = buildAttackDefenseLegendSvg(
@@ -727,7 +746,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       body: [p.subtitle, p.court?.sample].filter(Boolean).join('\n'),
       descriptionBelow: true,
       descriptionLineLimit: a4 ? 5 : 3,
-      qrSvg: p.videoLink ? buildQrSvg(p.videoLink.url) ?? undefined : undefined,
+      videoNumber: videoNumbers.get(p.id),
       note: (() => {
         const id = `${p.id}:note`;
         const body = (report.staffNoteEdits?.[id] ?? p.note).trim();
@@ -806,7 +825,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     return activeBands.flatMap((band) => {
       const p = catalog.get(setterPieceId(group!.player.key, band.key));
       rememberNotes(p);
-      return (p?.courts ?? []).map((court, idx) => ({ title: report.pieceEdits?.[p?.id ?? '']?.title ? `${p?.title} · ${court.label}` : court.label, titleWhenRoomy: court.key === SETTER_POOLED_COURT_KEY && !report.pieceEdits?.[p?.id ?? '']?.title, court, body: [court.sample, report.pieceEdits?.[p?.id ?? '']?.courtBadges?.[court.key]].filter(Boolean).join('\n'), bandKey: band.key, qrSvg: idx === 0 && p?.videoLink ? buildQrSvg(p.videoLink.url) ?? undefined : undefined }));
+      return (p?.courts ?? []).map((court, idx) => ({ title: report.pieceEdits?.[p?.id ?? '']?.title ? `${p?.title} · ${court.label}` : court.label, titleWhenRoomy: court.key === SETTER_POOLED_COURT_KEY && !report.pieceEdits?.[p?.id ?? '']?.title, court, body: [court.sample, report.pieceEdits?.[p?.id ?? '']?.courtBadges?.[court.key]].filter(Boolean).join('\n'), bandKey: band.key, videoNumber: idx === 0 && p ? videoNumbers.get(p.id) : undefined }));
     });
   };
   const setterGrid = (group: SetterGroup | undefined, bottom = BOTTOM) => {
@@ -890,7 +909,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   const drawable = new Set(view.serve.servers.filter((s) => s.hasDirections).map((s) => servePieceId(s.player.key)));
   if (settings.includeServe && drawable.size) {
     component = 'serve';
-    const serveCard = (p: ResolvedBoardPiece) => ({ title: p.title, court: p.court, body: [p.subtitle, p.court?.sample].filter(Boolean).join('\n'), descriptionBelow: true, descriptionLineLimit: 2, qrSvg: p.videoLink ? buildQrSvg(p.videoLink.url) ?? undefined : undefined });
+    const serveCard = (p: ResolvedBoardPiece) => ({ title: p.title, court: p.court, body: [p.subtitle, p.court?.sample].filter(Boolean).join('\n'), descriptionBelow: true, descriptionLineLimit: 2, videoNumber: videoNumbers.get(p.id) });
     const withDirections = servers.filter((p) => drawable.has(p.id));
     const chartedServers = new Set(chartedServerKeys(settings, view.serve.servers));
     const starters = withDirections.filter((p) => chartedServers.has(serverKeyOf(p.id))), reserves = withDirections.filter((p) => !chartedServers.has(serverKeyOf(p.id)));
@@ -1041,10 +1060,6 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     if (body.trim() && !entry.inBox) annotations.push({ body: `${entry.title}\n${body}` });
   }
   component = 'notes';
-  // Paper has no links: one QR code per chart with synced YouTube video.
-  const videoPieces = [...catalog.values()].filter((piece) => piece.videoLink
-    && (showAttackers || piece.sheetId !== 'attackers')
-    && (settings.includeServe !== false || piece.sheetId !== 'serve'));
   const qrColumns = a4 ? 4 : 3, qrSize = a4 ? 96 : 88, qrCell = WIDTH / qrColumns, qrRowHeight = qrSize + 52;
   let qrPage: Page | undefined, qrY = TOP;
   const qrExpiry = videoPieces.length ? new Date(Math.min(...videoPieces.map((piece) => piece.videoLink!.expiresAt))).toLocaleDateString() : '';
@@ -1058,9 +1073,13 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     if (!qrPage || column === 0 && qrY + qrRowHeight > BOTTOM) { qrPage = add(t('bookletVideoTitle')); const help = lines(M, TOP + 6, qrHelp, WIDTH, 6.5); qrPage.elements.push(...help); qrY = TOP + 8 + help.length * 9; }
     const x = M + column * qrCell;
     if (qr) qrPage.elements.push(fitBookletCourt(qr, x, qrY, qrSize, qrSize, `qr${index}`));
-    const caption = [piece.title, qr ? t(videoLinkWatchKey(link)) : t('opponentReportVideoQrUnavailable'), t('tacticalVideoCoverage', { available: link.actions ?? link.clips, total: link.totalActions ?? link.clips })];
-    caption.flatMap((line) => wrapBookletText(line, qrCell - 8, 6.5)).slice(0, 4)
-      .forEach((line, j) => qrPage!.elements.push(text(x, qrY + (qr ? qrSize : 0) + 9 + j * 8.5, line, 6.5, j === 0)));
+    // The number of the cell, as printed on the chart that points here, in front of the title.
+    const number = index + 1, markRoom = videoMarkWidth(number, 6.5) + 3;
+    const titleLines = wrapBookletText(piece.title, qrCell - 8 - markRoom, 6.5);
+    const caption = [titleLines[0] ?? '', ...titleLines.slice(1), ...[qr ? t(videoLinkWatchKey(link)) : t('opponentReportVideoQrUnavailable'), t('tacticalVideoCoverage', { available: link.actions ?? link.clips, total: link.totalActions ?? link.clips })].flatMap((line) => wrapBookletText(line, qrCell - 8, 6.5))];
+    const captionTop = qrY + (qr ? qrSize : 0) + 9;
+    qrPage.elements.push(videoMark(x, captionTop, number, 6.5));
+    caption.slice(0, 4).forEach((line, j) => qrPage!.elements.push(text(j === 0 ? x + markRoom : x, captionTop + j * 8.5, line, 6.5, j === 0)));
     if (column === qrColumns - 1) qrY += qrRowHeight;
   });
   if (annotations.length) prose(t('bookletNotes'), annotations);
