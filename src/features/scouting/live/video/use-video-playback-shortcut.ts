@@ -48,9 +48,20 @@ export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => voi
 
   useEffect(() => {
     if (!enabled) return;
+    // When the screen was busy for a moment, the presses made meanwhile arrive all together:
+    // each one would switch playback again, and an even number would leave the video running.
+    // A press made before the previous one was handled was waiting in that queue: it counts
+    // as the same press. With a responsive screen every press is handled before the next.
+    let lastHandledAt = Number.NEGATIVE_INFINITY;
+    // Some engines stamp events with the clock time, others with the time since the page opened.
+    const clockOf = (event: KeyboardEvent) => (event.timeStamp > 1e11 ? Date.now() : performance.now());
     const onKeyDown = (event: KeyboardEvent) => handleVideoPlaybackShortcut(
       event,
-      () => toggleRef.current(),
+      () => {
+        if (event.timeStamp < lastHandledAt) return;
+        toggleRef.current();
+        lastHandledAt = clockOf(event);
+      },
       useVideoShortcutStore.getState().shortcut,
     );
     window.addEventListener('keydown', onKeyDown, true);

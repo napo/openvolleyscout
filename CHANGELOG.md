@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Scouting with a video: when the screen was busy for a moment and you pressed the pause key several times, every press switched the video again, so it could go on playing. Presses made while the screen was busy now count as one.
+
 ## 0.55.0 - 2026-11-29
 
 ### Added
