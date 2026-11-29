@@ -65,7 +65,7 @@ describe('athlete photos in the line-up of the Team page', () => {
     const page = lineupPage(buildReportBooklet(report, view, t, '', { logo: null, athletePhotos: new Map([['1', 'data:image/svg+xml;base64,PHN2Zz4='], ['2', 'https://example.org/a.jpg']]) }).pages);
     expect(page).not.toContain('<image');
     // Eight athletes, eight drawings; the setter, the blocker and the libero have their own pose.
-    expect(page.match(/<g transform="translate\([\d. -]+\) scale\([\d.]+\)"><(?:path|ellipse)/g)).toHaveLength(8);
+    expect(page.match(/<g transform="translate\([\d. -]+\) scale\([\d.]+\)"><(?:path|g fill="none")/g)).toHaveLength(8);
     const bw = lineupPage(buildReportBooklet(report, view, t, '', { logo: null, theme: PRINT_THEMES['black-white'] }).pages);
     expect(bw).toContain('fill="#000000"');
   });

@@ -49,8 +49,10 @@ describe('athlete silhouettes', () => {
     expect(svg).not.toContain('currentColor');
     expect(svg).toContain('fill="#123456"');
     expect(svg).toContain('#38bdf8');
-    // The net and the shadow keep their opacity.
+    // The net keeps its opacity.
     expect(athleteSilhouetteSvg('blocker', { x: 0, y: 0, size: 48 }, '#000')).toContain('opacity="0.4"');
+    // Nothing is drawn under the athletes in the air: no floor line or shadow.
+    for (const pose of ['attacker', 'blocker'] as const) expect(athleteSilhouetteSvg(pose, { x: 0, y: 0, size: 48 }, '#000')).not.toContain('<ellipse');
     // A colour is written as an attribute value, never as markup.
     expect(athleteSilhouetteSvg('reception', { x: 0, y: 0, size: 48 }, '"/><script>')).not.toContain('<script>');
   });
