@@ -18,6 +18,8 @@ const YOUTUBE_STATE_ENDED = 0;
 const YOUTUBE_STATE_PLAYING = 1;
 const YOUTUBE_STATE_BUFFERING = 3;
 
+type PlayerKind = 'file' | 'youtube';
+
 /** One action of the playlist, numbered across the whole list. */
 interface PlaylistAction {
   clipIndex: number;
@@ -172,7 +174,21 @@ export function SharedPlaylistPage() {
   sharedVideoUrlRef.current = sharedVideoUrl;
   // Google Drive links play through the Drive API, which allows seeking to each clip.
   const remoteClipUrl = sharedVideoUrl ? toPlayableVideoUrl(sharedVideoUrl) : undefined;
-  const usesHtmlVideo = Boolean(localPlaylist || remoteClipUrl);
+  // A playlist can mix clips on video files and clips on YouTube: each clip is played by the
+  // player of its own kind, and only that player is on screen.
+  const clipKind = (clip: (typeof clips)[number] | undefined): PlayerKind =>
+    (!localPlaylist && clip && 'videoId' in clip && !clip.videoUrl && clip.videoId ? 'youtube' : 'file');
+  const hasYouTubeClips = Boolean(youtubePlaylist?.clips.some((c) => clipKind(c) === 'youtube'));
+  const firstKind = clipKind(clips[0]);
+  const [kindState, setKindState] = useState<{ clips: typeof clips; kind: PlayerKind } | null>(null);
+  const activeKind = kindState && kindState.clips === clips ? kindState.kind : firstKind;
+  const kindRef = useRef<PlayerKind>(activeKind);
+  kindRef.current = activeKind;
+  const showsFile = activeKind === 'file';
+  const pendingYouTubeRef = useRef<{ clipIndex: number; seconds: number } | null>(null);
+  // After loadVideoById the player can still report the end of the video it held before
+  // (for example after a file clip): that end is not the end of the clip just asked for.
+  const youtubeLoadingRef = useRef(false);
   const readyToPlay = !localPlaylist || localReady;
   const clipRef = useRef(-1);
   const pendingRemoteSeekRef = useRef<{ clipIndex: number; seconds: number } | null>(null);
@@ -193,7 +209,16 @@ export function SharedPlaylistPage() {
     const startSeconds = fromSeconds ?? clip.startSeconds;
     const video = localVideoRef.current;
     const ytClip = youtubePlaylist?.clips[clipIndex];
-    if (localPlaylist || ytClip?.videoUrl) {
+    const kind = clipKind(clip);
+    if (kind !== kindRef.current) {
+      // Switching player: the one left stops first, so it cannot keep playing or be read for the new clip.
+      if (kindRef.current === 'youtube') player?.pauseVideo();
+      else video?.pause();
+      kindRef.current = kind;
+      setKindState({ clips, kind });
+      setPlaying(false);
+    }
+    if (kind === 'file') {
       if (!video) return;
       if (ytClip?.videoUrl && ytClip.videoUrl !== sharedVideoUrlRef.current) {
         // A clip of another match: load its video, then seek once its metadata has arrived.
@@ -223,13 +248,19 @@ export function SharedPlaylistPage() {
       void video.play().catch(() => setPlaying(false));
       return;
     }
-    if (!player || !ytClip?.videoId) return;
+    if (!ytClip?.videoId) return;
+    if (!player) {
+      // The YouTube player is still being created: it starts this clip once ready.
+      pendingYouTubeRef.current = { clipIndex, seconds: startSeconds };
+      return;
+    }
     setPlaybackError(false);
     setPlaybackErrorCode(null);
     if (clipRef.current === clipIndex) {
       player.seekTo(startSeconds, true);
       player.playVideo();
     } else {
+      youtubeLoadingRef.current = true;
       player.loadVideoById({ videoId: ytClip.videoId, startSeconds, endSeconds: clip.endSeconds });
     }
     clipRef.current = clipIndex;
@@ -268,13 +299,23 @@ export function SharedPlaylistPage() {
   const playClipRef = useRef(playClip);
   playClipRef.current = playClip;
 
+  // A clip of another match changed the file. Phones often fetch nothing of a video until it is
+  // asked to play, so the new file is started here; the seek to the clip follows as soon as its
+  // metadata arrive (onLoadedMetadata), exactly as for the first file.
+  useEffect(() => {
+    const video = localVideoRef.current;
+    if (!video || !remoteClipUrl || !pendingRemoteSeekRef.current || video.readyState >= 1) return;
+    void video.play()?.catch(() => setPlaying(false));
+  }, [remoteClipUrl]);
+
   useEffect(() => {
     document.title = decoded?.title ? `${decoded.title} · OpenVolleyScout` : 'OpenVolleyScout';
   }, [decoded]);
 
   useEffect(() => {
     const host = hostRef.current;
-    const first = youtubePlaylist?.clips[0];
+    const first = youtubePlaylist?.clips.find((c) => clipKind(c) === 'youtube');
+    pendingYouTubeRef.current = null;
     setLocalReady(false);
     loopRef.current = null;
     setLoopAction(null);
@@ -298,8 +339,17 @@ export function SharedPlaylistPage() {
         height: '100%',
         playerVars: { origin: window.location.origin, start: Math.floor(first.startSeconds), end: Math.ceil(first.endSeconds), playsinline: 1, rel: 0 },
         events: {
-          onReady: () => playClipRef.current(0),
+          onReady: () => {
+            const pending = pendingYouTubeRef.current;
+            pendingYouTubeRef.current = null;
+            if (pending) playClipRef.current(pending.clipIndex, pending.seconds);
+            else if (clipRef.current < 0 && kindRef.current === 'youtube') playClipRef.current(0);
+          },
           onStateChange: (event) => {
+            // A hidden YouTube player (a file clip is on screen) does not drive the page.
+            if (kindRef.current !== 'youtube') return;
+            if (event.data === YOUTUBE_STATE_PLAYING || event.data === YOUTUBE_STATE_BUFFERING) youtubeLoadingRef.current = false;
+            else if (event.data === YOUTUBE_STATE_ENDED && youtubeLoadingRef.current) return;
             // Our play/pause button follows the player, whichever control was used.
             setPlaying(event.data === YOUTUBE_STATE_PLAYING || event.data === YOUTUBE_STATE_BUFFERING);
             if (event.data === YOUTUBE_STATE_ENDED) onClipEndedRef.current();
@@ -323,8 +373,9 @@ export function SharedPlaylistPage() {
     const timer = window.setInterval(() => {
       const clipIndex = clipRef.current;
       const clip = clips[clipIndex];
-      const player = playerRef.current;
-      const video = localVideoRef.current;
+      // Only the player of the current clip's kind tells the time.
+      const player = kindRef.current === 'youtube' ? playerRef.current : null;
+      const video = kindRef.current === 'file' ? localVideoRef.current : null;
       if (!clip || (!video && !player)) {
         setCode('');
         return;
@@ -373,7 +424,7 @@ export function SharedPlaylistPage() {
 
   const togglePlay = () => {
     const video = localVideoRef.current;
-    if (usesHtmlVideo) {
+    if (kindRef.current === 'file') {
       if (!video) return;
       if (!video.paused) video.pause();
       else if (clipRef.current < 0 || video.currentTime >= clips[clipRef.current].endSeconds) playClipRef.current(Math.max(0, clipRef.current));
@@ -422,7 +473,7 @@ export function SharedPlaylistPage() {
         return (
         <main className="shared-playlist__main">
           <section>
-            {playbackError ? <p className="shared-playlist__notice" role="alert">{t(localPlaylist ? 'videoPlaylistLocalRangeError' : remoteClipUrl ? (sharedVideoUrl && googleDriveFileId(sharedVideoUrl) && googleDriveApiKey() ? 'videoGoogleDriveApiLoadError' : 'videoRemoteLoadError') : 'videoPlayerPageError')}{playbackErrorCode !== null ? ` (${playbackErrorCode})` : ''}</p> : null}
+            {playbackError ? <p className="shared-playlist__notice" role="alert">{t(localPlaylist ? 'videoPlaylistLocalRangeError' : remoteClipUrl && showsFile ? (sharedVideoUrl && googleDriveFileId(sharedVideoUrl) && googleDriveApiKey() ? 'videoGoogleDriveApiLoadError' : 'videoRemoteLoadError') : 'videoPlayerPageError')}{playbackErrorCode !== null ? ` (${playbackErrorCode})` : ''}</p> : null}
             <div className="shared-playlist__now-playing" aria-live="polite">
               <div className="shared-playlist__now-playing-info">
                 <span className="shared-playlist__now-playing-count">{activeAction >= 0 ? `${activeAction + 1} / ${actions.length}` : `0 / ${actions.length}`}</span>
@@ -441,7 +492,8 @@ export function SharedPlaylistPage() {
               }}
               onReady={() => { setLocalReady(true); playClipRef.current(0); }}
               onPlayingChange={setPlaying}
-            /> : remoteClipUrl ? <div className="shared-playlist__stage">
+            /> : null}
+            {!localPlaylist && remoteClipUrl ? <div className="shared-playlist__stage" hidden={!showsFile} data-player-kind="file">
               <video
                 ref={localVideoRef}
                 className="shared-playlist__player"
@@ -455,17 +507,19 @@ export function SharedPlaylistPage() {
                   pendingRemoteSeekRef.current = null;
                   if (pending) {
                     playClipRef.current(pending.clipIndex, pending.seconds);
-                  } else {
+                  } else if (clipKind(clips[0]) === 'file') {
+                    // The first clip starts here only when it is on a file (else on YouTube).
                     playClipRef.current(0);
                   }
                 }}
                 onError={() => setPlaybackError(true)}
               />
-              {code ? <div className="shared-playlist__code">{code}</div> : null}
-            </div> : <div className="shared-playlist__stage">
+              {code && showsFile ? <div className="shared-playlist__code">{code}</div> : null}
+            </div> : null}
+            {!localPlaylist && (hasYouTubeClips || !remoteClipUrl) ? <div className="shared-playlist__stage" hidden={showsFile && Boolean(remoteClipUrl)} data-player-kind="youtube">
               <div ref={hostRef} className="shared-playlist__player" />
-              {code ? <div className="shared-playlist__code">{code}</div> : null}
-            </div>}
+              {code && !(showsFile && remoteClipUrl) ? <div className="shared-playlist__code">{code}</div> : null}
+            </div> : null}
             <div className="shared-playlist__controls">
               <button type="button" className="btn-secondary" onClick={() => playAction(activeAction - 1)} disabled={!readyToPlay || activeAction <= 0}>
                 {t('videoPlayerPagePrevious')}
@@ -477,7 +531,7 @@ export function SharedPlaylistPage() {
                 {t('videoPlayerPageNext')}
               </button>
               <span>{activeAction >= 0 ? `${activeAction + 1} / ${actions.length}` : ''}</span>
-              {remoteClipUrl ? (
+              {remoteClipUrl && showsFile && !localPlaylist ? (
                 <ExternalLink href={getDownloadableRemoteUrl(sharedVideoUrl ?? remoteClipUrl)} className="btn-secondary">
                   {t('videoDownloadOriginal')}
                 </ExternalLink>
