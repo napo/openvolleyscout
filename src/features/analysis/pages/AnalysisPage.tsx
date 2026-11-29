@@ -41,6 +41,7 @@ import { hasSideOutStudyData } from '@src/features/analytics/sideout/sideout-dis
 import { CrossRotationAnalysisPanel } from '@src/features/analytics/cross-rotation/CrossRotationAnalysisPanel';
 import { ZoneAnalysisPanel } from '@src/features/analytics/zone-analysis/ZoneAnalysisPanel';
 import { hasZoneAnalysisData } from '@src/features/analytics/zone-analysis/zone-analysis';
+import type { ZoneAnalysisChoices } from '@src/features/analytics/zone-analysis/zone-analysis-choices';
 import { getMatchCodeTables } from '@src/domain/match/code-tables';
 import { createTouchVideoSecondsResolver } from '../video/video-event-index';
 import { TrendsPanel } from '@src/features/analytics/trends/TrendsPanel';
@@ -79,6 +80,8 @@ export function AnalysisPage() {
   const exportPanelRef = useRef<HTMLDivElement>(null);
   // The play by play on screen, for its share link.
   const playByPlayShareRef = useRef<PlayByPlayShare | null>(null);
+  // The filters and values on the Zone analysis tab, for its share link.
+  const zoneAnalysisShareRef = useRef<ZoneAnalysisChoices | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   // A failed export is said on the page, next to the export buttons, not in a browser alert.
   const [exportError, setExportError] = useState<string | null>(null);
@@ -447,7 +450,11 @@ export function AnalysisPage() {
                     // The scoresheet only: no rallies, no events.
                     return { report: buildMatchTabellinoReport(matchReportInput), filters, selectedPlayerIds: [] };
                   }
-                  return buildStatsSnapshot(matchStats, { filters, selectedPlayerIds, scopeToPlayers: statsView === 'player-performance' });
+                  return {
+                    ...buildStatsSnapshot(matchStats, { filters, selectedPlayerIds, scopeToPlayers: statsView === 'player-performance' }),
+                    // The reader's Zone analysis opens with the courts the sender had on screen.
+                    ...(statsView === 'zone-analysis' && zoneAnalysisShareRef.current ? { zoneAnalysis: zoneAnalysisShareRef.current } : {}),
+                  };
                 } : undefined}
                 onExportPdf={statsView === 'report' && matchReportInput ? handleExportPdf
                   : statsView === 'play-by-play' ? async () => { if (playByPlayShareRef.current) await exportPlayByPlayShare(playByPlayShareRef.current, t); }
@@ -493,6 +500,7 @@ export function AnalysisPage() {
                   <ZoneAnalysisPanel
                     stats={matchStats}
                     codeTables={getMatchCodeTables(activeProject)}
+                    shareRef={zoneAnalysisShareRef}
                     videoSecondsOf={zoneVideoSecondsOf}
                     onPlayVideo={(seconds) => {
                       setVideoSeekSeconds(Math.max(0, seconds - (activeProject.videoAnalysis?.paddingBeforeSeconds ?? 0)));

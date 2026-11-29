@@ -7,6 +7,7 @@ import { isTrendsSnapshot, type TrendsSnapshot, type TrendsViewSubTab } from '..
 import type { RadarAxisId } from '../radar/model/radar-metrics';
 import type { PlayByPlayShare } from '../play-by-play/PlayByPlayPanel';
 import type { EfficiencyDefinition } from '@src/features/scouting/model/indicators';
+import { sanitizeZoneAnalysisChoices, type ZoneAnalysisChoices } from '../zone-analysis/zone-analysis-choices';
 import {
   getCustomEfficiencyRules,
   sanitizeEfficiencyRules,
@@ -43,6 +44,11 @@ export interface SharedStatsSnapshot {
    * defaults. The viewer applies them so every efficiency follows one rule. Absent in older links.
    */
   efficiencyRules?: Partial<Record<EditableEfficiencySkill, EfficiencyDefinition>>;
+  /**
+   * Zone analysis tab: the filters and the four values the sender had on screen, so the page opens
+   * with the same courts. Absent in older links and on the other tabs: the tab opens with its defaults.
+   */
+  zoneAnalysis?: ZoneAnalysisChoices;
 }
 
 /** Wire form: each set's rallies are rebuilt from `rallyStats`, so they are not sent twice. */
@@ -59,6 +65,8 @@ export interface WireSnapshot {
   selectedPlayerIds: string[];
   lockedTeam?: 'home' | 'away';
   efficiencyRules?: Partial<Record<EditableEfficiencySkill, EfficiencyDefinition>>;
+  /** As written in the link: read through `sanitizeZoneAnalysisChoices`, never as it is. */
+  zoneAnalysis?: unknown;
 }
 
 function rallyHasPlayer(rally: RallyStats, playerIds: ReadonlySet<string>): boolean {
@@ -114,7 +122,10 @@ export function toWireSnapshot(snapshot: SharedStatsSnapshot): WireSnapshot {
 export function fromWireSnapshot(received: WireSnapshot): SharedStatsSnapshot {
   // A link made by an older version holds one set, phase, rotation or score situation: read as a list.
   // Its combined "Base / Combination" list is split into the Base and Combination filters.
-  const wire: WireSnapshot = { ...received, filters: normalizeDashboardFilters(received.filters) };
+  // The zone analysis choices are checked value by value; anything unknown and the tab opens with its defaults.
+  const { zoneAnalysis: rawZoneAnalysis, ...rest } = received;
+  const zoneAnalysis = sanitizeZoneAnalysisChoices(rawZoneAnalysis);
+  const wire = { ...rest, filters: normalizeDashboardFilters(received.filters), ...(zoneAnalysis ? { zoneAnalysis } : {}) };
   if (!wire.stats) return { ...wire, stats: undefined };
   const bySet = new Map<number, RallyStats[]>();
   for (const rally of wire.stats.rallyStats) {

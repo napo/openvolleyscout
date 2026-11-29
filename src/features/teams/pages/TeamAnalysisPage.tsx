@@ -31,6 +31,7 @@ import { SideOutStudyPanel } from '@src/features/analytics/sideout/SideOutStudyP
 import { hasSideOutStudyData } from '@src/features/analytics/sideout/sideout-distribution';
 import { ZoneAnalysisPanel } from '@src/features/analytics/zone-analysis/ZoneAnalysisPanel';
 import { hasZoneAnalysisData } from '@src/features/analytics/zone-analysis/zone-analysis';
+import type { ZoneAnalysisChoices } from '@src/features/analytics/zone-analysis/zone-analysis-choices';
 import { CrossRotationAnalysisPanel } from '@src/features/analytics/cross-rotation/CrossRotationAnalysisPanel';
 import { createProjectsTouchVideoLocator } from '@src/features/analysis/video/video-event-index';
 import { StatsTabBar, type StatsTabId } from '@src/features/analytics/stats-tabs/StatsTabBar';
@@ -85,6 +86,8 @@ export function TeamAnalysisPage() {
   const exportPanelRef = useRef<HTMLDivElement>(null);
   // The play by play on screen, for its share link.
   const playByPlayShareRef = useRef<PlayByPlayShare | null>(null);
+  // The filters and values on the Zone analysis tab, for its share link.
+  const zoneAnalysisShareRef = useRef<ZoneAnalysisChoices | null>(null);
 
   useEffect(() => {
     if (!trendsEnabled && activeTab === 'trends') {
@@ -381,6 +384,8 @@ export function TeamAnalysisPage() {
             return {
               ...buildStatsSnapshot(aggregatedStats, { filters, selectedPlayerIds, scopeToPlayers: activeTab === 'player-performance' }),
               lockedTeam: 'home' as const,
+              // The reader's Zone analysis opens with the courts the sender had on screen.
+              ...(activeTab === 'zone-analysis' && zoneAnalysisShareRef.current ? { zoneAnalysis: zoneAnalysisShareRef.current } : {}),
             };
           } : activeTab === 'trends' && trendsEnabled ? () => {
             const trends = buildSharedTrendsSnapshot([{
@@ -446,6 +451,7 @@ export function TeamAnalysisPage() {
             stats={aggregatedStats}
             codeTables={zoneCodeTables}
             lockedTeam="home"
+            shareRef={zoneAnalysisShareRef}
             videoSecondsOf={(touch) => touchVideoLocator(touch)?.seconds ?? null}
             onPlayVideo={(_seconds, touch) => {
               const located = touchVideoLocator(touch);

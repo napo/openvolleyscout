@@ -18,7 +18,38 @@ const tabTheme = () => activePrintTheme();
 const hex6 = (color: string) => color.slice(1).toUpperCase();
 const defaultTacticalFooter = () => `${APP_METADATA.name} · ${APP_METADATA.author.displayName} · ${APP_METADATA.urls.webApp} · GNU AGPL v3 or later (${APP_METADATA.license})`;
 const xml = (value: string) => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch]!));
-const ignored = 'button, input, select, textarea, script, style, [data-html-to-image-ignore="true"]';
+/**
+ * Controls never go in a file: buttons, fields, menus. A button that only shows data (a zone box
+ * of the zone analysis, clicked to open its attacks) says so with `data-export-content="true"`
+ * and stays, with everything drawn in it.
+ */
+const controlButton = 'button:not([data-export-content="true"])';
+const ignored = `${controlButton}, input, select, textarea, script, style, [data-html-to-image-ignore="true"]`;
+const ignoredInCapture = `${controlButton}, input:not([type="checkbox"]):not([type="radio"]), textarea, [data-html-to-image-ignore="true"]`;
+
+/** What the picture of a tab keeps (PDF and PPTX): everything but the controls. */
+export function isCapturedNode(node: unknown): boolean {
+  return !(node instanceof HTMLElement && node.matches(ignoredInCapture));
+}
+
+/**
+ * Blocks a page break never cuts: a chart, a card, a table row, a court with its title and the
+ * line of its filters.
+ */
+export const UNBREAKABLE_BLOCKS = '.sideout-study__rotation, .sideout-seq__col, .zone-analysis__court-card, .perf-dashboard__section, .heatmap-widget, .priorities-panel__rotation-chart, .priorities-panel__chart-block, .priorities-panel__player-block, .season-trend-panel__chart, .trends-card, .cross-rotation-analysis__grid > *, .recharts-wrapper, tr, svg, canvas, img';
+
+/** Rows a block hands to the spreadsheet in `data-export-rows` (JSON), in place of its loose words. */
+function exportRowsOf(element: HTMLElement): string[][] | null {
+  const raw = element.dataset.exportRows;
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) && parsed.length > 0 && parsed.every((row) => Array.isArray(row)) ? parsed as string[][] : null;
+  } catch {
+    // Malformed rows: the block is read as any other.
+    return null;
+  }
+}
 const svgColor = (value: string) => value.replace(
   /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/,
   (_, r, g, b, a) => {
@@ -87,15 +118,14 @@ export function collectTabRows(root: HTMLElement, title: string, matchLabel: str
       return;
     }
     if (element instanceof HTMLCanvasElement) {
-      const rawRows = element.dataset.exportRows;
-      if (rawRows) {
-        try {
-          const parsed = JSON.parse(rawRows) as string[][];
-          if (Array.isArray(parsed) && parsed.length) rows.push([], ...parsed);
-        } catch {
-          // Ignore malformed dataset export rows
-        }
-      }
+      const parsed = exportRowsOf(element);
+      if (parsed) rows.push([], ...parsed);
+      return;
+    }
+    // A block that knows its own table (a zone analysis court: one row per zone).
+    const ownRows = element instanceof HTMLElement ? exportRowsOf(element) : null;
+    if (ownRows) {
+      rows.push([], ...ownRows);
       return;
     }
     if (!element.children.length) {
@@ -323,6 +353,48 @@ export function extractSharedTabBlocks(root: HTMLElement): SharedStatsBlock[] {
   return blocks;
 }
 
+const noColor = (color: string) => color === 'transparent' || /^rgba\(\s*0,\s*0,\s*0,\s*0\s*\)$/.test(color);
+
+/**
+ * The border and the outline of a block marked `data-export-frame="true"`, where they carry
+ * meaning (the court, the zone with the lowest and the highest value): a rounded rectangle when
+ * the four sides are alike, one line per drawn side otherwise.
+ */
+function frameObjects(style: CSSStyleDeclaration, x: number, y: number, width: number, height: number): string[] {
+  const objects: string[] = [];
+  const dash = (lineStyle: string, lineWidth: number) => (lineStyle === 'dashed' ? ` stroke-dasharray="${lineWidth * 3} ${lineWidth * 2}"` : lineStyle === 'dotted' ? ` stroke-dasharray="${lineWidth} ${lineWidth}"` : '');
+  const radius = Math.max(0, Math.min(parseFloat(style.borderTopLeftRadius) || 0, width / 2, height / 2));
+  const sides = (['Top', 'Right', 'Bottom', 'Left'] as const).map((side) => ({
+    side,
+    width: parseFloat(style[`border${side}Width`]) || 0,
+    style: style[`border${side}Style`],
+    color: svgColor(style[`border${side}Color`]),
+  }));
+  const drawn = sides.filter((entry) => entry.width > 0 && entry.style !== 'none' && entry.style !== 'hidden' && !noColor(entry.color));
+  const [first] = drawn;
+  if (first && drawn.length === 4 && drawn.every((entry) => entry.width === first.width && entry.style === first.style && entry.color === first.color)) {
+    const w = first.width;
+    objects.push(`<rect x="${x + w / 2}" y="${y + w / 2}" width="${Math.max(0, width - w)}" height="${Math.max(0, height - w)}" rx="${Math.max(0, radius - w / 2)}" fill="none" stroke="${xml(first.color)}" stroke-width="${w}"${dash(first.style, w)}/>`);
+  } else {
+    for (const entry of drawn) {
+      const half = entry.width / 2;
+      const [x1, y1, x2, y2] = entry.side === 'Top' ? [x, y + half, x + width, y + half]
+        : entry.side === 'Bottom' ? [x, y + height - half, x + width, y + height - half]
+          : entry.side === 'Left' ? [x + half, y, x + half, y + height]
+            : [x + width - half, y, x + width - half, y + height];
+      objects.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${xml(entry.color)}" stroke-width="${entry.width}"${dash(entry.style, entry.width)}/>`);
+    }
+  }
+  const outlineWidth = parseFloat(style.outlineWidth) || 0;
+  const outlineColor = svgColor(style.outlineColor);
+  if (outlineWidth > 0 && style.outlineStyle !== 'none' && !noColor(outlineColor)) {
+    // The outline sits outside the border box, moved by its offset (inwards when negative).
+    const grow = (parseFloat(style.outlineOffset) || 0) + outlineWidth / 2;
+    objects.push(`<rect x="${x - grow}" y="${y - grow}" width="${Math.max(0, width + grow * 2)}" height="${Math.max(0, height + grow * 2)}" fill="none" stroke="${xml(outlineColor)}" stroke-width="${outlineWidth}"${dash(style.outlineStyle, outlineWidth)}/>`);
+  }
+  return objects;
+}
+
 /** Self-contained vector snapshot: HTML text and cell backgrounds become SVG objects. */
 export function buildTabSvg(
   root: HTMLElement,
@@ -357,6 +429,10 @@ export function buildTabSvg(
       objects.push(`<rect x="${x}" y="${y}" width="${box.width}" height="${box.height}" fill="${xml(bg)}"/>`);
     }
     if (element.matches('td, th')) objects.push(`<rect x="${x}" y="${y}" width="${box.width}" height="${box.height}" fill="none" stroke="#d9e2ec" stroke-width="0.5"/>`);
+    if (element instanceof HTMLElement && element.dataset.exportFrame === 'true') objects.push(...frameObjects(style, x, y, box.width, box.height));
+    // Text made lighter on the page (a zone number in the corner of its box) stays lighter.
+    const opacity = parseFloat(style.opacity);
+    const textOpacity = Number.isFinite(opacity) && opacity < 1 ? ` opacity="${opacity}"` : '';
     for (const node of element.childNodes) {
       if (node instanceof Element) { visit(node); continue; }
       if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
@@ -365,7 +441,7 @@ export function buildTabSvg(
       let line = '', lineBox: DOMRect | undefined;
       const textColor = svgColor(style.color);
       const flush = () => {
-        if (lineBox && line.trim()) objects.push(`<text x="${lineBox.left - origin.left}" y="${lineBox.top - origin.top + offset}" dominant-baseline="text-before-edge" fill="${xml(textColor)}" font-family="${xml(style.fontFamily)}" font-size="${xml(style.fontSize)}" font-weight="${xml(style.fontWeight)}" font-style="${xml(style.fontStyle)}" xml:space="preserve">${xml(line)}</text>`);
+        if (lineBox && line.trim()) objects.push(`<text x="${lineBox.left - origin.left}" y="${lineBox.top - origin.top + offset}" dominant-baseline="text-before-edge" fill="${xml(textColor)}"${textOpacity} font-family="${xml(style.fontFamily)}" font-size="${xml(style.fontSize)}" font-weight="${xml(style.fontWeight)}" font-style="${xml(style.fontStyle)}" xml:space="preserve">${xml(line)}</text>`);
       };
       for (let i = 0; i < node.textContent.length; i++) {
         range.setStart(node, i); range.setEnd(node, i + 1);
@@ -607,7 +683,7 @@ async function captureTabImages(root: HTMLElement): Promise<CapturedTabImage[]> 
       pixelRatio: 2,
       backgroundColor: '#ffffff',
       cacheBust: true,
-      filter: node => !(node instanceof HTMLElement && node.matches('button, input:not([type="checkbox"]):not([type="radio"]), textarea, [data-html-to-image-ignore="true"]')),
+      filter: isCapturedNode,
     });
   } finally {
     restoreSvgStyles();
@@ -635,7 +711,7 @@ async function captureTabImages(root: HTMLElement): Promise<CapturedTabImage[]> 
     }
   }
 
-  for (const block of root.querySelectorAll<Element>('.sideout-study__rotation, .sideout-seq__col, .perf-dashboard__section, .heatmap-widget, .priorities-panel__rotation-chart, .priorities-panel__chart-block, .priorities-panel__player-block, .season-trend-panel__chart, .trends-card, .cross-rotation-analysis__grid > *, .recharts-wrapper, tr, svg, canvas, img')) {
+  for (const block of root.querySelectorAll<Element>(UNBREAKABLE_BLOCKS)) {
     if (!visible(block)) continue;
     const rect = block.getBoundingClientRect();
     const blockTop = (rect.top - origin.top) * pixelScale;

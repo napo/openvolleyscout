@@ -16,6 +16,8 @@ import { getMatchTeamSnapshot } from '@src/domain/match';
 import { getCompletedSetsFromEvents, mergeCompletedSets } from '@src/domain/scouting';
 import { decodeSharedStats, encodeSharedStats } from './stats-share-link';
 import { SharedStatsViewerPage } from './SharedStatsViewerPage';
+import { clearRememberedState } from '@src/lib/hooks/useRememberedState';
+import type { ZoneAnalysisChoices } from '../zone-analysis/zone-analysis-choices';
 
 class RO { observe() {} unobserve() {} disconnect() {} }
 (globalThis as unknown as { ResizeObserver: typeof RO }).ResizeObserver = RO;
@@ -33,6 +35,73 @@ function demoStats() {
 }
 
 vi.mock('../heatmaps', () => ({ HeatmapWidget: () => <div data-testid="heatmap" /> }));
+
+describe('shared Zone analysis tab', () => {
+  afterEach(() => { cleanup(); clearRememberedState(); });
+
+  const choices: ZoneAnalysisChoices = {
+    filters: { team: 'away', mode: 'served', grid: 9, phase: 'reception', setNumbers: [1, 2], rotations: [1, 6, 5], splitRotations: false, playerId: 'all', roles: ['outside'], evaluations: ['#', '+', '-'] },
+    values: ['total', 'killPct', 'efficiency', 'blocked'],
+  };
+  const link = (zoneAnalysis?: unknown) => {
+    const snapshot = { ...buildStatsSnapshot(demoStats(), { filters: createDefaultAdvancedFilters(), selectedPlayerIds: [], scopeToPlayers: false }), ...(zoneAnalysis === undefined ? {} : { zoneAnalysis: zoneAnalysis as ZoneAnalysisChoices }) };
+    return encodeSharedStats({ version: 3, tabId: 'zone-analysis', title: 'Zone analysis', matchLabel: 'A - B', snapshot, expiresAt: Date.UTC(2099, 0, 1), generatedAt: Date.UTC(2026, 10, 29) });
+  };
+  const open = (payload: string) => render(<I18nProvider><MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[`/stats-viewer/${payload}`]}><Routes>
+    <Route path="/stats-viewer/:payload" element={<SharedStatsViewerPage />} />
+  </Routes></MemoryRouter></I18nProvider>);
+  const courtTitles = () => [...document.querySelectorAll('.zone-analysis__court-title strong')].map((title) => title.textContent);
+  const chosenValues = () => [...document.querySelectorAll<HTMLSelectElement>('.zone-analysis__value-select select')].map((select) => select.value);
+
+  it('carries the choices of the sender through the link, and the page opens with them', () => {
+    const payload = link(choices);
+    const decoded = decodeSharedStats(payload);
+    expect(decoded?.version === 3 && decoded.snapshot.zoneAnalysis).toEqual(choices);
+
+    open(payload);
+    expect(courtTitles()).toEqual(['P1 + P6 + P5']);
+    expect(chosenValues()).toEqual(['total', 'killPct', 'efficiency', 'blocked']);
+    const summary = document.querySelector('.zone-analysis__court-filters')!.textContent ?? '';
+    for (const word of ['Hollywood Blockers', 'Served attacker', '9 zones', 'After reception', 'Set 1, 2', 'OH', '# + -']) expect(summary, word).toContain(word);
+    // The reader can still change the filters: they are all there.
+    expect(document.querySelectorAll('.zone-analysis__filters .filter-chips__group').length).toBeGreaterThan(5);
+  });
+
+  it('opens a link made before the choices were carried with the defaults of the tab', () => {
+    const payload = link();
+    const decoded = decodeSharedStats(payload);
+    expect(decoded?.version).toBe(3);
+    expect(decoded?.version === 3 && 'zoneAnalysis' in decoded.snapshot).toBe(false);
+    open(payload);
+    expect(courtTitles()).toEqual(['P1', 'P6', 'P5', 'P4', 'P3', 'P2']);
+    expect(chosenValues()).toEqual(['total', 'totalPct', 'pointsLost', 'pointsWon']);
+  });
+
+  it('ignores choices it cannot read and still opens the link, with the defaults', () => {
+    for (const broken of [
+      'nonsense',
+      { filters: { ...choices.filters, rotations: [1, 99] }, values: choices.values },
+      { filters: choices.filters, values: ['total', '<script>', 'kills', 'errors'] },
+      { filters: { ...choices.filters, team: { toString: 'away' } }, values: choices.values },
+    ]) {
+      const payload = link(broken);
+      const decoded = decodeSharedStats(payload);
+      expect(decoded?.version, JSON.stringify(broken).slice(0, 50)).toBe(3);
+      expect(decoded?.version === 3 && 'zoneAnalysis' in decoded.snapshot).toBe(false);
+      open(payload);
+      expect(courtTitles()).toHaveLength(6);
+      cleanup();
+    }
+  });
+
+  it('adds little to the length of the link', () => {
+    const without = link().length;
+    const withChoices = link(choices).length;
+    expect(withChoices).toBeGreaterThan(without);
+    expect(withChoices - without).toBeLessThan(400);
+    expect((withChoices - without) / without).toBeLessThan(0.01);
+  });
+});
 
 describe('shared statistics snapshot', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });

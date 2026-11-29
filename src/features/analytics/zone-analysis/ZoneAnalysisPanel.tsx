@@ -1,10 +1,10 @@
 import { EmptyState } from '@src/components/EmptyState';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { choiceList } from '@src/lib/utils/choice-list';
-import { useMemo, useState, useEffect } from 'react';
+import { useContext, useMemo, useState, useEffect, type MutableRefObject } from 'react';
 import { formatPlayerLabel } from '@src/domain/roster/helpers';
 import { useTranslation, type TranslationKey } from '@src/i18n';
-import type { SkillEvaluation, TeamSide } from '@src/domain/common/enums';
+import type { TeamSide } from '@src/domain/common/enums';
 import type { BallTouch } from '@src/domain/touch/types';
 import type { DataVolleyCodeTables } from '@src/domain/match/code-tables';
 import { SplitToggle } from '@src/components/SplitToggle';
@@ -24,10 +24,13 @@ import {
   type ZoneAnalysisBox,
   type ZoneAnalysisFilters,
   type ZoneAnalysisPhase,
+  type ZoneAnalysisResult,
   type ZoneAnalysisValue,
   type ZoneAnalysisZone,
 } from './zone-analysis';
 import { ROLE_GROUPS, ROLE_GROUP_NAME_KEYS, ROLE_GROUP_SHORT_KEYS, resolveRoleGroup } from '@src/components/player-role/player-role';
+import { ZONE_ANALYSIS_EVALUATIONS, type ZoneAnalysisChoices } from './zone-analysis-choices';
+import { StatsCaptureContext } from '@src/features/analytics/export/stats-capture-context';
 import { useRememberedState } from '@src/lib/hooks/useRememberedState';
 import { countChangedFilters, statsScopeKey } from '@src/lib/utils/stats-scope';
 import './zone-analysis.css';
@@ -42,6 +45,10 @@ interface ZoneAnalysisPanelProps {
   videoSecondsOf?: (touch: BallTouch) => number | null;
   /** Opens Video analysis at that position. */
   onPlayVideo?: (seconds: number, touch: BallTouch) => void;
+  /** The choices the tab starts from (a shared link opens as its sender left it); the defaults when absent. */
+  initialChoices?: ZoneAnalysisChoices;
+  /** Kept up to date with the choices on screen, for the page that makes the share link. */
+  shareRef?: MutableRefObject<ZoneAnalysisChoices | null>;
 }
 
 const VALUE_KEYS: Record<ZoneAnalysisValue, TranslationKey> = {
@@ -57,7 +64,6 @@ const VALUE_KEYS: Record<ZoneAnalysisValue, TranslationKey> = {
 };
 
 const PERCENT_VALUES = new Set<ZoneAnalysisValue>(['totalPct', 'killPct', 'efficiency']);
-const ATTACK_EVALUATIONS: SkillEvaluation[] = ['#', '+', '!', '-', '/', '='];
 /** Game order of the rotations: P1, P6, P5, P4, P3, P2. */
 const ROTATION_ORDER: RotationNumber[] = [1, 6, 5, 4, 3, 2];
 const VALUE_CLASSES = ['is-v1', 'is-v2', 'is-v3', 'is-v4'] as const;
@@ -77,16 +83,24 @@ function shortName(player: PlayerStats | undefined): string {
   return player.playerName || String(player.jerseyNumber);
 }
 
-export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsOf, onPlayVideo }: ZoneAnalysisPanelProps) {
+export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsOf, onPlayVideo, initialChoices, shareRef }: ZoneAnalysisPanelProps) {
   const { t } = useTranslation();
-  // The filters are still there when the user comes back from another tab.
-  const scope = `${statsScopeKey(stats)}|${lockedTeam ?? ''}`;
-  const [filters, setFilters, resetFilters] = useRememberedState('zone-analysis', scope, () => createDefaultZoneAnalysisFilters(lockedTeam ?? 'home'));
-  const [values, setValues] = useRememberedState<ZoneAnalysisValue[]>('zone-analysis-values', scope, () => [...DEFAULT_ZONE_ANALYSIS_VALUES]);
+  // While a file is being made the tab draws only what belongs on paper: the courts, the lines of
+  // their filters and the legend. The controls (filters, value menus, rotation steps, the list of a
+  // clicked zone) are left out of the page itself, so the page breaks are measured on what is printed.
+  const capturing = useContext(StatsCaptureContext);
+  // The filters are still there when the user comes back from another tab. Choices that came with
+  // a shared link are part of the scope: another link of the same match starts from its own.
+  const scope = `${statsScopeKey(stats)}|${lockedTeam ?? ''}${initialChoices ? `|${JSON.stringify(initialChoices)}` : ''}`;
+  const [filters, setFilters] = useRememberedState<ZoneAnalysisFilters>('zone-analysis', scope, () => (initialChoices
+    ? { ...initialChoices.filters, playerId: Array.isArray(initialChoices.filters.playerId) ? [...initialChoices.filters.playerId] : initialChoices.filters.playerId }
+    : createDefaultZoneAnalysisFilters(lockedTeam ?? 'home')));
+  const [values, setValues] = useRememberedState<ZoneAnalysisValue[]>('zone-analysis-values', scope, () => [...(initialChoices?.values ?? DEFAULT_ZONE_ANALYSIS_VALUES)]);
   // The zone clicked, and the rotation court it belongs to (null on the single court).
   const [selection, setSelection] = useState<{ rotation: RotationNumber | null; zone: ZoneAnalysisZone | 'none' } | null>(null);
   const setSelectedZone = (next: ZoneAnalysisZone | 'none' | null, rotation: RotationNumber | null = null) => setSelection(next === null ? null : { rotation, zone: next });
   const team = lockedTeam ?? filters.team;
+  if (shareRef) shareRef.current = { filters: { ...filters, team }, values };
 
   const attacks = useMemo(() => extractZoneAnalysisAttacks(stats.rallyStats, codeTables), [stats.rallyStats, codeTables]);
   const playersById = useMemo(() => new Map(stats.playerStats.map((p) => [p.playerId, p])), [stats.playerStats]);
@@ -165,8 +179,9 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
   const all = t('setterViewReceptionAll');
   const teamName = (side: TeamSide) => stats.teamStats[side].teamName || t(side === 'home' ? 'homeTeam' : 'awayTeam');
   // The filters in words, written under every court as in the side-out study (the rotation is in the court title).
+  // On a page about one team the name is in the page heading; a file has no such heading, so it is written there.
   const filterSummary = [
-    lockedTeam ? null : teamName(team),
+    lockedTeam && !capturing ? null : teamName(team),
     t(filters.mode === 'served' ? 'zoneAnalysisModeServed' : 'zoneAnalysisModeClassic'),
     t(filters.grid === 9 ? 'zoneAnalysisGrid9' : 'zoneAnalysisGrid6'),
     filters.phase === 'all' ? null : t(filters.phase === 'reception' ? 'zoneAnalysisPhaseReception' : 'zoneAnalysisPhaseTransition'),
@@ -176,15 +191,42 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
     filters.evaluations.length > 0 ? `${t('zoneAnalysisResult')}: ${filters.evaluations.join(' ')}` : null,
   ].filter(Boolean).join(' · ');
 
+  // The athletes named in a box: the first five on the single court, none on the small courts of the rotations.
+  const boxPlayers = (box: ZoneAnalysisBox, rotation: RotationNumber | null) => box.players.slice(0, rotation === null ? 5 : 0);
+  /** A court as a table for the spreadsheet: one row per zone with the four values, as the boxes show them. */
+  const courtRows = (title: string, total: string, courtResult: ZoneAnalysisResult, extremes: { low: ZoneAnalysisZone | null; high: ZoneAnalysisZone | null }, rotation: RotationNumber | null): string[][] => {
+    const zones: ZoneAnalysisZone[] = [...zoneAnalysisCourtZones(filters.grid), ...(filters.mode === 'served' ? ['setter' as const] : [])];
+    return [
+      [title, total],
+      [t('zoneAnalysisZone'), ...values.map((value) => t(VALUE_KEYS[value])), t('zoneAnalysisPlayer'), ''],
+      ...zones.map((zone) => {
+        const box = courtResult.boxes[zone];
+        const empty = box.attacks.length === 0;
+        return [
+          zone === 'setter' ? t('zoneAnalysisSetterBox') : zone,
+          ...values.map((value) => (empty ? '' : formatValue(value, box.values[value]))),
+          empty ? '' : boxPlayers(box, rotation).map((p) => `${shortName(playersById.get(p.playerId))} ${p.count}`).join(', '),
+          extremes.low === zone ? t('zoneAnalysisLegendLow') : extremes.high === zone ? t('zoneAnalysisLegendHigh') : '',
+        ];
+      }),
+      ...(courtResult.noZone.attacks.length > 0 ? [[t('zoneAnalysisNoZone'), String(courtResult.noZone.attacks.length)]] : []),
+      [filterSummary],
+    ];
+  };
+
   const renderBox = (box: ZoneAnalysisBox, extremes: { low: ZoneAnalysisZone | null; high: ZoneAnalysisZone | null }, rotation: RotationNumber | null, extraClass = '') => {
     const isLow = extremes.low === box.zone;
     const isHigh = extremes.high === box.zone;
-    const active = selection?.zone === box.zone && selection.rotation === rotation;
+    // A zone is selected on the page only: in a file its list is not there, so neither is its mark.
+    const active = !capturing && selection?.zone === box.zone && selection.rotation === rotation;
     const empty = box.attacks.length === 0;
     return (
       <button
         type="button"
         key={box.zone}
+        // The box is a button to open its attacks, but what it shows is data: it goes in the exported files.
+        data-export-content="true"
+        data-export-frame="true"
         className={`zone-analysis__box${extraClass}${isLow ? ' is-low' : ''}${isHigh ? ' is-high' : ''}${active ? ' is-selected' : ''}${empty ? ' is-empty' : ''}`}
         onClick={() => setSelectedZone(active ? null : box.zone, rotation)}
         disabled={empty}
@@ -200,7 +242,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
               ))}
             </span>
             <span className="zone-analysis__players">
-              {box.players.slice(0, rotation === null ? 5 : 0).map((p) => (
+              {boxPlayers(box, rotation).map((p) => (
                 <span key={p.playerId}>{shortName(playersById.get(p.playerId))} {p.count}</span>
               ))}
             </span>
@@ -236,7 +278,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
   return (
     <div className="zone-analysis">
       <p className="zone-analysis__description">{t('zoneAnalysisDescription')}</p>
-      <section className="zone-analysis__filters" aria-label={t('zoneAnalysis')}>
+      {capturing ? null : <section className="zone-analysis__filters" aria-label={t('zoneAnalysis')}>
         <FilterGroups>
           {!lockedTeam ? (
             <FilterGroup title={t('filterTeam')}>
@@ -324,7 +366,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
             <EvaluationChips
               skill="attack"
               allLabel={all}
-              evaluations={ATTACK_EVALUATIONS}
+              evaluations={ZONE_ANALYSIS_EVALUATIONS}
               selected={filters.evaluations}
               onChange={(next) => update({ evaluations: next })}
             />
@@ -332,11 +374,11 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
         </FilterGroups>
         <ResetFiltersButton
           count={countChangedFilters(filters, createDefaultZoneAnalysisFilters(filters.team), ['team', 'mode', 'grid'])}
-          onReset={() => { resetFilters(); setSelectedZone(null); }}
+          onReset={() => { setFilters(createDefaultZoneAnalysisFilters(lockedTeam ?? 'home')); setSelectedZone(null); }}
         />
-      </section>
+      </section>}
 
-      <section className="zone-analysis__values-picker" aria-label={t('zoneAnalysisValues')}>
+      {capturing ? null : <section className="zone-analysis__values-picker" aria-label={t('zoneAnalysisValues')}>
         <span className="zone-analysis__values-title">{t('zoneAnalysisValues')}</span>
         {values.map((value, i) => (
           <label key={i} className={`zone-analysis__value-select ${VALUE_CLASSES[i]}`}>
@@ -356,18 +398,22 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
         <button type="button" className="btn-secondary zone-analysis__reset" onClick={() => setValues([...DEFAULT_ZONE_ANALYSIS_VALUES])}>
           {t('zoneAnalysisDefaults')}
         </button>
-      </section>
+      </section>}
 
       <div className="zone-analysis__rotation-bar">
         {currentRotation !== undefined ? (
           <>
-            <button type="button" className="btn-secondary" onClick={() => goToRotation(rotationMinus)} title="Ctrl+PageDown">
-              {t('zoneAnalysisPrevRotation')} ({rotationLabel(t, rotationMinus ?? currentRotation)})
-            </button>
+            {capturing ? null : (
+              <button type="button" className="btn-secondary" onClick={() => goToRotation(rotationMinus)} title="Ctrl+PageDown">
+                {t('zoneAnalysisPrevRotation')} ({rotationLabel(t, rotationMinus ?? currentRotation)})
+              </button>
+            )}
             <strong>{rotationLabel(t, currentRotation)}</strong>
-            <button type="button" className="btn-secondary" onClick={() => goToRotation(rotationPlus)} title="Ctrl+PageUp">
-              {t('zoneAnalysisNextRotation')} ({rotationLabel(t, rotationPlus ?? currentRotation)})
-            </button>
+            {capturing ? null : (
+              <button type="button" className="btn-secondary" onClick={() => goToRotation(rotationPlus)} title="Ctrl+PageUp">
+                {t('zoneAnalysisNextRotation')} ({rotationLabel(t, rotationPlus ?? currentRotation)})
+              </button>
+            )}
           </>
         ) : (
           <strong>{chosenRotationsLabel}</strong>
@@ -382,34 +428,46 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
           <div className={rotationCourts ? 'zone-analysis__courts' : undefined}>
             {courts.map(({ rotation, result: courtResult }) => {
               const courtExtremes = zoneAnalysisExtremes(courtResult, values[0]);
+              const courtTitle = rotation !== null ? rotationLabel(t, rotation) : currentRotation !== undefined ? rotationLabel(t, currentRotation) : chosenRotationsLabel;
+              const courtTotal = t('zoneAnalysisTotal', { count: String(courtResult.total) });
               return (
-                <section key={rotation ?? 'one'} className="zone-analysis__court-card">
+                <section
+                  key={rotation ?? 'one'}
+                  className="zone-analysis__court-card"
+                  data-export-frame="true"
+                  // The spreadsheet gets one row per zone instead of loose numbers.
+                  data-export-rows={capturing ? JSON.stringify(courtRows(courtTitle, courtTotal, courtResult, courtExtremes, rotation)) : undefined}
+                >
                   <header className="zone-analysis__court-title">
-                    <strong>{rotation !== null ? rotationLabel(t, rotation) : currentRotation !== undefined ? rotationLabel(t, currentRotation) : chosenRotationsLabel}</strong>
-                    <span>{t('zoneAnalysisTotal', { count: String(courtResult.total) })}</span>
+                    <strong>{courtTitle}</strong>
+                    <span>{courtTotal}</span>
                   </header>
                   {courtResult.noZone.attacks.length > 0 ? (
                     <button
                       type="button"
-                      className={`zone-analysis__nozone${selection?.zone === 'none' && selection.rotation === rotation ? ' is-selected' : ''}`}
+                      // A count, shown as a button to open its attacks: it goes in the exported files.
+                      data-export-content="true"
+                      data-export-frame="true"
+                      className={`zone-analysis__nozone${!capturing && selection?.zone === 'none' && selection.rotation === rotation ? ' is-selected' : ''}`}
                       onClick={() => setSelectedZone(selection?.zone === 'none' && selection.rotation === rotation ? null : 'none', rotation)}
                     >
                       {t('zoneAnalysisNoZone')}: {courtResult.noZone.attacks.length}
                     </button>
                   ) : null}
-                  <div className={`zone-analysis__court${rotation !== null ? ' zone-analysis__court--small' : ''}`}>
+                  <div className={`zone-analysis__court${rotation !== null ? ' zone-analysis__court--small' : ''}`} data-export-frame="true">
                     <div className="zone-analysis__net" aria-hidden="true" />
                     <div className="zone-analysis__grid">
                       {zoneAnalysisCourtZones(filters.grid).map((zone) => renderBox(courtResult.boxes[zone], courtExtremes, rotation, filters.grid === 9 || rotation !== null ? ' zone-analysis__box--compact' : ''))}
                     </div>
                     {filters.mode === 'served' ? (
-                      <div className="zone-analysis__setter-row">
+                      <div className="zone-analysis__setter-row" data-export-frame="true">
                         {renderBox(courtResult.boxes.setter, courtExtremes, rotation, ' zone-analysis__box--setter')}
                       </div>
                     ) : null}
                   </div>
                   <footer className="zone-analysis__court-filters">{filterSummary}</footer>
-                  {listBox && listBox.attacks.length > 0 && selection?.rotation === rotation ? (
+                  {/* The list of a clicked zone floats over the courts below and scrolls: it stays on the page, out of the files. */}
+                  {!capturing && listBox && listBox.attacks.length > 0 && selection?.rotation === rotation ? (
                     <section className="zone-analysis__list" aria-live="polite">
                       <header className="zone-analysis__list-header">
                         <h4>
@@ -435,7 +493,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
             <span className="zone-analysis__legend-item is-low-legend">{t('zoneAnalysisLegendLow')}</span>
             <span className="zone-analysis__legend-item is-high-legend">{t('zoneAnalysisLegendHigh')}</span>
           </div>
-          <p className="zone-analysis__hint">{t('zoneAnalysisClickHint')}</p>
+          {capturing ? null : <p className="zone-analysis__hint">{t('zoneAnalysisClickHint')}</p>}
         </div>
       )}
 

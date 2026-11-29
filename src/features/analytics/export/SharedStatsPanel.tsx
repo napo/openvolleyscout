@@ -110,7 +110,7 @@ export function SharedStatsPanel({ tabId, snapshot }: { tabId: SharedStatsTabId;
         : tabId === 'player-performance' ? <PlayerPerformanceDashboard stats={stats} readOnlyPlayers lockedTeam={snapshot.lockedTeam} />
         : tabId === 'sideout-study' ? <SideOutStudyPanel stats={stats} lockedTeam={snapshot.lockedTeam} />
         : tabId === 'cross-rotation' ? <CrossRotationAnalysisPanel stats={stats} />
-        : tabId === 'zone-analysis' ? <ZoneAnalysisPanel stats={stats} codeTables={DEFAULT_DATAVOLLEY_CODE_TABLES} lockedTeam={snapshot.lockedTeam} />
+        : tabId === 'zone-analysis' ? <ZoneAnalysisPanel stats={stats} codeTables={DEFAULT_DATAVOLLEY_CODE_TABLES} lockedTeam={snapshot.lockedTeam} initialChoices={snapshot.zoneAnalysis} />
         : null}
     </div>
   );
