@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+### Added
+- Tactical report, Zone analysis: the sheet now has "Configure zone analysis views", with the same choices as the Zone analysis tab: game phase, rotations (one court each, or added up on one court with "Draw together"), role, attacker, attack result, set, how the attacks are counted, 6 or 9 zones and the four values shown in each zone. Each view is one page, and a view you do not name takes its title from its choices. Reports already saved do not change until you edit a view; the two pages you have today are the first two views.
+
 ### Fixed
 - Scouting with a video: when the screen was busy for a moment and you pressed the pause key several times, every press switched the video again, so it could go on playing. Presses made while the screen was busy now count as one.
+- Analysis tab and Team analysis, "Export this tab" (Play-by-play, Team performance, Player performance, Side-out study, Cross rotation analysis, Trends): the PDF, PPTX, ODS and SVG files printed the filters and switches as empty frames, so a printed page did not say what it showed. Now one line of text says which team, sets, phase, rotations and other filters were chosen, the view (for example "By call" in the Side-out study), the radar scale and the axes drawn. Filters left on "All" are not written. In Trends, Priorities, the indicator names and their trend are now in the files instead of empty boxes, and the first page is no longer blank. What you see on screen does not change.
 
 ## 0.55.0 - 2026-11-29
 
