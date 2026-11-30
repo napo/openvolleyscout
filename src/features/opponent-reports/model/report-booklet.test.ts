@@ -13,7 +13,7 @@ import { buildReceptionFormationSvg } from './reception-formation';
 import { buildSetterRotationCourtSvg } from './report-view';
 import { moveReportComponent, reportComponentOrder } from './report-components';
 import { resolvePrintTheme } from '@src/lib/theme/print-theme';
-import { assignLineupCell, attackerBoardViews, resolveLineupCells, selectedAttackers, setSelectedAttackers } from './board-pieces';
+import { assignLineupCell, attackerBoardViews, buildBoardPieceCatalog, resolveLineupCells, selectedAttackers, setSelectedAttackers } from './board-pieces';
 import { recoverArchivedSetterSheets } from './report-draft';
 import { extractEditableDrawingFromSvg } from './tactical-board';
 import { withDefenseScheme } from './defense-scheme';
@@ -322,6 +322,55 @@ describe('booklet planning and printing',()=>{
     const a4=buildReportBooklet(report,view,t,'',{a4:true}).pages.join('');
     expect(a4).toContain(`>${t('setterRepeatTitle')} · #2 Player 2<`);
     expect(a4).toContain('>40% (2/5)<');
+  });
+  it('draws a court left over on a following page the same size as the courts before it, in A5 and in A4',()=>{
+    for(const a4 of [false,true]){
+      const {report,view,svg,player}=fixture();
+      const table={columns:[],rows:[]};
+      view.attackers=Array.from({length:7},(_,i)=>({player:player(String(i+1)),courtSvg:svg,courtSample:'40 attacks',highlights:table,performance:table,distribution:table,notes:''}));
+      const pages=buildReportBooklet(report,view,t,'',{a4}).pages.filter(page=>page.includes(`>${t('opponentReportSheet_attackers')}<`));
+      expect(pages).toHaveLength(2);
+      const scales=(page:string)=>[...page.matchAll(/<g transform="translate\(([\d.]+) [\d.]+\) scale\(([\d.]+)\)"><svg[^>]*><rect width="210"/g)].map(match=>[Number(match[1]),Number(match[2])]);
+      const [first,second]=pages.map(scales);
+      expect(first).toHaveLength(6);
+      expect(second).toHaveLength(1);
+      expect(second[0][1]).toBeCloseTo(first[0][1],6);
+      // In the first cell of its row, where the first court of a pair is.
+      expect(second[0][0]).toBeCloseTo(first[0][0],6);
+    }
+  });
+  it('prints "back to the same attacker" of two setters on one page: the explanation once, a section per setter',()=>{
+    const {report,view,player}=fixture();
+    const cell=(text:string)=>({text});
+    const repeat=(name:string,value:string)=>({columns:['Attacker','After error','After block','Usually','In the rally'],rows:[[name,value,'-','30% (12/40)','50% (3/6)'].map(cell)]});
+    view.setter.groups[0].repeat=repeat('#4 Player 4','40% (2/5)');
+    view.setter.groups.push({...view.setter.groups[0],player:player('9'),attempts:100,repeat:repeat('#5 Player 5','10% (1/10)')});
+    report.booklet={...report.booklet!,includeSecondSetter:true};
+    const help=t('setterRepeatHelp');
+    const a4Plan=buildReportBooklet(report,view,t,'',{a4:true});
+    const pages=a4Plan.pages.filter(page=>page.includes(`>${t('setterRepeatTitle')}<`));
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).toContain('>#2 Player 2<');
+    expect(pages[0]).toContain('>#9 Player 9<');
+    expect(pages[0]).toContain('>40% (2/5)<');
+    expect(pages[0]).toContain('>10% (1/10)<');
+    expect(pages[0].indexOf('>#2 Player 2<')).toBeLessThan(pages[0].indexOf('>#9 Player 9<'));
+    // The explanation is printed once, at the top, and not again in the notes.
+    expect(a4Plan.pages.join('').split(help.slice(0,30)).length-1).toBe(1);
+    expect(a4Plan.staffNotes?.some(note=>note.id.startsWith('setter-repeat:2:'))).toBe(false);
+    // The booklet: one note with both setters, the explanation once.
+    const booklet=buildReportBooklet(report,view,t);
+    expect(booklet.pages.length%4).toBe(0);
+    const note=booklet.staffNotes?.find(entry=>entry.id==='setter-repeat:lines');
+    expect(note?.body.split(help).length).toBe(2);
+    expect(note?.body).toContain('#2 Player 2\n#4 Player 4: After error 40% (2/5)');
+    expect(note?.body).toContain('#9 Player 9\n#5 Player 5: After error 10% (1/10)');
+    // A setter's table taken off the board leaves the page with one setter, as before.
+    const one={...report,boardPieceIds:[...buildBoardPieceCatalog(report,view,t).keys()].filter(id=>id!=='setter-repeat:9')};
+    const single=buildReportBooklet(one,view,t,'',{a4:true}).pages.join('');
+    expect(single.includes(`>${t('setterRepeatTitle')} · #2 Player 2<`)).toBe(true);
+    expect(single.includes('>10% (1/10)<')).toBe(false);
+    expect(buildReportBooklet(one,view,t).staffNotes?.some(entry=>entry.id==='setter-repeat:2:lines')).toBe(true);
   });
   it('prints with the theme of the report: black and white leaves no OVS colour, club colours fill the band',()=>{
     const {report,view}=fixture();

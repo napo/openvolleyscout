@@ -12,6 +12,8 @@ import { ReportPriorities } from './ReportPriorities';
 import { reportPriorities } from '../model/report-priorities';
 import type { KeySuggestion } from '../model/report-keys';
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { NoteStyleToolbar } from './NoteStyleToolbar';
+import { normalizeNoteStyle } from '../model/note-style';
 import { NotePrintPreview, readNotePreviewLayout, saveNotePreviewLayout, type NotePreviewLayout } from './NotePrintPreview';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { DraftTextField, flushDraftFields, useDraftValue } from '@src/components/DraftTextField';
@@ -1105,6 +1107,15 @@ export function TacticalBoardSheet({
                     }}
                   />
                 </label>
+                {noteBoxCandidate(piece) && piece.kind !== 'extra-sheet' ? (
+                  <NoteStyleToolbar
+                    style={normalizeNoteStyle(report.pieceEdits?.[piece.id]?.noteStyle)}
+                    onChange={(next) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
+                      const { noteStyle: _previous, ...rest } = prev ?? {};
+                      return next ? { ...rest, noteStyle: next } : rest;
+                    }))}
+                  />
+                ) : null}
                 {override !== undefined ? (
                   <div className="opponent-report__note-override" role="note">
                     <p className="opponent-report__warning">{t('tacticalNoteOverride')}</p>

@@ -111,6 +111,8 @@ export interface ResolvedBoardPiece {
   drawing?: OpponentReportDrawing;
   note: string;
   isModified: boolean;
+  /** Heading of this piece when it shares a page with others of its kind ("Back to the same attacker?" of two setters). */
+  sectionTitle?: string;
   /** On the board only (a zone view with no attack in it): no page in the booklet, the files or the share link. */
   unprinted?: boolean;
 }
@@ -175,6 +177,7 @@ function hasPieceEdit(edit: OpponentReportPieceEdit | undefined): boolean {
     || (edit.courtRotations !== undefined && Object.keys(edit.courtRotations).length > 0)
     || (edit.serveHeatmapEdits !== undefined && Object.keys(edit.serveHeatmapEdits).length > 0)
     || edit.note !== undefined
+    || edit.noteStyle !== undefined
   );
 }
 
@@ -483,6 +486,7 @@ export function buildBoardPieceCatalog(
         sheetId: 'setter',
         kind: 'table',
         title: edit?.title ?? `${t('setterRepeatTitle')} · ${setterLabel}`,
+        sectionTitle: edit?.title ?? setterLabel,
         subtitle: edit?.subtitle ?? t('setterRepeatHelp'),
         table: applyTableEdit(group.repeat, edit?.table),
         note: edit?.note ?? '',

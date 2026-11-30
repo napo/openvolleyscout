@@ -1523,3 +1523,7 @@
 .opponent-report__court-icon-button { display: inline-flex; align-items: center; justify-content: center; min-width: 0; width: 40px; height: 40px; padding: 0; }
 .opponent-report__defense-action { display: flex; justify-content: flex-start; margin-top: 1rem; }
 .opponent-report__defense-caption { margin: .2rem 0 0; font-size: .78rem; color: var(--color-text-secondary, #475569); }
+
+.opponent-report__team-box {
+  margin-bottom: 0;
+}

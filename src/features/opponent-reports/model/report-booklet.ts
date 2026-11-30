@@ -1,4 +1,5 @@
-import type { OpponentReport, OpponentReportBooklet, OpponentReportComponentId } from '@src/domain/opponent-report/types';
+import type { OpponentReport, OpponentReportBooklet, OpponentReportComponentId, OpponentReportNoteStyle } from '@src/domain/opponent-report/types';
+import { NOTE_SIZE_SCALE, normalizeNoteStyle, noteSizeOf, styledUbuntuMeasure } from './note-style';
 import { opponentReportTitle } from './report-title';
 import { reportComponentOrder } from './report-components';
 import { APP_METADATA } from '@src/lib/constants/app';
@@ -63,6 +64,22 @@ export function wrapBookletText(text: string, width: number, size: number, measu
 }
 function svgText(x: number, y: number, value: string, size = 8, bold = false, fill = color): string {
   return `<text x="${x}" y="${y}" font-size="${size}"${bold ? ' font-weight="bold"' : ''} fill="${fill}" xml:space="preserve">${xml(value)}</text>`;
+}
+const round2 = (value: number) => Number(value.toFixed(2));
+/**
+ * One line of a styled note. Alignment is worked out here (no text-anchor) and underline and
+ * strikethrough are drawn as lines, so every export (PDF, slides, SVG, share link) shows the same.
+ */
+export function styledNoteLine(line: string, left: number, width: number, baseline: number, size: number, style: OpponentReportNoteStyle, measure: (value: string, size: number) => number, ink: string): string {
+  const fill = style.color ?? ink;
+  const textWidth = line ? measure(line, size) / UBUNTU_MEASURE_SAFETY : 0;
+  const x = round2(style.align === 'right' ? left + width - textWidth : style.align === 'center' ? left + (width - textWidth) / 2 : left);
+  const attrs = `${style.bold ? ' font-weight="bold"' : ''}${style.italic ? ' font-style="italic"' : ''}`;
+  const parts = [`<text x="${x}" y="${round2(baseline)}" font-size="${round2(size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(line)}</text>`];
+  const rule = (y: number) => `<line x1="${x}" y1="${round2(y)}" x2="${round2(x + textWidth)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, size * (style.bold ? 0.09 : 0.065)))}"/>`;
+  if (line.trim() && style.underline) parts.push(rule(baseline + size * 0.14));
+  if (line.trim() && style.strike) parts.push(rule(baseline - size * 0.28));
+  return parts.join('');
 }
 /** Reuse the entire SVG and apply ONE scale to both axes, including edited drawings. */
 export function fitBookletCourt(svg: string, x: number, y: number, width: number, height: number, namespace: string): string {
@@ -195,6 +212,10 @@ export function chartedServerKeys(booklet: Partial<OpponentReportBooklet> | unde
 }
 const serverKeyOf = (pieceId: string) => pieceId.slice('serve:'.length);
 
+/** Staff note of "Back to the same attacker?" when two or more setters share it. */
+export const SETTER_REPEAT_MERGED_NOTE_ID = 'setter-repeat:lines';
+/** Heading of one setter's section on the shared page: the setter's name, or the title the coach wrote. */
+const repeatSectionTitle = (piece: ResolvedBoardPiece) => piece.sectionTitle ?? piece.title;
 type SetterGroup = ReportView['setter']['groups'][number];
 /** Setters in print order: most touches of every skill first, then most sets. */
 export function rankSetterGroups<G extends Pick<SetterGroup, 'player' | 'attempts' | 'touches'>>(groups: readonly G[]): G[] {
@@ -250,7 +271,7 @@ export function placeBandCards(bandKeys: ReadonlyArray<string | undefined>, colu
   return slots;
 }
 
-interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; /** Number of this card's cell on the video page, printed as a small play mark. */ videoNumber?: number; note?: { id: string; body: string } }
+interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; /** Number of this card's cell on the video page, printed as a small play mark. */ videoNumber?: number; note?: { id: string; body: string; style?: OpponentReportNoteStyle } }
 export interface ReportStaffNote { id: string; title: string; body: string }
 /** Where a card with a note box was printed: for the "as printed" preview in the editor. */
 export interface ReportNoteCard {
@@ -366,6 +387,10 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       ? placeBandCards(cards.map((card) => card.bandKey), columns, rows)
       : cards.map((_, i) => ({ page: Math.floor(i / capacity), row: Math.floor((i % capacity) / columns), col: i % columns, headings: 0, bandStart: false, bandSize: 0 }));
     const pageCount = slots[slots.length - 1].page + 1;
+    // A page that goes on from a fuller one (one court, or one row, left over) keeps the rows of the
+    // fullest page: its courts come out the same size as the courts before them, never larger.
+    const rowsOf = (pageIndex: number) => Math.max(0, ...slots.filter((slot) => slot.page === pageIndex).map((slot) => slot.row + 1));
+    const fullestRows = Math.max(...Array.from({ length: pageCount }, (_, pageIndex) => rowsOf(pageIndex)));
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
       const page = add(title);
       page.elements.push(...legendLines.map((line, i) => text(M, TOP + 6 + i * 8, line, 6)));
@@ -395,7 +420,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       const stripsAbove = (row: number) => stripHeights.slice(0, row + 1).reduce((total, height) => total + height, 0);
       const ch = sixCourtBands
         ? (bottom - top - (rows - 1) * 10 - (bandHeadings ? 32 : 0)) / rows
-        : Math.min(cw * 1.125 + 60, (bottom - top - (usedRows - 1) * 10 - stripsAbove(usedRows - 1)) / usedRows);
+        : Math.min(cw * 1.125 + 60, (bottom - top - (fullestRows - 1) * 10 - stripsAbove(usedRows - 1)) / fullestRows);
       // What each card puts above and below its court. The cards of one row share the largest of
       // each, so their courts come out the same size at the same height and their captions end level.
       const cardRoom = placed.map(({ card }) => {
@@ -459,8 +484,11 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
           if (card.note && card.descriptionBelow) {
             const boxX = x + courtWidth + 6, boxY = y + courtTop + 4, boxWidth = cw - courtWidth - 6, boxHeight = Math.max(drawingHeight, rowHeight);
             // Same padding on both sides; the note wraps with the real widths of the printed font.
-            const size = a4 ? 7 : 6, step = size * 1.35, pad = NOTE_BOX_PAD;
-            const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, ubuntuTextWidth);
+            // The coach's style changes the size, the weight and the slant: the measure follows the printed face.
+            const style = card.note.style;
+            const size = (a4 ? 7 : 6) * NOTE_SIZE_SCALE[noteSizeOf(style)], step = size * 1.35, pad = NOTE_BOX_PAD;
+            const measure = style ? styledUbuntuMeasure(style, UBUNTU_MEASURE_SAFETY, bookletTextWidth) : ubuntuTextWidth;
+            const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, measure);
             const capacity = Math.max(1, Math.floor((boxHeight - 6) / step));
             const fits = noteLines.length <= capacity;
             // A longer note shows its start and continues, whole, in the staff notes.
@@ -468,7 +496,8 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
             if (fits) notesInBox.add(card.note.id);
             noteCards.push({ id: card.note.id, page, x, y, width: cw, height: ch, fits, lines: noteLines.length, capacity });
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
-            page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
+            if (!style) page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
+            else page.elements.push(...shown.map((line, j) => styledNoteLine(line, boxX + pad, boxWidth - 2 * pad, boxY + 4 + size + j * step, size, style, measure, theme.ink)));
           }
           const sampleY = card.descriptionBelow ? y + courtTop + Math.max(drawingHeight, rowHeight) + 12 + sampleShift : y + ch - visibleSample.length * 8;
           visibleSample.forEach((line, j) => page.elements.push(text(x + 4, sampleY + j * 8, line, 6)));
@@ -962,7 +991,8 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       note: (() => {
         const id = `${p.id}:note`;
         const body = (report.staffNoteEdits?.[id] ?? p.note).trim();
-        return body ? { id, body } : undefined;
+        const style = normalizeNoteStyle(report.pieceEdits?.[p.id]?.noteStyle);
+        return body ? { id, body, ...(style ? { style } : {}) } : undefined;
       })(),
     });
     if (view.attackerViews?.length) {
@@ -1090,15 +1120,34 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     }
     for (const group of charted.slice(1)) setterGrid(group);
     // "Back to the same attacker?": a table in A4 (with the detail tables), lines in the booklet's notes.
-    if (!a4) for (const group of charted) {
-      const piece = boardPieceIdSet.has(setterRepeatPieceId(group.player.key)) || !hasBoardSelection ? catalog.get(setterRepeatPieceId(group.player.key)) : undefined;
-      if (!piece?.table) continue;
-      const [, afterError, afterBlocked, usual, inRally] = piece.table.columns;
-      const lines = piece.table.rows.map((row) => {
-        const cells = row.map(formatViewCell);
-        return `${cells[0]}: ${afterError} ${cells[1]} · ${afterBlocked} ${cells[2]} · ${usual} ${cells[3]} · ${inRally} ${cells[4]}`;
-      });
-      deferred.push({ id: `${piece.id}:lines`, title: piece.title, body: [piece.subtitle, ...lines].filter(Boolean).join('\n') });
+    if (!a4) {
+      const repeatPieces = charted
+        .map((group) => (boardPieceIdSet.has(setterRepeatPieceId(group.player.key)) || !hasBoardSelection ? catalog.get(setterRepeatPieceId(group.player.key)) : undefined))
+        .filter((piece): piece is ResolvedBoardPiece => Boolean(piece?.table));
+      const repeatLines = (piece: ResolvedBoardPiece) => {
+        const [, afterError, afterBlocked, usual, inRally] = piece.table!.columns;
+        return piece.table!.rows.map((row) => {
+          const cells = row.map(formatViewCell);
+          return `${cells[0]}: ${afterError} ${cells[1]} · ${afterBlocked} ${cells[2]} · ${usual} ${cells[3]} · ${inRally} ${cells[4]}`;
+        });
+      };
+      if (repeatPieces.length === 1) {
+        const [piece] = repeatPieces;
+        deferred.push({ id: `${piece.id}:lines`, title: piece.title, body: [piece.subtitle, ...repeatLines(piece)].filter(Boolean).join('\n') });
+      } else if (repeatPieces.length > 1) {
+        // Two or more setters: one note, the explanation once, then each setter's name and lines.
+        const [first] = repeatPieces;
+        const body = [
+          ...(first.subtitle ? [first.subtitle] : []),
+          ...repeatPieces.flatMap((piece, index) => [
+            ...(index > 0 || first.subtitle ? [''] : []),
+            repeatSectionTitle(piece),
+            ...(piece.subtitle && piece.subtitle !== first.subtitle ? [piece.subtitle] : []),
+            ...repeatLines(piece),
+          ]),
+        ].join('\n');
+        deferred.push({ id: SETTER_REPEAT_MERGED_NOTE_ID, title: t('setterRepeatTitle'), body });
+      }
     }
   }
   // Zone analysis: one page per phase (or per custom view), the six rotations as on the setter's page.
@@ -1226,35 +1275,65 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     ]) {
       if (piece) detailed.set(piece.id, piece);
     }
+    /** A detail table from `y` down, going on over new pages (its header repeated) when it is long. */
+    const drawDetailTable = (startPage: Page, startY: number, table: NonNullable<ResolvedBoardPiece['table']>, pageTitle: string) => {
+      let page = startPage, y = startY;
+      const cellWidth = WIDTH / table.columns.length;
+      const drawRow = (cells: string[], header: boolean) => {
+        const wrapped = cells.map(value => wrapBookletText(value, cellWidth - 12, 8));
+        const totalLines = Math.max(1, ...wrapped.map(value => value.length));
+        const chunkLines = Math.floor((BOTTOM - TOP - 60) / 12);
+        for (let offset = 0; offset < totalLines; offset += chunkLines) {
+          const chunk = wrapped.map(value => value.slice(offset, offset + chunkLines));
+          const height = Math.max(26, Math.max(...chunk.map(value => value.length)) * 12 + 12);
+          if (y + height > BOTTOM) { page = add(pageTitle); y = TOP; if (!header) drawRow(table.columns, true); }
+          page.elements.push(`<rect x="${M}" y="${y}" width="${WIDTH}" height="${height}" fill="${header ? theme.accentSoft : theme.soft}"/>`);
+          chunk.forEach((value, col) => value.forEach((line, row) => page.elements.push(text(M + col * cellWidth + 6, y + 16 + row * 12, line, 8, header))));
+          y += height + 2;
+        }
+      };
+      drawRow(table.columns, true);
+      table.rows.forEach(row => drawRow(row.map(formatViewCell), false));
+      return { page, y };
+    };
     let detailPage: Page | undefined, detailY = TOP;
+    // "Back to the same attacker?" of two or more setters: one page, the explanation once at the top,
+    // then a section per setter (its name, its table), where the first setter's table was.
+    const repeatGroup = [...detailed.values()].filter((piece) => piece.id.startsWith('setter-repeat:') && piece.table?.columns.length && !report.pieceCopies?.[piece.id]);
+    const mergedRepeat = repeatGroup.length > 1 ? repeatGroup : [];
     for (const piece of detailed.values()) {
       if (report.pieceCopies?.[piece.id]) continue;
       component = piece.sheetId;
+      if (mergedRepeat.includes(piece)) {
+        if (piece !== mergedRepeat[0]) continue;
+        const [first] = mergedRepeat;
+        const intro = wrapBookletText(first.subtitle ?? '', WIDTH, 8, ubuntuTextWidth);
+        const pageTitle = t(`opponentReportSheet_${first.sheetId}`);
+        let page = add(pageTitle), y = TOP;
+        page.elements.push(text(M, y + 12, t('setterRepeatTitle'), 10, true)); y += 24;
+        intro.forEach((line) => { page.elements.push(text(M, y + 6, line, 8, false, theme.muted)); y += 11; });
+        if (intro.length) y += 6;
+        for (const section of mergedRepeat) {
+          const table = section.table!;
+          const extra = section.subtitle && section.subtitle !== first.subtitle ? wrapBookletText(section.subtitle, WIDTH, 7) : [];
+          if (y + 24 + extra.length * 10 + 2 * 28 > BOTTOM) { page = add(pageTitle); y = TOP; }
+          page.elements.push(text(M, y + 12, repeatSectionTitle(section), 9, true, theme.accent)); y += 20;
+          extra.forEach((line) => { page.elements.push(text(M, y + 4, line, 7, false, theme.muted)); y += 10; });
+          const drawn = drawDetailTable(page, y, table, pageTitle);
+          page = drawn.page; y = drawn.y + 14;
+        }
+        detailPage = page; detailY = y + 6;
+        continue;
+      }
       if (piece.table?.columns.length && (piece.kind !== 'player-card' || drawnAttackers.some(a => a.id === piece.id) || !attackers.some(a => a.id === piece.id) && !(settings.includeServe && drawable.size && piece.sheetId === 'serve'))) {
         const table = piece.table;
         const estimatedHeight = 24 + (1 + table.rows.length) * 32;
         const fitsSinglePage = estimatedHeight <= BOTTOM - TOP;
         const needsBreak = !detailPage || detailPage.component !== component || detailY + (fitsSinglePage ? estimatedHeight : 80) > BOTTOM;
         if (needsBreak) { detailPage = add(t(`opponentReportSheet_${piece.sheetId}`)); detailY = TOP; }
-        let page = detailPage!, y = detailY;
-        page.elements.push(text(M, y + 12, piece.title, 10, true)); y += 24;
-        const cellWidth = WIDTH / table.columns.length;
-        const drawRow = (cells: string[], header: boolean) => {
-          const wrapped = cells.map(value => wrapBookletText(value, cellWidth - 12, 8));
-          const totalLines = Math.max(1, ...wrapped.map(value => value.length));
-          const chunkLines = Math.floor((BOTTOM - TOP - 60) / 12);
-          for (let offset = 0; offset < totalLines; offset += chunkLines) {
-          const chunk = wrapped.map(value => value.slice(offset, offset + chunkLines));
-          const height = Math.max(26, Math.max(...chunk.map(value => value.length)) * 12 + 12);
-          if (y + height > BOTTOM) { page = add(t(`opponentReportSheet_${piece.sheetId}`)); y = TOP; if (!header) drawRow(table.columns, true); }
-          page.elements.push(`<rect x="${M}" y="${y}" width="${WIDTH}" height="${height}" fill="${header ? theme.accentSoft : theme.soft}"/>`);
-          chunk.forEach((value, col) => value.forEach((line, row) => page.elements.push(text(M + col * cellWidth + 6, y + 16 + row * 12, line, 8, header))));
-          y += height + 2;
-          }
-        };
-        drawRow(table.columns, true);
-        table.rows.forEach(row => drawRow(row.map(formatViewCell), false));
-        detailPage = page; detailY = y + 20;
+        detailPage!.elements.push(text(M, detailY + 12, piece.title, 10, true));
+        const drawn = drawDetailTable(detailPage!, detailY + 24, table, t(`opponentReportSheet_${piece.sheetId}`));
+        detailPage = drawn.page; detailY = drawn.y + 20;
       }
       // The legend of a zone view of the coach is printed on its own page: not again in the notes.
       if (piece.sheetId === 'zones' && zonePage(piece)?.custom && report.pieceEdits?.[piece.id]?.subtitle === undefined) continue;

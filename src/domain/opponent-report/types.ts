@@ -209,6 +209,22 @@ export interface OpponentReportPieceEdit {
   /** Line-up chosen by the coach: 8 cells (zones 1 to 6, two libero cells), up to two athletes each, left to right. */
   lineupCells?: string[][];
   note?: string;
+  /** Look of the printed note beside the court (never the font family). Absent: the usual look. */
+  noteStyle?: OpponentReportNoteStyle;
+}
+
+/** Look of a printed note: every field optional, absent = as before. */
+export interface OpponentReportNoteStyle {
+  /** Absent = normal. */
+  size?: 'small' | 'large' | 'xlarge';
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  /** `#rrggbb`; absent = the ink of the print theme. */
+  color?: string;
+  /** Absent = left. */
+  align?: 'center' | 'right';
 }
 
 /** A key confirmed (possibly edited) from a suggestion, or written by hand. */
