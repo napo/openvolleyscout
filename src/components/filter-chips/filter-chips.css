@@ -25,6 +25,20 @@
   background: var(--t-f0fafa);
 }
 
+/* The team choice: the same highlighted look as the team box of the other pages (TeamSelectBox). */
+.filter-chips__group--team,
+.filter-chips__group--team.is-filtered {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.filter-chips__group--team > .filter-chips__group-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
 .filter-chips__group--wide {
   grid-column: 1 / -1;
 }

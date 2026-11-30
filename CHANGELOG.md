@@ -19,6 +19,7 @@
 - Settings, Code tables, conflicts: when one name contains the other (such as "Pipe" and "Pipe mezza"), a third choice "Merge" keeps the longer name. It is offered only when zone, ball type and attacker are the same, and only on your click.
 
 ### Changed
+- Where you choose a team, it now stands out in the same highlighted box as in Settings, Code tables: the opponent of a tactical report, the team of a reception or defence system, the team when you export rosters, the home and away team steps of a new match, the team in the Trends section, and the Team filter in the Analysis tab, Side-out study, Zone analysis and Video analysis. Nothing else changes in how you choose.
 - Settings, Code tables, conflicts: what differs between the two choices is now in bold, with a line such as "Only the name changes", and the conflicts where only the name changes are listed first, apart from the ones that change zone, ball type or attacker.
 - Under each court of the tactical report sheet, "Edit SVG drawing" is now a pencil icon (its name shows when you point at it).
 - The drawing editor window now fits the screen by itself, on small laptops, at larger browser zoom and on phones, so you no longer need to shrink the browser text to see it all.

@@ -1,4 +1,5 @@
 import { useTranslation } from '@src/i18n';
+import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import type { TranslationKey } from '@src/i18n/translations';
 import type { MatchProject } from '@src/domain/match/types';
 import { SimilarityPanel, type SimilarityFocus } from '../similarity/SimilarityPanel';
@@ -88,20 +89,22 @@ export function TrendsPanel({ subTabs, similarityFocus, teamOptions }: TrendsPan
       ) : (
         <div className="trends-panel__section">
           {!capturing && (teamOptions.length > 1 || subTabs) && (
-            <div className="trends-panel__team-toggle" role="tablist">
-              {teamOptions.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedKey === option.key}
-                  className={`trends-panel__team-toggle-btn${selectedKey === option.key ? ' is-active' : ''}`}
-                  onClick={() => setSelectedKey(option.key)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <TeamSelectBox compact label={t('filterTeam')} className="trends-panel__team-box">
+              <div className="trends-panel__team-toggle" role="tablist" aria-label={t('filterTeam')}>
+                {teamOptions.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedKey === option.key}
+                    className={`trends-panel__team-toggle-btn${selectedKey === option.key ? ' is-active' : ''}`}
+                    onClick={() => setSelectedKey(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </TeamSelectBox>
           )}
 
           {selectedOption && subTab === 'priorities' ? (

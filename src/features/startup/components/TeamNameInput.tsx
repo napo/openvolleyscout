@@ -11,6 +11,8 @@ interface TeamNameInputProps {
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
   placeholder?: string;
   disabled?: boolean;
+  /** The id of the input, for a label outside it. */
+  id?: string;
 }
 
 export function TeamNameInput({
@@ -21,6 +23,7 @@ export function TeamNameInput({
   onKeyDown,
   placeholder,
   disabled,
+  id,
 }: TeamNameInputProps) {
   const { t } = useTranslation();
   const { suggestions } = useTeamSuggestions(value);
@@ -79,6 +82,7 @@ export function TeamNameInput({
   return (
     <div className="team-name-input-container">
       <input
+        id={id}
         type="text"
         value={value}
         onChange={handleInputChange}

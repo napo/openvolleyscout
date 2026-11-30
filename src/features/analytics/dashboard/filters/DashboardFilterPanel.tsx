@@ -176,7 +176,7 @@ export function DashboardFilterPanel({
         {/* On a page about one team the file still says which team it is. */}
         {capturing && lockedTeam ? <FilterGroup title={t('filterTeam')}>{stats.teamStats[lockedTeam].teamName}</FilterGroup> : null}
         {showTeam && !lockedTeam ? (
-          <FilterGroup title={t('filterTeam')} active={filters.team !== 'all'}>
+          <FilterGroup team title={t('filterTeam')} active={filters.team !== 'all'}>
             <ChipSelect
               single
               allLabel={all}

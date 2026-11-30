@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import type { ChangeEvent, PointerEvent } from 'react';
 import {
   DEFAULT_PLAYING_SYSTEM,
@@ -278,15 +279,14 @@ export function ReceptionSystemEditor({
     <section className="reception-system-editor" aria-label={t('receptionSystem')}>
       <div className="reception-system-editor__toolbar">
 
-        <label className="systems-editor__field">
-          <span className="systems-editor__label">{t('systemTeam')}</span>
-          <select className="systems-editor__input" value={draftBlock.teamId ?? ''} onChange={handleTeamChange}>
+        <TeamSelectBox compact label={t('systemTeam')} controlId="reception-system-team" className="systems-editor__team-box">
+          <select id="reception-system-team" className="systems-editor__input" value={draftBlock.teamId ?? ''} onChange={handleTeamChange}>
             <option value="">{t('systemTeamNone')}</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>{team.name}</option>
             ))}
           </select>
-        </label>
+        </TeamSelectBox>
 
         <label className="systems-editor__field">
           <span className="systems-editor__label">{t('systemName')}</span>

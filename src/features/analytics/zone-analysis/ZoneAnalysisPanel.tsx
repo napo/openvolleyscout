@@ -281,7 +281,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
       {capturing ? null : <section className="zone-analysis__filters" aria-label={t('zoneAnalysis')}>
         <FilterGroups>
           {!lockedTeam ? (
-            <FilterGroup title={t('filterTeam')}>
+            <FilterGroup team title={t('filterTeam')}>
               <ChipSelect
                 single
                 options={[{ value: 'home', label: teamName('home') }, { value: 'away', label: teamName('away') }]}

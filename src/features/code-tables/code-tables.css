@@ -193,38 +193,6 @@
 }
 
 
-.code-table-team-box {
-  border: 2px solid var(--color-primary, #2563eb);
-  background: var(--color-primary-soft, rgba(37, 99, 235, 0.06));
-  border-radius: 10px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
-}
-
-.code-table-team-box__field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.code-table-team-box__label {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-.code-table-team-box__field .form-select {
-  font-size: 1rem;
-  min-width: 0;
-  max-width: 100%;
-  flex: 1 1 12rem;
-}
-
-.code-table-team-box__current {
-  margin: 0.5rem 0 0;
-  font-weight: 600;
-}
-
 .code-table-list-bar {
   display: flex;
   flex-wrap: wrap;

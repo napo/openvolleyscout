@@ -1,0 +1,82 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The highlighted box around the choice of the team, the same in every page and in both themes. */
+.team-select-box {
+  --team-select-box-tint: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-light);
+  background: var(--team-select-box-tint);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+}
+
+.team-select-box__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.team-select-box__label {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.team-select-box__control {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.team-select-box__control > select,
+.team-select-box__control > input,
+.team-select-box__control .form-select,
+.team-select-box__control .form-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.team-select-box__control select:focus-visible,
+.team-select-box__control input:focus-visible,
+.team-select-box__control button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.team-select-box__current {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+}
+
+.team-select-box__hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+/* Lighter variant for dense form rows. */
+.team-select-box--compact {
+  border-width: 1px;
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0;
+}
+
+.team-select-box--compact .team-select-box__field {
+  gap: 0.3rem 0.5rem;
+}
+
+.team-select-box--compact .team-select-box__label {
+  font-size: 0.95rem;
+}
+
+.team-select-box--compact .team-select-box__control {
+  flex-basis: 10rem;
+}

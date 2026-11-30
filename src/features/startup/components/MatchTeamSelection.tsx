@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react';
+import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { useTranslation } from '@src/i18n';
 import type { MatchRosterSelectionPlayer } from '@src/domain/match/types';
 import type { ArchivedTeam } from '@src/domain/team/types';
@@ -81,16 +82,18 @@ export function MatchTeamSelection({
   return (
     <section className="match-team-selection" data-sequential-nav-root="true">
       <div className="team-selection-header">
-        <div>
-          <label className="team-label">{teamLabel}</label>
-          <TeamNameInput
-            value={teamName}
-            onChange={onTeamNameChange}
-            onSelectTeam={onSelectTeam}
-            onCreateNewTeam={onCreateNewTeam}
-            onKeyDown={handleSequentialEnter}
-            placeholder={teamType === 'away' ? t('opponentNamePlaceholder') : t('teamNamePlaceholder')}
-          />
+        <div className="team-selection-header__name">
+          <TeamSelectBox compact label={teamLabel} controlId={`match-team-name-${teamType}`}>
+            <TeamNameInput
+              id={`match-team-name-${teamType}`}
+              value={teamName}
+              onChange={onTeamNameChange}
+              onSelectTeam={onSelectTeam}
+              onCreateNewTeam={onCreateNewTeam}
+              onKeyDown={handleSequentialEnter}
+              placeholder={teamType === 'away' ? t('opponentNamePlaceholder') : t('teamNamePlaceholder')}
+            />
+          </TeamSelectBox>
           {teamNameError ? <p className="form-error">{teamNameError}</p> : null}
         </div>
         {archivedTeam && (

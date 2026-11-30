@@ -51,7 +51,7 @@ export function FilterGroups({ children }: { children: ReactNode }) {
   return <div className="filter-chips__groups">{children}</div>;
 }
 
-export function FilterGroup({ title, active, wide = false, children }: {
+export function FilterGroup({ title, active, wide = false, team = false, children }: {
   title: string;
   /**
    * Highlights the group when something in it is chosen. In an exported file a group with
@@ -59,6 +59,8 @@ export function FilterGroup({ title, active, wide = false, children }: {
    */
   active?: boolean;
   wide?: boolean;
+  /** The choice of the team: drawn as the highlighted team box used across the app (compact). */
+  team?: boolean;
   children: ReactNode;
 }) {
   const capturing = useStatsCapture();
@@ -66,7 +68,7 @@ export function FilterGroup({ title, active, wide = false, children }: {
     return active === false ? null : <span className="filter-chips__summary-item">{title}: {children}</span>;
   }
   return (
-    <div className={`filter-chips__group${active ? ' is-filtered' : ''}${wide ? ' filter-chips__group--wide' : ''}`}>
+    <div className={`filter-chips__group${active ? ' is-filtered' : ''}${wide ? ' filter-chips__group--wide' : ''}${team ? ' filter-chips__group--team' : ''}`}>
       <span className="filter-chips__group-title">{title}</span>
       {children}
     </div>

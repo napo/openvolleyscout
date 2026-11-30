@@ -240,7 +240,7 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
       </div>
       {open ? (
       <FilterGroups>
-        <FilterGroup title={t('filterTeam')} active={filters.team !== 'all'}>
+        <FilterGroup team title={t('filterTeam')} active={filters.team !== 'all'}>
           <ChipSelect
             single
             allLabel={all}

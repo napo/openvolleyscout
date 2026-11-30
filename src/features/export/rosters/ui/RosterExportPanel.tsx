@@ -1,4 +1,5 @@
 import { Modal } from '@src/components/Modal';
+import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { useState } from 'react';
 import type { RosterExportFormat } from '../types';
 import { useTranslation } from '@src/i18n';
@@ -67,10 +68,7 @@ export function RosterExportPanel({ teams, defaultTeamId, onClose, onExport }: R
           </fieldset>
 
           {scope === 'single' && (
-            <div className="roster-modal__select-group">
-              <label className="form-label" htmlFor="roster-export-team-select">
-                {t('exportSelectTeam')}
-              </label>
+            <TeamSelectBox compact label={t('exportSelectTeam')} controlId="roster-export-team-select" className="roster-modal__select-group">
               <select
                 id="roster-export-team-select"
                 className="form-select"
@@ -81,7 +79,7 @@ export function RosterExportPanel({ teams, defaultTeamId, onClose, onExport }: R
                   <option key={team.id} value={team.id}>{team.name}</option>
                 ))}
               </select>
-            </div>
+            </TeamSelectBox>
           )}
 
           <fieldset className="roster-modal__field-set">

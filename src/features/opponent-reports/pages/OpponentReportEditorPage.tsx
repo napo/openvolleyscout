@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { buildReportZoneView, collectReportZoneOptions } from '../model/report-zones';
 import { opponentReportTitle } from '../model/report-title';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -372,7 +373,7 @@ export function OpponentReportEditorPage() {
   </div>}>
     {preparing ? <>
       <p>{t('opponentReportsDescription')}</p>
-      <section className="opponent-report__teams"><label><span>{t('opponentReportOpponent')}</span><select className="form-select" value={teamRefKey(report.opponent)} onChange={(event) => chooseOpponent(event.target.value)}><option value="">{t('opponentReportChooseTeam')}</option>{teams.map((team) => <option key={teamRefKey(team)} value={teamRefKey(team)}>{team.name}</option>)}</select></label>
+      <section className="opponent-report__teams"><TeamSelectBox label={t('opponentReportOpponent')} controlId="opponent-report-opponent" className="opponent-report__team-box"><select id="opponent-report-opponent" className="form-select" value={teamRefKey(report.opponent)} onChange={(event) => chooseOpponent(event.target.value)}><option value="">{t('opponentReportChooseTeam')}</option>{teams.map((team) => <option key={teamRefKey(team)} value={teamRefKey(team)}>{team.name}</option>)}</select></TeamSelectBox>
       <label><span>{t('tacticalScope')}</span><select className="form-select" value={scopeKey} onChange={(event) => { const key = event.target.value; update((current) => ({ ...current, sourceScopeKey: key, matchIds: opponentMatches.filter(({ project }) => matchScopeKey(project) === key).map(({ project }) => project.metadata.id) })); }}>{scopes.map((scope) => <option key={scope.key} value={scope.key}>{[scope.competition || t('tacticalUnknownCompetition'), scope.season].filter(Boolean).join(' · ')}</option>)}</select></label></section>
       <label><input type="checkbox" checked={showOthers} onChange={(event) => setShowOthers(event.target.checked)}/> {t('tacticalOtherMatches')}</label>
       <details><summary>{t('tacticalSimilarity')}</summary><p>{t('tacticalSimilarityHelp')}</p></details>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   BUILTIN_CODE_TABLES,
@@ -530,22 +531,21 @@ export function CodeTableSettings() {
     <div className="code-table-settings">
       <section className="settings-page__section" id="settings-code-tables">
         <h2 className="visually-hidden">{t('codeTableSettingsTitle')}</h2>
-        <div className="code-table-team-box">
-          <label className="code-table-team-box__field">
-            <span className="code-table-team-box__label">{t('codeTableTeam')}</span>
-            <select
-              className="form-select"
-              value={teamId}
-              onChange={(event) => { setTeamId(event.target.value); setNotice(''); setRenaming(null); }}
-            >
-              <option value="">{t('codeTableNoTeam')}</option>
-              {sortedTeams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          <p className="code-table-team-box__current">
-            {team ? t('codeTableTeamUses', { team: team.name, name: shownName }) : t('codeTableNoTeamShows', { name: shownName })}
-          </p>
-        </div>
+        <TeamSelectBox
+          label={t('codeTableTeam')}
+          controlId="code-table-team"
+          current={team ? t('codeTableTeamUses', { team: team.name, name: shownName }) : t('codeTableNoTeamShows', { name: shownName })}
+        >
+          <select
+            id="code-table-team"
+            className="form-select"
+            value={teamId}
+            onChange={(event) => { setTeamId(event.target.value); setNotice(''); setRenaming(null); }}
+          >
+            <option value="">{t('codeTableNoTeam')}</option>
+            {sortedTeams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </TeamSelectBox>
         <div className="code-table-list-bar">
           <label className="code-table-settings__field">
             <span>{t(team ? 'codeTableListForTeam' : 'codeTableListShown')}</span>

@@ -250,7 +250,7 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
     <section className="sideout-study__filters" aria-label={t('sideOutStudy')}>
       <FilterGroups>
         {(!lockedTeam || capturing) && (
-          <FilterGroup title={t('filterTeam')}>
+          <FilterGroup team title={t('filterTeam')}>
             <ChipSelect
               single
               options={[
