@@ -414,7 +414,7 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
       ...(typeof record.color === 'string' && record.color ? { color: record.color } : {}),
       ...(strokeWidth !== undefined && Number.isFinite(strokeWidth) && strokeWidth > 0 ? { strokeWidth } : {}),
       ...(record.variant === 'move' ? { variant: 'move' as const } : {}),
-      ...(typeof record.dash === 'string' && /^[\d.\s,]+$/.test(record.dash.trim()) && record.dash.trim() ? { dash: record.dash.trim() } : {}),
+      ...(typeof record.dash === 'string' && (record.dash.trim() === 'none' || /^[\d.\s,]+$/.test(record.dash.trim())) && record.dash.trim() ? { dash: record.dash.trim() } : {}),
       ...(typeof record.opacity === 'number' && Number.isFinite(record.opacity) ? { opacity: Math.min(1, Math.max(0.05, record.opacity)) } : {}),
       ...(record.linecap === 'round' || record.linecap === 'butt' || record.linecap === 'square' ? { linecap: record.linecap } : {}),
       ...(record.marker && typeof record.marker === 'object'
@@ -1043,7 +1043,7 @@ export function drawingPaintOrder(drawing: Pick<OpponentReportDrawing, 'shapes' 
 /** Dash and opacity of an arrow line: its own when set, otherwise those of a 'move' arrow (or none). */
 export function arrowStrokeAttrs(arrow: OpponentReportArrowShape): string {
   const isMove = arrow.variant === 'move';
-  const dash = arrow.dash ?? (isMove ? '4 3' : undefined);
+  const dash = arrow.dash === 'none' ? undefined : arrow.dash ?? (isMove ? '4 3' : undefined);
   const opacity = arrow.opacity ?? (isMove ? 0.85 : undefined);
   return `${dash ? ` stroke-dasharray="${escapeXml(dash)}"` : ''}${opacity !== undefined ? ` stroke-opacity="${opacity}"` : ''}`;
 }

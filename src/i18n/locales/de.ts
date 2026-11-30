@@ -2573,6 +2573,7 @@ export const de = {
   tacticalEditorFontSize: "Textgröße",
   tacticalEditorStroke: "Linienstärke",
   tacticalEditorOpacity: "Deckkraft",
+  tacticalEditorDashed: "Gestrichelte Linie",
   tacticalEditorAdvanced: "Erweiterte Optionen",
   tacticalEditorCourtSettings: "Feldeinstellungen",
   tacticalEditorCanvas: "Taktische Zeichenfläche",

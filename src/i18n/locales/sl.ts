@@ -2573,6 +2573,7 @@ export const sl = {
   tacticalEditorFontSize: "Velikost besedila",
   tacticalEditorStroke: "Debelina črte",
   tacticalEditorOpacity: "Prekrivnost",
+  tacticalEditorDashed: "Črtkana črta",
   tacticalEditorAdvanced: "Napredne možnosti",
   tacticalEditorCourtSettings: "Nastavitve igrišča",
   tacticalEditorCanvas: "Taktična risalna površina",

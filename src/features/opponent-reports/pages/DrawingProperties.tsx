@@ -56,6 +56,19 @@ export function DrawingProperties({ shape, tool, team, onTeam, opponentTeamName,
       </> : null}
       {shape?.kind === 'arrow' ? <>
         {range(t('tacticalEditorStroke'), shape.strokeWidth ?? 2.6, 1, 8, (strokeWidth) => onPatch((current) => current.kind === 'arrow' ? { ...current, strokeWidth } : current), .2)}
+        <label className="tactical-property tactical-property--check">
+          <input
+            type="checkbox"
+            checked={shape.dash !== 'none' && Boolean(shape.dash || shape.variant === 'move')}
+            onChange={(event) => onPatch((current) => {
+              if (current.kind !== 'arrow') return current;
+              const { dash: _previous, ...rest } = current;
+              if (event.target.checked) return { ...rest, dash: '4 3' };
+              return current.variant === 'move' ? { ...rest, dash: 'none' } : rest;
+            })}
+          />
+          <span>{t('tacticalEditorDashed')}</span>
+        </label>
         {range(t('tacticalEditorCurve'), drawingArrowBend(shape), -50, 50, onBend)}
         <button type="button" className="btn-secondary btn-small" onClick={() => onBend(0)}>{t('opponentReportBoardResetCurve')}</button>
       </> : null}

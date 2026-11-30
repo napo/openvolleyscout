@@ -85,7 +85,7 @@ export interface OpponentReportArrowShape {
   strokeWidth?: number;
   /** 'move' renders a light dashed arrow with a small head for post-first-touch movement. */
   variant?: 'arrow' | 'move';
-  /** Dash pattern (SVG stroke-dasharray); absent = solid, or the dashes of a 'move' arrow. */
+  /** Dash pattern (SVG stroke-dasharray); 'none' = solid even for a 'move' arrow; absent = solid, or the dashes of a 'move' arrow. */
   dash?: string;
   /** Line opacity (0..1); absent = opaque, or the opacity of a 'move' arrow. */
   opacity?: number;

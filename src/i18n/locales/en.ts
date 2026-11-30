@@ -2614,6 +2614,7 @@ export const en = {
   tacticalEditorFontSize: "Text size",
   tacticalEditorStroke: "Line thickness",
   tacticalEditorOpacity: "Opacity",
+  tacticalEditorDashed: "Dashed line",
   tacticalEditorAdvanced: "Advanced options",
   tacticalEditorCourtSettings: "Court settings",
   tacticalEditorCanvas: "Tactical drawing canvas",

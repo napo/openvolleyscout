@@ -636,7 +636,7 @@ export function InteractiveCourtSvgEditor({
                     fill="none"
                     stroke={color}
                     strokeWidth={isSelected ? strokeWidth + 0.8 : strokeWidth}
-                    strokeDasharray={shape.dash ?? (isMove ? '4 3' : undefined)}
+                    strokeDasharray={shape.dash === 'none' ? undefined : shape.dash ?? (isMove ? '4 3' : undefined)}
                     strokeOpacity={shape.opacity ?? (isMove ? 0.85 : undefined)}
                     strokeLinecap={shape.linecap ?? 'round'}
                     markerEnd={`url(#${markerId})`}

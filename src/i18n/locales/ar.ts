@@ -2575,6 +2575,7 @@ export const ar = {
   tacticalEditorFontSize: "حجم النص",
   tacticalEditorStroke: "سماكة الخط",
   tacticalEditorOpacity: "العتامة",
+  tacticalEditorDashed: "خط متقطع",
   tacticalEditorAdvanced: "خيارات متقدمة",
   tacticalEditorCourtSettings: "إعدادات الملعب",
   tacticalEditorCanvas: "مساحة الرسم التكتيكي",

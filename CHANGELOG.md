@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Tactical report, "Edit SVG drawing": an arrow now has a "Dashed line" switch in its properties, so you can make any arrow dashed or solid. A movement arrow can also be made solid.
 - Each team now has its own table of setter calls and attack combinations, shown in a new Code tables tab in Settings. There you see where the table comes from (one of the two built-in tables, Lega Volley femminile italiana or VNL 2021 male, or a DataVolley file), switch a team to a built-in table after a confirmation, and settle the codes on which a match file and the team table disagree. Nothing changes until you decide.
 - When you import a DataVolley file, its table becomes the table of both teams if they have none, and new codes are added to the tables they already have. When the file gives a code another meaning, the import goes ahead, nothing is changed for that code, and a message tells you the decision is waiting in Settings.
 - When you merge two teams whose code tables differ, you choose which table the merged team keeps (either team's or a built-in one), with a warning that past matches of the other team may then show some codes with the wrong names.

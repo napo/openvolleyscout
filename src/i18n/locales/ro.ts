@@ -2575,6 +2575,7 @@ export const ro = {
   tacticalEditorFontSize: "Dimensiune text",
   tacticalEditorStroke: "Grosime linie",
   tacticalEditorOpacity: "Opacitate",
+  tacticalEditorDashed: "Linie întreruptă",
   tacticalEditorAdvanced: "Opțiuni avansate",
   tacticalEditorCourtSettings: "Setări teren",
   tacticalEditorCanvas: "Suprafață de desen tactic",

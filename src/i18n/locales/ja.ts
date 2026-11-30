@@ -2554,6 +2554,7 @@ export const ja = {
   tacticalEditorFontSize: "文字サイズ",
   tacticalEditorStroke: "線の太さ",
   tacticalEditorOpacity: "不透明度",
+  tacticalEditorDashed: "破線",
   tacticalEditorAdvanced: "詳細設定",
   tacticalEditorCourtSettings: "コート設定",
   tacticalEditorCanvas: "戦術描画エリア",

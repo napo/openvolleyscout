@@ -2569,6 +2569,7 @@ export const tr = {
   tacticalEditorFontSize: "Metin boyutu",
   tacticalEditorStroke: "Çizgi kalınlığı",
   tacticalEditorOpacity: "Opaklık",
+  tacticalEditorDashed: "Kesikli çizgi",
   tacticalEditorAdvanced: "Gelişmiş seçenekler",
   tacticalEditorCourtSettings: "Saha ayarları",
   tacticalEditorCanvas: "Taktik çizim alanı",

@@ -2573,6 +2573,7 @@ export const zh = {
   tacticalEditorFontSize: "文字大小",
   tacticalEditorStroke: "线条粗细",
   tacticalEditorOpacity: "不透明度",
+  tacticalEditorDashed: "虚线",
   tacticalEditorAdvanced: "高级选项",
   tacticalEditorCourtSettings: "球场设置",
   tacticalEditorCanvas: "战术绘图区域",
