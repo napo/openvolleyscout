@@ -4,6 +4,8 @@ import type { Player } from '../../../domain/roster/types';
 import type { BallTouch } from '../../../domain/touch/types';
 import type { ParsedTouchCode } from './code-parser';
 import { formatDataVolleyTime } from './pending-touch-builder';
+import { replayLiveMatchFromEvents } from '../model/replay';
+import { applyNormalSubstitutionToLineup } from '../model/personnel';
 
 export interface CodeListInsertionContext {
   setNumber: number;
@@ -217,4 +219,204 @@ export function deleteTouchFromEventLog(
     ...eventLog.slice(eventIndex + 1),
   ];
   return renumberRallySequences(nextLog);
+}
+
+export type AutomaticCodeInsertError =
+  | 'unsupported_code'
+  | 'invalid_code'
+  | 'unknown_player'
+  | 'player_not_on_court'
+  | 'player_already_on_court'
+  | 'cannot_place';
+
+export type AutomaticCodeInsertWarning =
+  | { kind: 'later_substitution_conflict'; code: string }
+  | { kind: 'later_touches_off_court'; jerseyNumber: number; count: number };
+
+export type AutomaticCodeInsertResult =
+  | { ok: true; eventLog: MatchEvent[]; insertedAt: number; warnings: AutomaticCodeInsertWarning[] }
+  | { ok: false; error: AutomaticCodeInsertError };
+
+const SUBSTITUTION_CODE_PATTERN = /^[*a]c(\d{1,2}):(\d{1,2})$/i;
+
+/**
+ * Substitutions and timeouts happen between rallies: when the chosen row is
+ * inside a rally, the event goes before that rally's start, as the live flow does.
+ */
+export function resolveBreakInsertionIndex(
+  eventLog: readonly MatchEvent[],
+  targetEventIndex: number | null,
+): number {
+  let insertAt = eventLog.length;
+  if (targetEventIndex !== null && targetEventIndex >= 0 && targetEventIndex < eventLog.length) {
+    insertAt = eventLog[targetEventIndex].type === 'set_started' ? targetEventIndex + 1 : targetEventIndex;
+  }
+  for (let index = insertAt - 1; index >= 0; index -= 1) {
+    const event = eventLog[index];
+    if (event.type === 'rally_started') return index;
+    if (event.type === 'rally_ended' || event.type === 'set_started' || event.type === 'set_ended') break;
+  }
+  return insertAt;
+}
+
+function createInsertedEventId(now: number): string {
+  return `event-${now}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function collectLaterLineupWarnings(input: {
+  eventLog: readonly MatchEvent[];
+  insertedAt: number;
+  teamSide: 'home' | 'away';
+  onCourtPlayerIds: Iterable<string>;
+  liberoPlayerIds: ReadonlySet<string>;
+  players: readonly Player[];
+}): AutomaticCodeInsertWarning[] {
+  const onCourt = new Set(input.onCourtPlayerIds);
+  const jerseyOf = (playerId: string) => input.players.find((p) => p.id === playerId)?.jerseyNumber;
+  const warnings: AutomaticCodeInsertWarning[] = [];
+  const offCourtTouches = new Map<number, number>();
+  const marker = input.teamSide === 'home' ? '*' : 'a';
+
+  for (let index = input.insertedAt + 1; index < input.eventLog.length; index += 1) {
+    const event = input.eventLog[index];
+    if (event.type === 'set_started' || event.type === 'set_ended') break;
+    if (event.type === 'substitution_made' && event.teamSide === input.teamSide) {
+      if (!onCourt.has(event.playerOutId)) {
+        const outJersey = jerseyOf(event.playerOutId);
+        const inJersey = jerseyOf(event.playerInId);
+        warnings.push({
+          kind: 'later_substitution_conflict',
+          code: `${marker}c${String(outJersey ?? '?').padStart(2, '0')}:${String(inJersey ?? '?').padStart(2, '0')}`,
+        });
+        continue;
+      }
+      onCourt.delete(event.playerOutId);
+      onCourt.add(event.playerInId);
+      continue;
+    }
+    if (event.type === 'touch_recorded' && event.touch.teamSide === input.teamSide && event.touch.playerId) {
+      const playerId = event.touch.playerId;
+      if (onCourt.has(playerId) || input.liberoPlayerIds.has(playerId)) continue;
+      const jersey = jerseyOf(playerId);
+      if (jersey === undefined) continue;
+      offCourtTouches.set(jersey, (offCourtTouches.get(jersey) ?? 0) + 1);
+    }
+  }
+
+  offCourtTouches.forEach((count, jerseyNumber) => {
+    warnings.push({ kind: 'later_touches_off_court', jerseyNumber, count });
+  });
+  return warnings;
+}
+
+/**
+ * Inserts a substitution (`*cNN:MM` / `acNN:MM`) or a timeout (`*T` / `aT`)
+ * typed in the code list, as the same events the live flow records. Volleyball
+ * rules (substitution limits, re-entry pairs) are never checked: only that the
+ * players exist and that the player going out is on court at that point. Later
+ * events that no longer fit the lineup are kept and reported as warnings.
+ */
+export function insertAutomaticCodeInEventLog(input: {
+  eventLog: readonly MatchEvent[];
+  targetEventIndex: number | null;
+  parsed: ParsedTouchCode;
+  homePlayers: readonly Player[];
+  awayPlayers: readonly Player[];
+  now?: number;
+}): AutomaticCodeInsertResult {
+  const { parsed, eventLog } = input;
+  if (!parsed.valid || !parsed.isAutomatic) return { ok: false, error: 'invalid_code' };
+  if (parsed.automaticType !== 'substitution' && parsed.automaticType !== 'timeout') {
+    return { ok: false, error: 'unsupported_code' };
+  }
+
+  const now = input.now ?? Date.now();
+  const teamSide = parsed.teamSide ?? 'home';
+  const insertAt = resolveBreakInsertionIndex(eventLog, input.targetEventIndex);
+  const prefix = eventLog.slice(0, insertAt);
+  const stateAtPoint = replayLiveMatchFromEvents('code-list-insert', [...prefix]);
+  const fallback = resolveCodeListInsertionContext(eventLog, input.targetEventIndex);
+  const setNumber = stateAtPoint?.currentSetNumber ?? fallback.setNumber;
+  const rallyNumber = stateAtPoint?.currentRallyNumber ?? fallback.rallyNumber;
+
+  if (parsed.automaticType === 'timeout') {
+    if (!/^[*a]T$/.test(parsed.rawCode.trim())) return { ok: false, error: 'invalid_code' };
+    const event: MatchEvent = {
+      id: createInsertedEventId(now),
+      type: 'timeout_called',
+      createdAt: now,
+      setNumber,
+      rallyNumber,
+      teamSide,
+    };
+    return {
+      ok: true,
+      eventLog: [...prefix, event, ...eventLog.slice(insertAt)],
+      insertedAt: insertAt,
+      warnings: [],
+    };
+  }
+
+  const match = SUBSTITUTION_CODE_PATTERN.exec(parsed.rawCode.trim());
+  if (!match) return { ok: false, error: 'invalid_code' };
+  const outJersey = Number(match[1]);
+  const inJersey = Number(match[2]);
+  if (outJersey === inJersey) return { ok: false, error: 'invalid_code' };
+
+  const players = teamSide === 'home' ? input.homePlayers : input.awayPlayers;
+  const playerOut = players.find((p) => p.jerseyNumber === outJersey);
+  const playerIn = players.find((p) => p.jerseyNumber === inJersey);
+  if (!playerOut || !playerIn) return { ok: false, error: 'unknown_player' };
+
+  const lineup = stateAtPoint
+    ? (teamSide === 'home' ? stateAtPoint.homeActiveLineup : stateAtPoint.awayActiveLineup)
+    : null;
+  if (!lineup) return { ok: false, error: 'cannot_place' };
+  if (!lineup.slots.some((slot) => slot.playerId === playerOut.id && !slot.isLibero)) {
+    return { ok: false, error: 'player_not_on_court' };
+  }
+  if (lineup.slots.some((slot) => slot.playerId === playerIn.id || slot.replacedPlayerId === playerIn.id)) {
+    return { ok: false, error: 'player_already_on_court' };
+  }
+
+  const reentryPair = lineup.personnelState.substitutionPairs.find((pair) => (
+    pair.playerOutId === playerIn.id && pair.playerInId === playerOut.id && !pair.hasReentered
+  ));
+  const event: Extract<MatchEvent, { type: 'substitution_made' }> = {
+    id: createInsertedEventId(now),
+    type: 'substitution_made',
+    createdAt: now,
+    setNumber,
+    rallyNumber,
+    teamSide,
+    playerOutId: playerOut.id,
+    playerInId: playerIn.id,
+    canReenterOnlyForPlayerId: reentryPair ? playerOut.id : playerIn.id,
+    hasReentered: Boolean(reentryPair),
+  };
+  const nextLineup = applyNormalSubstitutionToLineup(lineup, event);
+  if (!nextLineup) return { ok: false, error: 'player_not_on_court' };
+
+  const nextLog = [...prefix, event, ...eventLog.slice(insertAt)];
+  const liberoPlayerIds = new Set<string>([
+    ...players.filter((p) => p.isLibero).map((p) => p.id),
+    ...[nextLineup.personnelState.liberoPlayerId, nextLineup.personnelState.secondLiberoPlayerId]
+      .filter((id): id is string => Boolean(id)),
+  ]);
+  const onCourtPlayerIds = nextLineup.slots.flatMap((slot) => (
+    slot.isLibero ? (slot.replacedPlayerId ? [slot.replacedPlayerId] : []) : [slot.playerId]
+  ));
+  return {
+    ok: true,
+    eventLog: nextLog,
+    insertedAt: insertAt,
+    warnings: collectLaterLineupWarnings({
+      eventLog: nextLog,
+      insertedAt: insertAt,
+      teamSide,
+      onCourtPlayerIds,
+      liberoPlayerIds,
+      players,
+    }),
+  };
 }

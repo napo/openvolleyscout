@@ -10,8 +10,11 @@ import { parseDataVolleyInput, parseSingleCode } from './code-parser';
 import {
   checkInsertedCodeRallyFit,
   deleteTouchFromEventLog,
+  insertAutomaticCodeInEventLog,
   insertCodeInEventLog,
   resolveCodeListInsertionContext,
+  type AutomaticCodeInsertError,
+  type AutomaticCodeInsertWarning,
 } from './code-list-mutations';
 import { shouldAllowAutoFocusForInput } from './mobile-input-focus';
 import { resolveRallyNoteAnchors } from './code-list-note-placement';
@@ -322,6 +325,36 @@ export function MatchCodeListPanel({
     return checkInsertedCodeRallyFit(eventLog, context, parsedInsert);
   }, [eventLog, insertState, parsedInsert]);
 
+  // Substitutions and timeouts typed in the dialog: checked while typing, so
+  // the warnings about later events are seen before the code is inserted.
+  const automaticInsertResult = useMemo(() => {
+    if (!insertState || !parsedInsert?.valid || !parsedInsert.isAutomatic) return null;
+    return insertAutomaticCodeInEventLog({
+      eventLog,
+      targetEventIndex: insertState.targetEventIndex,
+      parsed: parsedInsert,
+      homePlayers,
+      awayPlayers,
+    });
+  }, [eventLog, insertState, parsedInsert, homePlayers, awayPlayers]);
+
+  const automaticInsertErrorText = (error: AutomaticCodeInsertError): string => {
+    switch (error) {
+      case 'unsupported_code': return t('codeListInsertUnsupportedCode');
+      case 'unknown_player': return t('codeListInsertUnknownPlayer');
+      case 'player_not_on_court': return t('codeListInsertPlayerNotOnCourt');
+      case 'player_already_on_court': return t('codeListInsertPlayerAlreadyOnCourt');
+      case 'cannot_place': return t('codeListInsertCannotPlace');
+      default: return 'Invalid DataVolley code';
+    }
+  };
+
+  const automaticInsertWarningText = (warning: AutomaticCodeInsertWarning): string => (
+    warning.kind === 'later_substitution_conflict'
+      ? t('codeListInsertLaterSubstitutionConflict', { code: warning.code })
+      : t('codeListInsertLaterTouchesOffCourt', { n: warning.count, jersey: warning.jerseyNumber })
+  );
+
   const commitInsert = () => {
     if (!insertState || !onReplaceEvents) return;
     const trimmed = insertState.draft.trim();
@@ -330,7 +363,26 @@ export function MatchCodeListPanel({
       return;
     }
     const parsed = parseSingleCode(trimmed);
-    if (!parsed.valid || parsed.isAutomatic || !parsed.skill) {
+    if (parsed.valid && parsed.isAutomatic) {
+      const result = insertAutomaticCodeInEventLog({
+        eventLog,
+        targetEventIndex: insertState.targetEventIndex,
+        parsed,
+        homePlayers,
+        awayPlayers,
+      });
+      if (!result.ok) {
+        setInsertState({ ...insertState, error: automaticInsertErrorText(result.error) });
+        return;
+      }
+      if (onReplaceEvents(result.eventLog)) {
+        setInsertState(null);
+      } else {
+        setInsertState({ ...insertState, error: t('codeListInsertCannotPlace') });
+      }
+      return;
+    }
+    if (!parsed.valid || !parsed.skill) {
       setInsertState({
         ...insertState,
         error: parsed.error ?? 'Invalid DataVolley code',
@@ -646,6 +698,13 @@ export function MatchCodeListPanel({
             {insertState.error ? (
               <p className="match-code-list-panel__insert-error" role="alert">{insertState.error}</p>
             ) : null}
+            {!insertState.error && automaticInsertResult?.ok
+              ? automaticInsertResult.warnings.map((warning, index) => (
+                  <p key={index} className="match-code-list-panel__insert-warning" role="status">
+                    {automaticInsertWarningText(warning)}
+                  </p>
+                ))
+              : null}
             {insertFitWarning === 'second_serve' ? (
               <p className="match-code-list-panel__insert-warning" role="status">{t('codeListSecondServeWarning')}</p>
             ) : null}

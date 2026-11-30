@@ -141,8 +141,9 @@ export function getLiveMatchReplayStatus(activeProjectId: string, events: MatchE
 
   let liveMatch = createBaseLiveMatchState(activeProjectId, setStartedEvent, events.slice(0, activeSet.index));
 
-  for (const event of remainingEvents) {
-    const nextLiveMatch = applyReplayEvent(liveMatch, event);
+  for (const [index, event] of remainingEvents.entries()) {
+    const nextLiveMatch = applyReplayEvent(liveMatch, event)
+      ?? keepUnappliedEarlierSubstitution(liveMatch, event, index === remainingEvents.length - 1);
     if (!nextLiveMatch) {
       return {
         canReplay: false,
@@ -181,8 +182,9 @@ export function replayLiveMatchFromEvents(
 
   let liveMatch = createBaseLiveMatchState(activeProjectId, setStartedEvent, events.slice(0, activeSet.index));
 
-  for (const event of remainingEvents) {
-    const nextLiveMatch = applyReplayEvent(liveMatch, event, roleOf);
+  for (const [index, event] of remainingEvents.entries()) {
+    const nextLiveMatch = applyReplayEvent(liveMatch, event, roleOf)
+      ?? keepUnappliedEarlierSubstitution(liveMatch, event, index === remainingEvents.length - 1);
     if (!nextLiveMatch) {
       return null;
     }
@@ -194,6 +196,24 @@ export function replayLiveMatchFromEvents(
     ...liveMatch,
     lineupSnapshots: buildSetLineupSnapshotsFromEvents(liveMatch.eventLog),
   };
+}
+
+/**
+ * A substitution already in the log whose player going out is no longer on
+ * court (for example after an earlier substitution was inserted from the code
+ * list) is kept without changing the lineup: OVS records, it does not referee.
+ * The newest event is still refused, so a live substitution is never stored
+ * when it cannot be applied.
+ */
+function keepUnappliedEarlierSubstitution(
+  liveMatch: LiveMatchState,
+  event: MatchEvent,
+  isLastEvent: boolean,
+): LiveMatchState | null {
+  if (isLastEvent || event.type !== 'substitution_made' || liveMatch.isRallyActive) return null;
+  const lineup = event.teamSide === 'home' ? liveMatch.homeActiveLineup : liveMatch.awayActiveLineup;
+  if (!lineup) return null;
+  return { ...liveMatch, updatedAt: event.createdAt, eventLog: [...liveMatch.eventLog, event] };
 }
 
 function applyReplayEvent(liveMatch: LiveMatchState, event: MatchEvent, roleOf?: PlayerRoleLookup): LiveMatchState | null {
