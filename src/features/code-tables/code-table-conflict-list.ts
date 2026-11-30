@@ -56,6 +56,20 @@ export function rememberSettledConflict(key: string): void {
   }
 }
 
+/** Remembers several settled conflicts at once (a bulk action). */
+export function rememberSettledConflicts(keys: readonly string[]): void {
+  writeSettledConflicts(new Set([...readSettledConflicts(), ...keys]));
+}
+
+/** Replaces the settled list (the undo of a bulk action). */
+export function writeSettledConflicts(settled: ReadonlySet<string>): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(SETTLED_KEY, JSON.stringify([...settled]));
+  } catch {
+    // Private mode: the list lives only until the page closes.
+  }
+}
+
 export interface TeamCodeTableConflicts {
   teamId: string;
   /** The table the decisions are applied to: the team's, or a first one made from its first file. */

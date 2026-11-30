@@ -319,3 +319,81 @@ export function editCodeTableEntry(
 export function compareCodes(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true });
 }
+
+/**
+ * Adds an entry to a table (the table editor). `edit.code` is required, and
+ * for a name `edit.description`. Refused like `editCodeTableEntry`: a code of
+ * the wrong form or already taken, an empty name, an unknown value. A name
+ * already used by another code is accepted and flagged.
+ */
+export function addCodeTableEntry(
+  tables: DataVolleyCodeTables,
+  section: CodeTableSection,
+  edit: CodeTableEntryEdit,
+): CodeTableEditResult {
+  const definitions = tables[section] as AnyDefinition[];
+  const errors = validateCodeTableEntryEdit(
+    section,
+    { ...edit, code: edit.code ?? '', description: edit.description ?? '' },
+    new Set(definitions.map((definition) => definition.code)),
+  );
+  if (errors.length > 0) return { ok: false, errors };
+  const code = normalizeTouchCode(edit.code) ?? '';
+  const next = cloneCodeTables(tables);
+  const added = applyCodeTableEntryEdit(section, { code, rawFields: [code] } as AnyDefinition, { ...edit, code });
+  (next[section] as AnyDefinition[]).push(added);
+  return {
+    ok: true,
+    tables: next,
+    entry: toCodeTableEntry(section, added),
+    duplicateNames: findDuplicateNames(next).filter((group) => group.section === section && group.codes.includes(added.code)),
+  };
+}
+
+export type CodeTableRemoveResult =
+  | { ok: true; tables: DataVolleyCodeTables }
+  | { ok: false; errors: CodeTableEditError[] };
+
+/** Removes an entry from a table (the table editor). Refused when the code is not there. */
+export function deleteCodeTableEntry(
+  tables: DataVolleyCodeTables,
+  section: CodeTableSection,
+  code: string,
+): CodeTableRemoveResult {
+  const normalized = normalizeTouchCode(code);
+  if (!(tables[section] as AnyDefinition[]).some((definition) => definition.code === normalized)) {
+    return { ok: false, errors: [{ field: 'entry', reason: 'notFound' }] };
+  }
+  const next = cloneCodeTables(tables);
+  (next as unknown as Record<CodeTableSection, AnyDefinition[]>)[section] = (next[section] as AnyDefinition[])
+    .filter((definition) => definition.code !== normalized);
+  return { ok: true, tables: next };
+}
+
+/**
+ * Puts back the row of `base` (the table the team table started from) for
+ * `code`: replaces the team's entry with that code, or adds it when the team
+ * table no longer has it. Refused when the base has no such code.
+ */
+export function restoreCodeTableEntry(
+  tables: DataVolleyCodeTables,
+  base: DataVolleyCodeTables,
+  section: CodeTableSection,
+  code: string,
+): CodeTableEditResult {
+  const normalized = normalizeTouchCode(code);
+  const original = (base[section] as AnyDefinition[]).find((definition) => definition.code === normalized);
+  if (!original) return { ok: false, errors: [{ field: 'entry', reason: 'notFound' }] };
+  const next = cloneCodeTables(tables);
+  const copy = { ...original, rawFields: [...original.rawFields] };
+  const list = next[section] as AnyDefinition[];
+  const index = list.findIndex((definition) => definition.code === normalized);
+  if (index >= 0) list[index] = copy;
+  else list.push(copy);
+  return {
+    ok: true,
+    tables: next,
+    entry: toCodeTableEntry(section, copy),
+    duplicateNames: findDuplicateNames(next).filter((group) => group.section === section && group.codes.includes(copy.code)),
+  };
+}

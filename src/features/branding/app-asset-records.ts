@@ -16,6 +16,7 @@ import {
 } from '@src/lib/theme/print-theme';
 import { isAthletePhoto, isAthletePhotoAssetId } from './athlete-photos';
 import { DEFENSE_SCHEME_ASSET_KIND, isDefenseSchemeAssetId, isDefenseSchemeValue } from '@src/features/opponent-reports/model/defense-scheme';
+import { isCodeTableListAssetId, readSavedCodeTableList } from '@src/features/code-tables/code-table-list-record';
 
 /**
  * A record from a backup or a cloud file, or null when it is not one. Only its
@@ -36,7 +37,7 @@ export function readAppAssetRecord(raw: unknown): AppAssetRecord | null {
 /**
  * Whether this version can use the record, so a backup may put it in place of
  * the value here: a valid print look, a valid club logo, a valid athlete
- * photo, a saved defence scheme layout, or a kind this version does not know (kept as it is for the versions
+ * photo, a saved defence scheme layout, a saved code list, or a kind this version does not know (kept as it is for the versions
  * that do).
  */
 export function isUsableAppAsset(record: AppAssetRecord): boolean {
@@ -44,6 +45,7 @@ export function isUsableAppAsset(record: AppAssetRecord): boolean {
   if (record.id === CLUB_LOGO_ASSET_ID) return record.kind === 'image' && isPrintLogo(record.value);
   if (isAthletePhotoAssetId(record.id)) return record.kind === 'image' && isAthletePhoto(record.value);
   if (isDefenseSchemeAssetId(record.id)) return record.kind === DEFENSE_SCHEME_ASSET_KIND && isDefenseSchemeValue(record.value);
+  if (isCodeTableListAssetId(record.id)) return readSavedCodeTableList(record) !== null;
   return true;
 }
 

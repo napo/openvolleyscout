@@ -30,12 +30,22 @@ export type TeamCodeTableSource =
   /** The tables of an imported .dvw file (the match they came with, when known). */
   | { kind: 'dvw'; matchId?: string }
   /** Not known (a table read from data that does not say). */
+  | { kind: 'unknown' }
+  /** Changed by the user in the table editor; `basedOn` is where it started from. */
+  | { kind: 'custom'; basedOn: TeamCodeTableBase };
+
+/** Where a custom table started from (any source but another custom one). */
+export type TeamCodeTableBase =
+  | { kind: 'builtin'; builtinId: BuiltinCodeTableId }
+  | { kind: 'dvw'; matchId?: string }
   | { kind: 'unknown' };
 
 export interface TeamCodeTable extends DataVolleyCodeTables {
   source: TeamCodeTableSource;
   /** ISO time of the last change: when two devices changed the table, cloud sync keeps the newer one. */
   updatedAt: string;
+  /** The name the user gave a changed table (e.g. "Lega Volley femminile italiana (modified)"). */
+  name?: string;
 }
 
 const EPOCH = new Date(0).toISOString();
@@ -95,6 +105,49 @@ export function createTeamCodeTableFromMatch(
   };
 }
 
+/** The base of a table: its own source, or what a custom table started from. */
+export function teamCodeTableBase(source: TeamCodeTableSource): TeamCodeTableBase {
+  return source.kind === 'custom' ? source.basedOn : source;
+}
+
+/**
+ * The team table with entries changed by the user in the table editor, dated
+ * now. The source becomes 'custom', remembering what it started from.
+ */
+export function withEditedCodeTableEntries(
+  table: TeamCodeTable,
+  tables: DataVolleyCodeTables,
+  now: Date = new Date(),
+): TeamCodeTable {
+  return {
+    ...cloneCodeTables(tables),
+    source: { kind: 'custom', basedOn: teamCodeTableBase(table.source) },
+    updatedAt: nextUpdatedAt(table, now),
+    ...(table.name ? { name: table.name } : {}),
+  };
+}
+
+/** The same table under another name (a renamed list), dated now. */
+export function renameCodeTable(table: TeamCodeTable, name: string, now: Date = new Date()): TeamCodeTable {
+  const trimmed = name.trim().replace(/\s+/g, ' ').slice(0, 80);
+  return { ...table, ...cloneCodeTables(table), updatedAt: nextUpdatedAt(table, now), ...(trimmed ? { name: trimmed } : {}) };
+}
+
+/** A copy of a table as a new list with its own name, dated now (a saved list given to a team, or the reverse). */
+export function copyCodeTable(table: TeamCodeTable, now: Date = new Date(), previous?: TeamCodeTable | null): TeamCodeTable {
+  return { ...table, ...cloneCodeTables(table), updatedAt: nextUpdatedAt(previous, now) };
+}
+
+/** A team's own copy of a built-in table, to be changed in the table editor. */
+export function customiseBuiltinCodeTable(
+  builtinId: BuiltinCodeTableId,
+  now: Date = new Date(),
+  previous?: TeamCodeTable | null,
+): TeamCodeTable {
+  const copy = createTeamCodeTableFromBuiltin(builtinId, now, previous);
+  return { ...copy, source: { kind: 'custom', basedOn: { kind: 'builtin', builtinId } } };
+}
+
 /**
  * The team table with other entries (after a merge, a conflict decision or an
  * edit of one entry), dated now. The source stays the one it started from.
@@ -104,7 +157,7 @@ export function withCodeTableEntries(
   tables: DataVolleyCodeTables,
   now: Date = new Date(),
 ): TeamCodeTable {
-  return { ...cloneCodeTables(tables), source: table.source, updatedAt: nextUpdatedAt(table, now) };
+  return { ...cloneCodeTables(tables), source: table.source, updatedAt: nextUpdatedAt(table, now), ...(table.name ? { name: table.name } : {}) };
 }
 
 const text = (value: unknown): string | undefined => {
@@ -156,13 +209,20 @@ function readDefinitions<T extends { code: string }>(raw: unknown, read: (item: 
   return [...byCode.values()];
 }
 
-function readSource(raw: unknown): TeamCodeTableSource {
+function readBase(raw: unknown): TeamCodeTableBase {
   if (raw && typeof raw === 'object') {
     const source = raw as { kind?: unknown; builtinId?: unknown; matchId?: unknown };
     if (source.kind === 'builtin' && isBuiltinCodeTableId(source.builtinId)) return { kind: 'builtin', builtinId: source.builtinId };
     if (source.kind === 'dvw') return typeof source.matchId === 'string' && source.matchId ? { kind: 'dvw', matchId: source.matchId } : { kind: 'dvw' };
   }
   return { kind: 'unknown' };
+}
+
+function readSource(raw: unknown): TeamCodeTableSource {
+  if (raw && typeof raw === 'object' && (raw as { kind?: unknown }).kind === 'custom') {
+    return { kind: 'custom', basedOn: readBase((raw as { basedOn?: unknown }).basedOn) };
+  }
+  return readBase(raw);
 }
 
 /**
@@ -182,6 +242,7 @@ export function readTeamCodeTable(raw: unknown): TeamCodeTable | null {
     setterCalls: readDefinitions(value.setterCalls, readSetterCall),
     source: readSource(value.source),
     updatedAt: typeof value.updatedAt === 'string' && Number.isFinite(Date.parse(value.updatedAt)) ? value.updatedAt : EPOCH,
+    ...(text(value.name) ? { name: text(value.name)!.slice(0, 80) } : {}),
   };
 }
 
