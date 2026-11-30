@@ -5,6 +5,7 @@ import { useTranslation } from '@src/i18n';
 import { formatBytes } from '@src/features/sync/cloud/video-sync';
 import { remoteVideoUrlErrorKey, type RemoteVideoUrlError } from './remote-video-url';
 import type { VideoSourceController } from './useVideoSource';
+import { videoFailureMessageKeys } from './video-playback-errors';
 
 /** The link field (YouTube or a direct video address) with its load button and its error. */
 export function RemoteVideoForm({ onLoad, hint }: {
@@ -96,16 +97,37 @@ export function VideoSourceSetup({ video, heading, footer }: {
  * the user's cloud, reopen the file remembered from a previous session, link it again or remove it.
  */
 export function VideoMissingResource({ video }: { video: VideoSourceController }) {
-  const { t } = useTranslation();
-  const { source, cloudCopy, cloudDownload, storedHandle } = video;
+  const { t, locale } = useTranslation();
+  const { source, cloudCopy, cloudDownload, storedHandle, playbackFailure, videoError } = video;
+  // A stopped player, not a missing file: say why, keep the link, offer to retry.
+  const failure = videoError ? playbackFailure : null;
+  const messages = videoFailureMessageKeys(failure);
   const path = source?.kind === 'file' ? source.path
     : source?.kind === 'webcam' ? (source.recordingPath ?? '')
       : source?.kind === 'rtsp' ? source.url : '';
   return (
     <div className="video-analysis__missing">
-      <h3>{t('videoMissingTitle')}</h3>
-      <p>{t('videoMissingDescription', { path })}</p>
+      {failure ? (
+        <>
+          <h3>{t(messages.title)}</h3>
+          <p>{t(messages.advice, { size: failure.kind === 'too-large' ? formatBytes(failure.bytes, locale) : '' })}</p>
+          {failure.kind === 'media' && failure.code > 0 ? (
+            <p className="video-analysis__hint">{t('videoErrorCode', { code: failure.code })}</p>
+          ) : null}
+          {path ? <p className="video-analysis__hint">{t('videoErrorLinkKept', { path })}</p> : null}
+        </>
+      ) : (
+        <>
+          <h3>{t('videoMissingTitle')}</h3>
+          <p>{t('videoMissingDescription', { path })}</p>
+        </>
+      )}
       <div className="video-analysis__missing-actions">
+        {videoError ? (
+          <button type="button" className="btn-primary" onClick={video.retryVideo}>
+            {t('videoRetry')}
+          </button>
+        ) : null}
         {cloudCopy !== 'none' ? (
           <>
             {cloudCopy !== 'download-only' ? (

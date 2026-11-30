@@ -10,6 +10,16 @@ import type { MatchVideoSource } from '@src/domain/video/types';
 import { loadYouTubeIframeApi, type YouTubePlayerLike } from './youtube';
 import { YouTubeFramePlayer } from './YouTubeFramePlayer';
 import { toPlayableVideoUrl } from './google-drive-video';
+import { useTranslation } from '@src/i18n';
+import { syncPlatform } from '@src/features/sync/cloud/platform';
+import { formatBytes } from '@src/features/sync/cloud/video-sync';
+import {
+  isContentUri,
+  localFileFallback,
+  mediaErrorAction,
+  type VideoPlaybackFailure,
+} from './video-playback-errors';
+import type { CopyProgress } from './android-video-cache';
 
 export interface VideoPlayerHandle {
   seekTo(seconds: number, autoplay: boolean): void;
@@ -27,6 +37,8 @@ export interface VideoPlayerHandle {
   captureFrame?(): Promise<Blob | null>;
   /** Seconds per frame measured while the video played; null until known. */
   getFrameDuration?(): number | null;
+  /** True while the player is still moving to a position asked with seekTo. */
+  isSeeking?(): boolean;
 }
 
 type FrameCallbackVideo = HTMLVideoElement & {
@@ -65,7 +77,17 @@ interface VideoPlayerViewProps {
   /** Show the native <video> transport controls. Defaults to true; set false when a caller renders its own transport bar. */
   controls?: boolean;
   /** `errorCode`: YouTube player error when the video cannot be played (100 private or removed, 101/150 embedding not allowed). */
-  onPlayable?: (playable: boolean, errorCode?: number) => void;
+  onPlayable?: (playable: boolean, errorCode?: number, failure?: VideoPlaybackFailure) => void;
+}
+
+/** A rejected play() is normal (AbortError when a seek or a new source interrupts it). */
+function playQuietly(video: HTMLVideoElement) {
+  try {
+    const result = video.play();
+    if (result && typeof result.catch === 'function') result.catch(() => undefined);
+  } catch {
+    // Older engines throw instead of rejecting.
+  }
 }
 
 /** Resolve a playable URL for a local-file source, or null when unavailable. */
@@ -135,6 +157,12 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
     const [youtubeReady, setYoutubeReady] = useState(false);
     const [assetUrlFailed, setAssetUrlFailed] = useState(false);
     const [fallbackBlobUrl, setFallbackBlobUrl] = useState<string | null>(null);
+    const [copyProgress, setCopyProgress] = useState<CopyProgress | null>(null);
+    const { t, locale } = useTranslation();
+    // Network/decode failures already retried silently since the video last played.
+    const retriesRef = useRef(0);
+    // The user (or the playlist) wants the video running: a retry resumes playback.
+    const wantsPlayRef = useRef(false);
     const onPlayableRef = useRef(onPlayable);
     onPlayableRef.current = onPlayable;
 
@@ -178,41 +206,76 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
     }, [fileUrl, isLiveStream]);
     const youtubeVideoId = source.kind === 'youtube' ? source.videoId : null;
 
+    // Android: a picked file is a content:// address the player cannot stream; go straight to
+    // the copy in the app's cache instead of failing once first.
+    const androidContentUri = Boolean(rawFilePath && !fileObjectUrl && isTauri()
+      && syncPlatform() === 'android' && isContentUri(rawFilePath));
     useEffect(() => {
-      setAssetUrlFailed(false);
+      setAssetUrlFailed(androidContentUri);
       setFallbackBlobUrl(null);
-    }, [rawFilePath]);
+      setCopyProgress(null);
+    }, [rawFilePath, androidContentUri]);
 
     // Slow-path fallback, only engaged once the fast asset:// URL has
     // actually failed to load - confirmed on WebKitGTK/Linux: the request
     // that reaches Tauri's own asset-protocol scope check ends up with just
-    // the bare filename, never the full path (traced into Tauri's source;
-    // exact point where WebKitGTK/GStreamer drops the directory not pinned
-    // down further). Reading the whole file via plugin-fs and handing the
-    // <video> a blob: URL always works, but is much slower for large files
-    // (no streaming/range-request support, unlike asset://) - so it's a
-    // fallback, not the default.
+    // the bare filename, never the full path. Reading the whole file via
+    // plugin-fs into a blob: URL works but holds the whole video in memory,
+    // so it is only done for small files and never on Android, where a
+    // content:// video is copied once in pieces into the app cache and
+    // streamed from there (see android-video-cache.ts).
     useEffect(() => {
       if (!assetUrlFailed || !rawFilePath || fileObjectUrl || !isTauri()) return undefined;
 
       let cancelled = false;
       let objectUrl: string | null = null;
+      const abort = new AbortController();
+      const fail = (failure: VideoPlaybackFailure) => {
+        if (!cancelled) onPlayableRef.current?.(false, undefined, failure);
+      };
 
       void (async () => {
+        const android = syncPlatform() === 'android';
+        let bytes: number | null = null;
+        if (!android) {
+          try {
+            const { stat } = await import('@tauri-apps/plugin-fs');
+            bytes = (await stat(rawFilePath)).size;
+          } catch {
+            bytes = null;
+          }
+        }
+        if (cancelled) return;
+        const plan = localFileFallback({ android, path: rawFilePath, bytes });
+        if (plan === 'too-large') {
+          fail({ kind: 'too-large', bytes: bytes ?? 0 });
+          return;
+        }
         try {
+          if (plan === 'copy-to-app-cache') {
+            const { ensureAppCacheVideoCopy } = await import('./android-video-cache');
+            const copyPath = await ensureAppCacheVideoCopy(rawFilePath, (progress) => {
+              if (!cancelled) setCopyProgress(progress);
+            }, abort.signal);
+            if (cancelled) return;
+            setCopyProgress(null);
+            setFallbackBlobUrl(convertFileSrc(copyPath));
+            return;
+          }
           const { readFile } = await import('@tauri-apps/plugin-fs');
-          const bytes = await readFile(rawFilePath);
+          const data = await readFile(rawFilePath);
           if (cancelled) return;
-          objectUrl = URL.createObjectURL(new Blob([bytes as BlobPart]));
+          objectUrl = URL.createObjectURL(new Blob([data as BlobPart]));
           setFallbackBlobUrl(objectUrl);
         } catch {
-          // Leave fallbackBlobUrl null - the <video> onError handler below
-          // already reports failure once there's nothing left to try.
+          if (plan === 'copy-to-app-cache') fail({ kind: 'android-copy-failed' });
+          else fail({ kind: 'media', code: 0 });
         }
       })();
 
       return () => {
         cancelled = true;
+        abort.abort();
         if (objectUrl) URL.revokeObjectURL(objectUrl);
       };
     }, [assetUrlFailed, rawFilePath, fileObjectUrl]);
@@ -286,7 +349,7 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
         const target = Math.max(0, seconds);
         if (videoRef.current) {
           videoRef.current.currentTime = target;
-          if (autoplay) void videoRef.current.play();
+          if (autoplay) playQuietly(videoRef.current);
           return;
         }
         if (youtubePlayerRef.current && youtubeReady) {
@@ -319,7 +382,7 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
       },
       play() {
         if (suppressPosition) return;
-        void videoRef.current?.play();
+        if (videoRef.current) playQuietly(videoRef.current);
         if (youtubeReady) youtubePlayerRef.current?.playVideo();
       },
       pause() {
@@ -349,6 +412,9 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
           videoRef.current.playbackRate = rate;
         }
         if (youtubeReady) youtubePlayerRef.current?.setPlaybackRate(rate);
+      },
+      isSeeking() {
+        return Boolean(videoRef.current?.seeking);
       },
       getFrameDuration() {
         return estimateFrameDuration(frameSamplesRef.current);
@@ -384,6 +450,16 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
     }
 
     if (!fileUrl && !isLiveStream) {
+      if (copyProgress) {
+        const done = formatBytes(copyProgress.copied, locale);
+        return (
+          <div className="video-analysis__player-frame video-analysis__player-preparing" role="status">
+            {copyProgress.total
+              ? t('videoPreparingCopy', { done, total: formatBytes(copyProgress.total, locale) })
+              : t('videoPreparingCopyUnknown', { done })}
+          </div>
+        );
+      }
       return null;
     }
 
@@ -400,7 +476,18 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
         onLoadedMetadata={() => {
           onPlayableRef.current?.(true);
         }}
-        onError={() => {
+        onPlay={() => { wantsPlayRef.current = true; }}
+        onPause={(event) => { if (!event.currentTarget.error) wantsPlayRef.current = false; }}
+        onPlaying={() => {
+          // Playing again after a silent retry: whatever error was shown is over.
+          if (retriesRef.current > 0) {
+            retriesRef.current = 0;
+            onPlayableRef.current?.(true);
+          }
+        }}
+        onError={(event) => {
+          const video = event.currentTarget;
+          const code = video.error?.code ?? null;
           // First failure on a Tauri-resolved local path: try the slow
           // plugin-fs fallback before giving up. A failure of the fallback
           // itself (assetUrlFailed already true) falls through to reporting
@@ -409,7 +496,27 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
             setAssetUrlFailed(true);
             return;
           }
-          onPlayableRef.current?.(false);
+          const action = mediaErrorAction(code, retriesRef.current);
+          if (action === 'ignore') return;
+          if (action === 'retry') {
+            // Load the same address again and carry on where it stopped; the match link stays.
+            retriesRef.current += 1;
+            const resumeAt = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+            const resume = !video.paused || wantsPlayRef.current;
+            const restore = () => {
+              video.removeEventListener('loadedmetadata', restore);
+              try {
+                video.currentTime = resumeAt;
+              } catch {
+                // Position not reachable yet: playback restarts from the beginning.
+              }
+              if (resume) playQuietly(video);
+            };
+            video.addEventListener('loadedmetadata', restore);
+            video.load();
+            return;
+          }
+          onPlayableRef.current?.(false, undefined, { kind: 'media', code: code ?? 0 });
         }}
       />
     );

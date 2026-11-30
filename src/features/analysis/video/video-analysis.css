@@ -1101,3 +1101,13 @@ div.video-analysis__error ul {
 .video-analysis__filters .player-autocomplete__browse {
   min-width: max-content;
 }
+
+/* Android: the first opening of a picked video copies it into the app storage. */
+.video-analysis__player-preparing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  color: #fff;
+  text-align: center;
+}

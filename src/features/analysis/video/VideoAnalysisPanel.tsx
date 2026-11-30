@@ -9,6 +9,8 @@ import { FineTuningBar } from './FineTuningBar';
 import { SyncPointsTable } from './SyncPointsTable';
 import { addRapidSyncPoint, buildRapidSyncQueue, compensateRapidSyncVideoSeconds, getRallyScopeEndClock, getRapidSyncStartIndex } from './rapid-sync';
 import {
+  memo,
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -69,6 +71,15 @@ import {
 import { useVideoPlaybackShortcut } from '@src/features/scouting/live/video/use-video-playback-shortcut';
 import { VideoPlayerView, togglePlayerPlayback, type VideoPlayerHandle } from './VideoPlayerView';
 import './video-analysis.css';
+import {
+  activeSegmentItem,
+  buildPlaylistSegments,
+  nextSegmentAfter,
+  stepPlaylist,
+  type PlaylistItem,
+  type PlaylistPhase,
+  type PlaylistSegment,
+} from './playlist-segments';
 import {
   annotateVideoEntries,
   availableCombinationCodes,
@@ -249,7 +260,8 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   const filteredEntries = useMemo(() => {
     let base = sortVideoEventEntries(applyVideoChainFilters(chainEntries, filters), sortKey, getPlayerLabel);
     if (showStarredOnly) {
-      base = base.filter((entry) => videoAnalysis.starredTouchIds.includes(entry.touchId));
+      const starred = new Set(videoAnalysis.starredTouchIds);
+      base = base.filter((entry) => starred.has(entry.touchId));
     }
     if (showNotesOnly) {
       base = base.filter((entry) => notesByTouchId.has(entry.touchId));
@@ -274,7 +286,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
 
   useEffect(() => () => {
     if (clipTimerRef.current !== null) {
-      window.clearTimeout(clipTimerRef.current);
+      window.clearInterval(clipTimerRef.current);
     }
   }, []);
 
@@ -320,49 +332,127 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
 
   const needsCalibration = anchorCount === 0 && eventIndex.clockDomain !== 'video';
 
-  const playEntry = useCallback((entry: VideoEventEntry, advance: boolean) => {
-    const videoSeconds = getEntryVideoSeconds(entry);
-    if (videoSeconds === null || !playerRef.current) return;
-
-    setSelectedTouchId(entry.touchId);
-    setIsSequencePlaying(advance);
-    const before = videoAnalysis.paddingBeforeSeconds;
-    const after = videoAnalysis.paddingAfterSeconds;
-    playerRef.current.seekTo(videoSeconds - before, true);
-
-    if (clipTimerRef.current !== null) {
-      window.clearTimeout(clipTimerRef.current);
+  // Video time of every action, computed once per sync change instead of once per row and render.
+  const entryTimes = useMemo(() => {
+    const map = new Map<string, { seconds: number | null; approximate: boolean }>();
+    for (const entry of eventIndex.entries) {
+      const seconds = getEntryVideoSeconds(entry);
+      map.set(entry.touchId, { seconds, approximate: seconds !== null && isApproximateTime(entry) });
     }
-    clipTimerRef.current = window.setTimeout(() => {
+    return map;
+  }, [eventIndex.entries, getEntryVideoSeconds, isApproximateTime]);
+  const entryTimesRef = useRef(entryTimes);
+  entryTimesRef.current = entryTimes;
+  const paddingRef = useRef({ before: videoAnalysis.paddingBeforeSeconds, after: videoAnalysis.paddingAfterSeconds });
+  paddingRef.current = { before: videoAnalysis.paddingBeforeSeconds, after: videoAnalysis.paddingAfterSeconds };
+
+  /** The actions of a list that have a video time, in list order. */
+  const toPlaylistItems = (entries: readonly VideoEventEntry[]): PlaylistItem[] => entries.flatMap((entry) => {
+    const seconds = entryTimesRef.current.get(entry.touchId)?.seconds ?? null;
+    return seconds === null ? [] : [{ touchId: entry.touchId, seconds }];
+  });
+
+  // The segment being played: overlapping clips of neighbouring actions are one segment, and the
+  // sequence moves on when the video reaches its end, not after a wall-clock timer.
+  const playlistRef = useRef<{
+    segment: PlaylistSegment;
+    phase: PlaylistPhase;
+    seekAt: number;
+    reseeked: boolean;
+    advance: boolean;
+    shownTouchId: string;
+  } | null>(null);
+
+  const selectTouch = (touchId: string) => {
+    startTransition(() => setSelectedTouchId(touchId));
+  };
+
+  const stopPlaylistTicker = () => {
+    if (clipTimerRef.current !== null) {
+      window.clearInterval(clipTimerRef.current);
       clipTimerRef.current = null;
-      if (advance) {
-        const entries = filteredEntriesRef.current;
-        const index = entries.findIndex((candidate) => candidate.touchId === entry.touchId);
-        const next = index >= 0
-          ? entries.slice(index + 1).find((candidate) => getEntryVideoSeconds(candidate) !== null)
-          : undefined;
-        if (next) {
-          playEntry(next, true);
-          return;
-        }
+    }
+    playlistRef.current = null;
+  };
+
+  const finishPlaylist = () => {
+    stopPlaylistTicker();
+    setIsSequencePlaying(false);
+    playerRef.current?.pause();
+  };
+
+  const tickPlaylist = () => {
+    const state = playlistRef.current;
+    const player = playerRef.current;
+    if (!state || !player) {
+      finishPlaylist();
+      return;
+    }
+    const step = stepPlaylist(state.segment, state.phase, {
+      time: player.getCurrentTime(),
+      seeking: player.isSeeking?.() ?? false,
+      sinceSeekMs: Date.now() - state.seekAt,
+    }, state.reseeked);
+    if (step.action === 'started') {
+      state.phase = 'playing';
+    } else if (step.action === 'reseek') {
+      state.reseeked = true;
+      state.seekAt = Date.now();
+      player.seekTo(state.segment.start, true);
+    } else if (step.action === 'segment-ended') {
+      const last = state.segment.items[state.segment.items.length - 1].touchId;
+      const next = state.advance
+        ? nextSegmentAfter(toPlaylistItems(filteredEntriesRef.current), last, paddingRef.current.before, paddingRef.current.after)
+        : null;
+      if (next) startSegment(next, true);
+      else finishPlaylist();
+      return;
+    }
+    if (state.phase === 'playing') {
+      const time = player.getCurrentTime();
+      const shown = time === null ? state.shownTouchId : activeSegmentItem(state.segment, time);
+      if (shown !== state.shownTouchId) {
+        state.shownTouchId = shown;
+        selectTouch(shown);
       }
-      setIsSequencePlaying(false);
-      playerRef.current?.pause();
-    }, Math.max(1, before + after) * 1000);
-  }, [getEntryVideoSeconds, videoAnalysis.paddingBeforeSeconds, videoAnalysis.paddingAfterSeconds]);
+    }
+  };
+  const tickPlaylistRef = useRef(tickPlaylist);
+  tickPlaylistRef.current = tickPlaylist;
+
+  function startSegment(segment: PlaylistSegment, advance: boolean) {
+    const player = playerRef.current;
+    if (!player) return;
+    const first = segment.items[0].touchId;
+    playlistRef.current = { segment, phase: 'seeking', seekAt: Date.now(), reseeked: false, advance, shownTouchId: first };
+    selectTouch(first);
+    player.seekTo(segment.start, true);
+    if (clipTimerRef.current === null) {
+      clipTimerRef.current = window.setInterval(() => tickPlaylistRef.current(), 150);
+    }
+  }
+
+  const playEntry = (entry: VideoEventEntry, advance: boolean) => {
+    const seconds = entryTimesRef.current.get(entry.touchId)?.seconds ?? getEntryVideoSeconds(entry);
+    if (seconds === null || !playerRef.current) return;
+    const { before, after } = paddingRef.current;
+    setIsSequencePlaying(advance);
+    let segment: PlaylistSegment | null = null;
+    if (advance) {
+      const items = toPlaylistItems(filteredEntriesRef.current);
+      const index = items.findIndex((item) => item.touchId === entry.touchId);
+      if (index >= 0) segment = buildPlaylistSegments(items.slice(index), before, after)[0] ?? null;
+    }
+    startSegment(segment ?? buildPlaylistSegments([{ touchId: entry.touchId, seconds }], before, after)[0], advance);
+  };
 
   const playFilteredSequence = () => {
-    const first = filteredEntries.find((entry) => getEntryVideoSeconds(entry) !== null);
+    const first = filteredEntries.find((entry) => entryTimes.get(entry.touchId)?.seconds != null);
     if (first) playEntry(first, true);
   };
 
   const stopSequence = () => {
-    if (clipTimerRef.current !== null) {
-      window.clearTimeout(clipTimerRef.current);
-      clipTimerRef.current = null;
-    }
-    setIsSequencePlaying(false);
-    playerRef.current?.pause();
+    finishPlaylist();
   };
 
   // Sync points as they were when the align box opened: "move everything"
@@ -997,129 +1087,61 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     </section>
   );
 
-  const renderEntryRow = (entry: VideoEventEntry) => {
-    const videoSeconds = getEntryVideoSeconds(entry);
-    const isApproximate = videoSeconds !== null && isApproximateTime(entry);
-    const player = entry.playerId ? playersById.get(entry.playerId) : undefined;
-    const isSelected = entry.touchId === selectedTouchId;
-    const isEditing = entry.touchId === editingTouchId;
-    const isStarred = videoAnalysis.starredTouchIds.includes(entry.touchId);
-    const entryNotes = notesByTouchId.get(entry.touchId) ?? [];
-    const primaryNote = entryNotes[0];
-    // A point on this action explains a jump in the time column from here on.
-    const syncPoint = videoAnalysis.syncPoints.find((point) => point.touchId === entry.touchId);
-    const syncPointTitle = syncPoint
-      ? t(syncPoint.scope !== 'single' ? 'videoRowHasAnchor' : 'videoRowHasCorrection')
-      : t('videoAnchorAction');
+  // Rows only re-render when their own action changes: a new selected action (every clip of a
+  // playlist) repaints two rows, not the whole list.
+  const rowActionsRef = useRef<VideoEventRowActions | null>(null);
+  rowActionsRef.current = {
+    play: (entry) => playEntry(entry, autoAdvance),
+    toggleStar,
+    calibrate: (entry) => startCalibration(entry),
+    openNote: (entry, videoSeconds, note) => setNoteModalState({ entry, videoSeconds, existingNote: note }),
+    toggleEdit: (entry, isEditing) => (isEditing ? setEditingTouchId(null) : startEditingEntry(entry)),
+    cancelEdit: () => setEditingTouchId(null),
+    changeDraft: (value) => {
+      setEditingCodeDraft(value);
+      setEditingCodeError(false);
+    },
+    saveEdit: (entry) => saveEditedCode(entry),
+  };
+  const rowActions = useMemo<VideoEventRowActions>(() => ({
+    play: (...args) => rowActionsRef.current?.play(...args),
+    toggleStar: (...args) => rowActionsRef.current?.toggleStar(...args),
+    calibrate: (...args) => rowActionsRef.current?.calibrate(...args),
+    openNote: (...args) => rowActionsRef.current?.openNote(...args),
+    toggleEdit: (...args) => rowActionsRef.current?.toggleEdit(...args),
+    cancelEdit: () => rowActionsRef.current?.cancelEdit(),
+    changeDraft: (...args) => rowActionsRef.current?.changeDraft(...args),
+    saveEdit: (...args) => rowActionsRef.current?.saveEdit(...args),
+  }), []);
+  const starredSet = useMemo(() => new Set(videoAnalysis.starredTouchIds), [videoAnalysis.starredTouchIds]);
+  const syncScopeByTouchId = useMemo(() => {
+    const map = new Map<string, 'anchor' | 'single'>();
+    for (const point of videoAnalysis.syncPoints) {
+      if (point.touchId && !map.has(point.touchId)) map.set(point.touchId, point.scope !== 'single' ? 'anchor' : 'single');
+    }
+    return map;
+  }, [videoAnalysis.syncPoints]);
 
+  const renderEntryRow = (entry: VideoEventEntry) => {
+    const time = entryTimes.get(entry.touchId);
+    const isEditing = entry.touchId === editingTouchId;
     return (
-      <li
+      <VideoEventRow
         key={entry.touchId}
-        className={`video-analysis__event${isSelected ? ' video-analysis__event--selected' : ''}${syncPoint ? ' video-analysis__event--sync-point' : ''}`}
-      >
-        <button
-          type="button"
-          className="video-analysis__event-main"
-          onClick={() => playEntry(entry, autoAdvance)}
-          disabled={videoSeconds === null || !isPlayable}
-          title={videoSeconds === null ? t('videoNotSyncable') : isApproximate ? t('videoRowApproximate') : t('videoPlayAction')}
-        >
-          <span className={`video-analysis__event-time${isApproximate ? ' video-analysis__event-time--approximate' : ''}`}>
-            {`${isApproximate ? '≈ ' : ''}${formatVideoSeconds(videoSeconds)}`}
-          </span>
-          <span className="video-analysis__event-set">{`S${entry.setNumber}`}</span>
-          <span className="video-analysis__event-score">{`${entry.homeScore}-${entry.awayScore}`}</span>
-          <code className="video-analysis__event-code">{getEntryCode(entry)}</code>
-          <span className="video-analysis__event-player">{player?.name ?? ''}</span>
-          <span className="video-analysis__event-context">
-            {entry.phase ? (entry.phase === 'breakpoint' ? t('videoPhaseBreakpointShort') : t('videoPhaseSideoutShort')) : ''}
-            {entry.setterPosition ? ` · ${rotationLabel(t, entry.setterPosition)}` : ''}
-          </span>
-        </button>
-        <div className="video-analysis__event-actions">
-          <button
-            type="button"
-            className={`video-analysis__icon-button${isStarred ? ' video-analysis__icon-button--active' : ''}`}
-            onClick={() => toggleStar(entry.touchId)}
-            title={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
-            aria-label={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
-            aria-pressed={isStarred}
-          >
-            {isStarred ? '★' : '☆'}
-          </button>
-          <button
-            type="button"
-            className={`video-analysis__icon-button${syncPoint ? ' video-analysis__icon-button--active' : ''}`}
-            onClick={() => startCalibration(entry)}
-            disabled={entry.eventClockSeconds === null}
-            title={syncPointTitle}
-            aria-label={syncPointTitle}
-          >
-            ⌖
-          </button>
-          <button
-            type="button"
-            className={`video-analysis__icon-button${primaryNote ? ' video-analysis__icon-button--active' : ''}`}
-            onClick={() => setNoteModalState({ entry, videoSeconds, existingNote: primaryNote })}
-            title={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
-            aria-label={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
-            aria-pressed={Boolean(primaryNote)}
-          >
-            📝
-          </button>
-          <button
-            type="button"
-            className="video-analysis__icon-button"
-            onClick={() => (isEditing ? setEditingTouchId(null) : startEditingEntry(entry))}
-            title={t('edit')}
-            aria-label={t('edit')}
-          >
-            ✎
-          </button>
-        </div>
-        {entryNotes.length > 0 ? (
-          <div className="video-analysis__event-notes">
-            {entryNotes.map((note) => {
-              const tagsText = [
-                ...note.tags.map((tag) => t(getPointNoteTagLabelKey(tag))),
-                ...(note.customKeywords ?? []),
-              ].join(', ');
-              const summary = [tagsText, note.text].filter(Boolean).join(' - ') || t('pointNoteButton');
-              return (
-                <button
-                  key={note.id}
-                  type="button"
-                  className="video-analysis__event-note-pill"
-                  onClick={() => setNoteModalState({ entry, videoSeconds, existingNote: note })}
-                  title={t('pointNoteEditTitle')}
-                >
-                  {summary}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-        {isEditing ? (
-          <div className="video-analysis__event-editor">
-            <input
-              type="text"
-              value={editingCodeDraft}
-              onChange={(event) => {
-                setEditingCodeDraft(event.target.value);
-                setEditingCodeError(false);
-              }}
-              spellCheck={false}
-            />
-            <button type="button" className="btn-primary" onClick={() => saveEditedCode(entry)}>
-              {t('confirm')}
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setEditingTouchId(null)}>
-              {t('cancel')}
-            </button>
-            {editingCodeError ? <p className="video-analysis__error">{t('videoCodeInvalid')}</p> : null}
-          </div>
-        ) : null}
-      </li>
+        entry={entry}
+        videoSeconds={time?.seconds ?? null}
+        isApproximate={time?.approximate ?? false}
+        playerName={entry.playerId ? playersById.get(entry.playerId)?.name ?? '' : ''}
+        code={getEntryCode(entry)}
+        isSelected={entry.touchId === selectedTouchId}
+        isStarred={starredSet.has(entry.touchId)}
+        notes={notesByTouchId.get(entry.touchId) ?? NO_NOTES}
+        syncScope={syncScopeByTouchId.get(entry.touchId) ?? null}
+        isPlayable={isPlayable}
+        editingDraft={isEditing ? editingCodeDraft : null}
+        editingError={isEditing && editingCodeError}
+        actions={rowActions}
+      />
     );
   };
 
@@ -1418,3 +1440,153 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     </div>
   );
 }
+
+const NO_NOTES: PointNote[] = [];
+
+interface VideoEventRowActions {
+  play: (entry: VideoEventEntry) => void;
+  toggleStar: (touchId: string) => void;
+  calibrate: (entry: VideoEventEntry) => void;
+  openNote: (entry: VideoEventEntry, videoSeconds: number | null, note: PointNote | undefined) => void;
+  toggleEdit: (entry: VideoEventEntry, isEditing: boolean) => void;
+  cancelEdit: () => void;
+  changeDraft: (value: string) => void;
+  saveEdit: (entry: VideoEventEntry) => void;
+}
+
+interface VideoEventRowProps {
+  entry: VideoEventEntry;
+  videoSeconds: number | null;
+  isApproximate: boolean;
+  playerName: string;
+  code: string;
+  isSelected: boolean;
+  isStarred: boolean;
+  notes: PointNote[];
+  syncScope: 'anchor' | 'single' | null;
+  isPlayable: boolean;
+  /** The code being edited on this row; null when the row is not being edited. */
+  editingDraft: string | null;
+  editingError: boolean;
+  actions: VideoEventRowActions;
+}
+
+/** One action of the list. Memoised: a row repaints only when one of its own props changes. */
+const VideoEventRow = memo(function VideoEventRow({
+  entry, videoSeconds, isApproximate, playerName, code, isSelected, isStarred, notes, syncScope, isPlayable,
+  editingDraft, editingError, actions,
+}: VideoEventRowProps) {
+  const { t } = useTranslation();
+  const isEditing = editingDraft !== null;
+  const primaryNote = notes[0];
+  // A point on this action explains a jump in the time column from here on.
+  const syncPointTitle = syncScope
+    ? t(syncScope === 'anchor' ? 'videoRowHasAnchor' : 'videoRowHasCorrection')
+    : t('videoAnchorAction');
+
+  return (
+    <li
+      className={`video-analysis__event${isSelected ? ' video-analysis__event--selected' : ''}${syncScope ? ' video-analysis__event--sync-point' : ''}`}
+    >
+      <button
+        type="button"
+        className="video-analysis__event-main"
+        onClick={() => actions.play(entry)}
+        disabled={videoSeconds === null || !isPlayable}
+        title={videoSeconds === null ? t('videoNotSyncable') : isApproximate ? t('videoRowApproximate') : t('videoPlayAction')}
+      >
+        <span className={`video-analysis__event-time${isApproximate ? ' video-analysis__event-time--approximate' : ''}`}>
+          {`${isApproximate ? '≈ ' : ''}${formatVideoSeconds(videoSeconds)}`}
+        </span>
+        <span className="video-analysis__event-set">{`S${entry.setNumber}`}</span>
+        <span className="video-analysis__event-score">{`${entry.homeScore}-${entry.awayScore}`}</span>
+        <code className="video-analysis__event-code">{code}</code>
+        <span className="video-analysis__event-player">{playerName}</span>
+        <span className="video-analysis__event-context">
+          {entry.phase ? (entry.phase === 'breakpoint' ? t('videoPhaseBreakpointShort') : t('videoPhaseSideoutShort')) : ''}
+          {entry.setterPosition ? ` · ${rotationLabel(t, entry.setterPosition)}` : ''}
+        </span>
+      </button>
+      <div className="video-analysis__event-actions">
+        <button
+          type="button"
+          className={`video-analysis__icon-button${isStarred ? ' video-analysis__icon-button--active' : ''}`}
+          onClick={() => actions.toggleStar(entry.touchId)}
+          title={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
+          aria-label={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
+          aria-pressed={isStarred}
+        >
+          {isStarred ? '★' : '☆'}
+        </button>
+        <button
+          type="button"
+          className={`video-analysis__icon-button${syncScope ? ' video-analysis__icon-button--active' : ''}`}
+          onClick={() => actions.calibrate(entry)}
+          disabled={entry.eventClockSeconds === null}
+          title={syncPointTitle}
+          aria-label={syncPointTitle}
+        >
+          ⌖
+        </button>
+        <button
+          type="button"
+          className={`video-analysis__icon-button${primaryNote ? ' video-analysis__icon-button--active' : ''}`}
+          onClick={() => actions.openNote(entry, videoSeconds, primaryNote)}
+          title={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
+          aria-label={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
+          aria-pressed={Boolean(primaryNote)}
+        >
+          📝
+        </button>
+        <button
+          type="button"
+          className="video-analysis__icon-button"
+          onClick={() => actions.toggleEdit(entry, isEditing)}
+          title={t('edit')}
+          aria-label={t('edit')}
+        >
+          ✎
+        </button>
+      </div>
+      {notes.length > 0 ? (
+        <div className="video-analysis__event-notes">
+          {notes.map((note) => {
+            const tagsText = [
+              ...note.tags.map((tag) => t(getPointNoteTagLabelKey(tag))),
+              ...(note.customKeywords ?? []),
+            ].join(', ');
+            const summary = [tagsText, note.text].filter(Boolean).join(' - ') || t('pointNoteButton');
+            return (
+              <button
+                key={note.id}
+                type="button"
+                className="video-analysis__event-note-pill"
+                onClick={() => actions.openNote(entry, videoSeconds, note)}
+                title={t('pointNoteEditTitle')}
+              >
+                {summary}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {isEditing ? (
+        <div className="video-analysis__event-editor">
+          <input
+            type="text"
+            value={editingDraft}
+            onChange={(event) => actions.changeDraft(event.target.value)}
+            spellCheck={false}
+          />
+          <button type="button" className="btn-primary" onClick={() => actions.saveEdit(entry)}>
+            {t('confirm')}
+          </button>
+          <button type="button" className="btn-secondary" onClick={actions.cancelEdit}>
+            {t('cancel')}
+          </button>
+          {editingError ? <p className="video-analysis__error">{t('videoCodeInvalid')}</p> : null}
+        </div>
+      ) : null}
+    </li>
+  );
+});

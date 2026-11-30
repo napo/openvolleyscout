@@ -11,6 +11,7 @@ import { checkReplacedVideo, findCloudVideo } from '@src/features/sync/cloud/vid
 import { pickFilePath, VIDEO_FILE_DIALOG_FILTERS } from '../../../lib/utils/pick-file';
 import { deleteVideoFileHandle, rememberSessionVideoFile } from './file-handle-store';
 import type { RemoteVideoUrlError } from './remote-video-url';
+import type { VideoPlaybackFailure } from './video-playback-errors';
 import { isVideoResourceMissing, resolveLocalVideoUrl, type VideoPlayerHandle } from './VideoPlayerView';
 import {
   fileNameOfPath,
@@ -56,6 +57,8 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
   const isPlayableRef = useRef(false);
   const [videoError, setVideoError] = useState(false);
   const [youtubeErrorCode, setYoutubeErrorCode] = useState<number | null>(null);
+  // Why the player stopped (error code, file too large...); the match keeps its video link.
+  const [playbackFailure, setPlaybackFailure] = useState<VideoPlaybackFailure | null>(null);
   const [storedHandle, setStoredHandle] = useState<FileSystemFileHandle | null>(null);
   const [cloudCopy, setCloudCopy] = useState<CloudCopyState>('none');
   const [cloudDownload, setCloudDownload] = useState<{ received: number; size: number } | null>(null);
@@ -74,6 +77,7 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     isPlayableRef.current = playable;
     setIsPlayable(playable);
     setVideoError(false);
+    setPlaybackFailure(null);
   };
 
   // Another video (or another match): whatever was known about playing the previous one is void.
@@ -84,6 +88,7 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     isPlayableRef.current = false;
     setIsPlayable(false);
     setVideoError(false);
+    setPlaybackFailure(null);
   }
 
   // Another match: its video is not the address held for the previous one.
@@ -101,7 +106,7 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     if (fileObjectUrl?.startsWith('blob:')) URL.revokeObjectURL(fileObjectUrl);
   }, [fileObjectUrl]);
 
-  const handlePlayable = useCallback((playable: boolean, errorCode?: number) => {
+  const handlePlayable = useCallback((playable: boolean, errorCode?: number, failure?: VideoPlaybackFailure) => {
     // A cloud link expires (about an hour on Drive and OneDrive): ask for a fresh one and carry on.
     if (!playable && streamingFromCloudRef.current && cloudRenewalsRef.current < MAX_CLOUD_STREAM_RENEWALS) {
       cloudRenewalsRef.current += 1;
@@ -113,6 +118,7 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     setIsPlayable(playable);
     setVideoError(!playable);
     setYoutubeErrorCode(playable ? null : errorCode ?? null);
+    setPlaybackFailure(playable ? null : failure ?? null);
     latest.current.onPlayable?.(playable);
   }, []);
 
@@ -330,6 +336,12 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     return null;
   };
 
+  /** Loads the same video again after an error: the player is mounted afresh, the link was never dropped. */
+  const retryVideo = () => {
+    setVideoError(false);
+    setPlaybackFailure(null);
+  };
+
   const removeSource = async () => {
     const id = latest.current.projectId;
     if (!id || !(await confirmAction(t('videoRemoveSourceConfirm')))) return;
@@ -351,6 +363,7 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     isPlayableRef,
     videoError,
     youtubeErrorCode,
+    playbackFailure,
     storedHandle,
     cloudCopy,
     cloudDownload,
@@ -366,6 +379,7 @@ export function useVideoSource({ projectId, videoAnalysis, persist, playerRef, o
     loadFromPath,
     loadRemote,
     removeSource,
+    retryVideo,
   };
 }
 
