@@ -388,6 +388,9 @@ export function normalizeOpponentReportShape(raw: unknown): OpponentReportShape 
       ...fontWeight,
       ...(typeof record.textDy === 'number' && Number.isFinite(record.textDy) ? { textDy: record.textDy } : {}),
       ...legendLabel,
+      ...(typeof record.defenseSlot === 'number' && Number.isInteger(record.defenseSlot) && record.defenseSlot >= 0 && record.defenseSlot <= 5
+        ? { defenseSlot: record.defenseSlot }
+        : {}),
     };
     return shape;
   }
@@ -1203,7 +1206,10 @@ export function duplicateDrawingShape(drawing: OpponentReportDrawing, shapeId: s
   if (!shape || drawing.shapes.some((entry) => entry.id === newId)) return drawing;
   const center = shape.kind === 'arrow' ? { x: (shape.x1 + shape.x2) / 2, y: (shape.y1 + shape.y2) / 2 }
     : shape.kind === 'cone' ? coneCentroid(shape) : { x: shape.x, y: shape.y };
-  return moveDrawingShape(addDrawingShape(drawing, { ...shape, id: newId }), newId, { x: center.x + 5, y: center.y + 5 });
+  // A copy of a defence dot is a plain dot: the scheme keeps one dot per seat.
+  const copy = { ...shape, id: newId } as OpponentReportShape & { defenseSlot?: number };
+  delete copy.defenseSlot;
+  return moveDrawingShape(addDrawingShape(drawing, copy), newId, { x: center.x + 5, y: center.y + 5 });
 }
 
 export function drawingTextContrast(color: string): string {

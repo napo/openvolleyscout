@@ -57,6 +57,11 @@ export interface OpponentReportPlayerShape {
   /** Baseline of the number below the centre, in SVG units (4 when absent). */
   textDy?: number;
   legendLabel?: string;
+  /**
+   * Seat (0..5) of a dot of a defence scheme on an attacker court, kept when the dot is
+   * relabelled; absent on every other player shape.
+   */
+  defenseSlot?: number;
 }
 
 /** Font weights a drawing keeps: 'bold' and 'normal', plus the numeric weights of the report courts. */

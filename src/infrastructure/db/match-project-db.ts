@@ -45,7 +45,7 @@ export interface SystemBlockRecord {
  */
 export interface AppAssetRecord {
   id: string;
-  kind: 'printTheme' | 'image';
+  kind: 'printTheme' | 'image' | 'defenseScheme';
   value: unknown;
   /** ISO time of the last change: cloud sync and backups keep the newer one. */
   updatedAt: string;

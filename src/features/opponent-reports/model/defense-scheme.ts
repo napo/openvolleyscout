@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * Defence scheme on an attacker court of the tactical report ("Block and defence"): six dots of
+ * our defenders, labelled with their court zone (1 to 6), placed for the attack start zone the
+ * attacker view keeps. The coach's last layout of each scheme group is kept as app data (see
+ * `defense-scheme-storage.ts`) and copied into every new scheme of that group: drawings made
+ * earlier keep their own copy and never change.
+ */
+import type {
+  AttackerDirectionViewConfig,
+  OpponentReportDrawing,
+  OpponentReportPlayerShape,
+  OpponentReportShape,
+} from '@src/domain/opponent-report/types';
+import { clampCourtCoord, drawingTextContrast } from './tactical-board';
+import { splitViewParentId } from './split-views';
+
+export type DefenseSchemeGroup = 'from4' | 'from2' | 'from3';
+
+export const DEFENSE_SCHEME_GROUPS: readonly DefenseSchemeGroup[] = ['from4', 'from2', 'from3'];
+
+/** One dot of a scheme, in percentages of OUR half court (0..100, net at the top). */
+export interface DefenseSchemeSlot {
+  slot: number;
+  x: number;
+  y: number;
+  label: string;
+  color: string;
+}
+
+export const DEFENSE_SCHEME_COLOR = '#2563eb';
+export const DEFENSE_SLOT_COUNT = 6;
+const DOT_RADIUS = 11;
+
+/** Attack start zone (DataVolley 1..9) to the scheme group: 3, 6 and 8 share the "from 3" scheme. */
+const ZONE_GROUP: Record<string, DefenseSchemeGroup> = {
+  4: 'from4', 5: 'from4', 7: 'from4',
+  2: 'from2', 1: 'from2', 9: 'from2',
+  3: 'from3', 6: 'from3', 8: 'from3',
+};
+
+/** The scheme group of a view that keeps exactly one attack start zone; null otherwise. */
+export function defenseSchemeGroupForZones(zones: readonly string[] | undefined): DefenseSchemeGroup | null {
+  const unique = [...new Set(zones ?? [])];
+  return unique.length === 1 ? ZONE_GROUP[unique[0]] ?? null : null;
+}
+
+/**
+ * The attack start zones kept by the attacker view of a board piece (`attacker:<player>:<view>`),
+ * a "draw separately" part included (`<view>~<value>`). Undefined when the piece is not a
+ * custom attacker view.
+ */
+export function attackerPieceStartZones(
+  pieceId: string,
+  views: readonly AttackerDirectionViewConfig[] | undefined,
+): string[] | undefined {
+  if (!pieceId.startsWith('attacker:') || !views?.length) return undefined;
+  const viewId = pieceId.slice(pieceId.lastIndexOf(':') + 1);
+  const parentId = splitViewParentId(viewId);
+  const view = views.find((entry) => entry.id === (parentId ?? viewId));
+  if (!view) return undefined;
+  if (parentId && view.splitBy === 'attackZones') return [viewId.slice(viewId.indexOf('~') + 1)];
+  return view.attackZones ?? [];
+}
+
+const dot = (slot: number, x: number, y: number): DefenseSchemeSlot => ({ slot, x, y, label: String(slot + 1), color: DEFENSE_SCHEME_COLOR });
+
+/**
+ * Factory layouts measured on the owner's drawings. Slot n is the defender of zone n + 1:
+ * 2 = opposite, 3 = middle, 4 = outside (front), 1 = setter, 5 = outside (back), 6 = middle (back).
+ */
+const FROM4: DefenseSchemeSlot[] = [
+  dot(0, 88.2, 50.0), dot(1, 88.4, 13.9), dot(2, 67.3, 14.2),
+  dot(3, 21.1, 42.6), dot(4, 25.0, 70.8), dot(5, 56.3, 75.5),
+];
+
+/**
+ * From 2: the mirror of from 4. The blockers at the left margin are our 4 and 3, so the numbers
+ * follow the court zone of each mirrored spot (2 and 4 swap, 1 and 5 swap; 3 and 6 stay).
+ */
+const MIRROR_LABEL: Record<number, number> = { 0: 4, 1: 3, 2: 2, 3: 1, 4: 0, 5: 5 };
+const FROM2: DefenseSchemeSlot[] = FROM4
+  .map((entry) => dot(MIRROR_LABEL[entry.slot], Math.round((100 - entry.x) * 10) / 10, entry.y))
+  .sort((left, right) => left.slot - right.slot);
+
+/** "From 3" as drawn for an attack from 3 (owner's image 7). */
+const FROM3_FRONT: DefenseSchemeSlot[] = [
+  dot(0, 76.4, 47.4), dot(1, 73.7, 16.9), dot(2, 48.4, 5.6),
+  dot(3, 24.4, 16.8), dot(4, 21.9, 45.9), dot(5, 50.7, 68.7),
+];
+
+/** "From 3" as drawn for an attack from 6 (owner's image 8): the back players stand deeper. */
+const FROM3_DEEP: DefenseSchemeSlot[] = [
+  dot(0, 76.6, 57.6), dot(1, 71.4, 17.2), dot(2, 47.8, 7.4),
+  dot(3, 27.9, 18.7), dot(4, 25.0, 57.4), dot(5, 49.9, 77.9),
+];
+
+/**
+ * The factory "from 3" layout (attacks from 3, 6 and 8). Swap to FROM3_DEEP to make the deeper
+ * back row the default.
+ */
+const FROM3_DEFAULT: DefenseSchemeSlot[] = FROM3_FRONT;
+void FROM3_DEEP;
+
+const FACTORY: Record<DefenseSchemeGroup, DefenseSchemeSlot[]> = { from4: FROM4, from2: FROM2, from3: FROM3_DEFAULT };
+
+export function factoryDefenseScheme(group: DefenseSchemeGroup): DefenseSchemeSlot[] {
+  return FACTORY[group].map((entry) => ({ ...entry }));
+}
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+/** A saved layout read back (from the database, a backup or the cloud); invalid slots are dropped. */
+export function parseDefenseSchemeSlots(raw: unknown): DefenseSchemeSlot[] {
+  const list = raw && typeof raw === 'object' && Array.isArray((raw as { slots?: unknown }).slots)
+    ? (raw as { slots: unknown[] }).slots
+    : [];
+  const bySlot = new Map<number, DefenseSchemeSlot>();
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const { slot, x, y, label, color } = item as Record<string, unknown>;
+    if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 0 || slot >= DEFENSE_SLOT_COUNT) continue;
+    if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) continue;
+    bySlot.set(slot, {
+      slot,
+      x: clampCourtCoord(x),
+      y: clampCourtCoord(y),
+      label: typeof label === 'string' ? label.slice(0, 12) : String(slot + 1),
+      color: typeof color === 'string' && HEX.test(color) ? color : DEFENSE_SCHEME_COLOR,
+    });
+  }
+  return [...bySlot.values()].sort((left, right) => left.slot - right.slot);
+}
+
+/** The layout a new scheme starts from: the saved slots, the factory ones for the rest. */
+export function resolveDefenseScheme(group: DefenseSchemeGroup, saved: readonly DefenseSchemeSlot[]): DefenseSchemeSlot[] {
+  return factoryDefenseScheme(group).map((entry) => {
+    const own = saved.find((item) => item.slot === entry.slot);
+    return own ? { ...own } : entry;
+  });
+}
+
+/** The saved layout with these slots replaced: the last change of each slot wins. */
+export function mergeDefenseSchemeSlots(
+  saved: readonly DefenseSchemeSlot[],
+  changed: readonly DefenseSchemeSlot[],
+): DefenseSchemeSlot[] {
+  const bySlot = new Map(saved.map((entry) => [entry.slot, { ...entry }]));
+  changed.forEach((entry) => bySlot.set(entry.slot, { ...entry }));
+  return [...bySlot.values()].sort((left, right) => left.slot - right.slot);
+}
+
+/** Our half court inside a drawing, in drawing percentages. */
+interface CourtBox { left: number; top: number; width: number; height: number }
+
+/** The attacker court (`buildAttackerCourtSvg`): 330 x 356, our half at x 50..280, y 76..288. */
+export const ATTACKER_COURT_LAYOUT = { width: 330, height: 356, left: 50, top: 76, courtWidth: 230, courtHeight: 212 } as const;
+
+function courtBox(drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBoxHeight' | 'backgroundSvg'>): CourtBox {
+  const layout = ATTACKER_COURT_LAYOUT;
+  if (drawing.backgroundSvg && drawing.viewBoxWidth === layout.width && drawing.viewBoxHeight === layout.height) {
+    return {
+      left: (layout.left / layout.width) * 100,
+      top: (layout.top / layout.height) * 100,
+      width: (layout.courtWidth / layout.width) * 100,
+      height: (layout.courtHeight / layout.height) * 100,
+    };
+  }
+  return { left: 0, top: 0, width: 100, height: 100 };
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** The six dots of a new scheme, copied into the drawing (a later change of the saved layout does not reach them). */
+export function buildDefenseSchemeShapes(
+  drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBoxHeight' | 'backgroundSvg'>,
+  layout: readonly DefenseSchemeSlot[],
+  idPrefix: string,
+): OpponentReportPlayerShape[] {
+  const box = courtBox(drawing);
+  return layout.map((entry) => ({
+    id: `${idPrefix}-defense-${entry.slot}`,
+    kind: 'player',
+    team: 'own',
+    number: entry.label,
+    x: clampCourtCoord(box.left + (entry.x / 100) * box.width),
+    y: clampCourtCoord(box.top + (entry.y / 100) * box.height),
+    fillColor: entry.color,
+    strokeColor: '#ffffff',
+    textColor: drawingTextContrast(entry.color),
+    radius: DOT_RADIUS,
+    defenseSlot: entry.slot,
+  }));
+}
+
+/** The defence dots of a drawing as layout slots (court percentages). */
+export function defenseSlotsOfShapes(
+  drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBoxHeight' | 'backgroundSvg'>,
+  shapes: readonly OpponentReportShape[],
+): DefenseSchemeSlot[] {
+  const box = courtBox(drawing);
+  return shapes
+    .filter((shape): shape is OpponentReportPlayerShape => shape.kind === 'player' && shape.defenseSlot !== undefined)
+    .map((shape) => ({
+      slot: shape.defenseSlot!,
+      x: clampCourtCoord(round2(((shape.x - box.left) / box.width) * 100)),
+      y: clampCourtCoord(round2(((shape.y - box.top) / box.height) * 100)),
+      label: shape.number,
+      color: shape.fillColor && HEX.test(shape.fillColor) ? shape.fillColor : DEFENSE_SCHEME_COLOR,
+    }));
+}
+
+export function hasDefenseScheme(drawing: Pick<OpponentReportDrawing, 'shapes'>): boolean {
+  return drawing.shapes.some((shape) => shape.kind === 'player' && shape.defenseSlot !== undefined);
+}
+
+/** Slots whose dot was moved, relabelled or recoloured between two versions of the shapes (deleted dots are left out). */
+export function changedDefenseSlots(
+  drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBoxHeight' | 'backgroundSvg'>,
+  before: readonly OpponentReportShape[],
+  after: readonly OpponentReportShape[],
+): DefenseSchemeSlot[] {
+  const old = new Map(defenseSlotsOfShapes(drawing, before).map((entry) => [entry.slot, entry]));
+  return defenseSlotsOfShapes(drawing, after).filter((entry) => {
+    const previous = old.get(entry.slot);
+    return !previous || previous.x !== entry.x || previous.y !== entry.y
+      || previous.label !== entry.label || previous.color.toLowerCase() !== entry.color.toLowerCase();
+  });
+}
+
+// ── Saved layout as app data (backups and cloud sync carry every app asset) ──
+
+export const DEFENSE_SCHEME_ASSET_KIND = 'defenseScheme' as const;
+const ASSET_PREFIX = 'defense-scheme:';
+
+export function defenseSchemeAssetId(group: DefenseSchemeGroup): string {
+  return `${ASSET_PREFIX}${group}`;
+}
+
+export function isDefenseSchemeAssetId(id: string): boolean {
+  return id.startsWith(ASSET_PREFIX);
+}
+
+/** Whether a stored value is a saved layout this version can read. */
+export function isDefenseSchemeValue(value: unknown): boolean {
+  return Boolean(value) && typeof value === 'object' && Array.isArray((value as { slots?: unknown }).slots);
+}

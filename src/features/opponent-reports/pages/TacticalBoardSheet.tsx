@@ -37,6 +37,7 @@ import {
   type ResolvedBoardPiece,
 } from '../model/board-pieces';
 import { InteractiveCourtSvgEditor } from './InteractiveCourtSvgEditor';
+import { attackerPieceStartZones, defenseSchemeGroupForZones } from '../model/defense-scheme';
 import { AttackerViewsEditor } from './AttackerViewsEditor';
 import { SetterViewsEditor } from './SetterViewsEditor';
 import { ZoneViewsEditor } from './ZoneViewsEditor';
@@ -1156,6 +1157,9 @@ export function TacticalBoardSheet({
                   opponentTeamName={report.opponent.name}
                   ownTeamName={report.ownTeam?.name}
                   allowLayoutChange={editingCourtTarget.kind === 'extra-drawing'}
+                  defenseSchemeGroup={editingCourtTarget.kind === 'piece-court' && editingCourtTarget.courtKey === 'main'
+                    ? defenseSchemeGroupForZones(attackerPieceStartZones(piece.id, report.attackerViews))
+                    : null}
                   rotation={editingCourtTarget.kind === 'piece-court'
                     ? report.pieceEdits?.[piece.id]?.courtRotations?.[editingCourtTarget.courtKey]
                     : undefined}
