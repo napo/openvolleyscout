@@ -14,7 +14,10 @@ import {
   changedDefenseSlots,
   clampDefenseDotPosition,
   defenseSchemeAssetId,
+  defenseSchemeGroupForCourt,
   defenseSchemeGroupForZones,
+  hasDefenseScheme,
+  withDefenseScheme,
   defenseSlotsOfShapes,
   attackerPieceStartZones,
   factoryDefenseScheme,
@@ -23,6 +26,8 @@ import {
 } from './defense-scheme';
 import { loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots } from '../defense-scheme-storage';
 import { buildAttackerCourtSvg } from './report-view';
+import { attackerPieceId } from './board-pieces';
+import { expandAttackerViews } from './split-views';
 import {
   buildTacticalBoardSvg,
   deserializeTacticalDrawings,
@@ -62,6 +67,45 @@ describe('scheme group of an attacker view', () => {
     expect(attackerPieceStartZones('attacker:p1:v3~5', views)).toEqual(['3']);
     expect(attackerPieceStartZones('attacker:p1', views)).toBeUndefined();
     expect(attackerPieceStartZones('serve:p1', views)).toBeUndefined();
+  });
+
+  it('gives every "draw separately" part of the Zone filter its own group, "All" included', () => {
+    const views: AttackerDirectionViewConfig[] = [{ id: 'all', label: 'All', splitBy: 'attackZones' }];
+    const parts = expandAttackerViews(views, () => '');
+    const groups = Object.fromEntries(parts.map((part) => [part.attackZones![0], defenseSchemeGroupForCourt(attackerPieceId('p:1', part.id), 'main', views)]));
+    expect(groups).toEqual({ 4: 'from4', 5: 'from4', 2: 'from2', 1: 'from2', 3: 'from3', 6: 'from3' });
+    const chosen: AttackerDirectionViewConfig[] = [{ id: 'c', label: 'C', attackZones: ['7', '9', '8'], splitBy: 'attackZones' }];
+    expect(expandAttackerViews(chosen, () => '').map((part) => defenseSchemeGroupForCourt(attackerPieceId('p', part.id), 'main', chosen)))
+      .toEqual(['from4', 'from2', 'from3']);
+  });
+
+  it('shows the button only on the main court of a view with one start zone', () => {
+    const views: AttackerDirectionViewConfig[] = [
+      { id: 'one', label: 'One', attackZones: ['4'] },
+      { id: 'many', label: 'Many', attackZones: ['4', '3'] },
+      { id: 'none', label: 'None' },
+      { id: 'rot', label: 'Rot', attackZones: ['4', '3'], splitBy: 'rotations' },
+    ];
+    expect(defenseSchemeGroupForCourt('attacker:p:one', 'main', views)).toBe('from4');
+    expect(defenseSchemeGroupForCourt('attacker:p:one', 'P1', views)).toBeNull();
+    expect(defenseSchemeGroupForCourt('attacker:p:many', 'main', views)).toBeNull();
+    expect(defenseSchemeGroupForCourt('attacker:p:none', 'main', views)).toBeNull();
+    expect(defenseSchemeGroupForCourt('attacker:p:rot~2', 'main', views)).toBeNull();
+    expect(defenseSchemeGroupForCourt('attacker:p', 'main', views)).toBeNull();
+    expect(defenseSchemeGroupForCourt('serve:p', 'main', views)).toBeNull();
+  });
+
+  it('adds the six dots once, from the saved layout', () => {
+    const base = courtDrawing();
+    const saved = [{ slot: 2, x: 40, y: 30, label: 'C', color: '#16a34a' }];
+    const next = withDefenseScheme(base, 'from2', saved, 'id');
+    expect(hasDefenseScheme(base)).toBe(false);
+    expect(next.shapes.length).toBe(base.shapes.length + 6);
+    const slot = defenseSlotsOfShapes(next, next.shapes).find((entry) => entry.slot === 2)!;
+    expect(slot.label).toBe('C');
+    expect(slot.x).toBeCloseTo(40, 0);
+    expect(slot.y).toBeCloseTo(30, 0);
+    expect(withDefenseScheme(next, 'from2', [], 'other')).toBe(next);
   });
 
   it('knows where our half court is on the attacker court', () => {
@@ -205,6 +249,30 @@ describe('saved layout', () => {
     expect((await loadDefenseSchemeSlots('from4'))[0].x).toBe(2);
   });
 
+  it('puts the two blockers almost touching, and every factory dot inside the court at radius 16', () => {
+    const base = courtDrawing();
+    const { left, top, courtWidth, courtHeight, width, height } = ATTACKER_COURT_LAYOUT;
+    const units = (shape: { x: number; y: number }) => ({ x: shape.x / 100 * width, y: shape.y / 100 * height });
+    for (const [group, margin, beside] of [['from4', 1, 2], ['from2', 3, 2]] as const) {
+      const dots = buildDefenseSchemeShapes(base, factoryDefenseScheme(group), 'x');
+      const a = units(dots[margin]);
+      const b = units(dots[beside]);
+      expect(Math.abs(a.x - b.x)).toBeGreaterThan(32);
+      expect(Math.abs(a.x - b.x)).toBeLessThan(36);
+      expect(a.y).toBeCloseTo(b.y, 0);
+    }
+    for (const group of ['from4', 'from2', 'from3'] as const) {
+      for (const shape of buildDefenseSchemeShapes(base, factoryDefenseScheme(group), 'x')) {
+        expect(shape.radius).toBe(16);
+        const p = units(shape);
+        expect(p.x - 16).toBeGreaterThanOrEqual(left - 0.01);
+        expect(p.x + 16).toBeLessThanOrEqual(left + courtWidth + 0.01);
+        expect(p.y - 16).toBeGreaterThanOrEqual(top - 0.01);
+        expect(p.y + 16).toBeLessThanOrEqual(top + courtHeight + 0.01);
+      }
+    }
+  });
+
   it('keeps a defence dot inside the drawn half court, whole circle included', () => {
     const base = courtDrawing();
     const drawing = { ...base, shapes: buildDefenseSchemeShapes(base, factoryDefenseScheme('from4'), 'x') };
@@ -212,11 +280,11 @@ describe('saved layout', () => {
     const { left, top, courtWidth, courtHeight, width, height } = ATTACKER_COURT_LAYOUT;
     const far = clampDefenseDotPosition(drawing, dot, { x: -50, y: 500 });
     // Left and bottom lines, minus the radius of the dot.
-    expect(far.x).toBeCloseTo((left + 11) / width * 100, 5);
-    expect(far.y).toBeCloseTo((top + courtHeight - 11) / height * 100, 5);
+    expect(far.x).toBeCloseTo((left + 16) / width * 100, 5);
+    expect(far.y).toBeCloseTo((top + courtHeight - 16) / height * 100, 5);
     const farRight = clampDefenseDotPosition(drawing, dot, { x: 500, y: -50 });
-    expect(farRight.x).toBeCloseTo((left + courtWidth - 11) / width * 100, 5);
-    expect(farRight.y).toBeCloseTo((top + 11) / height * 100, 5);
+    expect(farRight.x).toBeCloseTo((left + courtWidth - 16) / width * 100, 5);
+    expect(farRight.y).toBeCloseTo((top + 16) / height * 100, 5);
     // A position already inside is left alone, and other shapes are not limited.
     expect(clampDefenseDotPosition(drawing, dot, { x: 60, y: 50 })).toEqual({ x: 60, y: 50 });
     expect(clampDefenseDotPosition(drawing, { ...dot, defenseSlot: undefined }, { x: -50, y: 500 })).toEqual({ x: -50, y: 500 });

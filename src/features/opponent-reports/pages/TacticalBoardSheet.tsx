@@ -37,7 +37,8 @@ import {
   type ResolvedBoardPiece,
 } from '../model/board-pieces';
 import { InteractiveCourtSvgEditor } from './InteractiveCourtSvgEditor';
-import { attackerPieceStartZones, defenseSchemeGroupForZones } from '../model/defense-scheme';
+import { defenseSchemeGroupForCourt, hasDefenseScheme, withDefenseScheme } from '../model/defense-scheme';
+import { loadDefenseSchemeSlots } from '../defense-scheme-storage';
 import { AttackerViewsEditor } from './AttackerViewsEditor';
 import { SetterViewsEditor } from './SetterViewsEditor';
 import { ZoneViewsEditor } from './ZoneViewsEditor';
@@ -326,9 +327,52 @@ export function TacticalBoardSheet({
     });
   };
 
+  const openCourtEditor = (piece: ResolvedBoardPiece, court: ResolvedBoardCourt) =>
+    setEditingCourtTarget({ kind: 'piece-court', pieceId: piece.id, courtKey: court.key, title: piece.title === court.label ? piece.title : `${piece.title} · ${court.label}` });
+
+  /**
+   * "Draw our defence positions": only on a court whose view keeps one attack start zone. The first
+   * click adds the six dots from the saved (or factory) layout of the group and opens the editor;
+   * once they are there it just opens the editor.
+   */
+  const renderDefenseButton = (piece: ResolvedBoardPiece, court: ResolvedBoardCourt) => {
+    const group = defenseSchemeGroupForCourt(piece.id, court.key, report.attackerViews);
+    if (!group) return null;
+    const exists = Boolean(court.drawing && hasDefenseScheme(court.drawing));
+    const label = t(exists ? 'opponentReportBoardDefenseEdit' : 'opponentReportBoardDefenseDraw');
+    const draw = async () => {
+      if (!exists) {
+        const base = openPieceCourtForEditing(piece, court.key);
+        if (!base) return;
+        const saved = await loadDefenseSchemeSlots(group).catch(() => []);
+        // Adding the dots is a real change: the court becomes an editable drawing. The saved
+        // layout is only read here; it is written when the coach later moves a dot.
+        const next = withDefenseScheme(base, group, saved, newDrawingId());
+        update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
+          ...prev,
+          courtDrawings: { ...(prev.courtDrawings ?? {}), [court.key]: next },
+        })));
+      }
+      openCourtEditor(piece, court);
+    };
+    return (
+      <button
+        type="button"
+        className="btn-secondary btn-small opponent-report__court-icon-button"
+        data-defense-group={group}
+        aria-label={label}
+        title={label}
+        onClick={() => { void draw(); }}
+      >
+        <ActionIcon name="defense" />
+      </button>
+    );
+  };
+
   const renderCourtBlock = (piece: ResolvedBoardPiece, court: ResolvedBoardCourt) => {
     const edit = report.pieceEdits?.[piece.id];
     const hasCustomDrawing = Boolean(edit?.courtDrawings?.[court.key]);
+    const openEditor = () => openCourtEditor(piece, court);
 
     return (
       <div className="opponent-report__board-court-card" key={court.key}>
@@ -349,19 +393,24 @@ export function TacticalBoardSheet({
             })))}
           />
         ) : null}
+        {court.defenseCaption ? <p className="opponent-report__defense-caption">{court.defenseCaption}</p> : null}
         <div className="opponent-report__board-court-actions">
           <button
             type="button"
-            className="btn-secondary btn-small"
+            className="btn-secondary btn-small opponent-report__court-icon-button"
+            aria-label={t('opponentReportBoardEditSvg')}
+            title={t('opponentReportBoardEditSvg')}
             onClick={() => {
               // Opening the editor changes nothing: the court is turned into an editable drawing
               // only when the coach really changes something. Saving it on opening would replace
               // the calculated picture by its approximate redrawing even if he just closes it.
-              setEditingCourtTarget({ kind: 'piece-court', pieceId: piece.id, courtKey: court.key, title: `${piece.title} · ${court.label}` });
+              openEditor();
             }}
           >
-            <ActionIcon name="edit" />{t('opponentReportBoardEditSvg')}
+            <ActionIcon name="edit" />
           </button>
+          {/* With a table beside the court, the defence button sits under the table (see the player card). */}
+          {!piece.table ? renderDefenseButton(piece, court) : null}
           <button
             type="button"
             className="btn-secondary btn-small"
@@ -964,6 +1013,9 @@ export function TacticalBoardSheet({
                             table,
                           })))}
                         />
+                        {piece.court && defenseSchemeGroupForCourt(piece.id, piece.court.key, report.attackerViews) ? (
+                          <div className="opponent-report__defense-action">{renderDefenseButton(piece, piece.court)}</div>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>
@@ -1157,8 +1209,8 @@ export function TacticalBoardSheet({
                   opponentTeamName={report.opponent.name}
                   ownTeamName={report.ownTeam?.name}
                   allowLayoutChange={editingCourtTarget.kind === 'extra-drawing'}
-                  defenseSchemeGroup={editingCourtTarget.kind === 'piece-court' && editingCourtTarget.courtKey === 'main'
-                    ? defenseSchemeGroupForZones(attackerPieceStartZones(piece.id, report.attackerViews))
+                  defenseSchemeGroup={editingCourtTarget.kind === 'piece-court'
+                    ? defenseSchemeGroupForCourt(piece.id, editingCourtTarget.courtKey, report.attackerViews)
                     : null}
                   rotation={editingCourtTarget.kind === 'piece-court'
                     ? report.pieceEdits?.[piece.id]?.courtRotations?.[editingCourtTarget.courtKey]

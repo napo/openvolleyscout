@@ -15,6 +15,8 @@ import { moveReportComponent, reportComponentOrder } from './report-components';
 import { resolvePrintTheme } from '@src/lib/theme/print-theme';
 import { assignLineupCell, attackerBoardViews, resolveLineupCells, selectedAttackers, setSelectedAttackers } from './board-pieces';
 import { recoverArchivedSetterSheets } from './report-draft';
+import { extractEditableDrawingFromSvg } from './tactical-board';
+import { withDefenseScheme } from './defense-scheme';
 import type { KeySuggestion } from './report-keys';
 const translator = (messages: Record<string,string>): ViewT => (key, params) => (messages[key] ?? key).replace(/{{(\w+)}}/g, (_, name) => String(params?.[name] ?? name));
 const t = translator(en);
@@ -32,6 +34,22 @@ function fixture() {
   return {report,view,svg,player};
 }
 describe('booklet planning and printing',()=>{
+  it('prints the defence caption under a court with defence dots, in A5 and in A4, and changes nothing without dots',()=>{
+    const caption=en.opponentReportDefenseCaption;
+    for(const a4 of [false,true]){
+      const {report,view,svg}=fixture();
+      const before=buildReportBooklet(report,view,t,'',{a4}).pages.join('');
+      expect(before).not.toContain(caption);
+      const plain=extractEditableDrawingFromSvg(svg,'attacker:1-main','A');
+      report.pieceEdits={'attacker:1':{courtDrawings:{main:plain}}};
+      const edited=buildReportBooklet(report,view,t,'',{a4}).pages.join('');
+      expect(edited,`a4=${a4} plain drawing`).not.toContain(caption);
+      report.pieceEdits={'attacker:1':{courtDrawings:{main:withDefenseScheme(plain,'from4',[],'x')}}};
+      const pages=buildReportBooklet(report,view,t,'',{a4}).pages.join('');
+      expect(pages.split(caption).length-1,`a4=${a4}`).toBe(1);
+    }
+  });
+
   it('keeps the courts turned on the board, in A5 and in A4',()=>{
     const {report,view}=fixture();
     report.pieceEdits={'attacker:1':{courtRotations:{main:90}},'setter:2:positive':{courtRotations:{P1:180,P2:180,P3:180,P4:180,P5:180,P6:180}}};

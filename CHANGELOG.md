@@ -3,16 +3,26 @@
 ## Unreleased
 
 ### Added
+- Tactical report, Block and defence: when an attacker view keeps a single attack start zone (also each court made by "Draw separately" on the Zone filter), a new button with six dots under the "Attack performance" table, "Draw our defence positions", puts our defenders on the court and opens the drawing editor, where you can move them. Once they are there the same button says "Edit defence positions". The editor still offers "Add defence scheme" too.
 - Tactical report, Block and defence: when an attacker view keeps a single attack start zone, "Edit SVG drawing" offers "Add defence scheme". It places our six defenders on the court as numbered dots (court zones 1 to 6), set for an attack from 4 (also 5 and 7), from 2 (also 1 and 9, the mirror of from 4) or from 3 (also 6 and 8). Each dot can be moved, renumbered and recoloured like any other dot, and it appears in the printed booklet, PDF, PowerPoint, ODP, SVG and shared link.
 - The last way you arranged the defence dots for each of the three schemes is remembered on its own, with no question asked, and every new defence scheme of that kind starts from it, on any attacker and in any report. Drawings you made earlier never change. "Reset saved defence layout" in the editor brings new schemes back to the standard layout. The saved layouts travel with backups and cloud sync, where the newer change wins.
+- A court with our defence dots gets the line "The dots show how we line up in defence" under it, on the sheet and in the booklet, PDF, PowerPoint, ODP, SVG and shared link. Courts without dots print as before.
+- Tactical report, "Edit SVG drawing": you can now select several objects at once, with Shift or Ctrl and a click, or by drawing a rectangle on an empty part of the court. Drag one of them to move them all together (one Undo puts them back), Delete removes them all, and Escape clears the selection.
 - Tactical report, "Edit SVG drawing": an arrow now has a "Dashed line" switch in its properties, so you can make any arrow dashed or solid. A movement arrow can also be made solid.
 - Each team now has its own table of setter calls and attack combinations, shown in a new Code tables tab in Settings. There you see where the table comes from (one of the two built-in tables, Lega Volley femminile italiana or VNL 2021 male, or a DataVolley file), switch a team to a built-in table after a confirmation, and settle the codes on which a match file and the team table disagree. Nothing changes until you decide.
 - When you import a DataVolley file, its table becomes the table of both teams if they have none, and new codes are added to the tables they already have. When the file gives a code another meaning, the import goes ahead, nothing is changed for that code, and a message tells you the decision is waiting in Settings.
 - When you merge two teams whose code tables differ, you choose which table the merged team keeps (either team's or a built-in one), with a warning that past matches of the other team may then show some codes with the wrong names.
 
 ### Changed
+- Under each court of the tactical report sheet, "Edit SVG drawing" is now a pencil icon (its name shows when you point at it).
+- The drawing editor window now fits the screen by itself, on small laptops, at larger browser zoom and on phones, so you no longer need to shrink the browser text to see it all.
+- In the tables of the tactical report sheet, small notes such as "Few data" now sit under the value instead of running into the next column.
 - The Base and Combination filters (Analysis tab, Video analysis, opponent report editors) are easier to read: the K row is called Setter call, and when you point at or focus a code you see its name from the team's table, with start zone, ball type and attacker when the table has them. A code the table does not know shows just the code. The block filters now say what 0 to 4 mean (from "No one blocking" to "Open block").
 - The Base and Combination filters now hide the rows and codes that never occur in the chosen matches, and a filter with none of them at all is not shown. A short line says when something is hidden. To see every code of the team tables as before, turn off "Show only the codes present in the chosen data" in Settings, Analysis tab. Codes you had already chosen stay visible and keep working.
+
+### Fixed
+- Live scouting, teams with two setters: when the setter is substituted and you name as new setter a player who was already on court in another role (for example the second setter playing opposite), that player becomes the setter and the player who came in takes over their role. Before, the player who came in also stayed marked as setter, so two setters showed on court. Matches recorded this way show the right roles again when you reopen them.
+- Live scouting, code list: a note written between two rallies now stays right after the rally that just ended. Before, it was kept at the bottom of the list while the next rally was scouted and then moved after the wrong rally. Notes already saved in your matches move back to their place by themselves; a note written during the rally being played still waits at the bottom until that rally ends.
 
 ## 0.56.2 - 2026-11-29
 

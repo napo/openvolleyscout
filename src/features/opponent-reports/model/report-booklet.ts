@@ -294,6 +294,13 @@ export interface ReportBookletOptions {
 }
 
 /** Same plan drives the source-selection count, preview, A5 PDF and A4 imposition. */
+/** The defence-dots caption of a court, wrapped to two lines at most (none without dots). */
+function defenseCaptionLines(court: ResolvedBoardCourt | undefined, width: number): string[] {
+  if (!court?.defenseCaption) return [];
+  const lines = wrapBookletText(court.defenseCaption, width - 8, 6);
+  return lines.length > 2 ? [lines[0], `${lines[1]}…`] : lines;
+}
+
 export function buildReportBooklet(report: OpponentReport, view: ReportView, t: ViewT, sampleLine = '', options: ReportBookletOptions = {}): ReportBookletPlan {
   const theme = options.theme ?? activePrintTheme(report.booklet?.printTheme);
   // The club logo sits at the right of the band; titles leave it room.
@@ -399,7 +406,8 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         const sample = columns === 1 && card.body ? '' : card.body ?? card.court.sample ?? '';
         const sampleLines = wrapBookletText(sample, cw - 8, 6);
         const maxLines = card.descriptionBelow ? Math.min(card.descriptionLineLimit ?? Infinity, Math.max(3, Math.floor((ch - labelCount * 10 - 80) / 8))) : 3;
-        const sampleCount = sampleLines.length <= maxLines ? sampleLines.length : card.descriptionBelow ? maxLines : 0;
+        const sampleCount = (sampleLines.length <= maxLines ? sampleLines.length : card.descriptionBelow ? maxLines : 0)
+          + defenseCaptionLines(card.court, cw).length;
         return { labelCount, sampleCount };
       });
       const rowRoom = (row: number) => {
@@ -431,7 +439,10 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
           // Long samples/notes continue on their own page rather than shrinking the SVG.
           const sampleLines = wrapBookletText(sample, cw - 8, 6);
           const maxLines = card.descriptionBelow ? Math.min(card.descriptionLineLimit ?? Infinity, Math.max(3, Math.floor((ch - headingHeight - 80) / 8))) : 3;
-          const visibleSample = sampleLines.length <= maxLines ? sampleLines : card.descriptionBelow ? [...sampleLines.slice(0, maxLines - 1), '…'] : [];
+          const visibleSample = [
+            ...(sampleLines.length <= maxLines ? sampleLines : card.descriptionBelow ? [...sampleLines.slice(0, maxLines - 1), '…'] : []),
+            ...defenseCaptionLines(card.court, cw),
+          ];
           if (sample && sampleLines.length > maxLines) deferred.push({ title: card.title, body: sample });
           const courtTop = shared.labelCount * 10;
           const sampleShift = card.descriptionBelow ? Math.max(0, shared.sampleCount - visibleSample.length) * 8 : 0;
@@ -517,7 +528,8 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     /** The caption of a court: three lines at most; a longer one is cut here and goes whole to the notes when drawn. */
     const captionOf = (court: ResolvedBoardCourt, width: number) => {
       const whole = court.sample ? wrapBookletText(court.sample, width - 8, 6) : [];
-      return whole.length > 3 ? { lines: [...whole.slice(0, 2), '…'], cut: true } : { lines: whole, cut: false };
+      const defense = defenseCaptionLines(court, width);
+      return whole.length > 3 ? { lines: [...whole.slice(0, 2), '…', ...defense], cut: true } : { lines: [...whole, ...defense], cut: false };
     };
     /** The title of a band (three lines at most, the rest goes to the notes) and its choices, wrapped. */
     const wording = (band: Band, textWidth: number) => {

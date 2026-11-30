@@ -4,6 +4,7 @@
  * overrides, manages ordering and extra free-drawing sheets, and produces the
  * resolved sequence rendered both on the Board tab and in the exported A4 PDF.
  */
+import { hasDefenseScheme } from './defense-scheme';
 import { rotationLabel } from '@src/i18n/rotation-label';
 import { rotateSvgMarkup } from '@src/lib/utils/chart-rotation';
 import {
@@ -77,6 +78,8 @@ export interface ResolvedBoardCourt {
   drawing?: OpponentReportDrawing;
   sample?: string;
   badge?: ViewCell;
+  /** "The dots show how we line up in defence": only on a court whose drawing has defence dots. */
+  defenseCaption?: string;
 }
 
 export interface ResolvedBoardPiece {
@@ -623,6 +626,13 @@ export function buildBoardPieceCatalog(
       note: edit?.note ?? source.note,
       isModified: hasPieceEdit(edit),
     });
+  }
+  // A court with our defence dots says what they mean, under the court in every output.
+  const defenseCaption = t('opponentReportDefenseCaption');
+  for (const piece of catalog.values()) {
+    for (const court of [piece.court, ...(piece.courts ?? [])]) {
+      if (court?.drawing && hasDefenseScheme(court.drawing)) court.defenseCaption = defenseCaption;
+    }
   }
   return catalog;
 }

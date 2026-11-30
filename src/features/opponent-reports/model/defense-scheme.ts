@@ -31,7 +31,8 @@ export interface DefenseSchemeSlot {
 
 export const DEFENSE_SCHEME_COLOR = '#2563eb';
 export const DEFENSE_SLOT_COUNT = 6;
-const DOT_RADIUS = 11;
+/** Default radius of a defence dot, in the units of the attacker court drawing. */
+export const DEFENSE_DOT_RADIUS = 16;
 
 /** Attack start zone (DataVolley 1..9) to the scheme group: 3, 6 and 8 share the "from 3" scheme. */
 const ZONE_GROUP: Record<string, DefenseSchemeGroup> = {
@@ -64,14 +65,32 @@ export function attackerPieceStartZones(
   return view.attackZones ?? [];
 }
 
+/**
+ * The scheme group of one court of a board piece: only the main court of an attacker view that
+ * keeps exactly one attack start zone (a "draw separately" part of the Zone filter included).
+ */
+export function defenseSchemeGroupForCourt(
+  pieceId: string,
+  courtKey: string,
+  views: readonly AttackerDirectionViewConfig[] | undefined,
+): DefenseSchemeGroup | null {
+  if (courtKey !== 'main') return null;
+  return defenseSchemeGroupForZones(attackerPieceStartZones(pieceId, views));
+}
+
 const dot = (slot: number, x: number, y: number): DefenseSchemeSlot => ({ slot, x, y, label: String(slot + 1), color: DEFENSE_SCHEME_COLOR });
 
 /**
  * Factory layouts measured on the owner's drawings. Slot n is the defender of zone n + 1:
  * 2 = opposite, 3 = middle, 4 = outside (front), 1 = setter, 5 = outside (back), 6 = middle (back).
  */
+/**
+ * The two blockers (2 at the margin, 3 beside it toward the centre) stand almost touching: their
+ * centres are two dot radii plus a 2-unit gap apart (34 of the 230 units of the half court).
+ */
+export const BLOCKER_GAP_PERCENT = Math.round(((2 * 16 + 2) / 230) * 100 * 10) / 10;
 const FROM4: DefenseSchemeSlot[] = [
-  dot(0, 88.2, 50.0), dot(1, 88.4, 13.9), dot(2, 67.3, 14.2),
+  dot(0, 88.2, 50.0), dot(1, 88.4, 13.9), dot(2, Math.round((88.4 - BLOCKER_GAP_PERCENT) * 10) / 10, 13.9),
   dot(3, 21.1, 42.6), dot(4, 25.0, 70.8), dot(5, 56.3, 75.5),
 ];
 
@@ -172,8 +191,6 @@ function courtBox(drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBox
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** Radius of a defence dot in the units of the attacker court drawing (see `buildDefenseSchemeShapes`). */
-const DEFENSE_DOT_RADIUS = 11;
 
 /**
  * Keeps a defence dot inside our half court: its whole circle, border included, stays within the
@@ -187,8 +204,9 @@ export function clampDefenseDotPosition(
   if (!shape || shape.kind !== 'player' || shape.defenseSlot === undefined) return position;
   const box = courtBox(drawing);
   if (box.width >= 100) return position;
-  const marginX = (DEFENSE_DOT_RADIUS / ATTACKER_COURT_LAYOUT.width) * 100;
-  const marginY = (DEFENSE_DOT_RADIUS / ATTACKER_COURT_LAYOUT.height) * 100;
+  const radius = shape.radius ?? DEFENSE_DOT_RADIUS;
+  const marginX = (radius / ATTACKER_COURT_LAYOUT.width) * 100;
+  const marginY = (radius / ATTACKER_COURT_LAYOUT.height) * 100;
   return {
     x: Math.min(box.left + box.width - marginX, Math.max(box.left + marginX, position.x)),
     y: Math.min(box.top + box.height - marginY, Math.max(box.top + marginY, position.y)),
@@ -202,7 +220,7 @@ export function buildDefenseSchemeShapes(
   idPrefix: string,
 ): OpponentReportPlayerShape[] {
   const box = courtBox(drawing);
-  return layout.map((entry) => ({
+  return layout.map((entry): OpponentReportPlayerShape => ({
     id: `${idPrefix}-defense-${entry.slot}`,
     kind: 'player',
     team: 'own',
@@ -212,9 +230,9 @@ export function buildDefenseSchemeShapes(
     fillColor: entry.color,
     strokeColor: '#ffffff',
     textColor: drawingTextContrast(entry.color),
-    radius: DOT_RADIUS,
+    radius: DEFENSE_DOT_RADIUS,
     defenseSlot: entry.slot,
-  }));
+  })).map((shape) => ({ ...shape, ...clampDefenseDotPosition(drawing, shape, shape) }));
 }
 
 /** The defence dots of a drawing as layout slots (court percentages). */
@@ -232,6 +250,17 @@ export function defenseSlotsOfShapes(
       label: shape.number,
       color: shape.fillColor && HEX.test(shape.fillColor) ? shape.fillColor : DEFENSE_SCHEME_COLOR,
     }));
+}
+
+/** The drawing with the six dots of a new scheme added; unchanged when it already has one. */
+export function withDefenseScheme(
+  drawing: OpponentReportDrawing,
+  group: DefenseSchemeGroup,
+  saved: readonly DefenseSchemeSlot[],
+  idPrefix: string,
+): OpponentReportDrawing {
+  if (hasDefenseScheme(drawing)) return drawing;
+  return { ...drawing, shapes: [...drawing.shapes, ...buildDefenseSchemeShapes(drawing, resolveDefenseScheme(group, saved), idPrefix)] };
 }
 
 export function hasDefenseScheme(drawing: Pick<OpponentReportDrawing, 'shapes'>): boolean {

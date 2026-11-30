@@ -35,7 +35,8 @@ import { DrawingToolbar, DRAWING_TOOLS, type DrawingTool } from './DrawingToolba
 import { DrawingProperties, type DrawingPointHandle } from './DrawingProperties';
 import { drawingViewport, clampDrawingZoom, clientPointToDrawingCourt } from '../model/drawing-viewport';
 import type { ChartRotation } from '@src/lib/utils/chart-rotation';
-import { buildDefenseSchemeShapes, clampDefenseDotPosition, changedDefenseSlots, hasDefenseScheme, resolveDefenseScheme, type DefenseSchemeGroup } from '../model/defense-scheme';
+import { removeSelection, shapesInRect, toggleSelection, translateSelection } from '../model/drawing-selection';
+import { clampDefenseDotPosition, changedDefenseSlots, hasDefenseScheme, withDefenseScheme, type DefenseSchemeGroup } from '../model/defense-scheme';
 import { loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots } from '../defense-scheme-storage';
 type ToolMode = DrawingTool;
 
@@ -48,7 +49,9 @@ type DragOperation =
   | { kind: 'cone-body'; shapeId: string; lastX: number; lastY: number }
   | { kind: 'cone-handle'; shapeId: string; handle: 'apex' | 'left' | 'right' }
   | { kind: 'new-arrow'; shapeId: string }
-  | { kind: 'new-cone'; shapeId: string; originX: number; originY: number };
+  | { kind: 'new-cone'; shapeId: string; originX: number; originY: number }
+  | { kind: 'group'; shapeId: string; ids: string[]; originX: number; originY: number; start: OpponentReportShape[] }
+  | { kind: 'marquee'; originX: number; originY: number; additive: boolean };
 
 const newShapeId = () => `shape-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -121,7 +124,12 @@ export function InteractiveCourtSvgEditor({
   const [team, setTeam] = useState<OpponentReportDrawingTeam>('opponent');
   const [jerseyInput, setJerseyInput] = useState<string>('1');
   const [textInput, setTextInput] = useState<string>('');
-  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string[]>([]);
+  const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  // The properties panel and the handles work on one shape: they show only for a single selection.
+  const selectedShapeId = selection.length === 1 ? selection[0] : null;
+  const setSelectedShapeId = (id: string | null) => setSelection(id ? [id] : []);
+  const selectedIds = useMemo(() => new Set(selection), [selection]);
   const [newShapeNeedsLegendId, setNewShapeNeedsLegendId] = useState<string | null>(null);
   const [history, setHistory] = useState<DrawingHistoryState>(() => createDrawingHistory(drawing.shapes));
 
@@ -154,8 +162,7 @@ export function InteractiveCourtSvgEditor({
   const addDefenseScheme = async () => {
     if (!defenseSchemeGroup || hasDefenseScheme(drawing)) return;
     const saved = await loadDefenseSchemeSlots(defenseSchemeGroup).catch(() => []);
-    const dots = buildDefenseSchemeShapes(drawing, resolveDefenseScheme(defenseSchemeGroup, saved), newShapeId());
-    const next = [...liveShapesRef.current, ...dots];
+    const next = withDefenseScheme({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, saved, newShapeId()).shapes;
     defenseBaselineRef.current = next;
     applyShapesWithHistory(next);
   };
@@ -322,6 +329,14 @@ export function InteractiveCourtSvgEditor({
       return;
     }
 
+    if (tool === 'select') {
+      const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+      if (!additive) setSelectedShapeId(null);
+      dragRef.current = { kind: 'marquee', originX: pt.x, originY: pt.y, additive };
+      setMarquee({ x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y });
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
     setSelectedShapeId(null);
   };
 
@@ -332,8 +347,22 @@ export function InteractiveCourtSvgEditor({
   ) => {
     if (!event.isPrimary || event.button !== 0 || (tool !== 'select' && !['arrow-handle', 'cone-handle', 'area-handle'].includes(operation.kind))) return;
     event.stopPropagation();
-    setSelectedShapeId(shapeId);
+    const isHandle = ['arrow-handle', 'cone-handle', 'area-handle'].includes(operation.kind);
+    if (!isHandle && (event.shiftKey || event.ctrlKey || event.metaKey)) {
+      setSelection((current) => toggleSelection(current, shapeId));
+      svgRef.current?.focus();
+      return;
+    }
     preDragShapesRef.current = drawing.shapes;
+    if (!isHandle && selection.length > 1 && selection.includes(shapeId)) {
+      // Dragging one shape of a multi-selection moves the whole selection.
+      const point = clientToCourtPercent(event.clientX, event.clientY);
+      svgRef.current?.focus();
+      dragRef.current = { kind: 'group', shapeId, ids: selection, originX: point.x, originY: point.y, start: drawing.shapes };
+      svgRef.current?.setPointerCapture(event.pointerId);
+      return;
+    }
+    setSelectedShapeId(shapeId);
     if (operation.kind === 'shape') {
       const shape = drawing.shapes.find((entry) => entry.id === shapeId);
       const point = clientToCourtPercent(event.clientX, event.clientY);
@@ -358,6 +387,14 @@ export function InteractiveCourtSvgEditor({
     }
     const currentDrawing = { ...drawing, shapes: liveShapesRef.current };
     const pt = clientToCourtPercent(event.clientX, event.clientY);
+    if (op.kind === 'marquee') {
+      setMarquee({ x1: op.originX, y1: op.originY, x2: pt.x, y2: pt.y });
+      return;
+    }
+    if (op.kind === 'group') {
+      applyShapesLive(translateSelection({ ...drawing, shapes: op.start }, op.ids, pt.x - op.originX, pt.y - op.originY).shapes);
+      return;
+    }
     if (op.kind === 'area-handle') {
       applyShapesLive(updateDrawingShape(currentDrawing, op.shapeId, (shape) => shape.kind === 'area' ? { ...shape, rx: Math.max(1, Math.min(50, Math.abs(pt.x - shape.x))), ry: Math.max(1, Math.min(50, Math.abs(pt.y - shape.y))) } : shape).shapes);
       return;
@@ -423,8 +460,19 @@ export function InteractiveCourtSvgEditor({
   };
 
   const handleCanvasPointerUp = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (!dragRef.current) return;
+    const op = dragRef.current;
+    if (!op) return;
     dragRef.current = null;
+    if (op.kind === 'marquee') {
+      const pt = clientToCourtPercent(event.clientX, event.clientY);
+      const rect = { x1: op.originX, y1: op.originY, x2: pt.x, y2: pt.y };
+      const moved = Math.abs(rect.x2 - rect.x1) > 0.5 || Math.abs(rect.y2 - rect.y1) > 0.5;
+      const picked = moved ? shapesInRect(liveShapesRef.current, rect) : [];
+      setSelection((current) => op.additive ? [...new Set([...current, ...picked])] : picked);
+      setMarquee(null);
+    }
+    // A click on one shape of a multi-selection, without moving it, selects only that shape.
+    if (op.kind === 'group' && liveShapesRef.current === op.start) setSelectedShapeId(op.shapeId);
     if (svgRef.current?.hasPointerCapture(event.pointerId)) {
       svgRef.current.releasePointerCapture(event.pointerId);
     }
@@ -437,8 +485,8 @@ export function InteractiveCourtSvgEditor({
   };
 
   const handleDeleteSelected = () => {
-    if (!selectedShapeId) return;
-    const updated = removeDrawingShape(drawing, selectedShapeId);
+    if (selection.length === 0) return;
+    const updated = selection.length === 1 ? removeDrawingShape(drawing, selection[0]) : removeSelection(drawing, selection);
     applyShapesWithHistory(updated.shapes);
     setSelectedShapeId(null);
   };
@@ -452,8 +500,8 @@ export function InteractiveCourtSvgEditor({
     setHistory((previous) => pushDrawingHistory({ ...previous, present: before }, after));
   };
   const patchSelected = (change: (shape: OpponentReportShape) => OpponentReportShape) => {
-    if (!selectedShapeId) return;
-    const next = updateDrawingShape({ ...drawing, shapes: liveShapesRef.current }, selectedShapeId, change);
+    if (selection.length === 0) return;
+    const next = { ...drawing, shapes: liveShapesRef.current.map((shape) => selectedIds.has(shape.id) ? change(shape) : shape) };
     if (propertyStartRef.current) applyShapesLive(next.shapes); else applyShapesWithHistory(next.shapes);
   };
   const changeColor = (color: string) => {
@@ -502,10 +550,14 @@ export function InteractiveCourtSvgEditor({
       if (event.altKey) return;
       const entry = DRAWING_TOOLS.find((item) => item.key === key);
       if (entry) { event.preventDefault(); chooseTool(entry.tool); }
-      if (['Delete', 'Backspace'].includes(event.key) && selectedShape) { event.preventDefault(); handleDeleteSelected(); }
-      if (event.key === 'Escape') { setTool('select'); setSelectedShapeId(null); }
+      if (['Delete', 'Backspace'].includes(event.key) && selection.length > 0) { event.preventDefault(); handleDeleteSelected(); }
+      if (event.key === 'Escape') {
+        // A first Escape clears the selection (or the tool); only a second one closes the editor.
+        if (selection.length > 0 || tool !== 'select') event.preventDefault();
+        setTool('select'); setSelectedShapeId(null);
+      }
     }}>
-      <DrawingToolbar tool={tool} onTool={chooseTool} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={Boolean(selectedShape)} onUndo={handleUndo} onRedo={handleRedo} onDuplicate={duplicateSelected} onDelete={handleDeleteSelected} zoom={zoom} canFit={zoom > 1 || pan.x !== 0 || pan.y !== 0} onZoom={(value) => setZoom(clampDrawingZoom(value))} onFit={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} onOpenHeatmapGrid={onOpenHeatmapGrid} onClose={onClose} onReset={onReset} />
+      <DrawingToolbar tool={tool} onTool={chooseTool} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selection.length > 0} onUndo={handleUndo} onRedo={handleRedo} onDuplicate={duplicateSelected} onDelete={handleDeleteSelected} zoom={zoom} canFit={zoom > 1 || pan.x !== 0 || pan.y !== 0} onZoom={(value) => setZoom(clampDrawingZoom(value))} onFit={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} onOpenHeatmapGrid={onOpenHeatmapGrid} onClose={onClose} onReset={onReset} />
       {defenseSchemeGroup ? <div className="tactical-defense-scheme" data-defense-group={defenseSchemeGroup}>
         {!hasDefenseScheme(drawing) ? <button type="button" className="btn-secondary btn-small" onClick={() => { void addDefenseScheme(); }}>{t('tacticalEditorDefenseAdd')}</button> : null}
         <button type="button" className="btn-secondary btn-small" onClick={() => { void resetDefenseScheme(defenseSchemeGroup).then(() => setDefenseResetDone(true)).catch(() => undefined); }}>{t('tacticalEditorDefenseReset')}</button>
@@ -575,8 +627,8 @@ export function InteractiveCourtSvgEditor({
               if (shape.kind === 'area') {
               const p = courtPercentToSvgPoint(shape.x, shape.y, dims);
               const handle = courtPercentToSvgPoint(shape.x + shape.rx, shape.y + shape.ry, dims);
-              return <g key={shape.id} data-shape-id={shape.id} data-selected={selectedShapeId === shape.id || undefined}>
-                <ellipse cx={p.x} cy={p.y} rx={shape.rx * dims.courtWidth / 100} ry={shape.ry * dims.courtHeight / 100} fill={shape.color ?? '#facc15'} fillOpacity={shape.opacity ?? .3} stroke={selectedShapeId === shape.id ? '#2563eb' : shape.color ?? '#92400e'} strokeWidth={2} strokeDasharray="5 3" onPointerDown={(event) => startShapeDrag(event, { kind: 'shape', shapeId: shape.id }, shape.id)} />
+              return <g key={shape.id} data-shape-id={shape.id} data-selected={selectedIds.has(shape.id) || undefined}>
+                <ellipse cx={p.x} cy={p.y} rx={shape.rx * dims.courtWidth / 100} ry={shape.ry * dims.courtHeight / 100} fill={shape.color ?? '#facc15'} fillOpacity={shape.opacity ?? .3} stroke={selectedIds.has(shape.id) ? '#2563eb' : shape.color ?? '#92400e'} strokeWidth={2} strokeDasharray="5 3" onPointerDown={(event) => startShapeDrag(event, { kind: 'shape', shapeId: shape.id }, shape.id)} />
                 {selectedShapeId === shape.id ? <circle data-handle="resize" cx={handle.x} cy={handle.y} r={9} fill="#fff" stroke="#2563eb" strokeWidth={2} onPointerDown={(event) => startShapeDrag(event, { kind: 'area-handle', shapeId: shape.id }, shape.id)} /> : null}
               </g>;
               }
@@ -587,7 +639,8 @@ export function InteractiveCourtSvgEditor({
               const extra = (shape.extraPoints ?? []).map((point) => courtPercentToSvgPoint(point.x, point.y, dims));
               const fill = shape.color ?? TEAM_COLORS[shape.team].fill;
               const opacity = shape.opacity ?? 0.28;
-              const isSelected = shape.id === selectedShapeId;
+              const isSelected = selectedIds.has(shape.id);
+              const showHandles = shape.id === selectedShapeId;
               return (
                 <g key={shape.id} data-shape-id={shape.id} data-selected={isSelected || undefined}>
                   <polygon
@@ -604,7 +657,7 @@ export function InteractiveCourtSvgEditor({
                     }}
                   />
                   <circle cx={p1.x} cy={p1.y} r={3.5} fill={shape.dotColor ?? fill} stroke="#ffffff" strokeWidth={1} />
-                  {isSelected ? (
+                  {showHandles ? (
                     <>
                       <circle
                         cx={p1.x}
@@ -649,7 +702,8 @@ export function InteractiveCourtSvgEditor({
               const isMove = shape.variant === 'move';
               const color = shape.color ?? (isMove ? '#475569' : TEAM_COLORS[shape.team].stroke);
               const strokeWidth = shape.strokeWidth ?? (isMove ? 1.6 : 2.6);
-              const isSelected = shape.id === selectedShapeId;
+              const isSelected = selectedIds.has(shape.id);
+              const showHandles = shape.id === selectedShapeId;
               const sourceMarker = drawing.defsSvg && shape.marker && shape.marker.color === color ? shape.marker.id : undefined;
               const markerId = sourceMarker ?? `${editorId}-${shape.id}`;
               const pathD = shape.cx !== undefined && shape.cy !== undefined
@@ -683,7 +737,7 @@ export function InteractiveCourtSvgEditor({
                     markerEnd={`url(#${markerId})`}
                     pointerEvents="none"
                   />
-                  {isSelected ? (
+                  {showHandles ? (
                     <>
                       <circle
                         cx={start.x}
@@ -727,7 +781,7 @@ export function InteractiveCourtSvgEditor({
               const stroke = shape.strokeColor ?? colors.stroke;
               const textColor = shape.textColor ?? colors.text;
               const radius = shape.radius ?? 15;
-              const isSelected = shape.id === selectedShapeId;
+              const isSelected = selectedIds.has(shape.id);
               const text = shape.number || '•';
               const fontSize = playerNumberFontSize(shape);
               return (
@@ -771,7 +825,7 @@ export function InteractiveCourtSvgEditor({
               }
               if (shape.kind === 'text') {
               const pt = courtPercentToSvgPoint(shape.x, shape.y, dims);
-              const isSelected = shape.id === selectedShapeId;
+              const isSelected = selectedIds.has(shape.id);
               const fontSize = shape.fontSize ?? 11;
               const color = shape.color ?? '#0f172a';
               const anchor = shape.anchor ?? 'middle';
@@ -803,6 +857,11 @@ export function InteractiveCourtSvgEditor({
               }
               return null;
             })}
+            {marquee ? (() => {
+              const a = courtPercentToSvgPoint(Math.min(marquee.x1, marquee.x2), Math.min(marquee.y1, marquee.y2), dims);
+              const b = courtPercentToSvgPoint(Math.max(marquee.x1, marquee.x2), Math.max(marquee.y1, marquee.y2), dims);
+              return <rect data-marquee x={a.x} y={a.y} width={b.x - a.x} height={b.y - a.y} fill="#2563eb" fillOpacity={0.08} stroke="#2563eb" strokeDasharray="4 3" pointerEvents="none" />;
+            })() : null}
             {drawing.overlaySvg ? (
               // Non-editable dots kept from the analysis court diagram.
               // eslint-disable-next-line react/no-danger
@@ -811,6 +870,7 @@ export function InteractiveCourtSvgEditor({
             </g>
           </svg>
           <p className="opponent-report__hint">{t(tool === 'pan' ? 'tacticalEditorPanHint' : 'tacticalEditorCanvasHint')}</p>
+          {selection.length > 1 ? <p className="opponent-report__hint" data-multi-selection aria-live="polite">{t('tacticalEditorMultiSelected', { count: selection.length })}</p> : null}
         </div>
 
         <DrawingProperties shape={selectedShape} tool={tool} team={team} onTeam={chooseTeam} opponentTeamName={opponentTeamName} ownTeamName={ownTeamName} color={selectedColor} favoriteColors={favoriteColors} onColor={changeColor} number={jerseyInput} onNumber={(number) => { setJerseyInput(number); patchSelected((shape) => shape.kind === 'player' ? { ...shape, number } : shape); }} text={textInput} onText={(text) => { setTextInput(text); patchSelected((shape) => shape.kind === 'text' ? { ...shape, text } : shape); }} roster={rosterPlayers} needsLegendPrompt={Boolean(selectedShape && selectedShape.id === newShapeNeedsLegendId && !selectedShape.legendLabel?.trim())} onPatch={patchSelected} onPoint={changePoint} onBend={(bend) => {
