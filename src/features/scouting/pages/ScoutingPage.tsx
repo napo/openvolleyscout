@@ -55,6 +55,7 @@ import { SetterAssignmentDialog } from '../components/SetterAssignmentDialog';
 import { LiveExitDialog } from '../components/LiveExitDialog';
 import { createDefaultMatchVideoAnalysis, type PointNote, type PointNoteTag } from '@src/domain/video/types';
 import { addPointNote, createPointNote, deletePointNote, updatePointNote } from '@src/domain/video/point-notes';
+import { getRallyForNewNote } from '../expert/code-list-note-placement';
 import { ImageTutorialSlideShow } from '@src/features/landing/tutorials/ImageTutorialSlideShow';
 import { getInputModeTutorial } from '@src/features/landing/tutorials/image-tutorials';
 import { ScoutingOnboardingCard } from '../components/ScoutingOnboardingCard';
@@ -1786,10 +1787,18 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     }
     const latestLive = useScoutingStore.getState().liveMatch;
     const lastTouchId = latestLive?.currentRallyTouches.at(-1)?.id;
+    const noteRally = latestLive
+      ? getRallyForNewNote({
+        eventLog: latestLive.eventLog,
+        isRallyActive: latestLive.isRallyActive,
+        currentSetNumber: latestLive.currentSetNumber,
+        currentRallyNumber: latestLive.currentRallyNumber,
+      })
+      : { setNumber: 1, rallyNumber: 1 };
     const newNote = createPointNote({
       touchId: lastTouchId,
-      setNumber: latestLive?.currentSetNumber ?? 1,
-      rallyNumber: latestLive?.currentRallyNumber ?? 1,
+      setNumber: noteRally.setNumber,
+      rallyNumber: noteRally.rallyNumber,
       homeScore: latestLive?.homeScore ?? 0,
       awayScore: latestLive?.awayScore ?? 0,
       videoTimeSeconds: pointNoteModal?.mode === 'create' ? pointNoteModal.videoTimeSeconds : undefined,

@@ -14,6 +14,7 @@ import {
   resolveCodeListInsertionContext,
 } from './code-list-mutations';
 import { shouldAllowAutoFocusForInput } from './mobile-input-focus';
+import { resolveRallyNoteAnchors } from './code-list-note-placement';
 import './match-code-list-panel.css';
 import { confirmAction } from '@src/components/confirm-dialog';
 
@@ -68,7 +69,6 @@ function buildLiveDvwRows(
 
   const nextId = (eventIndex: number) => `r${rowCounter++}-e${eventIndex}`;
   const notesByTouchId = new Map<string, PointNote[]>();
-  const rallyNotesByKey = new Map<string, PointNote[]>();
   const placedNoteIds = new Set<string>();
 
   for (const note of notes) {
@@ -76,12 +76,16 @@ function buildLiveDvwRows(
       const list = notesByTouchId.get(note.touchId) ?? [];
       list.push(note);
       notesByTouchId.set(note.touchId, list);
-    } else {
-      const key = `${note.setNumber}:${note.rallyNumber}`;
-      const list = rallyNotesByKey.get(key) ?? [];
-      list.push(note);
-      rallyNotesByKey.set(key, list);
     }
+  }
+  const rallyNoteAnchors = resolveRallyNoteAnchors(eventLog, notes);
+  const rallyNotesByEventIndex = new Map<number, PointNote[]>();
+  for (const note of notes) {
+    const anchor = note.touchId ? undefined : rallyNoteAnchors.get(note.id);
+    if (anchor === undefined) continue;
+    const list = rallyNotesByEventIndex.get(anchor) ?? [];
+    list.push(note);
+    rallyNotesByEventIndex.set(anchor, list);
   }
 
   const pushNoteRow = (note: PointNote) => {
@@ -98,7 +102,7 @@ function buildLiveDvwRows(
     });
   };
 
-  eventLog.forEach((event, eventIndex) => {
+  const handleEvent = (event: MatchEvent, eventIndex: number) => {
     if (event.type === 'set_started') {
       homeScore = 0;
       awayScore = 0;
@@ -167,8 +171,6 @@ function buildLiveDvwRows(
     }
 
     if (event.type === 'rally_ended') {
-      const rallyNotes = rallyNotesByKey.get(`${event.setNumber}:${event.rallyNumber}`);
-      if (rallyNotes) rallyNotes.forEach(pushNoteRow);
       if (lastPointRowIndex >= 0 && lastPointRowIndex < rows.length) {
         rows[lastPointRowIndex] = { ...rows[lastPointRowIndex], isRallyEnd: true };
       }
@@ -203,6 +205,11 @@ function buildLiveDvwRows(
     if (event.type === 'set_ended') {
       rows.push({ id: nextId(eventIndex), code: `**${event.setNumber}set`, kind: 'auto', isRallyEnd: true, setNumber: event.setNumber, rallyNumber: 0 });
     }
+  };
+
+  eventLog.forEach((event, eventIndex) => {
+    handleEvent(event, eventIndex);
+    rallyNotesByEventIndex.get(eventIndex)?.forEach(pushNoteRow);
   });
 
   // Notes for an in-progress rally (or whose touch is not yet in eventLog) sit at the end.
