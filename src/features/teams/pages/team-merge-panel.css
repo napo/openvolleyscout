@@ -169,3 +169,23 @@
     min-height: 40px;
   }
 }
+
+.team-merge__code-table {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.team-merge__code-table label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.team-merge__code-table-warning {
+  margin: 0;
+  color: var(--color-warning-text, #92400e);
+}

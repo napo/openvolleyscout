@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import type { SkillEvaluation, SkillType } from '@src/domain/common/enums';
 import type { AttackerDirectionPhase, SetterDistributionServeType } from '@src/domain/opponent-report/types';
-import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups, ResetFiltersButton } from '@src/components/filter-chips/FilterChips';
+import { CodeFilterGroup } from '@src/features/code-tables/CodeFilterGroup';
+import { AttackBallTypeChips, ChipSelect, EvaluationChips, FilterGroup, FilterGroups, ResetFiltersButton } from '@src/components/filter-chips/FilterChips';
 import { countChangedFilters } from '@src/lib/utils/stats-scope';
 import { TOUCH_PHASES, type TouchPhase } from '@src/features/analytics/rally-phase/rally-phase-classifier';
 import type { ScoreSituation } from '@src/features/analytics/dashboard/selectors/rally-context-filters';
@@ -22,6 +23,9 @@ import {
 import { VideoPlayerPicker, type VideoPlayerPickOption } from './VideoPlayerPicker';
 import { VIDEO_FILTER_RECEPTION_ZONES, VIDEO_FILTER_SERVE_START_ZONES, VIDEO_FILTER_SERVE_TYPES } from './video-filters';
 import { rotationLabel } from '@src/i18n/rotation-label';
+
+/** No code chosen (a stable empty list, so the code filters do not recompute on every render). */
+const NO_CODES: readonly string[] = [];
 
 const skillIcon = (skill: string) => (isSkillIconName(skill) ? <SkillIcon skill={skill} size={22} /> : undefined);
 
@@ -166,7 +170,7 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
             <ChipSelect
               label={t('opponentReportAttackBlockers')}
               allLabel={all}
-              options={BLOCKERS.map((value) => ({ value, label: String(value), title: t(`numBlockers${value}` as TranslationKey) }))}
+              options={BLOCKERS.map((value) => ({ value, label: String(value), title: t(`blockerCountTip${value}` as TranslationKey) }))}
               selected={attributes.blockers ?? []}
               onChange={(blockers) => patchAttributes(key, { blockers })}
             />
@@ -181,21 +185,23 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
           />
         ) : null}
         {/* Shown while there are codes to offer or a choice is still active, so nothing hidden keeps filtering. */}
-        {(key === 'set' || key === 'attack') && (setterCalls.length > 0 || (attributes.setterCalls?.length ?? 0) > 0) ? (
-          <BaseCodeTable
+        {key === 'set' || key === 'attack' ? (
+          <CodeFilterGroup
+            section="setterCalls"
             label={t('baseFilterLabel')}
             allLabel={all}
-            codes={setterCalls}
-            selected={attributes.setterCalls ?? []}
+            dataCodes={setterCalls}
+            selected={attributes.setterCalls ?? NO_CODES}
             onChange={(next) => patchAttributes(key, { setterCalls: next })}
           />
         ) : null}
-        {key === 'attack' && (combinationCodes.length > 0 || (attributes.combinationCodes?.length ?? 0) > 0) ? (
-          <BaseCodeTable
+        {key === 'attack' ? (
+          <CodeFilterGroup
+            section="combinationCodes"
             label={t('combination')}
             allLabel={all}
-            codes={combinationCodes}
-            selected={attributes.combinationCodes ?? []}
+            dataCodes={combinationCodes}
+            selected={attributes.combinationCodes ?? NO_CODES}
             onChange={(next) => patchAttributes(key, { combinationCodes: next })}
           />
         ) : null}

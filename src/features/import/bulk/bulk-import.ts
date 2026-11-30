@@ -31,6 +31,11 @@ import { confirmOvsImport } from '@src/features/sync/import/confirm-ovs-import';
 import { peekOvsManifest } from '@src/features/sync/ovs-bundle';
 import { matchRepository } from '@src/infrastructure/repositories/match-repository';
 import { teamRepository } from '@src/infrastructure/repositories/team-repository';
+import {
+  applyImportedCodeTablesSafely,
+  reportCodeTableConflicts,
+  type CodeTableTeamStore,
+} from '@src/features/code-tables/apply-imported-code-tables';
 
 export type DataVolleyDateOrder = 'auto' | 'day-first' | 'month-first';
 
@@ -93,6 +98,8 @@ export interface BulkImportProgress {
 export interface BulkImportDeps {
   matchRepo: Pick<typeof matchRepository, 'list' | 'create' | 'delete'>;
   teamRepo: DataVolleyTeamPersistenceRepository;
+  /** Where the team code tables are updated after each import (left out: they are not touched). */
+  codeTables?: CodeTableTeamStore;
   dateOrder?: DataVolleyDateOrder;
   onProgress?: (progress: BulkImportProgress) => void;
 }
@@ -148,7 +155,7 @@ function buildAutoMergeDecisions(previews: readonly DataVolleyTeamPersistencePre
 
 export async function runBulkImportPass(
   files: readonly File[],
-  deps: BulkImportDeps = { matchRepo: matchRepository, teamRepo: teamRepository },
+  deps: BulkImportDeps = { matchRepo: matchRepository, teamRepo: teamRepository, codeTables: teamRepository },
 ): Promise<BulkImportPassResult> {
   const existingMatches = [...(await deps.matchRepo.list())];
   let autoImportedCount = 0;
@@ -304,6 +311,7 @@ export async function runBulkImportPass(
     }
 
     const created = await deps.matchRepo.create(persistence.project);
+    if (deps.codeTables) reportCodeTableConflicts((await applyImportedCodeTablesSafely(persistence.project, deps.codeTables)).conflictTeams);
     existingMatches.push(created);
     autoImportedCount += 1;
     const hasWarnings = [...parsed.warnings, ...mapped.warnings, ...persistence.warnings]
@@ -487,7 +495,7 @@ export async function runBulkImportPass(
 export async function resolveBulkProblemRow(
   row: BulkImportProblemRow,
   decision: BulkImportDecision,
-  deps: BulkImportDeps = { matchRepo: matchRepository, teamRepo: teamRepository },
+  deps: BulkImportDeps = { matchRepo: matchRepository, teamRepo: teamRepository, codeTables: teamRepository },
 ): Promise<{ imported: boolean; error?: string }> {
   if (decision === 'skip') return { imported: false };
 
@@ -546,5 +554,6 @@ export async function resolveBulkProblemRow(
   }
 
   await deps.matchRepo.create(teamPersistence.project);
+  if (deps.codeTables) reportCodeTableConflicts((await applyImportedCodeTablesSafely(teamPersistence.project, deps.codeTables)).conflictTeams);
   return { imported: true };
 }

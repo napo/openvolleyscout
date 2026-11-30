@@ -3,7 +3,8 @@ import { DraftTextField } from '@src/components/DraftTextField';
 import { useRef, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import { SplitToggle } from '@src/components/SplitToggle';
-import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
+import { CodeFilterGroup } from '@src/features/code-tables/CodeFilterGroup';
+import { AttackBallTypeChips, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
 import type {
   SetterDistributionReceptionEval,
   SetterDistributionServeType,
@@ -11,6 +12,9 @@ import type {
 } from '@src/domain/opponent-report/types';
 import type { ReportPlayer } from '../model/report-metrics';
 import { RotationChoiceGroup } from './RotationChoiceGroup';
+
+/** No code chosen (a stable empty list, so the code filters do not recompute on every render). */
+const NO_CODES: readonly string[] = [];
 
 const SERVE_TYPES: ReadonlyArray<{ value: SetterDistributionServeType; labelKey: 'setterViewServeJumpSpin' | 'setterViewServeJumpFloat' | 'setterViewServeFloat' | 'setterViewServeOther' }> = [
   { value: 'jump_spin', labelKey: 'setterViewServeJumpSpin' },
@@ -271,17 +275,16 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
                   </FilterGroup>
 
                   {/* Base: the setter call of the set. Visible while it has a choice, even with no codes in the matches. */}
-                  {setterCallCodes.length > 0 || view.setterCalls?.length ? (
-                    <FilterGroup title={t('baseFilterLabel')} active={Boolean(view.setterCalls?.length)} wide>
-                      <SplitToggle separate={view.splitBy === 'setterCalls'} onChange={(separate) => patchView(index, { splitBy: separate ? 'setterCalls' : undefined })} />
-                      <BaseCodeTable
-                        allLabel={all}
-                        codes={setterCallCodes}
-                        selected={view.setterCalls ?? []}
-                        onChange={(next) => patchView(index, { setterCalls: next.length > 0 ? next : undefined })}
-                      />
-                    </FilterGroup>
-                  ) : null}
+                  <CodeFilterGroup
+                    section="setterCalls"
+                    title={t('baseFilterLabel')}
+                    wide
+                    allLabel={all}
+                    dataCodes={setterCallCodes}
+                    selected={view.setterCalls ?? NO_CODES}
+                    onChange={(next) => patchView(index, { setterCalls: next.length > 0 ? next : undefined })}
+                    before={<SplitToggle separate={view.splitBy === 'setterCalls'} onChange={(separate) => patchView(index, { splitBy: separate ? 'setterCalls' : undefined })} />}
+                  />
 
                   {receivers.length > 0 ? (
                     <FilterGroup title={t('setterViewReceiversLabel')} active={Boolean(view.receiverKeys?.length)} wide>

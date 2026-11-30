@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Each team now has its own table of setter calls and attack combinations, shown in a new Code tables tab in Settings. There you see where the table comes from (one of the two built-in tables, Lega Volley femminile italiana or VNL 2021 male, or a DataVolley file), switch a team to a built-in table after a confirmation, and settle the codes on which a match file and the team table disagree. Nothing changes until you decide.
+- When you import a DataVolley file, its table becomes the table of both teams if they have none, and new codes are added to the tables they already have. When the file gives a code another meaning, the import goes ahead, nothing is changed for that code, and a message tells you the decision is waiting in Settings.
+- When you merge two teams whose code tables differ, you choose which table the merged team keeps (either team's or a built-in one), with a warning that past matches of the other team may then show some codes with the wrong names.
+
+### Changed
+- The Base and Combination filters (Analysis tab, Video analysis, opponent report editors) are easier to read: the K row is called Setter call, and when you point at or focus a code you see its name from the team's table, with start zone, ball type and attacker when the table has them. A code the table does not know shows just the code. The block filters now say what 0 to 4 mean (from "No one blocking" to "Open block").
+- The Base and Combination filters now hide the rows and codes that never occur in the chosen matches, and a filter with none of them at all is not shown. A short line says when something is hidden. To see every code of the team tables as before, turn off "Show only the codes present in the chosen data" in Settings, Analysis tab. Codes you had already chosen stay visible and keep working.
+
 ## 0.56.2 - 2026-11-29
 
 ### Changed

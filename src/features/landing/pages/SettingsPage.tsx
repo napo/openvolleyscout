@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { AppearanceSetting } from './AppearanceSetting';
 import { PrintThemeSetting } from './PrintThemeSetting';
+import { CodeFilterSetting, CodeTableSettings } from '@src/features/code-tables/CodeTableSettings';
 import { EfficiencySettings } from './EfficiencySettings';
 import { ScoreSituationSettings } from './ScoreSituationSettings';
 import { CloudSyncDeviceSettings } from '@src/features/sync/cloud/CloudSyncDeviceSettings';
@@ -204,6 +205,7 @@ const SETTINGS_TABS = [
   ['scoutingSettingsTitle', 'scouting'],
   ['settingsTabShortcuts', 'shortcuts'],
   ['analysis', 'analysis'],
+  ['codeTableSettingsTab', 'codeTables'],
   ['cloudSyncTitle', 'sync'],
   ['settingsTabExperimental', 'experimental'],
   ['settingsMaintenanceTitle', 'maintenance'],
@@ -493,6 +495,17 @@ export function SettingsPage() {
             <EfficiencySettings />
             <ScoreSituationSettings />
             <OpponentReportThresholdsSettings />
+            <CodeFilterSetting />
+          </div>
+          <div
+            id="settings-panel-codeTables"
+            className="tabbed-page__panel settings-page__panel"
+            role="tabpanel"
+            aria-labelledby="settings-tab-codeTables"
+            tabIndex={0}
+            hidden={activeTab !== 'codeTables'}
+          >
+            {activeTab === 'codeTables' ? <CodeTableSettings /> : null}
           </div>
           <div
             id="settings-panel-experimental"

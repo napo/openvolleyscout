@@ -8,7 +8,8 @@ import type {
   AttackerDirectionPhase,
   SetterDistributionReceptionEval,
 } from '@src/domain/opponent-report/types';
-import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
+import { CodeFilterGroup } from '@src/features/code-tables/CodeFilterGroup';
+import { AttackBallTypeChips, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
 import type { HeatmapSkillFilter } from '../filters/heatmap-filters';
 import {
   collectHeatmapAttackCodes,
@@ -1595,32 +1596,30 @@ export function ZoneDensityModePanel({ stats, skill: initialSkill, filters }: Zo
             <FilterGroup title={t('opponentReportAttackBlockers')} active={attackFilters.blockers.length > 0}>
               <ChipSelect
                 allLabel={allLabel}
-                options={HEATMAP_BLOCKERS.map((count) => ({ value: count, label: String(count), title: t(`numBlockers${count}` as TranslationKey) }))}
+                options={HEATMAP_BLOCKERS.map((count) => ({ value: count, label: String(count), title: t(`blockerCountTip${count}` as TranslationKey) }))}
                 selected={attackFilters.blockers}
                 onChange={(next) => setAttackFilter('blockers', next)}
               />
             </FilterGroup>
             {/* Base and Combination are two groups crossed with AND; a group stays visible while it holds a choice. */}
-            {availableAttackCodes.setterCalls.length > 0 || attackFilters.setterCalls.length > 0 ? (
-              <FilterGroup title={t('baseFilterLabel')} active={attackFilters.setterCalls.length > 0} wide>
-                <BaseCodeTable
-                  allLabel={allLabel}
-                  codes={availableAttackCodes.setterCalls}
-                  selected={attackFilters.setterCalls}
-                  onChange={(next) => setAttackFilter('setterCalls', next)}
-                />
-              </FilterGroup>
-            ) : null}
-            {availableAttackCodes.combinationCodes.length > 0 || attackFilters.combinationCodes.length > 0 ? (
-              <FilterGroup title={t('combination')} active={attackFilters.combinationCodes.length > 0} wide>
-                <BaseCodeTable
-                  allLabel={allLabel}
-                  codes={availableAttackCodes.combinationCodes}
-                  selected={attackFilters.combinationCodes}
-                  onChange={(next) => setAttackFilter('combinationCodes', next)}
-                />
-              </FilterGroup>
-            ) : null}
+            <CodeFilterGroup
+              section="setterCalls"
+              title={t('baseFilterLabel')}
+              wide
+              allLabel={allLabel}
+              dataCodes={availableAttackCodes.setterCalls}
+              selected={attackFilters.setterCalls}
+              onChange={(next) => setAttackFilter('setterCalls', next)}
+            />
+            <CodeFilterGroup
+              section="combinationCodes"
+              title={t('combination')}
+              wide
+              allLabel={allLabel}
+              dataCodes={availableAttackCodes.combinationCodes}
+              selected={attackFilters.combinationCodes}
+              onChange={(next) => setAttackFilter('combinationCodes', next)}
+            />
           </FilterGroups>
         </section>
       ) : null}

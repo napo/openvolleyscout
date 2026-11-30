@@ -44,6 +44,7 @@ import { athletePoseForRole } from '@src/components/athlete-silhouettes/athlete-
 import { loadAthletePhotos, saveAthletePhotoChanges } from '@src/features/branding/athlete-photo-storage';
 import { RosterPhotoCell } from './RosterPhotoCell';
 import { useRosterPhotos } from './use-roster-photos';
+import type { TeamCodeTable } from '@src/domain/code-tables/team-code-table';
 
 /** Roles offered in the team list (the filter letters: P, S, O, C, L in Italian). */
 const TEAM_ROLE_OPTIONS: ReadonlyArray<[PlayerRole, RoleGroup]> = [
@@ -555,7 +556,7 @@ export function TeamsPage() {
     }
   }, []);
 
-  const handleExecuteTeamMerge = useCallback(async (keepId: string, discardId: string) => {
+  const handleExecuteTeamMerge = useCallback(async (keepId: string, discardId: string, codeTable: TeamCodeTable | null = null) => {
     try {
       setIsMergingTeams(true);
       const res = await executeTeamMerge(keepId, discardId, {
@@ -566,7 +567,7 @@ export function TeamsPage() {
         updateMatch: (project) => matchRepository.update(project),
         loadPhotos: (playerIds) => loadAthletePhotos(playerIds),
         savePhotoChanges: (changes) => saveAthletePhotoChanges(changes),
-      });
+      }, codeTable);
       if (form.id === discardId) {
         resetEditor();
         showList();
@@ -644,7 +645,7 @@ export function TeamsPage() {
               isBusy={isMergingTeams}
               onComparePair={(teamA, teamB) => { void handleCompareTeams(teamA, teamB); }}
               onBackToGroups={() => setMergeComparison(null)}
-              onMerge={(keepId, discardId) => { void handleExecuteTeamMerge(keepId, discardId); }}
+              onMerge={(keepId, discardId, codeTable) => { void handleExecuteTeamMerge(keepId, discardId, codeTable); }}
               onSaveDistinction={(updates) => { void handleSaveTeamDistinction(updates); }}
               onClose={() => { setShowMergePanel(false); setMergeComparison(null); }}
             />

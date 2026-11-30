@@ -6,6 +6,14 @@ import { ActionIcon } from '@src/components/ActionIcon';
 import { useTranslation } from '@src/i18n';
 import { formatDisplayDate } from '@src/lib/utils/local-date';
 import type { SimilarTeamGroup, TeamMergeComparison } from '../model/team-merge';
+import { getBuiltinCodeTable, type TeamCodeTable } from '@src/domain/code-tables';
+import {
+  MERGE_CODE_TABLE_CHOICES,
+  mergeCodeTableResult,
+  planMergeCodeTable,
+  type MergeCodeTableChoice,
+  type MergeCodeTablePlan,
+} from '@src/features/code-tables/team-merge-code-table';
 import './team-merge-panel.css';
 
 interface TeamMergePanelProps {
@@ -16,7 +24,7 @@ interface TeamMergePanelProps {
   isBusy: boolean;
   onComparePair: (teamA: ArchivedTeam, teamB: ArchivedTeam) => void;
   onBackToGroups: () => void;
-  onMerge: (keepId: string, discardId: string) => void;
+  onMerge: (keepId: string, discardId: string, codeTable: TeamCodeTable | null) => void;
   onSaveDistinction: (updates: Array<{ id: string; name: string; club: string }>) => void;
   onClose: () => void;
 }
@@ -35,6 +43,7 @@ export function TeamMergePanel({
 }: TeamMergePanelProps) {
   const { t } = useTranslation();
   const [keepSide, setKeepSide] = useState<'A' | 'B'>('A');
+  const [codeTableChoice, setCodeTableChoice] = useState<MergeCodeTableChoice>('keep');
   const [groupPickedIds, setGroupPickedIds] = useState<Record<string, string[]>>({});
   const [nameA, setNameA] = useState('');
   const [clubA, setClubA] = useState('');
@@ -44,6 +53,7 @@ export function TeamMergePanel({
   useEffect(() => {
     if (!comparison) return;
     setKeepSide('A');
+    setCodeTableChoice('keep');
     setNameA(comparison.teamA.name);
     setClubA(comparison.teamA.club ?? '');
     setNameB(comparison.teamB.name);
@@ -60,6 +70,11 @@ export function TeamMergePanel({
       return { ...prev, [groupId]: next };
     });
   };
+
+  // Two different code tables: the user picks the one the merged team keeps (see planMergeCodeTable).
+  const codeTablePlan: MergeCodeTablePlan = comparison
+    ? planMergeCodeTable(keepSide === 'A' ? comparison.teamA : comparison.teamB, keepSide === 'A' ? comparison.teamB : comparison.teamA)
+    : { kind: 'none' };
 
   return (
     <section className="team-merge" aria-label={t('teamMergeTitle')}>
@@ -237,6 +252,26 @@ export function TeamMergePanel({
             ))}
           </div>
 
+          {codeTablePlan.kind === 'ask' ? (
+            <fieldset className="team-merge__code-table">
+              <legend>{t('teamMergeCodeTableTitle')}</legend>
+              <p className="team-merge__code-table-warning" role="note">{t('teamMergeCodeTableWarning')}</p>
+              {MERGE_CODE_TABLE_CHOICES.map((choice) => (
+                <label key={choice}>
+                  <input
+                    type="radio"
+                    name="team-merge-code-table"
+                    checked={codeTableChoice === choice}
+                    onChange={() => setCodeTableChoice(choice)}
+                  />
+                  {choice === 'keep' || choice === 'discard'
+                    ? t('teamMergeCodeTableOfTeam', { team: (choice === 'keep') === (keepSide === 'A') ? comparison.teamA.name : comparison.teamB.name })
+                    : t('teamMergeCodeTableBuiltin', { name: getBuiltinCodeTable(choice).name })}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+
           <div className="team-merge__actions">
             <button
               type="button"
@@ -245,7 +280,7 @@ export function TeamMergePanel({
               onClick={() => {
                 const keepId = keepSide === 'A' ? comparison.teamA.id : comparison.teamB.id;
                 const discardId = keepSide === 'A' ? comparison.teamB.id : comparison.teamA.id;
-                onMerge(keepId, discardId);
+                onMerge(keepId, discardId, mergeCodeTableResult(codeTablePlan, codeTableChoice));
               }}
             >
               <ActionIcon name="manage" />

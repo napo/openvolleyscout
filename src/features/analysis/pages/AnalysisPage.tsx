@@ -18,6 +18,7 @@ import { getMatchTeamSnapshot } from '@src/domain/match';
 import { createDefaultScoutingMatchConfig } from '@src/domain/scouting';
 import { getCompletedSetsFromEvents, mergeCompletedSets } from '@src/domain/scouting';
 import type { MatchProject } from '@src/domain/match/types';
+import { CodeTableScopeProvider } from '@src/features/code-tables/code-table-scope';
 import { matchRepository } from '@src/infrastructure/repositories';
 import { MatchResultDisplay } from '@src/features/scouting/components/MatchResultDisplay';
 import { MatchReportTable } from '@src/features/scouting/components/MatchReportTable';
@@ -94,6 +95,8 @@ export function AnalysisPage() {
   );
   const [matchReportHtml, setMatchReportHtml] = useState('');
   const [allMatches, setAllMatches] = useState<MatchProject[]>([]);
+  // The code filters name the codes with the tables of the two teams of the match.
+  const codeTableScope = useMemo(() => (activeProject ? [{ match: activeProject }] : []), [activeProject]);
 
   useEffect(() => {
     if (!trendsEnabled && statsView === 'trends') {
@@ -326,6 +329,7 @@ export function AnalysisPage() {
   };
 
   return (
+    <CodeTableScopeProvider matches={codeTableScope}>
     <main className="app-page-screen">
       <div className="app-page-screen__container app-page-screen__container--wide">
         <AppPageLayout
@@ -539,5 +543,6 @@ export function AnalysisPage() {
         </AppPageLayout>
       </div>
     </main>
+    </CodeTableScopeProvider>
   );
 }

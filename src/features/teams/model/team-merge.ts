@@ -2,6 +2,7 @@
 import { getMatchTeamSnapshot, setMatchTeamSelection } from '@src/domain/match';
 import type { MatchProject } from '@src/domain/match/types';
 import type { ArchivedPlayer, ArchivedTeam } from '@src/domain/team/types';
+import type { TeamCodeTable } from '@src/domain/code-tables/team-code-table';
 import { mergedTeamPhotoChanges } from './roster-photos';
 
 export interface SimilarTeamGroup {
@@ -29,7 +30,7 @@ export interface TeamMergeComparison {
 
 export interface TeamMergeDeps {
   getTeamAggregate: (teamId: string) => Promise<{ team: ArchivedTeam; roster: { players: ArchivedPlayer[] } } | null>;
-  updateTeam: (teamId: string, updates: { name?: string; shortName?: string; club?: string; federation?: string; players?: ArchivedPlayer[] }) => Promise<unknown>;
+  updateTeam: (teamId: string, updates: { name?: string; shortName?: string; club?: string; federation?: string; players?: ArchivedPlayer[]; codeTable?: TeamCodeTable }) => Promise<unknown>;
   deleteTeam: (teamId: string) => Promise<void>;
   listMatches: () => Promise<MatchProject[]>;
   updateMatch: (project: MatchProject) => Promise<unknown>;
@@ -332,6 +333,8 @@ export async function executeTeamMerge(
   keepId: string,
   discardId: string,
   deps: TeamMergeDeps,
+  /** The code table the kept team ends with (see planMergeCodeTable); left out or null: its own, unchanged. */
+  codeTable?: TeamCodeTable | null,
 ): Promise<{ updatedMatches: number; mergedPlayers: number }> {
   const keepAgg = await deps.getTeamAggregate(keepId);
   const discardAgg = await deps.getTeamAggregate(discardId);
@@ -361,6 +364,7 @@ export async function executeTeamMerge(
     club: keepAgg.team.club || discardAgg.team.club,
     federation: keepAgg.team.federation || discardAgg.team.federation,
     players: mergedPlayers,
+    ...(codeTable ? { codeTable } : {}),
   });
 
   const allMatches = await deps.listMatches();

@@ -11,6 +11,7 @@ import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/c
 import { SelectableTable } from '@src/components/SelectableTable';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
 import type { MatchProject } from '@src/domain/match/types';
+import { CodeTableScopeProvider } from '@src/features/code-tables/code-table-scope';
 import { normalizeOpponentReportViews, type OpponentReport, type OpponentReportTeamRef } from '@src/domain/opponent-report/types';
 import { matchRepository, opponentReportRepository } from '@src/infrastructure/repositories';
 import { buildProjectMatchStats } from '@src/features/scouting/model/project-match-stats';
@@ -170,6 +171,8 @@ export function OpponentReportEditorPage() {
     }, [projects, scopeKey]);
     const selectedIds = useMemo(() => new Set(report?.matchIds ?? []), [report?.matchIds]);
     const selectedMatches = useMemo(() => opponentMatches.filter(({ project }) => selectedIds.has(project.metadata.id)), [opponentMatches, selectedIds]);
+    // The code filters name the codes with the table of the opponent (its side of each match).
+    const codeTableScope = useMemo(() => selectedMatches.map(({ project, side }) => ({ match: project, side })), [selectedMatches]);
     const sample = useMemo(() => countSample(selectedMatches), [selectedMatches]);
     const inputs = useMemo(() => buildReportMatchInputs(selectedMatches), [selectedMatches]);
     const metrics = useMemo(() => computeOpponentReportMetrics(inputs, { minReceptions: thresholds.minSample }), [inputs, thresholds.minSample]);
@@ -349,7 +352,7 @@ export function OpponentReportEditorPage() {
         navigate(location.pathname, { replace: true, state: null });
     };
     const visibleMatches = opponentMatches.filter(({ project }) => showOthers || matchScopeKey(project) === scopeKey || selectedIds.has(project.metadata.id));
-    return <AppPageLayout dir={locale === 'ar' ? 'rtl' : 'ltr'} className="app-page-card opponent-report" headerClassName="app-page-card__header" contentClassName="app-page-card__content" header={<div className="app-page-card__header-copy">
+    return <CodeTableScopeProvider matches={codeTableScope}><AppPageLayout dir={locale === 'ar' ? 'rtl' : 'ltr'} className="app-page-card opponent-report" headerClassName="app-page-card__header" contentClassName="app-page-card__content" header={<div className="app-page-card__header-copy">
     <button type="button" className="btn-secondary btn-small" onClick={() => { flushDraftFields(); navigate('/opponent-reports'); }}>← {t('opponentReports')}</button>
     <DraftTextField className="opponent-report__title" value={report.title} placeholder={opponentReportTitle({ ...report, title: '' })} aria-label={t('opponentReportTitle')} onCommit={(title) => update((current) => ({ ...current, title }))}/>
     <p role="status">{t(saveState === 'saving' ? 'opponentReportSaving' : saveState === 'error' ? 'tacticalSaveError' : 'opponentReportSaved')}{saveState === 'error' ? <button type="button" onClick={() => { if (pendingRef.current)
@@ -405,5 +408,5 @@ export function OpponentReportEditorPage() {
 
       {booklet ? <TacticalBoardSheet report={report} plan={booklet} athletePhotos={athletePhotos} getStaffNotes={() => staffNotesOf(report, view)} buildNotePlan={(target, targetView, a4) => buildFullPlan(target, targetView, a4)} view={view} viewT={viewT} rosterPlayers={players} attackCodeOptions={attackCodeOptions} setterCallCodes={setterCallCodes} zoneOptions={zoneOptions} suggestions={suggestions} update={update}/> : null}
     </>}
-  </AppPageLayout>;
+  </AppPageLayout></CodeTableScopeProvider>;
 }

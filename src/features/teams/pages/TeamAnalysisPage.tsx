@@ -19,6 +19,8 @@ import {
   mergeCompletedSets,
 } from '@src/domain/scouting';
 import type { MatchProject } from '@src/domain/match/types';
+import { matchSideTeamId } from '@src/domain/code-tables';
+import { CodeTableScopeProvider } from '@src/features/code-tables/code-table-scope';
 import { matchRepository } from '@src/infrastructure/repositories';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
 import { MatchReportTable } from '@src/features/scouting/components/MatchReportTable';
@@ -304,6 +306,12 @@ export function TeamAnalysisPage() {
     return { teamIds, playerIds };
   }, [aggregatedStats, teamId]);
 
+  // The code filters name the codes with the table of the team studied (its side of each match).
+  const codeTableScope = useMemo(() => selectedMatches.map((match) => ({
+    match,
+    side: matchSideTeamId(match, 'home') === teamId ? 'home' as const : matchSideTeamId(match, 'away') === teamId ? 'away' as const : null,
+  })), [selectedMatches, teamId]);
+
   // Where each touch of the matches studied is on video (only matches with a video).
   const touchVideoLocator = useMemo(() => createProjectsTouchVideoLocator(selectedMatches), [selectedMatches]);
 
@@ -502,7 +510,9 @@ export function TeamAnalysisPage() {
   return (
     <main className="app-page-screen">
       <div className="app-page-screen__container app-page-screen__container--wide">
-        {phase === 'select' ? matchSelectionPhase : analysisPhase}
+        <CodeTableScopeProvider matches={codeTableScope}>
+          {phase === 'select' ? matchSelectionPhase : analysisPhase}
+        </CodeTableScopeProvider>
       </div>
     </main>
   );

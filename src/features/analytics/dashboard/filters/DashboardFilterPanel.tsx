@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useSyncExternalStore, type ReactNode, useMemo } from 'react';
 import type { SkillEvaluation } from '@src/domain/common/enums';
-import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups, ResetFiltersButton } from '@src/components/filter-chips/FilterChips';
+import { CodeFilterGroup } from '@src/features/code-tables/CodeFilterGroup';
+import { AttackBallTypeChips, ChipSelect, EvaluationChips, FilterGroup, FilterGroups, ResetFiltersButton } from '@src/components/filter-chips/FilterChips';
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import { SkillIcon } from '@src/components/skill-icons/SkillIcon';
-import { collectAttackCodeOptions, resolveAttackBallType, sortAttackCodes } from '../../attack-context/attack-codes';
+import { collectAttackCodeOptions, resolveAttackBallType } from '../../attack-context/attack-codes';
 import { isAttackBallType } from '@src/domain/match/code-tables';
 import { choiceList } from '@src/lib/utils/choice-list';
 import { TRACKED_SKILLS, type MatchStats, type TrackedSkill } from '@src/features/scouting/model/match-stats';
@@ -101,10 +102,8 @@ export function DashboardFilterPanel({
   const selectedSetterCalls = choiceList(filters.setterCalls);
   const selectedCombinations = choiceList(filters.combinationCodes);
   const selectedBallTypes = choiceList(filters.attackBallTypes);
-  // A group is shown when the data has codes for it or something is chosen in it, so an active
-  // choice is never hidden (a chosen code missing from the data still gets its chip).
-  const setterCallCodes = sortAttackCodes([...codeOptions.setterCalls, ...selectedSetterCalls]);
-  const combinationCodes = sortAttackCodes([...codeOptions.combinationCodes, ...selectedCombinations]);
+  // The Base and Combination groups are shown when the data has codes for them or something is
+  // chosen in them, so an active choice is never hidden (see CodeFilterGroup).
   const showBallTypes = codeOptions.hasBallTypes || selectedBallTypes.length > 0;
   // Two or more of Base, Combination and Set type: they must hold on the same attack. The hint
   // goes under the last of them that is set.
@@ -266,28 +265,24 @@ export function DashboardFilterPanel({
           ) : null}
         </FilterGroup>
 
-        {setterCallCodes.length > 0 ? (
-          <FilterGroup title={t('baseFilterLabel')} active={selectedSetterCalls.length > 0}>
-            <BaseCodeTable
-              allLabel={all}
-              codes={setterCallCodes}
-              selected={selectedSetterCalls}
-              onChange={(next) => updateFilter('setterCalls', next)}
-            />
-          </FilterGroup>
-        ) : null}
+        <CodeFilterGroup
+          section="setterCalls"
+          title={t('baseFilterLabel')}
+          allLabel={all}
+          dataCodes={codeOptions.setterCalls}
+          selected={selectedSetterCalls}
+          onChange={(next) => updateFilter('setterCalls', next)}
+        />
 
-        {combinationCodes.length > 0 ? (
-          <FilterGroup title={t('combination')} active={selectedCombinations.length > 0}>
-            <BaseCodeTable
-              allLabel={all}
-              codes={combinationCodes}
-              selected={selectedCombinations}
-              onChange={(next) => updateFilter('combinationCodes', next)}
-            />
-            {playHintAt === 'combinations' ? playHint : null}
-          </FilterGroup>
-        ) : null}
+        <CodeFilterGroup
+          section="combinationCodes"
+          title={t('combination')}
+          allLabel={all}
+          dataCodes={codeOptions.combinationCodes}
+          selected={selectedCombinations}
+          onChange={(next) => updateFilter('combinationCodes', next)}
+          after={playHintAt === 'combinations' ? playHint : null}
+        />
 
         {showBallTypes ? (
           <FilterGroup title={t('attackerViewAttackBallTypeLabel')} active={selectedBallTypes.length > 0}>

@@ -9,6 +9,8 @@ import {
   getEvaluationTint,
 } from '@src/domain/touch/evaluation-scale';
 import { ATTACK_BALL_TYPES, isSetterCallCode } from '@src/domain/match/code-tables';
+import type { CodeTableEntry } from '@src/domain/code-tables';
+import { describeCode, isSetterCallLetter } from './code-labels';
 import { useTranslation } from '@src/i18n';
 import type { TranslationKey } from '@src/i18n';
 import { useStatsCapture } from '@src/features/analytics/export/stats-capture-context';
@@ -191,8 +193,13 @@ export function codeGridColumns(count: number): number {
   return Math.max(6, Math.ceil(count / 4));
 }
 
-export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, label }: {
+export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, label, definitions }: {
   codes: readonly string[];
+  /**
+   * What each code means, from the team tables only (see describeCode). Shown on hover and focus
+   * and read by screen readers; a code without an entry is explained by its code alone.
+   */
+  definitions?: ReadonlyMap<string, CodeTableEntry | null>;
   selected: readonly string[];
   onChange: (next: string[]) => void;
   allLabel: string;
@@ -230,6 +237,17 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
   const [openLetter, setOpenLetter] = useState<string | null>(null);
   const openRow = useMenus ? letterRows.find(([letter]) => letter === openLetter) : undefined;
   const idBase = useId();
+  const tip = (code: string) => describeCode(code, definitions?.get(code), t);
+  // The K row is named by its meaning; the other letters stay as they are (a letter can mean
+  // different things in different tables). The tooltip says which code letter it is.
+  const letterText = (letter: string) => (isSetterCallLetter(letter) ? t('codeLetterSetterCall') : letter);
+  const letterTip = (letter: string) => t('codeLetterTooltip', { letter });
+  // Read aloud: the K row by its meaning, another row as "Combination X".
+  const letterName = (letter: string) => (isSetterCallLetter(letter) ? t('codeLetterSetterCall') : t('codeLetterCombination', { letter }));
+  const describedBy = (key: string) => `${idBase}-tip-${key}`;
+  const hiddenTip = (key: string, text: string) => (
+    <span id={describedBy(key)} className="visually-hidden">{text}</span>
+  );
 
   const grid = (rowCodes: readonly string[]) => (
     <div
@@ -243,16 +261,18 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
           className={`filter-chips__chip filter-chips__chip--code${selected.includes(code) ? ' is-active' : ''}`}
           aria-pressed={selected.includes(code)}
           aria-label={code}
-          title={code}
+          aria-describedby={tip(code) !== code ? describedBy(code) : undefined}
+          title={tip(code)}
           onClick={() => toggle(code)}
         >
           {code.slice(1)}
+          {tip(code) !== code ? hiddenTip(code, tip(code)) : null}
         </button>
       ))}
     </div>
   );
   const wholeLetter = (rowCodes: readonly string[]) => rowCodes.every((code) => selected.includes(code));
-  if (capturing) return <>{label ? `${label} ` : ''}{chosenText(selected, allLabel)}</>;
+  if (capturing) return <>{label ? `${label} ` : ''}{chosenText(selected.map(tip), allLabel)}</>;
 
   return (
     <div className="filter-chips__select">
@@ -276,9 +296,13 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
               className={`filter-chips__chip filter-chips__chip--letter filter-chips__chip--menu${chosen > 0 ? ' is-active' : ''}${open ? ' is-open' : ''}`}
               aria-expanded={open}
               aria-controls={`${idBase}-${letter}`}
+              aria-label={letterName(letter)}
+              aria-describedby={describedBy(`letter-${letter}`)}
+              title={letterTip(letter)}
               onClick={() => setOpenLetter(open ? null : letter)}
             >
-              {letter}
+              {letterText(letter)}
+              {hiddenTip(`letter-${letter}`, letterTip(letter))}
               {chosen > 0 ? <small className="filter-chips__count">{chosen}</small> : null}
             </button>
           );
@@ -307,9 +331,13 @@ export function BaseCodeTable({ codes: offered, selected, onChange, allLabel, la
                 type="button"
                 className={`filter-chips__chip filter-chips__chip--letter${wholeLetter(rowCodes) ? ' is-active' : ''}`}
                 aria-pressed={wholeLetter(rowCodes)}
+                aria-label={letterName(letter)}
+                aria-describedby={describedBy(`letter-${letter}`)}
+                title={letterTip(letter)}
                 onClick={() => toggleRow(rowCodes)}
               >
-                {letter}
+                {letterText(letter)}
+                {hiddenTip(`letter-${letter}`, letterTip(letter))}
               </button>
               {grid(rowCodes)}
             </div>

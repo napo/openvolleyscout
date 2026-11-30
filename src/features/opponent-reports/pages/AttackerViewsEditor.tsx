@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import { SplitToggle } from '@src/components/SplitToggle';
 import { attackerViewFilterLabel } from '../model/attacker-view-label';
-import { AttackBallTypeChips, BaseCodeTable, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
+import { CodeFilterGroup } from '@src/features/code-tables/CodeFilterGroup';
+import { AttackBallTypeChips, ChipSelect, EvaluationChips, FilterGroup, FilterGroups } from '@src/components/filter-chips/FilterChips';
 import type { AttackSubtype } from '@src/domain/touch/types';
 import {
   normalizeAttackerDirectionView,
@@ -14,6 +15,9 @@ import {
   type SetterDistributionReceptionEval,
 } from '@src/domain/opponent-report/types';
 import { rotationLabel } from '@src/i18n/rotation-label';
+
+/** No code chosen (a stable empty list, so the code filters do not recompute on every render). */
+const NO_CODES: readonly string[] = [];
 
 const PHASES: ReadonlyArray<{
   value: AttackerDirectionPhase;
@@ -269,7 +273,7 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
                     <FilterGroup title={t('opponentReportAttackBlockers')} active={Boolean(view.blockers?.length)}>
                       <ChipSelect
                         allLabel={all}
-                        options={BLOCKER_COUNTS.map((count) => ({ value: count, label: String(count), title: t(`numBlockers${count}` as TranslationKey) }))}
+                        options={BLOCKER_COUNTS.map((count) => ({ value: count, label: String(count), title: t(`blockerCountTip${count}` as TranslationKey) }))}
                         selected={view.blockers ?? []}
                         onChange={(next) => setField(index, 'blockers', next)}
                       />
@@ -285,27 +289,25 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
                     </FilterGroup>
 
                     {/* Base and Combination are two filters crossed with AND. A group stays visible while it has a choice. */}
-                    {setterCallCodes.length > 0 || view.setterCalls?.length ? (
-                      <FilterGroup title={t('baseFilterLabel')} active={Boolean(view.setterCalls?.length)} wide>
-                        <BaseCodeTable
-                          allLabel={all}
-                          codes={setterCallCodes}
-                          selected={view.setterCalls ?? []}
-                          onChange={(next) => setField(index, 'setterCalls', next)}
-                        />
-                      </FilterGroup>
-                    ) : null}
+                    <CodeFilterGroup
+                      section="setterCalls"
+                      title={t('baseFilterLabel')}
+                      wide
+                      allLabel={all}
+                      dataCodes={setterCallCodes}
+                      selected={view.setterCalls ?? NO_CODES}
+                      onChange={(next) => setField(index, 'setterCalls', next)}
+                    />
 
-                    {combinationCodes.length > 0 || view.combinationCodes?.length ? (
-                      <FilterGroup title={t('combination')} active={Boolean(view.combinationCodes?.length)} wide>
-                        <BaseCodeTable
-                          allLabel={all}
-                          codes={combinationCodes}
-                          selected={view.combinationCodes ?? []}
-                          onChange={(next) => setField(index, 'combinationCodes', next)}
-                        />
-                      </FilterGroup>
-                    ) : null}
+                    <CodeFilterGroup
+                      section="combinationCodes"
+                      title={t('combination')}
+                      wide
+                      allLabel={all}
+                      dataCodes={combinationCodes}
+                      selected={view.combinationCodes ?? NO_CODES}
+                      onChange={(next) => setField(index, 'combinationCodes', next)}
+                    />
                   </FilterGroups>
                 </div>
               );

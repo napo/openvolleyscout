@@ -58,6 +58,8 @@ import { CloudSyncCard } from '@src/features/sync/cloud/CloudSyncCard';
 import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { translateImportMessage } from '@src/features/import/diagnostics/translate';
 import { confirmAction } from '@src/components/confirm-dialog';
+import { applyImportedCodeTablesSafely, reportCodeTableConflicts } from '@src/features/code-tables/apply-imported-code-tables';
+import { CodeTableImportNotice } from '@src/features/code-tables/CodeTableImportNotice';
 
 function formatMatchListDate(playedAt: string | undefined) {
   return formatDisplayDate(playedAt);
@@ -481,6 +483,7 @@ export function LoadDataPage() {
       const result = await runBulkImportPass(files, {
         matchRepo: matchRepository,
         teamRepo: teamRepository,
+        codeTables: teamRepository,
         dateOrder: dataVolleyDateOrder,
         onProgress: setBulkProgress,
       });
@@ -764,6 +767,8 @@ export function LoadDataPage() {
       }
 
       const persistedProject = await matchRepository.create(importedProject);
+      // The code tables of the two teams: new tables and new codes are saved, conflicts wait in Settings.
+      reportCodeTableConflicts((await applyImportedCodeTablesSafely(persistedProject, teamRepository)).conflictTeams);
       setActiveProject(persistedProject);
       await loadProjects();
       const successWarnings = [
@@ -1035,6 +1040,8 @@ export function LoadDataPage() {
             {errorMessage}
           </div>
         ) : null}
+
+        <CodeTableImportNotice />
 
         {!bulkPassResult && statusMessage ? (
           <div className="app-page-message app-page-message--success">
