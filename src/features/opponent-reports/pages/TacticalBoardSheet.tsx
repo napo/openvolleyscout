@@ -358,13 +358,11 @@ export function TacticalBoardSheet({
     return (
       <button
         type="button"
-        className="btn-secondary btn-small opponent-report__court-icon-button"
+        className="btn-secondary btn-small"
         data-defense-group={group}
-        aria-label={label}
-        title={label}
         onClick={() => { void draw(); }}
       >
-        <ActionIcon name="defense" />
+        {label}
       </button>
     );
   };
