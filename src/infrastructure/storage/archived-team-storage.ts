@@ -2,6 +2,7 @@ import { matchProjectDb } from '../db/match-project-db';
 import { rememberDeletion } from './sync-deletions';
 import type { ArchivedPlayer, ArchivedTeam, ArchivedRoster } from '@src/domain/team/types';
 import type { TeamStaff } from '@src/domain/roster/types';
+import type { TeamCodeTable } from '@src/domain/code-tables/team-code-table';
 import { createEmptyArchivedRoster, createEmptyArchivedTeam } from '@src/domain/team/factories';
 import { generateTeamCode } from '@src/domain/team/team-code';
 
@@ -296,6 +297,8 @@ export async function updateTeam(
     name?: string;
     staff?: TeamStaff;
     players?: ArchivedPlayer[];
+    /** The team's code table; null removes it (the team then reads the default one). */
+    codeTable?: TeamCodeTable | null;
   },
 ): Promise<ArchivedTeamRecord> {
   const { team, roster } = await getTeamRecordOrThrow(teamId);
@@ -307,6 +310,8 @@ export async function updateTeam(
     staff: updates.staff ?? team.staff,
     updatedAt: now,
   };
+  if (updates.codeTable === null) delete updatedTeam.codeTable;
+  else if (updates.codeTable !== undefined) updatedTeam.codeTable = updates.codeTable;
 
   const updatedRoster: ArchivedRoster = {
     ...roster,

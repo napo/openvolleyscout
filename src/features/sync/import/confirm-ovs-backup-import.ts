@@ -1,4 +1,5 @@
 import type { ArchivedPlayer, ArchivedTeam } from '@src/domain/team/types';
+import { newerTeamCodeTable, readTeamCodeTable } from '@src/domain/code-tables/team-code-table';
 import { normalizeDataVolleyTeamName } from '@src/features/import/persistence/datavolley-team-persistence';
 import { competitionRepository } from '@src/infrastructure/repositories/competition-repository';
 import { opponentReportRepository } from '@src/infrastructure/repositories/opponent-report-repository';
@@ -87,6 +88,11 @@ export async function confirmOvsBackupImport(
 
     if (existing && existing.id !== team.id) {
       remappedTeamIds.set(team.id, existing.id);
+      // The team here keeps its code table unless the backup's was changed later.
+      const incomingCodeTable = readTeamCodeTable(team.codeTable);
+      if (incomingCodeTable && newerTeamCodeTable(existing.codeTable, incomingCodeTable) === 'right') {
+        await teamRepository.update(existing.id, { codeTable: incomingCodeTable });
+      }
       if (incomingRoster && incomingRoster.players.length > 0) {
         const agg = await teamRepository.getById(existing.id);
         if (agg) {

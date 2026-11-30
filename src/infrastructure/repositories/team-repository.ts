@@ -1,3 +1,4 @@
+import type { TeamCodeTable } from '@src/domain/code-tables/team-code-table';
 import type { TeamStaff } from '@src/domain/roster/types';
 import type { ArchivedPlayer, ArchivedTeam, ArchivedRoster } from '@src/domain/team/types';
 import {
@@ -128,6 +129,8 @@ export const teamRepository = {
       name?: string;
       staff?: TeamStaff;
       players?: ArchivedPlayer[];
+      /** The team's code table (see `TeamCodeTable`); null removes it. */
+      codeTable?: TeamCodeTable | null;
     },
   ): Promise<ArchivedTeamAggregate> {
     return withRepositoryError(REPOSITORY_NAME, 'update team', async () => {

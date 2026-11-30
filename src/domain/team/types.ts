@@ -7,6 +7,7 @@
 
 import type { PlayerRole } from '../common/enums';
 import type { TeamStaff } from '../roster/types';
+import type { TeamCodeTable } from '../code-tables/team-code-table';
 
 /**
  * Extended player with match selection flag
@@ -54,6 +55,14 @@ export interface ArchivedTeam {
   club?: string;
   staff: TeamStaff;
   rosterIds: string[]; // Historical rosters - currently using only latest
+  /**
+   * The team's own table of setter calls and attack combinations, used to
+   * name and filter its codes. Absent on teams saved before it existed and on
+   * teams never configured: they are read with the tables of their matches or
+   * the default built-in table. Always read it through `readTeamCodeTable`
+   * (the record may come from a backup or another device).
+   */
+  codeTable?: TeamCodeTable;
   createdAt: number;
   updatedAt: number;
 }

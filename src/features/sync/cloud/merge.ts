@@ -17,6 +17,7 @@ import type { CompetitionArchiveEntry } from '@src/domain/archive/types';
 import type { MatchProject } from '@src/domain/match/types';
 import type { OpponentReport } from '@src/domain/opponent-report/types';
 import type { ArchivedRoster, ArchivedTeam } from '@src/domain/team/types';
+import { newerTeamCodeTable, teamCodeTableTime } from '@src/domain/code-tables/team-code-table';
 import type { AppAssetRecord } from '@src/infrastructure/db/match-project-db';
 import type { Presence } from './presence';
 
@@ -112,7 +113,11 @@ export function recordStamp(collection: CloudCollection, item: unknown): string 
   if (collection === 'teams' || collection === 'rosters' || collection === 'competitions') {
     const rec = item as { updatedAt?: string | number };
     if (rec.updatedAt !== undefined && rec.updatedAt !== null && rec.updatedAt !== '') {
-      return typeof rec.updatedAt === 'number' ? `t:${rec.updatedAt}` : rec.updatedAt;
+      const stamp = typeof rec.updatedAt === 'number' ? `t:${rec.updatedAt}` : rec.updatedAt;
+      // A team's code table carries its own change time: a change to it alone is a change of the team.
+      // Teams without a table keep the stamp they always had.
+      const tableTime = collection === 'teams' ? teamCodeTableTime((item as ArchivedTeam).codeTable) : 0;
+      return tableTime ? `${stamp}|ct:${tableTime}` : stamp;
     }
   }
   return simpleHash(JSON.stringify(item));
@@ -144,6 +149,16 @@ export function snapshotStamps(snapshot: CloudSnapshot): Map<string, string> {
   return stamps;
 }
 
+/**
+ * The team that won a both-sides-changed merge keeps the newer code table of
+ * the two, so a table changed on one device is not lost because the team was
+ * renamed later on another.
+ */
+function keepNewerTeamCodeTable(winner: ArchivedTeam, loser: ArchivedTeam): ArchivedTeam {
+  if (newerTeamCodeTable(winner.codeTable, loser.codeTable) !== 'right') return winner;
+  return { ...winner, codeTable: loser.codeTable };
+}
+
 function cloneMatchWithNewId(match: MatchProject, newId: string, nowMs: number): MatchProject {
   const copy = JSON.parse(JSON.stringify(match)) as MatchProject;
   copy.metadata.id = newId;
@@ -168,6 +183,8 @@ function mergeCollection<T>(
   now: Date,
   nextDeletions: DeletionMap,
   onConflictCopy?: (older: T) => T,
+  /** When both sides changed a record: the winner, completed with what the other side holds newer. */
+  combine?: (winner: T, loser: T) => T,
 ): { merged: T[]; conflicts: number } {
   const localMap = new Map(localItems.map((item) => [getId(item), item]));
   const remoteMap = new Map(remoteItems.map((item) => [getId(item), item]));
@@ -218,7 +235,7 @@ function mergeCollection<T>(
         const localNewer = recordTime(collection, local) >= recordTime(collection, remote);
         const winner = localNewer ? local : remote;
         const loser = localNewer ? remote : local;
-        merged.push(winner);
+        merged.push(combine ? combine(winner, loser) : winner);
         if (onConflictCopy) {
           merged.push(onConflictCopy(loser));
           conflicts += 1;
@@ -274,7 +291,10 @@ export function mergeCloudSnapshots(
     nextDeletions,
     (older) => cloneMatchWithNewId(older, newId(), nowMs),
   );
-  const teams = mergeCollection('teams', (t) => t.id, local.teams, remote.teams, local.deletions, remote.deletions, base, now, nextDeletions);
+  const teams = mergeCollection(
+    'teams', (t) => t.id, local.teams, remote.teams, local.deletions, remote.deletions, base, now, nextDeletions,
+    undefined, keepNewerTeamCodeTable,
+  );
   const rosters = mergeCollection('rosters', (r) => r.id, local.rosters, remote.rosters, local.deletions, remote.deletions, base, now, nextDeletions);
   const competitions = mergeCollection('competitions', (c) => c.id, local.competitions, remote.competitions, local.deletions, remote.deletions, base, now, nextDeletions);
   const opponentReports = mergeCollection('opponentReports', (o) => o.id, local.opponentReports, remote.opponentReports, local.deletions, remote.deletions, base, now, nextDeletions);

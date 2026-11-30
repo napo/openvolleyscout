@@ -128,10 +128,25 @@ function parseRows<T>(rows: readonly string[], parse: (fields: readonly string[]
     .filter((definition): definition is T => definition !== null);
 }
 
+/**
+ * Builds the two tables from the rows of a .dvw file ([3ATTACKCOMBINATION] and
+ * [3SETTERCALL], one row per string, with or without the trailing separator).
+ */
+export function parseCodeTableRows(
+  attackCombinationRows: readonly string[],
+  setterCallRows: readonly string[],
+): DataVolleyCodeTables {
+  return {
+    attackCombinations: parseRows(attackCombinationRows, parseAttackCombinationFields),
+    setterCalls: parseRows(setterCallRows, parseSetterCallFields),
+  };
+}
+
 // The standard DataVolley 4 season tables (as shipped in DataVolley and found
 // in Lega Volley files). Used for matches scouted in OpenVolleyScout, which
-// have no tables of their own.
-const DEFAULT_ATTACK_COMBINATION_ROWS = [
+// have no tables of their own. The rows are the ones of the files of the
+// Italian women's league, character for character (see builtin-code-tables.test.ts).
+export const DEFAULT_ATTACK_COMBINATION_ROWS: readonly string[] = [
   'C1;3;C;Q;1 TEMPO;;0;4854;C;;',
   'CC;3;L;Q;1 TEMPO C;;0;4851;C;;',
   'CA;3;C;Q;A;;0;4949;C;;',
@@ -165,7 +180,7 @@ const DEFAULT_ATTACK_COMBINATION_ROWS = [
   'PR;3;C;O;PASSING BALL;;65535;4748;-;;',
 ];
 
-const DEFAULT_SETTER_CALL_ROWS = [
+export const DEFAULT_SETTER_CALL_ROWS: readonly string[] = [
   'K1;;1 TEMPO;;16711680;3949;4454;4958;;255;',
   'K7;;SEVEN;;16711680;3734;4333;4937;;255;',
   'K2;;ZERO;;16711680;3857;4272;4767;;255;',
@@ -173,10 +188,9 @@ const DEFAULT_SETTER_CALL_ROWS = [
   'KE;;No First Tempo;;0;0000;0000;0000;5858,5826,6426,6458,6458,;12632256;',
 ];
 
-export const DEFAULT_DATAVOLLEY_CODE_TABLES: Readonly<DataVolleyCodeTables> = Object.freeze({
-  attackCombinations: parseRows(DEFAULT_ATTACK_COMBINATION_ROWS, parseAttackCombinationFields),
-  setterCalls: parseRows(DEFAULT_SETTER_CALL_ROWS, parseSetterCallFields),
-});
+export const DEFAULT_DATAVOLLEY_CODE_TABLES: Readonly<DataVolleyCodeTables> = Object.freeze(
+  parseCodeTableRows(DEFAULT_ATTACK_COMBINATION_ROWS, DEFAULT_SETTER_CALL_ROWS),
+);
 
 /** The match's own tables, or the standard ones when it has none stored. */
 export function getMatchCodeTables(project: { dataVolleyCodeTables?: DataVolleyCodeTables }): DataVolleyCodeTables {
@@ -190,4 +204,13 @@ export function findAttackCombination(
   if (!code) return undefined;
   const normalized = code.trim().toUpperCase();
   return tables.attackCombinations.find((definition) => definition.code === normalized);
+}
+
+export function findSetterCall(
+  tables: DataVolleyCodeTables,
+  code: string | undefined | null,
+): SetterCallDefinition | undefined {
+  if (!code) return undefined;
+  const normalized = code.trim().toUpperCase();
+  return tables.setterCalls.find((definition) => definition.code === normalized);
 }
