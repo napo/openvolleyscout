@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ActiveLineup } from './types';
+import { PlayerRole } from '../systems/types';
+import type { ActiveLineup, ActiveLineupSlot } from './types';
 
 /** Role of a player on the match roster ('setter', 'opposite', ...), when known. */
 export type PlayerRoleLookup = (playerId: string) => string | undefined;
@@ -36,4 +37,28 @@ export function resolveSetterAfterSubstitution(input: {
   const rosterSetter = onCourt.find((playerId) => isSetter(playerId));
   if (rosterSetter) return rosterSetter;
   return current === playerOutId || !current || !onCourt.includes(current) ? playerInId : current;
+}
+
+/**
+ * Moves the setter role tag onto the setter's slot. When the setter job passes to a player who was
+ * already on court in another role (for example the opposite of a team with two setters), that
+ * player takes the setter tag and the player holding the old setter tag (usually the substitute
+ * who just came in for the setter) takes the role the new setter had. Every other slot keeps its
+ * role. Nothing changes when the setter already holds the setter tag, when the setter is not on
+ * court or when no slot carries the setter tag (older lineups without roles).
+ */
+export function moveSetterRoleToSetter<T extends Pick<ActiveLineupSlot, 'playerId' | 'tacticalRole' | 'isLibero'>>(
+  slots: readonly T[],
+  setterPlayerId: string | undefined,
+): T[] {
+  if (!setterPlayerId) return [...slots];
+  const setterSlot = slots.find((slot) => !slot.isLibero && slot.playerId === setterPlayerId);
+  if (!setterSlot || setterSlot.tacticalRole === PlayerRole.SETTER) return [...slots];
+  const taggedSlot = slots.find((slot) => !slot.isLibero && slot.tacticalRole === PlayerRole.SETTER);
+  if (!taggedSlot) return [...slots];
+  return slots.map((slot) => {
+    if (slot === setterSlot) return { ...slot, tacticalRole: PlayerRole.SETTER };
+    if (slot === taggedSlot) return { ...slot, tacticalRole: setterSlot.tacticalRole };
+    return slot;
+  });
 }

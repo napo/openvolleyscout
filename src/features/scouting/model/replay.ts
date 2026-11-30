@@ -1,5 +1,5 @@
 import { createActiveLineup } from '@src/domain/lineup';
-import type { PlayerRoleLookup } from '@src/domain/lineup/setter-after-substitution';
+import { moveSetterRoleToSetter, type PlayerRoleLookup } from '@src/domain/lineup/setter-after-substitution';
 import { buildSetLineupSnapshotsFromEvents } from '@src/domain/lineup';
 import type { MatchEvent } from '@src/domain/events/types';
 import type { BallTouch } from '@src/domain/touch/types';
@@ -324,7 +324,12 @@ function applyReplayEvent(liveMatch: LiveMatchState, event: MatchEvent, roleOf?:
     case 'setter_assigned': {
       const currentLineup = event.teamSide === 'home' ? liveMatch.homeActiveLineup : liveMatch.awayActiveLineup;
       if (!currentLineup) return null;
-      const nextLineup = { ...currentLineup, setterPlayerId: event.setterPlayerId };
+      // The chosen setter takes the setter role; whoever held it takes the chosen player's role.
+      const nextLineup = {
+        ...currentLineup,
+        setterPlayerId: event.setterPlayerId,
+        slots: moveSetterRoleToSetter(currentLineup.slots, event.setterPlayerId),
+      };
       return {
         ...liveMatch,
         homeActiveLineup: event.teamSide === 'home' ? nextLineup : liveMatch.homeActiveLineup,

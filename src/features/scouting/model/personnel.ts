@@ -1,5 +1,5 @@
 import type { TeamSide } from '@src/domain/common/enums';
-import { resolveSetterAfterSubstitution, type PlayerRoleLookup } from '@src/domain/lineup/setter-after-substitution';
+import { moveSetterRoleToSetter, resolveSetterAfterSubstitution, type PlayerRoleLookup } from '@src/domain/lineup/setter-after-substitution';
 import type {
   ActiveLineup,
   NormalSubstitutionRecord,
@@ -172,7 +172,7 @@ export function applyNormalSubstitutionToLineup(
   return {
     ...normalizedLineup,
     ...(setterPlayerId ? { setterPlayerId } : {}),
-    slots: nextSlots,
+    slots: moveSetterRoleToSetter(nextSlots, setterPlayerId),
     personnelState: {
       ...nextPersonnelBase,
       benchPlayerIds: updateBenchAfterSwap(nextPersonnelBase, event.playerOutId, event.playerInId),

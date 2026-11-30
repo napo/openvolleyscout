@@ -125,7 +125,16 @@ export function resolvePlayerTagRole(
     ) {
       return 'libero';
     }
-    if (setterId === player.id || slot?.tacticalRole === TacticalRole.SETTER || player.role === 'setter') {
+    if (setterId) {
+      // The recorded setter on court is the only setter: a second roster setter playing in
+      // another role (a 6-2 team) shows that role, not P.
+      if (setterId === player.id) return 'setter';
+      if (slot?.tacticalRole && slot.tacticalRole !== TacticalRole.SETTER) {
+        return TACTICAL_TO_PLAYER_ROLE[slot.tacticalRole];
+      }
+      return player.role === 'setter' ? undefined : player.role;
+    }
+    if (slot?.tacticalRole === TacticalRole.SETTER || player.role === 'setter') {
       return 'setter';
     }
     if (slot?.tacticalRole) {
