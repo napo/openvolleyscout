@@ -519,7 +519,12 @@ export function CodeTableSettings() {
   }).join(', ');
 
   const conflictCount = pending.reduce((sum, item) => sum + item.conflicts.length, 0);
-  const listOption = (list: SavedCodeTableList) => `${tableName(list.table, t)} (${t('codeTableBasedOn', { base: baseText(teamCodeTableBase(list.table.source), t) })})`;
+  // The name of a saved list usually says where it comes from ("... (modified)"): the origin is added only when the name does not.
+  const listOption = (list: SavedCodeTableList) => {
+    const name = tableName(list.table, t);
+    const base = baseText(teamCodeTableBase(list.table.source), t);
+    return name.toLowerCase().includes(base.toLowerCase()) ? name : `${name} (${t('codeTableBasedOn', { base })})`;
+  };
 
   return (
     <div className="code-table-settings">
