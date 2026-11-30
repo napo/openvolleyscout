@@ -35,7 +35,7 @@ import { DrawingToolbar, DRAWING_TOOLS, type DrawingTool } from './DrawingToolba
 import { DrawingProperties, type DrawingPointHandle } from './DrawingProperties';
 import { drawingViewport, clampDrawingZoom, clientPointToDrawingCourt } from '../model/drawing-viewport';
 import type { ChartRotation } from '@src/lib/utils/chart-rotation';
-import { buildDefenseSchemeShapes, changedDefenseSlots, hasDefenseScheme, resolveDefenseScheme, type DefenseSchemeGroup } from '../model/defense-scheme';
+import { buildDefenseSchemeShapes, clampDefenseDotPosition, changedDefenseSlots, hasDefenseScheme, resolveDefenseScheme, type DefenseSchemeGroup } from '../model/defense-scheme';
 import { loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots } from '../defense-scheme-storage';
 type ToolMode = DrawingTool;
 
@@ -364,7 +364,7 @@ export function InteractiveCourtSvgEditor({
     }
 
     if (op.kind === 'shape') {
-      const updated = moveDrawingShape(currentDrawing, op.shapeId, { x: pt.x + (op.offsetX ?? 0), y: pt.y + (op.offsetY ?? 0) });
+      const updated = moveDrawingShape(currentDrawing, op.shapeId, clampDefenseDotPosition(currentDrawing, currentDrawing.shapes.find((entry) => entry.id === op.shapeId), { x: pt.x + (op.offsetX ?? 0), y: pt.y + (op.offsetY ?? 0) }));
       applyShapesLive(updated.shapes);
       return;
     }
@@ -478,7 +478,7 @@ export function InteractiveCourtSvgEditor({
   };
   const changePoint = (handle: DrawingPointHandle, x: number, y: number) => {
     if (!selectedShapeId) return;
-    const next = handle === 'position' ? moveDrawingShape(drawing, selectedShapeId, { x, y })
+    const next = handle === 'position' ? moveDrawingShape(drawing, selectedShapeId, clampDefenseDotPosition(drawing, drawing.shapes.find((entry) => entry.id === selectedShapeId), { x, y }))
       : handle === 'start' || handle === 'end' || handle === 'control' ? updateArrowHandle(drawing, selectedShapeId, handle, x, y)
       : updateConeHandle(drawing, selectedShapeId, handle, x, y);
     applyShapesWithHistory(next.shapes);

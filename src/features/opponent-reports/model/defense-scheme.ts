@@ -172,6 +172,29 @@ function courtBox(drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBox
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+/** Radius of a defence dot in the units of the attacker court drawing (see `buildDefenseSchemeShapes`). */
+const DEFENSE_DOT_RADIUS = 11;
+
+/**
+ * Keeps a defence dot inside our half court: its whole circle, border included, stays within the
+ * drawn court lines. Other shapes, and drawings that are not an attacker court, are not limited.
+ */
+export function clampDefenseDotPosition(
+  drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBoxHeight' | 'backgroundSvg'>,
+  shape: OpponentReportShape | undefined,
+  position: { x: number; y: number },
+): { x: number; y: number } {
+  if (!shape || shape.kind !== 'player' || shape.defenseSlot === undefined) return position;
+  const box = courtBox(drawing);
+  if (box.width >= 100) return position;
+  const marginX = (DEFENSE_DOT_RADIUS / ATTACKER_COURT_LAYOUT.width) * 100;
+  const marginY = (DEFENSE_DOT_RADIUS / ATTACKER_COURT_LAYOUT.height) * 100;
+  return {
+    x: Math.min(box.left + box.width - marginX, Math.max(box.left + marginX, position.x)),
+    y: Math.min(box.top + box.height - marginY, Math.max(box.top + marginY, position.y)),
+  };
+}
+
 /** The six dots of a new scheme, copied into the drawing (a later change of the saved layout does not reach them). */
 export function buildDefenseSchemeShapes(
   drawing: Pick<OpponentReportDrawing, 'viewBoxWidth' | 'viewBoxHeight' | 'backgroundSvg'>,

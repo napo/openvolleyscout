@@ -12,6 +12,7 @@ import {
   ATTACKER_COURT_LAYOUT,
   buildDefenseSchemeShapes,
   changedDefenseSlots,
+  clampDefenseDotPosition,
   defenseSchemeAssetId,
   defenseSchemeGroupForZones,
   defenseSlotsOfShapes,
@@ -202,5 +203,22 @@ describe('saved layout', () => {
     const here = await archive.snapshot();
     expect(await archive.applySync(diffCloudSnapshots(here, { ...here, appAssets: [newer] }), snapshotStamps(here))).toBe(1);
     expect((await loadDefenseSchemeSlots('from4'))[0].x).toBe(2);
+  });
+
+  it('keeps a defence dot inside the drawn half court, whole circle included', () => {
+    const base = courtDrawing();
+    const drawing = { ...base, shapes: buildDefenseSchemeShapes(base, factoryDefenseScheme('from4'), 'x') };
+    const dot = drawing.shapes.find((shape) => shape.kind === 'player' && shape.defenseSlot !== undefined)!;
+    const { left, top, courtWidth, courtHeight, width, height } = ATTACKER_COURT_LAYOUT;
+    const far = clampDefenseDotPosition(drawing, dot, { x: -50, y: 500 });
+    // Left and bottom lines, minus the radius of the dot.
+    expect(far.x).toBeCloseTo((left + 11) / width * 100, 5);
+    expect(far.y).toBeCloseTo((top + courtHeight - 11) / height * 100, 5);
+    const farRight = clampDefenseDotPosition(drawing, dot, { x: 500, y: -50 });
+    expect(farRight.x).toBeCloseTo((left + courtWidth - 11) / width * 100, 5);
+    expect(farRight.y).toBeCloseTo((top + 11) / height * 100, 5);
+    // A position already inside is left alone, and other shapes are not limited.
+    expect(clampDefenseDotPosition(drawing, dot, { x: 60, y: 50 })).toEqual({ x: 60, y: 50 });
+    expect(clampDefenseDotPosition(drawing, { ...dot, defenseSlot: undefined }, { x: -50, y: 500 })).toEqual({ x: -50, y: 500 });
   });
 });
