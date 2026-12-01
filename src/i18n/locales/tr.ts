@@ -3354,6 +3354,8 @@ export const tr = {
   noteStyleColorOrange: "Turuncu",
   noteStyleColorCustom: "Başka bir renk seç",
   noteStyleReset: "Olağan stil",
+  noteStyleOnSelection: "Boyut, kalın ve renk yalnızca seçili metni değiştirir.",
+  noteStyleClearParts: "Parçaların biçimlerini kaldır",
   codeLetterSetterCall: "Pasör çağrısı",
   codeLetterCombination: "Kombinasyon {{letter}}",
   codeLetterTooltip: "{{letter}} kodu",

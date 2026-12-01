@@ -3360,6 +3360,8 @@ export const ro = {
   noteStyleColorOrange: "Portocaliu",
   noteStyleColorCustom: "Alege altă culoare",
   noteStyleReset: "Stil obișnuit",
+  noteStyleOnSelection: "Dimensiunea, ngroșarea și culoarea se schimbă doar pentru textul selectat.",
+  noteStyleClearParts: "Elimină stilurile părților",
   codeLetterSetterCall: "Apel coordonator",
   codeLetterCombination: "Combinație {{letter}}",
   codeLetterTooltip: "Cod {{letter}}",

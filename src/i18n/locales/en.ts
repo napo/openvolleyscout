@@ -3363,6 +3363,8 @@ export const en = {
   noteStyleColorOrange: "Orange",
   noteStyleColorCustom: "Choose another colour",
   noteStyleReset: "Usual style",
+  noteStyleOnSelection: "Size, weight and colour change only the selected text.",
+  noteStyleClearParts: "Remove styles of parts",
   codeLetterSetterCall: "Setter call",
   codeLetterCombination: "Combination {{letter}}",
   codeLetterTooltip: "{{letter}} code",

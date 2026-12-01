@@ -3358,6 +3358,8 @@ export const zh = {
   noteStyleColorOrange: "橙色",
   noteStyleColorCustom: "选择其他颜色",
   noteStyleReset: "常规样式",
+  noteStyleOnSelection: "大小、粗体和颜色只会改变所选文字。",
+  noteStyleClearParts: "清除部分文字的样式",
   codeLetterSetterCall: "二传呼叫",
   codeLetterCombination: "组合 {{letter}}",
   codeLetterTooltip: "{{letter}} 代码",

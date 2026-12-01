@@ -14,6 +14,7 @@ import type { KeySuggestion } from '../model/report-keys';
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { NoteStyleToolbar } from './NoteStyleToolbar';
 import { normalizeNoteStyle } from '../model/note-style';
+import { applyNoteRunPatch, noteRunsFor, normalizeNoteRuns, selectionNoteLook, shiftNoteRuns } from '../model/note-runs';
 import { NotePrintPreview, readNotePreviewLayout, saveNotePreviewLayout, type NotePreviewLayout } from './NotePrintPreview';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { DraftTextField, flushDraftFields, useDraftValue } from '@src/components/DraftTextField';
@@ -267,6 +268,8 @@ export function TacticalBoardSheet({
   // "As printed" preview of the sheet notes printed in a box beside the court (Block and defence).
   const [notePreviewLayout, setNotePreviewLayout] = useState<NotePreviewLayout>(readNotePreviewLayout);
   const [focusedNote, setFocusedNote] = useState<string | null>(null);
+  // Text selected in a note field (and the text it was selected in): the style buttons then change only that text.
+  const [noteSelection, setNoteSelection] = useState<{ pieceId: string; start: number; end: number; text: string } | null>(null);
   const deferredReport = useDeferredValue(report);
   const deferredView = useDeferredValue(view);
   const buildNotePlanRef = useRef(buildNotePlan);
@@ -1088,6 +1091,11 @@ export function TacticalBoardSheet({
                     rows={2}
                     onFocus={() => setFocusedNote(piece.id)}
                     onBlur={() => setFocusedNote((current) => (current === piece.id ? null : current))}
+                    // The selected text stays known when the field loses focus to the style buttons.
+                    onSelect={(event) => {
+                      const field = event.currentTarget;
+                      setNoteSelection(field.selectionEnd > field.selectionStart ? { pieceId: piece.id, start: field.selectionStart, end: field.selectionEnd, text: field.value } : null);
+                    }}
                     value={piece.note}
                     onCommit={(value) => {
                       if (piece.kind === 'extra-sheet' && piece.drawingId) {
@@ -1099,22 +1107,43 @@ export function TacticalBoardSheet({
                           })),
                         }));
                       } else {
-                        update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
-                          ...prev,
-                          note: value,
-                        })));
+                        update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
+                          // Styled parts follow their words when the text changes.
+                          const { noteRuns: previousRuns, ...rest } = prev ?? {};
+                          const runs = shiftNoteRuns(normalizeNoteRuns(previousRuns), value);
+                          return { ...rest, note: value, ...(runs ? { noteRuns: runs } : {}) };
+                        }));
                       }
                     }}
                   />
                 </label>
                 {noteBoxCandidate(piece) && piece.kind !== 'extra-sheet' ? (
-                  <NoteStyleToolbar
-                    style={normalizeNoteStyle(report.pieceEdits?.[piece.id]?.noteStyle)}
-                    onChange={(next) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
-                      const { noteStyle: _previous, ...rest } = prev ?? {};
-                      return next ? { ...rest, noteStyle: next } : rest;
-                    }))}
-                  />
+                  (() => {
+                    const edit = report.pieceEdits?.[piece.id];
+                    const whole = normalizeNoteStyle(edit?.noteStyle);
+                    const selection = noteSelection && noteSelection.pieceId === piece.id ? noteSelection : null;
+                    const parts = noteRunsFor(edit?.noteRuns, piece.note);
+                    return (
+                      <NoteStyleToolbar
+                        style={selection ? selectionNoteLook(parts, selection.text, selection.start, selection.end, whole) : whole}
+                        hasParts={Boolean(parts)}
+                        onClearParts={() => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
+                          const { noteRuns: _runs, ...rest } = prev ?? {};
+                          return rest;
+                        }))}
+                        onSelectionPatch={selection ? (patch) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
+                          const { noteRuns: previousRuns, ...rest } = prev ?? {};
+                          const aligned = shiftNoteRuns(normalizeNoteRuns(previousRuns), selection.text);
+                          const runs = applyNoteRunPatch(aligned, selection.text, selection.start, selection.end, normalizeNoteStyle(prev?.noteStyle), patch);
+                          return runs ? { ...rest, noteRuns: runs } : rest;
+                        })) : undefined}
+                        onChange={(next) => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
+                          const { noteStyle: _previous, ...rest } = prev ?? {};
+                          return next ? { ...rest, noteStyle: next } : rest;
+                        }))}
+                      />
+                    );
+                  })()
                 ) : null}
                 {override !== undefined ? (
                   <div className="opponent-report__note-override" role="note">

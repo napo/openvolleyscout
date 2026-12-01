@@ -21,9 +21,21 @@ const AlignIcon = ({ align }: { align: 'left' | 'center' | 'right' }) => {
  * Compact toolbar beside a note printed next to a court: size, bold, italic, underline,
  * strikethrough, colour and alignment. The printed font family never changes.
  */
-export function NoteStyleToolbar({ style, onChange }: { style: OpponentReportNoteStyle | undefined; onChange: (next: OpponentReportNoteStyle | undefined) => void }) {
+export function NoteStyleToolbar({ style, onChange, onSelectionPatch, onClearParts, hasParts }: {
+  style: OpponentReportNoteStyle | undefined;
+  onChange: (next: OpponentReportNoteStyle | undefined) => void;
+  /** With text selected in the note: size, weight and colour change only that text (alignment stays the note's). */
+  onSelectionPatch?: (patch: Parameters<typeof patchNoteStyle>[1]) => void;
+  /** Takes the style off the parts of the note that have their own. */
+  onClearParts?: () => void;
+  hasParts?: boolean;
+}) {
   const { t } = useTranslation();
-  const set = (patch: Parameters<typeof patchNoteStyle>[1]) => onChange(patchNoteStyle(style, patch));
+  const set = (patch: Parameters<typeof patchNoteStyle>[1]) => {
+    const onlyAlign = Object.keys(patch).every((key) => key === 'align');
+    if (onSelectionPatch && !onlyAlign) onSelectionPatch(patch);
+    else onChange(patchNoteStyle(style, patch));
+  };
   const toggle = (key: 'bold' | 'italic' | 'underline' | 'strike', label: string, glyph: JSX.Element) => (
     <button type="button" className="note-style-toolbar__button" aria-pressed={Boolean(style?.[key])} title={label} aria-label={label} onClick={() => set({ [key]: !style?.[key] })}>{glyph}</button>
   );
@@ -52,6 +64,8 @@ export function NoteStyleToolbar({ style, onChange }: { style: OpponentReportNot
         ))}
         <input type="color" className="note-style-toolbar__picker" value={style?.color ?? '#000000'} title={t('noteStyleColorCustom')} aria-label={t('noteStyleColorCustom')} onChange={(event) => set({ color: event.target.value })} />
       </span>
+      {onSelectionPatch ? <span className="opponent-report__hint note-style-toolbar__selection" role="status">{t('noteStyleOnSelection')}</span> : null}
+      {hasParts && onClearParts ? <button type="button" className="note-style-toolbar__reset btn-secondary btn-small" title={t('noteStyleClearParts')} onClick={onClearParts}>{t('noteStyleClearParts')}</button> : null}
       {style ? <button type="button" className="note-style-toolbar__reset btn-secondary btn-small" title={t('noteStyleReset')} onClick={() => onChange(undefined)}>{t('noteStyleReset')}</button> : null}
     </div>
   );

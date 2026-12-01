@@ -178,6 +178,7 @@ function hasPieceEdit(edit: OpponentReportPieceEdit | undefined): boolean {
     || (edit.serveHeatmapEdits !== undefined && Object.keys(edit.serveHeatmapEdits).length > 0)
     || edit.note !== undefined
     || edit.noteStyle !== undefined
+    || edit.noteRuns !== undefined
   );
 }
 

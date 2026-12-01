@@ -3360,6 +3360,8 @@ export const ar = {
   noteStyleColorOrange: "برتقالي",
   noteStyleColorCustom: "اختيار لون آخر",
   noteStyleReset: "النمط المعتاد",
+  noteStyleOnSelection: "الحجم والخط العريض واللون تغيّر النص المحدد فقط.",
+  noteStyleClearParts: "إزالة أنماط الأجزاء",
   codeLetterSetterCall: "نداء المعد",
   codeLetterCombination: "تركيبة {{letter}}",
   codeLetterTooltip: "رمز {{letter}}",

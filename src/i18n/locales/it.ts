@@ -3363,6 +3363,8 @@ export const it = {
   noteStyleColorOrange: "Arancione",
   noteStyleColorCustom: "Scegli un altro colore",
   noteStyleReset: "Stile normale",
+  noteStyleOnSelection: "Dimensione, grassetto e colore cambiano solo il testo selezionato.",
+  noteStyleClearParts: "Togli gli stili delle parti",
   codeLetterSetterCall: "Chiamata alzatore",
   codeLetterCombination: "Combinazione {{letter}}",
   codeLetterTooltip: "Codice {{letter}}",

@@ -1,5 +1,6 @@
-import type { OpponentReport, OpponentReportBooklet, OpponentReportComponentId, OpponentReportNoteStyle } from '@src/domain/opponent-report/types';
+import type { OpponentReport, OpponentReportBooklet, OpponentReportComponentId, OpponentReportNoteRuns, OpponentReportNoteStyle } from '@src/domain/opponent-report/types';
 import { NOTE_SIZE_SCALE, normalizeNoteStyle, noteSizeOf, styledUbuntuMeasure } from './note-style';
+import { layoutNoteRuns, noteRunsFor, trimNoteRuns, type NoteLayoutLine } from './note-runs';
 import { opponentReportTitle } from './report-title';
 import { reportComponentOrder } from './report-components';
 import { APP_METADATA } from '@src/lib/constants/app';
@@ -79,6 +80,21 @@ export function styledNoteLine(line: string, left: number, width: number, baseli
   const rule = (y: number) => `<line x1="${x}" y1="${round2(y)}" x2="${round2(x + textWidth)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, size * (style.bold ? 0.09 : 0.065)))}"/>`;
   if (line.trim() && style.underline) parts.push(rule(baseline + size * 0.14));
   if (line.trim() && style.strike) parts.push(rule(baseline - size * 0.28));
+  return parts.join('');
+}
+/** One line of a note with styled parts: each part is placed after the one before it (alignment worked out here as well). */
+export function styledNoteRunLine(line: NoteLayoutLine, left: number, width: number, baseline: number, align: OpponentReportNoteStyle['align'], ink: string): string {
+  let x = align === 'right' ? left + width - line.width : align === 'center' ? left + (width - line.width) / 2 : left;
+  const parts: string[] = [];
+  for (const segment of line.segments) {
+    const fill = segment.color ?? ink;
+    const attrs = `${segment.bold ? ' font-weight="bold"' : ''}${segment.italic ? ' font-style="italic"' : ''}`;
+    parts.push(`<text x="${round2(x)}" y="${round2(baseline)}" font-size="${round2(segment.size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(segment.text)}</text>`);
+    const rule = (y: number) => `<line x1="${round2(x)}" y1="${round2(y)}" x2="${round2(x + segment.width)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, segment.size * (segment.bold ? 0.09 : 0.065)))}"/>`;
+    if (segment.text.trim() && segment.underline) parts.push(rule(baseline + segment.size * 0.14));
+    if (segment.text.trim() && segment.strike) parts.push(rule(baseline - segment.size * 0.28));
+    x += segment.width;
+  }
   return parts.join('');
 }
 /** Reuse the entire SVG and apply ONE scale to both axes, including edited drawings. */
@@ -274,7 +290,7 @@ export function placeBandCards(bandKeys: ReadonlyArray<string | undefined>, colu
   return slots;
 }
 
-interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; /** Number of this card's cell on the video page, printed as a small play mark. */ videoNumber?: number; note?: { id: string; body: string; style?: OpponentReportNoteStyle } }
+interface Card { title: string; court?: ResolvedBoardCourt; body?: string; bandKey?: string; descriptionBelow?: boolean; /** The court drawing prints the label itself: no heading above it. */ titleInCourt?: boolean; /** The court says the same in other words (its summed rotations): the title is left out on a page of three or four rows, where the court needs the room. */ titleWhenRoomy?: boolean; descriptionLineLimit?: number; /** Number of this card's cell on the video page, printed as a small play mark. */ videoNumber?: number; note?: { id: string; body: string; style?: OpponentReportNoteStyle; /** Style of parts of the body (made on this very text). */ runs?: OpponentReportNoteRuns } }
 export interface ReportStaffNote { id: string; title: string; body: string }
 /** Where a card with a note box was printed: for the "as printed" preview in the editor. */
 export interface ReportNoteCard {
@@ -493,6 +509,23 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
             const style = card.note.style;
             const size = (a4 ? 7 : 6) * NOTE_SIZE_SCALE[noteSizeOf(style)], step = size * 1.35, pad = NOTE_BOX_PAD;
             const measure = style ? styledUbuntuMeasure(style, UBUNTU_MEASURE_SAFETY, bookletTextWidth) : ubuntuTextWidth;
+            if (card.note.runs) {
+              // Parts of the note with their own look: each line is as high as its largest part.
+              const laid = layoutNoteRuns(card.note.runs, style, size, boxWidth - 2 * pad, UBUNTU_MEASURE_SAFETY, bookletTextWidth);
+              const lineStep = (line: NoteLayoutLine) => line.size * 1.35;
+              const room = boxHeight - 6;
+              let used = 0, capacity = 0;
+              for (const line of laid) { if (used + lineStep(line) > room) break; used += lineStep(line); capacity += 1; }
+              capacity = Math.max(1, capacity);
+              const fits = laid.length <= capacity;
+              if (fits) notesInBox.add(card.note.id);
+              noteCards.push({ id: card.note.id, page, x, y, width: cw, height: ch, fits, lines: laid.length, capacity });
+              page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
+              // A longer note shows its start and continues, whole, in the staff notes.
+              const shown = fits ? laid : [...laid.slice(0, capacity - 1), { segments: [{ text: '…', bold: false, italic: false, underline: false, strike: false, size, width: measure('…', size) / UBUNTU_MEASURE_SAFETY }], width: measure('…', size) / UBUNTU_MEASURE_SAFETY, size }];
+              let top = boxY + 4;
+              for (const line of shown) { page.elements.push(styledNoteRunLine(line, boxX + pad, boxWidth - 2 * pad, top + line.size, style?.align, theme.ink)); top += lineStep(line); }
+            } else {
             const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, measure);
             const capacity = Math.max(1, Math.floor((boxHeight - 6) / step));
             const fits = noteLines.length <= capacity;
@@ -503,6 +536,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
             if (!style) page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
             else page.elements.push(...shown.map((line, j) => styledNoteLine(line, boxX + pad, boxWidth - 2 * pad, boxY + 4 + size + j * step, size, style, measure, theme.ink)));
+            }
           }
           const sampleY = card.descriptionBelow ? y + courtTop + Math.max(drawingHeight, rowHeight) + 12 + sampleShift : y + ch - visibleSample.length * 8;
           visibleSample.forEach((line, j) => page.elements.push(text(x + 4, sampleY + j * 8, line, 6)));
@@ -997,7 +1031,11 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         const id = `${p.id}:note`;
         const body = (report.staffNoteEdits?.[id] ?? p.note).trim();
         const style = normalizeNoteStyle(report.pieceEdits?.[p.id]?.noteStyle);
-        return body ? { id, body, ...(style ? { style } : {}) } : undefined;
+        // Style of parts of the note counts only while it was made on this very text (a note edited in the staff notes has none).
+        const raw = report.staffNoteEdits?.[id] ?? p.note;
+        const rich = noteRunsFor(report.pieceEdits?.[p.id]?.noteRuns, raw);
+        const trimmed = rich ? trimNoteRuns(rich) : undefined;
+        return body ? { id, body, ...(style ? { style } : {}), ...(trimmed?.runs ? { runs: trimmed.runs } : {}) } : undefined;
       })(),
     });
     if (view.attackerViews?.length) {

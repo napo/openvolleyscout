@@ -3358,6 +3358,8 @@ export const sl = {
   noteStyleColorOrange: "Oranžna",
   noteStyleColorCustom: "Izberi drugo barvo",
   noteStyleReset: "Običajni slog",
+  noteStyleOnSelection: "Velikost, krepko in barva spremenijo samo izbrano besedilo.",
+  noteStyleClearParts: "Odstrani sloge delov",
   codeLetterSetterCall: "Klic podajalca",
   codeLetterCombination: "Kombinacija {{letter}}",
   codeLetterTooltip: "Koda {{letter}}",

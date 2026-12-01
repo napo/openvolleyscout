@@ -3339,6 +3339,8 @@ export const ja = {
   noteStyleColorOrange: "オレンジ",
   noteStyleColorCustom: "別の色を選ぶ",
   noteStyleReset: "標準のスタイル",
+  noteStyleOnSelection: "サイズ・太字・色は選択した文字だけに適用されます。",
+  noteStyleClearParts: "部分の書式を解除",
   codeLetterSetterCall: "セッターコール",
   codeLetterCombination: "コンビネーション {{letter}}",
   codeLetterTooltip: "{{letter}}コード",

@@ -3360,6 +3360,8 @@ export const es = {
   noteStyleColorOrange: "Naranja",
   noteStyleColorCustom: "Elegir otro color",
   noteStyleReset: "Estilo habitual",
+  noteStyleOnSelection: "El tamaño, la negrita y el color cambian solo el texto seleccionado.",
+  noteStyleClearParts: "Quitar estilos de partes",
   codeLetterSetterCall: "Llamada del colocador",
   codeLetterCombination: "Combinación {{letter}}",
   codeLetterTooltip: "Código {{letter}}",

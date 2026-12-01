@@ -8,6 +8,7 @@ import { computeAttackingReportMetrics } from './attacking-metrics';
 import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
 import { automaticPriority, priorityText, reportPriorities, reorderPriorities, setReportPriorities } from './report-priorities';
+import { applyNoteRunPatch } from './note-runs';
 import { bookletImposition, bookletTextWidth, buildReportBooklet, fitBookletCourt, imposeBooklet, imposedBookletLinks, NOTE_BOX_PAD, ubuntuTextEm, ubuntuTextWidth, UBUNTU_MEASURE_SAFETY, wrapBookletText } from './report-booklet';
 import { buildReceptionFormationSvg } from './reception-formation';
 import { buildSetterRotationCourtSvg } from './report-view';
@@ -153,6 +154,26 @@ describe('booklet planning and printing',()=>{
       expect(plan.staffNotes).toContainEqual(expect.objectContaining({id:'attacker:1:note'}));
     }
     expect(buildReportBooklet(report,view,t).pages.some(page=>page.includes('data-court-note="attacker:2:note"'))).toBe(false);
+  });
+  it('prints styled parts of an attacker note in the box, each with its own look, and ignores them once the text changed',()=>{
+    const {report,view}=fixture();
+    const note='Cover the diagonal block';
+    const runs=applyNoteRunPatch(undefined,note,10,18,undefined,{bold:true,color:'#dc2626',size:'large'});
+    report.pieceEdits={'attacker:1':{note,noteRuns:runs}};
+    for(const a4 of [false,true]){
+      const plan=buildReportBooklet(report,view,t,'',{a4});
+      const page=plan.pages.find(entry=>entry.includes('data-court-note="attacker:1:note"'))!;
+      expect(page,`a4=${a4}`).toMatch(/font-weight="bold" fill="#dc2626"[^>]*>diagonal</);
+      expect(page,`a4=${a4}`).toContain('>Cover the <');
+      expect(page,`a4=${a4}`).toMatch(/>\s?block</);
+      expect(plan.staffNotes).toContainEqual(expect.objectContaining({id:'attacker:1:note',body:note}));
+      expect(plan.noteCards?.find(card=>card.id==='attacker:1:note')?.fits).toBe(true);
+    }
+    // The note was changed somewhere else: the old runs are not put on the new words.
+    report.pieceEdits={'attacker:1':{note:'Something else entirely',noteRuns:runs}};
+    const page=buildReportBooklet(report,view,t).pages.find(entry=>entry.includes('data-court-note="attacker:1:note"'))!;
+    expect(page).toContain('>Something else entirely<');
+    expect(page).not.toMatch(/font-weight="bold" fill="#dc2626"[^>]*>/);
   });
   it('starts a long attacker note in the box and prints it whole in the staff notes',()=>{
     const {report,view}=fixture();

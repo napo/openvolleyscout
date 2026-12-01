@@ -211,6 +211,26 @@ export interface OpponentReportPieceEdit {
   note?: string;
   /** Look of the printed note beside the court (never the font family). Absent: the usual look. */
   noteStyle?: OpponentReportNoteStyle;
+  /** Style of parts of the note, over `noteStyle`. Used only while `text` is the note as it is now. */
+  noteRuns?: OpponentReportNoteRuns;
+}
+
+/** A stretch of the note text (UTF-16 offsets, `end` excluded) with its own look; a field absent = as the whole note. */
+export interface OpponentReportNoteRun {
+  start: number;
+  end: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  color?: string;
+  size?: 'small' | 'normal' | 'large' | 'xlarge';
+}
+
+/** The runs and the text they were made on: when the note changes elsewhere they are left out, never misplaced. */
+export interface OpponentReportNoteRuns {
+  text: string;
+  runs: OpponentReportNoteRun[];
 }
 
 /** Look of a printed note: every field optional, absent = as before. */
