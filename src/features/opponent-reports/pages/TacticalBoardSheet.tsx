@@ -22,6 +22,7 @@ import { useTranslation } from '@src/i18n';
 import type { AttackCodeOptions } from '@src/features/analytics/attack-context/attack-codes';
 import type {
   OpponentReport,
+  OpponentReportDrawing,
   OpponentReportComponentId,
   OpponentReportPieceEdit,
 } from '@src/domain/opponent-report/types';
@@ -42,6 +43,7 @@ import {
 import { InteractiveCourtSvgEditor } from './InteractiveCourtSvgEditor';
 import { defenseSchemeGroupForCourt, hasDefenseScheme, withDefenseScheme } from '../model/defense-scheme';
 import { loadDefenseSchemeSlots } from '../defense-scheme-storage';
+import { DefenseSystemAdder } from './DefenseSystemAdder';
 import { AttackerViewsEditor } from './AttackerViewsEditor';
 import { SetterViewsEditor } from './SetterViewsEditor';
 import { ZoneViewsEditor } from './ZoneViewsEditor';
@@ -332,6 +334,17 @@ export function TacticalBoardSheet({
     });
   };
 
+  /** A page with a saved defence scheme: an extra sheet of the board holding a copy of it. */
+  const handleAddDefenseSystem = (sheet: OpponentReportDrawing) => {
+    setSelectedComponent('board');
+    update((current) => {
+      const nextWithPiece = isPieceOnBoard(current, view, extraPieceId(sheet.id))
+        ? current
+        : toggleBoardPiece(current, view, extraPieceId(sheet.id));
+      return { ...nextWithPiece, drawings: addTacticalDrawing(current.drawings ?? [], sheet) };
+    });
+  };
+
   const openCourtEditor = (piece: ResolvedBoardPiece, court: ResolvedBoardCourt) =>
     setEditingCourtTarget({ kind: 'piece-court', pieceId: piece.id, courtKey: court.key, title: piece.title === court.label ? piece.title : `${piece.title} · ${court.label}` });
 
@@ -363,7 +376,7 @@ export function TacticalBoardSheet({
     return (
       <button
         type="button"
-        className="btn-secondary btn-small"
+        className="btn-primary opponent-report__defense-button"
         data-defense-group={group}
         onClick={() => { void draw(); }}
       >
@@ -487,6 +500,7 @@ export function TacticalBoardSheet({
         <summary><ActionIcon name="manage" />{t('tacticalManageSheets')}</summary>
         <p className="opponent-report__hint">{t('tacticalManageSheetsHelp')}</p>
         <button type="button" className="btn-secondary" onClick={handleAddExtraSheet}><ActionIcon name="add" />{t('opponentReportBoardAddExtraSheet')}</button>
+        <DefenseSystemAdder newId={newDrawingId} onAdd={handleAddDefenseSystem} />
         <p className="opponent-report__hint">{t('tacticalManageAttackersHint')}</p>
         <div className="opponent-report__board-catalog-groups">
           {catalogGroups.map((group) => (

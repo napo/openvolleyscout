@@ -9,6 +9,8 @@ import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
 import { automaticPriority, priorityText, reportPriorities, reorderPriorities, setReportPriorities } from './report-priorities';
 import { applyNoteRunPatch } from './note-runs';
+import { buildDefenseSystemDrawing } from './defense-system-page';
+import { factoryDefenseScheme } from './defense-scheme';
 import { bookletImposition, bookletTextWidth, buildReportBooklet, fitBookletCourt, imposeBooklet, imposedBookletLinks, NOTE_BOX_PAD, ubuntuTextEm, ubuntuTextWidth, UBUNTU_MEASURE_SAFETY, wrapBookletText } from './report-booklet';
 import { buildReceptionFormationSvg } from './reception-formation';
 import { buildSetterRotationCourtSvg } from './report-view';
@@ -174,6 +176,18 @@ describe('booklet planning and printing',()=>{
     const page=buildReportBooklet(report,view,t).pages.find(entry=>entry.includes('data-court-note="attacker:1:note"'))!;
     expect(page).toContain('>Something else entirely<');
     expect(page).not.toMatch(/font-weight="bold" fill="#dc2626"[^>]*>/);
+  });
+  it('prints a defence system page among the extra sheets of the board when they are switched on',()=>{
+    const {report,view}=fixture();
+    const title='Defence with attack from zone 4 · High ball';
+    const drawing=buildDefenseSystemDrawing({id:'sheet-d1',title,group:'from4',slots:factoryDefenseScheme('from4')});
+    const withPage={...report,drawings:[drawing],booklet:{...report.booklet!,format:'custom' as const,base:'extended' as const,includeBoardExtras:true}};
+    for(const a4 of [false,true]){
+      const pages=buildReportBooklet(withPage,view,t,'',{a4}).pages;
+      expect(pages.some(page=>page.includes('High ball')),`a4=${a4}`).toBe(true);
+    }
+    const off={...withPage,booklet:{...withPage.booklet,includeBoardExtras:false}};
+    expect(buildReportBooklet(off,view,t).pages.some(page=>page.includes('High ball'))).toBe(false);
   });
   it('starts a long attacker note in the box and prints it whole in the staff notes',()=>{
     const {report,view}=fixture();

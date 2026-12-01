@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Tactical report, Defence systems: in "Manage sheets" you can add a page with one of your saved defence arrangements (the ones saved under a name in the drawing editor of Block and defence). Choose the arrangement and the attack zone, and the page is titled "Defence with attack from zone 4" followed by the arrangement's name. The page keeps its own copy, so changing it never changes the saved one. It prints with the other extra sheets of the board, which you switch on in the booklet settings, and nothing changes if you never add one.
+
+### Changed
+- Tactical report: the button "Draw our defence positions" is now a clear, filled button instead of a small one.
+- Italian reports: the table "Torna sull'attaccante di prima?" no longer speaks of a female attacker, so it reads right for men's and women's teams.
+
 ## 0.57.0 - 2026-12-01
 
 ### Added
