@@ -89,6 +89,10 @@ describe('booklet planning and printing',()=>{
     const spots=[...videoPage.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\([\d.]+\)"><svg[^>]*shape-rendering="crispEdges"/g)].map(m=>`${m[1]},${m[2]}`);
     expect(spots).toHaveLength(5);
     expect(new Set(spots).size).toBe(5); // No code drawn on top of another one.
+    // The cell without a code keeps the line saying what the link shows, like the others; the sentence about the code is gone.
+    const allVideoPages=pages.filter(page=>page.includes('shape-rendering="crispEdges"')||page.includes(`>${t('bookletVideoTitle')}<`)).join('');
+    expect(allVideoPages).not.toContain(t('opponentReportVideoQrUnavailable').slice(0,20));
+    expect(allVideoPages.split(t('tacticalWatchAttack').split(' ')[0]).length-1).toBeGreaterThanOrEqual(6);
     // The sentence without a code is a link to the same page, over its own text, on the video page.
     const plan=buildReportBooklet(report,view,t,'',{a4:true});
     expect(plan.links?.length).toBeGreaterThan(0);
@@ -187,6 +191,17 @@ describe('booklet planning and printing',()=>{
     }
     const off={...withPage,booklet:{...withPage.booklet,includeBoardExtras:false}};
     expect(buildReportBooklet(off,view,t).pages.some(page=>page.includes('High ball'))).toBe(false);
+  });
+  it('never prints a page of its own for the back-to-the-same-attacker explanation of the setters',()=>{
+    const {report,view,player}=fixture();
+    const cell=(text:string)=>({text});
+    const repeat=(name:string,value:string)=>({columns:['Attacker','After error','After block','Usually','In the rally'],rows:[[name,value,'-','30% (12/40)','50% (3/6)'].map(cell)]});
+    view.setter.groups[0].repeat=repeat('#4 Player 4','40% (2/5)');
+    view.setter.groups.push({...view.setter.groups[0],player:player('9'),attempts:100,repeat:repeat('#5 Player 5','10% (1/10)')});
+    const withExtras={...report,boardPieceIds:[...buildBoardPieceCatalog(report,view,t).keys()],booklet:{...report.booklet!,includeSecondSetter:true,format:'custom' as const,base:'extended' as const,includeBoardExtras:true}};
+    const pages=buildReportBooklet(withExtras,view,t).pages.join('');
+    expect(pages).not.toContain(`${t('setterRepeatTitle')} · #2 Player 2`);
+    expect(pages).not.toContain(`${t('setterRepeatTitle')} · #9 Player 9`);
   });
   it('starts a long attacker note in the box and prints it whole in the staff notes',()=>{
     const {report,view}=fixture();

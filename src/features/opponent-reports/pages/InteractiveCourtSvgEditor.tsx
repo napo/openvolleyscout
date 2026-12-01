@@ -36,7 +36,7 @@ import { DrawingProperties, type DrawingPointHandle } from './DrawingProperties'
 import { drawingViewport, clampDrawingZoom, clientPointToDrawingCourt } from '../model/drawing-viewport';
 import type { ChartRotation } from '@src/lib/utils/chart-rotation';
 import { removeSelection, shapesInRect, toggleSelection, translateSelection } from '../model/drawing-selection';
-import { moveDrawingLayer, canMoveDrawingLayer, type DrawingLayerMove } from '../model/drawing-layers';
+import { addShapeAtLevel, moveDrawingLayer, canMoveDrawingLayer, type DrawingLayerMove } from '../model/drawing-layers';
 import { clampDefenseDotPosition, cleanDefenseSchemeName, defenseSchemeObjectsOfShapes, defenseSlotsOfShapes, withDefenseSchemeObjects, DEFENSE_SCHEME_NAME_MAX, hasDefenseScheme, withDefaultDefenseScheme, withDefenseSchemeSlots, type DefenseSchemeGroup } from '../model/defense-scheme';
 import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeDefault, resetDefenseScheme, saveDefenseSchemeDefault, saveNamedDefenseScheme, type NamedDefenseScheme } from '../defense-scheme-storage';
 type ToolMode = DrawingTool;
@@ -285,7 +285,7 @@ export function InteractiveCourtSvgEditor({
 
     if (tool === 'area') {
       const shape: OpponentReportShape = { id: newShapeId(), kind: 'area', x: pt.x, y: pt.y, rx: 12, ry: 10, color: inkColor };
-      applyShapesWithHistory(addDrawingShape(drawing, shape).shapes);
+      applyShapesWithHistory(addShapeAtLevel(drawing, shape));
       setSelectedShapeId(shape.id);
       return;
     }

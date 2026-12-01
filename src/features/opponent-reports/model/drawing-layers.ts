@@ -5,7 +5,7 @@
  * shape next to it. A drawing that paints by kind (areas, arrows, dots, texts) is first written out in
  * that very order and marked as layered, so nothing changes on the page until a shape is moved.
  */
-import type { OpponentReportDrawing } from '@src/domain/opponent-report/types';
+import type { OpponentReportDrawing, OpponentReportShape } from '@src/domain/opponent-report/types';
 import { drawingPaintOrder } from './tactical-board';
 
 export type DrawingLayerMove = 'forward' | 'backward' | 'front' | 'back';
@@ -39,4 +39,12 @@ export function canMoveDrawingLayer(drawing: OpponentReportDrawing, ids: readonl
   const chosen = new Set(ids);
   const order = drawingPaintOrder(drawing);
   return order.some((shape, index) => chosen.has(shape.id) && order[move === 'forward' ? index + 1 : index - 1] !== undefined && !chosen.has(order[move === 'forward' ? index + 1 : index - 1].id));
+}
+
+/**
+ * The shapes with a new one added. A drawing that paints by kind shows an area behind everything on its
+ * own; a layered one (list order) would put it in front of the dots, so a new area goes to the back there.
+ */
+export function addShapeAtLevel(drawing: Pick<OpponentReportDrawing, 'shapes' | 'layered'>, shape: OpponentReportShape): OpponentReportShape[] {
+  return drawing.layered && shape.kind === 'area' ? [shape, ...drawing.shapes] : [...drawing.shapes, shape];
 }

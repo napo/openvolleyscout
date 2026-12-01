@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OpponentReportDrawing, OpponentReportShape } from '@src/domain/opponent-report/types';
-import { canMoveDrawingLayer, moveDrawingLayer } from './drawing-layers';
+import { addShapeAtLevel, canMoveDrawingLayer, moveDrawingLayer } from './drawing-layers';
 import { drawingPaintOrder } from './tactical-board';
 
 const area: OpponentReportShape = { id: 'a', kind: 'area', x: 50, y: 50, rx: 10, ry: 10 };
@@ -30,5 +30,13 @@ describe('drawing layers', () => {
     expect(canMoveDrawingLayer(start, ['t'], 'forward')).toBe(false);
     expect(canMoveDrawingLayer(start, ['t'], 'backward')).toBe(true);
     expect(canMoveDrawingLayer(start, ['a'], 'backward')).toBe(false);
+  });
+  it('puts a new area behind the dots of a layered drawing and adds other shapes on top', () => {
+    const layered = { ...drawing([dot, label]), layered: true };
+    const newArea: OpponentReportShape = { id: 'n', kind: 'area', x: 1, y: 1, rx: 5, ry: 5 };
+    expect(addShapeAtLevel(layered, newArea).map((shape) => shape.id)).toEqual(['n', 'p', 't']);
+    expect(addShapeAtLevel(layered, { id: 'x', kind: 'text', text: 'a', x: 1, y: 1 }).map((shape) => shape.id)).toEqual(['p', 't', 'x']);
+    // Painted by kind, the list order does not matter: the area is appended as before.
+    expect(addShapeAtLevel(drawing([dot]), newArea).map((shape) => shape.id)).toEqual(['p', 'n']);
   });
 });
