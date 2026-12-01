@@ -1254,7 +1254,8 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     deferred.push({ id: 'serve-text', title: t('opponentReportSheet_serve'), body: servers.map((p) => serveText.get(p.id) ?? p.title).join('\n') });
   }
   if (custom && settings.includeBoardExtras) {
-    const included = new Set([...zonePieces.map((p) => p.id), PIECE_TEAM_ROSTER, PIECE_TEAM_STARTS, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTERS, PIECE_KEYS_MAIN, PIECE_OVERVIEW_BREAK_REACTION, PIECE_RECEPTION_SERVE_TARGETS, ...attackers.map(p => p.id), ...setters.flatMap(s => s.bands.map(b => setterPieceId(s.player.key,b.key))),
+    // "Back to the same attacker?" is already in the merged setter note (or left out on purpose): never a page of its own.
+    const included = new Set([...setters.map((setter) => setterRepeatPieceId(setter.player.key)), ...zonePieces.map((p) => p.id), PIECE_TEAM_ROSTER, PIECE_TEAM_STARTS, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTERS, PIECE_KEYS_MAIN, PIECE_OVERVIEW_BREAK_REACTION, PIECE_RECEPTION_SERVE_TARGETS, ...attackers.map(p => p.id), ...setters.flatMap(s => s.bands.map(b => setterPieceId(s.player.key,b.key))),
       ...(drawable.size ? servers.map(p => p.id) : [])]);
     const extraPieces = resolveBoardPieces(report, view, t).filter((p) => !included.has(p.id) && !p.unprinted);
     const extraCards: Card[] = [];
@@ -1402,11 +1403,11 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     // The number of the cell, as printed on the chart that points here, in front of the title.
     const number = index + 1, markRoom = videoMarkWidth(number, 6.5) + 3;
     const titleLines = wrapBookletText(piece.title, qrCell - 8 - markRoom, 6.5);
-    // Without a QR code the sentence about it is a link to the same page the QR code would open.
+    // Without a QR code the line saying what the link shows ("Watch the sets") is itself the link to the page the QR code would open.
     const wrapped = (value: string, url?: string) => wrapBookletText(value, qrCell - 8, 6.5).map((line) => ({ line, url }));
     const caption = [
       ...[titleLines[0] ?? '', ...titleLines.slice(1)].map((line) => ({ line, url: undefined as string | undefined })),
-      ...wrapped(qr ? t(videoLinkWatchKey(link)) : t('opponentReportVideoQrUnavailable'), qr ? undefined : link.url),
+      ...wrapped(t(videoLinkWatchKey(link)), qr ? undefined : link.url),
       ...wrapped(t('tacticalVideoCoverage', { available: link.actions ?? link.clips, total: link.totalActions ?? link.clips })),
     ];
     const captionTop = qrY + (qr ? qrSize : 0) + 9;

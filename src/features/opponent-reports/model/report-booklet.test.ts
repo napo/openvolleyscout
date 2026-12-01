@@ -85,8 +85,7 @@ describe('booklet planning and printing',()=>{
     const pages=buildReportBooklet(report,view,t,'',{a4:true}).pages;
     const videoPage=pages.find(page=>page.includes(`>${t('bookletVideoTitle')}<`))!;
     expect(videoPage.match(/shape-rendering="crispEdges"/g)).toHaveLength(5);
-    // The cell of the link without a code says so, and the next row starts below the first one.
-    expect(videoPage).toContain(t('opponentReportVideoQrUnavailable').slice(0,20));
+    // The next row starts below the first one, whether the link has a code or not.
     const spots=[...videoPage.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\([\d.]+\)"><svg[^>]*shape-rendering="crispEdges"/g)].map(m=>`${m[1]},${m[2]}`);
     expect(spots).toHaveLength(5);
     expect(new Set(spots).size).toBe(5); // No code drawn on top of another one.

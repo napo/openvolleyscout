@@ -199,6 +199,19 @@ export function InteractiveCourtSvgEditor({
     setSchemeName('');
     setSchemeNotice(t('tacticalEditorDefenseSchemeSaved', { name, group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) }));
   };
+  // Replaces the picked scheme with the current dots: only on request, after a question.
+  const overwritePickedDefenseScheme = async () => {
+    const scheme = namedSchemes.find((entry) => entry.id === pickedSchemeId);
+    if (!scheme || !defenseSchemeGroup) return;
+    const slots = defenseSlotsOfShapes(drawing, liveShapesRef.current);
+    if (slots.length === 0) return;
+    if (typeof window !== 'undefined' && !window.confirm(t('tacticalEditorDefenseSchemeOverwriteConfirm', { name: scheme.name }))) return;
+    const id = await saveNamedDefenseScheme(defenseSchemeGroup, scheme.name, slots).catch(() => null);
+    if (!id) return;
+    await refreshNamedSchemes();
+    setPickedSchemeId(id);
+    setSchemeNotice(t('tacticalEditorDefenseSchemeOverwritten', { name: scheme.name }));
+  };
   const deletePickedDefenseScheme = async () => {
     const scheme = namedSchemes.find((entry) => entry.id === pickedSchemeId);
     if (!scheme) return;
@@ -611,6 +624,7 @@ export function InteractiveCourtSvgEditor({
               <option value="">{t('tacticalEditorDefenseSchemePick')}</option>
               {namedSchemes.map((scheme) => <option key={scheme.id} value={scheme.id}>{scheme.name}</option>)}
             </select>
+            {pickedSchemeId && hasDefenseScheme(drawing) ? <button type="button" className="btn-secondary btn-small" onClick={() => { void overwritePickedDefenseScheme(); }}>{t('tacticalEditorDefenseSchemeOverwrite')}</button> : null}
             {pickedSchemeId ? <button type="button" className="btn-secondary btn-small" onClick={() => { void deletePickedDefenseScheme(); }}>{t('tacticalEditorDefenseSchemeDelete')}</button> : null}
           </> : null}
           {hasDefenseScheme(drawing) ? <>
