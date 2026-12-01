@@ -3,7 +3,7 @@
  * order. Same wording and colours as the screen (report-view).
  */
 import { opponentReportTitle } from './report-title';
-import { BOOKLET_WIDTH, BOOKLET_HEIGHT, imposeBooklet, type ReportBookletPlan } from './report-booklet';
+import { BOOKLET_WIDTH, BOOKLET_HEIGHT, imposeBooklet, imposedBookletLinks, type ReportBookletPlan } from './report-booklet';
 import { APP_METADATA } from '@src/lib/constants/app';
 import type { OpponentReport, OpponentReportSheetId } from '@src/domain/opponent-report/types';
 import { buildQrSvg } from './qr-svg';
@@ -443,8 +443,20 @@ export function expandTextHalos(svg: string): string {
   });
 }
 
+const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
+
+/**
+ * The PDF engine turns an arrow head along its line only for `orient="auto"` and reads
+ * `auto-start-reverse` as 0 degrees, so the head of a vertical arrow lay flat. Arrows here only
+ * have an end head, where the two mean the same (browsers, slides and SVG files keep the original).
+ */
+export function pdfMarkerOrientation(svg: string): string {
+  return svg.replaceAll('orient="auto-start-reverse"', 'orient="auto"');
+}
+
 export async function exportReportBooklet(plan: ReportBookletPlan, imposed: boolean, fileName: string): Promise<void> {
-  const pages = (imposed ? imposeBooklet(plan) : plan.pages).map(expandTextHalos);
+  const pages = (imposed ? imposeBooklet(plan) : plan.pages).map(expandTextHalos).map(pdfMarkerOrientation);
+  const imposedLinks = imposed ? imposedBookletLinks(plan) : [];
   const font = await preparePdfFont(pages.join(''));
   const pdfMake = await loadPdfMakeApi();
   const width = imposed ? 841.89 : plan.width ?? BOOKLET_WIDTH;
@@ -452,7 +464,13 @@ export async function exportReportBooklet(plan: ReportBookletPlan, imposed: bool
     pageSize: { width, height: (imposed ? BOOKLET_HEIGHT : plan.height ?? BOOKLET_HEIGHT) + 0.01 },
     pageMargins: [0, 0, 0, 0],
     defaultStyle: { font, fontSize: 8 },
-    content: pages.map((svg, index) => ({ svg, width, ...(index ? { pageBreak: 'before' } : {}) })),
+    content: pages.flatMap((svg, index) => [
+      { svg, width, ...(index ? { pageBreak: 'before' } : {}) },
+      // A link is a transparent picture over the text: the PDF engine has no links inside an SVG page.
+      ...(imposed ? imposedLinks[index] ?? [] : (plan.links ?? []).filter((link) => link.page === index)).map((link) => ({
+        image: TRANSPARENT_PIXEL, width: link.width, height: link.height, link: link.url, absolutePosition: { x: link.x, y: link.y },
+      })),
+    ]),
   });
   await saveFile(fileName.replace(/\.pdf$/, imposed ? '-booklet-a4.pdf' : plan.width === 595.276 ? '-a4.pdf' : '-a5.pdf'), await pdfMake.createPdf(definition).getBlob(), 'application/pdf');
 }

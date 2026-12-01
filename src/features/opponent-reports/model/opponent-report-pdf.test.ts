@@ -65,3 +65,10 @@ describe('text halos in the PDF', () => {
     expect(out).toBe('<text x="1" y="2" stroke="#ffffff" stroke-width="2.5" fill="#ffffff">40%</text><text x="1" y="2" fill="#111827">40%</text><text x="3">plain</text>');
   });
 });
+
+describe('arrow heads in the PDF', () => {
+  it('turns auto-start-reverse into auto, which the PDF engine rotates along the line', async () => {
+    const { pdfMarkerOrientation } = await import('./opponent-report-pdf');
+    expect(pdfMarkerOrientation('<marker id="a" orient="auto-start-reverse"/><marker id="b" orient="auto"/>')).toBe('<marker id="a" orient="auto"/><marker id="b" orient="auto"/>');
+  });
+});

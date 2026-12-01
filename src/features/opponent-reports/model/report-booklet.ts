@@ -94,7 +94,10 @@ export function fitBookletCourt(svg: string, x: number, y: number, width: number
   }
   return `<g transform="translate(${x + (width - sw * scale) / 2} ${y + (height - sh * scale) / 2}) scale(${scale})">${content}</g>`;
 }
-interface Page { title: string; elements: string[]; component: OpponentReportComponentId }
+interface Page { title: string; elements: string[]; component: OpponentReportComponentId; links?: BookletLink[] }
+
+/** A clickable area of a page, in the units of the page (the PDF puts a link over it; the SVG pages have none). */
+export interface BookletLink { x: number; y: number; width: number; height: number; url: string }
 
 /** Height of the line-up cells: the larger one when the starters' table below still fits, never less than the old one. */
 export const LINEUP_CELL_HEIGHT = { a5: { base: 62, full: 78 }, a4: { base: 74, full: 94 } } as const;
@@ -294,6 +297,8 @@ export interface ReportBookletPlan {
   noteCards?: ReportNoteCard[];
   staffNotes?: ReportStaffNote[];
   pages: string[];
+  /** Clickable areas by page (index into `pages`), for the PDF. */
+  links?: Array<BookletLink & { page: number }>;
   width?: number;
   height?: number;
   contentPages: number;
@@ -1297,46 +1302,27 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       return { page, y };
     };
     let detailPage: Page | undefined, detailY = TOP;
-    // "Back to the same attacker?" of two or more setters: one page, the explanation once at the top,
-    // then a section per setter (its name, its table), where the first setter's table was.
-    const repeatGroup = [...detailed.values()].filter((piece) => piece.id.startsWith('setter-repeat:') && piece.table?.columns.length && !report.pieceCopies?.[piece.id]);
-    const mergedRepeat = repeatGroup.length > 1 ? repeatGroup : [];
     for (const piece of detailed.values()) {
       if (report.pieceCopies?.[piece.id]) continue;
       component = piece.sheetId;
-      if (mergedRepeat.includes(piece)) {
-        if (piece !== mergedRepeat[0]) continue;
-        const [first] = mergedRepeat;
-        const intro = wrapBookletText(first.subtitle ?? '', WIDTH, 8, ubuntuTextWidth);
-        const pageTitle = t(`opponentReportSheet_${first.sheetId}`);
-        let page = add(pageTitle), y = TOP;
-        page.elements.push(text(M, y + 12, t('setterRepeatTitle'), 10, true)); y += 24;
-        intro.forEach((line) => { page.elements.push(text(M, y + 6, line, 8, false, theme.muted)); y += 11; });
-        if (intro.length) y += 6;
-        for (const section of mergedRepeat) {
-          const table = section.table!;
-          const extra = section.subtitle && section.subtitle !== first.subtitle ? wrapBookletText(section.subtitle, WIDTH, 7) : [];
-          if (y + 24 + extra.length * 10 + 2 * 28 > BOTTOM) { page = add(pageTitle); y = TOP; }
-          page.elements.push(text(M, y + 12, repeatSectionTitle(section), 9, true, theme.accent)); y += 20;
-          extra.forEach((line) => { page.elements.push(text(M, y + 4, line, 7, false, theme.muted)); y += 10; });
-          const drawn = drawDetailTable(page, y, table, pageTitle);
-          page = drawn.page; y = drawn.y + 14;
-        }
-        detailPage = page; detailY = y + 6;
-        continue;
-      }
       if (piece.table?.columns.length && (piece.kind !== 'player-card' || drawnAttackers.some(a => a.id === piece.id) || !attackers.some(a => a.id === piece.id) && !(settings.includeServe && drawable.size && piece.sheetId === 'serve'))) {
         const table = piece.table;
-        const estimatedHeight = 24 + (1 + table.rows.length) * 32;
+        // "Back to the same attacker?": its explanation sits between the heading and its table.
+        const intro = piece.id.startsWith('setter-repeat:') && piece.subtitle ? wrapBookletText(piece.subtitle, WIDTH, 8, ubuntuTextWidth) : [];
+        const estimatedHeight = 24 + intro.length * 11 + (intro.length ? 6 : 0) + (1 + table.rows.length) * 32;
         const fitsSinglePage = estimatedHeight <= BOTTOM - TOP;
         const needsBreak = !detailPage || detailPage.component !== component || detailY + (fitsSinglePage ? estimatedHeight : 80) > BOTTOM;
         if (needsBreak) { detailPage = add(t(`opponentReportSheet_${piece.sheetId}`)); detailY = TOP; }
         detailPage!.elements.push(text(M, detailY + 12, piece.title, 10, true));
-        const drawn = drawDetailTable(detailPage!, detailY + 24, table, t(`opponentReportSheet_${piece.sheetId}`));
+        let tableY = detailY + 24;
+        intro.forEach((line) => { detailPage!.elements.push(text(M, tableY + 6, line, 8, false, theme.muted)); tableY += 11; });
+        if (intro.length) tableY += 6;
+        const drawn = drawDetailTable(detailPage!, tableY, table, t(`opponentReportSheet_${piece.sheetId}`));
         detailPage = drawn.page; detailY = drawn.y + 20;
       }
       // The legend of a zone view of the coach is printed on its own page: not again in the notes.
       if (piece.sheetId === 'zones' && zonePage(piece)?.custom && report.pieceEdits?.[piece.id]?.subtitle === undefined) continue;
+      if (piece.id.startsWith('setter-repeat:') && piece.table?.columns.length) continue;
       const body = [piece.subtitle, ...(piece.id === PIECE_KEYS_MAIN ? [] : piece.items ?? []), ...(piece.secondaryItems ?? [])].filter(Boolean).join('\n');
       if (body) deferred.push({ id: `${piece.id}:details`, title: piece.title, body });
     }
@@ -1378,10 +1364,23 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     // The number of the cell, as printed on the chart that points here, in front of the title.
     const number = index + 1, markRoom = videoMarkWidth(number, 6.5) + 3;
     const titleLines = wrapBookletText(piece.title, qrCell - 8 - markRoom, 6.5);
-    const caption = [titleLines[0] ?? '', ...titleLines.slice(1), ...[qr ? t(videoLinkWatchKey(link)) : t('opponentReportVideoQrUnavailable'), t('tacticalVideoCoverage', { available: link.actions ?? link.clips, total: link.totalActions ?? link.clips })].flatMap((line) => wrapBookletText(line, qrCell - 8, 6.5))];
+    // Without a QR code the sentence about it is a link to the same page the QR code would open.
+    const wrapped = (value: string, url?: string) => wrapBookletText(value, qrCell - 8, 6.5).map((line) => ({ line, url }));
+    const caption = [
+      ...[titleLines[0] ?? '', ...titleLines.slice(1)].map((line) => ({ line, url: undefined as string | undefined })),
+      ...wrapped(qr ? t(videoLinkWatchKey(link)) : t('opponentReportVideoQrUnavailable'), qr ? undefined : link.url),
+      ...wrapped(t('tacticalVideoCoverage', { available: link.actions ?? link.clips, total: link.totalActions ?? link.clips })),
+    ];
     const captionTop = qrY + (qr ? qrSize : 0) + 9;
     qrPage.elements.push(videoMark(x, captionTop, number, 6.5));
-    caption.slice(0, 4).forEach((line, j) => qrPage!.elements.push(text(j === 0 ? x + markRoom : x, captionTop + j * 8.5, line, 6.5, j === 0)));
+    caption.slice(0, 4).forEach(({ line, url }, j) => {
+      const lineX = j === 0 ? x + markRoom : x, baseline = captionTop + j * 8.5;
+      qrPage!.elements.push(text(lineX, baseline, line, 6.5, j === 0, url ? theme.accent : theme.ink));
+      if (!url) return;
+      const width = bookletTextWidth(line, 6.5);
+      qrPage!.elements.push(`<line x1="${lineX}" y1="${baseline + 1.2}" x2="${lineX + width}" y2="${baseline + 1.2}" stroke="${theme.accent}" stroke-width="0.4"/>`);
+      (qrPage!.links ??= []).push({ x: lineX, y: baseline - 6.5, width, height: 8.5, url });
+    });
     if (column === qrColumns - 1) qrY += qrRowHeight;
   });
   if (annotations.length) prose(t('bookletNotes'), annotations);
@@ -1402,6 +1401,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   const attributionLines = wrapBookletText(attribution, WIDTH, attributionSize).slice(0, 2);
   return {
     pages: pages.map((page, i) => `<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${pageHeight}" viewBox="0 0 ${pageWidth} ${pageHeight}"><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="65" fill="${theme.primary}"/>${text(M, 18, report.opponent.name, 8, true, theme.onPrimary)}${logoImage}${wrapBookletText(page.title, titleWidth, 13).slice(0, 2).map((line, j) => text(M, 36 + j * 15, line, 13, true, theme.onPrimary)).join('')}${text(M, 77, wrapBookletText(context, WIDTH, 6)[0] ?? '', 6)}${page.elements.join('')}<line x1="${M}" y1="${pageHeight - 30}" x2="${pageWidth - M}" y2="${pageHeight - 30}" stroke="${theme.border}"/>${text(M, pageHeight - 24, footer, footerSize)}${attributionLines.map((line, j) => text(M, pageHeight - 18 + j * 4.6, line, attributionSize)).join('')}${text(M, pageHeight - 4, `${i + 1} / ${pages.length}`, 5)}</svg>`),
+    links: pages.flatMap((page, index) => (page.links ?? []).map((link) => ({ ...link, page: index }))),
     staffNotes,
     noteCards: noteCards.map(({ page, ...card }) => ({ ...card, page: pages.indexOf(page) })),
     width: pageWidth, height: pageHeight,
@@ -1422,6 +1422,19 @@ export function bookletImposition(pageCount: number): Array<[number, number]> {
   const faces: Array<[number, number]> = [];
   for (let sheet = 0; sheet < pageCount / 4; sheet++) faces.push([pageCount - 1 - sheet * 2, sheet * 2], [sheet * 2 + 1, pageCount - 2 - sheet * 2]);
   return faces;
+}
+
+/** The links of an imposed sheet (two pages side by side, each fitted as `fitBookletCourt` does), in the units of the sheet. */
+export function imposedBookletLinks(plan: ReportBookletPlan): BookletLink[][] {
+  const width = 841.89, height = BOOKLET_HEIGHT, pageWidth = plan.width ?? BOOKLET_WIDTH, pageHeight = plan.height ?? BOOKLET_HEIGHT;
+  const scale = Math.min(width / 2 / pageWidth, height / pageHeight);
+  return bookletImposition(plan.pages.length).map((pair) => pair.flatMap((index, side) => (plan.links ?? []).filter((link) => link.page === index).map((link) => ({
+    url: link.url,
+    x: side * width / 2 + (width / 2 - pageWidth * scale) / 2 + link.x * scale,
+    y: (height - pageHeight * scale) / 2 + link.y * scale,
+    width: link.width * scale,
+    height: link.height * scale,
+  }))));
 }
 
 export function imposeBooklet(plan: ReportBookletPlan): string[] {

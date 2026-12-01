@@ -8,7 +8,7 @@ import { computeAttackingReportMetrics } from './attacking-metrics';
 import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
 import { automaticPriority, priorityText, reportPriorities, reorderPriorities, setReportPriorities } from './report-priorities';
-import { bookletImposition, bookletTextWidth, buildReportBooklet, fitBookletCourt, imposeBooklet, NOTE_BOX_PAD, ubuntuTextEm, ubuntuTextWidth, UBUNTU_MEASURE_SAFETY, wrapBookletText } from './report-booklet';
+import { bookletImposition, bookletTextWidth, buildReportBooklet, fitBookletCourt, imposeBooklet, imposedBookletLinks, NOTE_BOX_PAD, ubuntuTextEm, ubuntuTextWidth, UBUNTU_MEASURE_SAFETY, wrapBookletText } from './report-booklet';
 import { buildReceptionFormationSvg } from './reception-formation';
 import { buildSetterRotationCourtSvg } from './report-view';
 import { moveReportComponent, reportComponentOrder } from './report-components';
@@ -87,6 +87,15 @@ describe('booklet planning and printing',()=>{
     const spots=[...videoPage.matchAll(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\([\d.]+\)"><svg[^>]*shape-rendering="crispEdges"/g)].map(m=>`${m[1]},${m[2]}`);
     expect(spots).toHaveLength(5);
     expect(new Set(spots).size).toBe(5); // No code drawn on top of another one.
+    // The sentence without a code is a link to the same page, over its own text, on the video page.
+    const plan=buildReportBooklet(report,view,t,'',{a4:true});
+    expect(plan.links?.length).toBeGreaterThan(0);
+    expect(plan.links!.every(entry=>entry.url===tooLong&&entry.width>0&&entry.height>0)).toBe(true);
+    expect(plan.pages[plan.links![0].page]).toContain(`>${t('bookletVideoTitle')}<`);
+    // In the imposed sheets the same links come back inside the sheet.
+    const sheets=imposedBookletLinks(plan);
+    expect(sheets.flat().length).toBe(plan.links!.length);
+    expect(sheets.flat().every(entry=>entry.x>=0&&entry.x+entry.width<=841.89+1e-6&&entry.y>=0)).toBe(true);
   });
   it('keeps both bands and all original courts, and ranks setters by actual usage',()=>{
     const {report,view,player}=fixture();
@@ -339,7 +348,19 @@ describe('booklet planning and printing',()=>{
       expect(second[0][0]).toBeCloseTo(first[0][0],6);
     }
   });
-  it('prints "back to the same attacker" of two setters on one page: the explanation once, a section per setter',()=>{
+  it('prints the explanation of "back to the same attacker" above its table in A4, not in the notes',()=>{
+    const {report,view}=fixture();
+    const cell=(text:string)=>({text});
+    view.setter.groups[0].repeat={columns:['Attacker','After error','After block','Usually','In the rally'],rows:[['#4 Player 4','40% (2/5)','-','30% (12/40)','50% (3/6)'].map(cell)]};
+    const plan=buildReportBooklet(report,view,t,'',{a4:true});
+    const help=t('setterRepeatHelp').slice(0,30);
+    const page=plan.pages.find(entry=>entry.includes(help));
+    expect(page).toBeDefined();
+    expect(page).toContain('>40% (2/5)<');
+    expect(page!.indexOf(help)).toBeLessThan(page!.indexOf('>40% (2/5)<'));
+    expect(plan.staffNotes?.some(note=>note.id.startsWith('setter-repeat:2:'))).toBe(false);
+  });
+  it('prints "back to the same attacker" of two setters on one page: each table with its own explanation',()=>{
     const {report,view,player}=fixture();
     const cell=(text:string)=>({text});
     const repeat=(name:string,value:string)=>({columns:['Attacker','After error','After block','Usually','In the rally'],rows:[[name,value,'-','30% (12/40)','50% (3/6)'].map(cell)]});
@@ -348,16 +369,13 @@ describe('booklet planning and printing',()=>{
     report.booklet={...report.booklet!,includeSecondSetter:true};
     const help=t('setterRepeatHelp');
     const a4Plan=buildReportBooklet(report,view,t,'',{a4:true});
-    const pages=a4Plan.pages.filter(page=>page.includes(`>${t('setterRepeatTitle')}<`));
+    const pages=a4Plan.pages.filter(page=>page.includes('>40% (2/5)<'));
     expect(pages).toHaveLength(1);
-    expect(pages[0]).toContain('>#2 Player 2<');
-    expect(pages[0]).toContain('>#9 Player 9<');
-    expect(pages[0]).toContain('>40% (2/5)<');
     expect(pages[0]).toContain('>10% (1/10)<');
-    expect(pages[0].indexOf('>#2 Player 2<')).toBeLessThan(pages[0].indexOf('>#9 Player 9<'));
-    // The explanation is printed once, at the top, and not again in the notes.
-    expect(a4Plan.pages.join('').split(help.slice(0,30)).length-1).toBe(1);
-    expect(a4Plan.staffNotes?.some(note=>note.id.startsWith('setter-repeat:2:'))).toBe(false);
+    expect(pages[0].indexOf(`>${t('setterRepeatTitle')} · #2 Player 2<`)).toBeLessThan(pages[0].indexOf('>40% (2/5)<'));
+    expect(pages[0].indexOf('>40% (2/5)<')).toBeLessThan(pages[0].indexOf(`>${t('setterRepeatTitle')} · #9 Player 9<`));
+    expect(pages[0].indexOf(`>${t('setterRepeatTitle')} · #9 Player 9<`)).toBeLessThan(pages[0].indexOf('>10% (1/10)<'));
+    expect(a4Plan.staffNotes?.some(note=>note.id.startsWith('setter-repeat:'))).toBe(false);
     // The booklet: one note with both setters, the explanation once.
     const booklet=buildReportBooklet(report,view,t);
     expect(booklet.pages.length%4).toBe(0);
