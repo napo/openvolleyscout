@@ -9,8 +9,11 @@ import { matchProjectDb } from '@src/infrastructure/db/match-project-db';
 import { deleteAppAsset, putAppAsset } from '@src/infrastructure/storage/app-asset-storage';
 import {
   DEFENSE_SCHEME_ASSET_KIND,
+  cleanDefenseSchemeName,
   defenseSchemeAssetId,
   mergeDefenseSchemeSlots,
+  namedDefenseSchemeAssetId,
+  parseDefenseSchemeName,
   parseDefenseSchemeSlots,
   type DefenseSchemeGroup,
   type DefenseSchemeSlot,
@@ -34,6 +37,42 @@ export async function saveDefenseSchemeSlots(group: DefenseSchemeGroup, changed:
 /** Back to the factory layout for new schemes of the group (drawings already made keep theirs). */
 export async function resetDefenseScheme(group: DefenseSchemeGroup): Promise<boolean> {
   const removed = await deleteAppAsset(defenseSchemeAssetId(group));
+  if (removed) notifyLocalDataChanged();
+  return removed;
+}
+
+/** A scheme saved under a name. */
+export interface NamedDefenseScheme {
+  id: string;
+  name: string;
+  slots: DefenseSchemeSlot[];
+}
+
+/** The schemes saved under a name for a group, by name. The last layout of the group is not among them. */
+export async function listNamedDefenseSchemes(group: DefenseSchemeGroup): Promise<NamedDefenseScheme[]> {
+  const prefix = `${defenseSchemeAssetId(group)}:`;
+  const records = await matchProjectDb.appAssets.where('id').startsWith(prefix).toArray();
+  return records
+    .filter((record) => record.kind === DEFENSE_SCHEME_ASSET_KIND)
+    .flatMap((record) => {
+      const name = parseDefenseSchemeName(record.value);
+      return name ? [{ id: record.id, name, slots: parseDefenseSchemeSlots(record.value) }] : [];
+    })
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** Saves the slots under a name for the group (the same name replaces the scheme). Returns the id, or null without a name. */
+export async function saveNamedDefenseScheme(group: DefenseSchemeGroup, rawName: string, slots: readonly DefenseSchemeSlot[]): Promise<string | null> {
+  const name = cleanDefenseSchemeName(rawName);
+  if (!name || slots.length === 0) return null;
+  const id = namedDefenseSchemeAssetId(group, name);
+  await putAppAsset({ id, kind: DEFENSE_SCHEME_ASSET_KIND, value: { name, slots: [...slots] } });
+  notifyLocalDataChanged();
+  return id;
+}
+
+export async function deleteNamedDefenseScheme(id: string): Promise<boolean> {
+  const removed = await deleteAppAsset(id);
   if (removed) notifyLocalDataChanged();
   return removed;
 }

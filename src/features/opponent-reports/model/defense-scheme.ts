@@ -252,6 +252,17 @@ export function defenseSlotsOfShapes(
     }));
 }
 
+/** The drawing with its defence dots put as in a saved scheme (other shapes stay); the dots are copies. */
+export function withDefenseSchemeSlots(
+  drawing: OpponentReportDrawing,
+  group: DefenseSchemeGroup,
+  slots: readonly DefenseSchemeSlot[],
+  idPrefix: string,
+): OpponentReportDrawing {
+  const rest = drawing.shapes.filter((shape) => !(shape.kind === 'player' && shape.defenseSlot !== undefined));
+  return { ...drawing, shapes: [...rest, ...buildDefenseSchemeShapes(drawing, resolveDefenseScheme(group, slots), idPrefix)] };
+}
+
 /** The drawing with the six dots of a new scheme added; unchanged when it already has one. */
 export function withDefenseScheme(
   drawing: OpponentReportDrawing,
@@ -288,6 +299,28 @@ const ASSET_PREFIX = 'defense-scheme:';
 
 export function defenseSchemeAssetId(group: DefenseSchemeGroup): string {
   return `${ASSET_PREFIX}${group}`;
+}
+
+/** Longest name of a saved scheme. */
+export const DEFENSE_SCHEME_NAME_MAX = 40;
+
+/** A name as the coach typed it, cleaned up; empty when there is nothing to keep. */
+export function cleanDefenseSchemeName(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim().slice(0, DEFENSE_SCHEME_NAME_MAX);
+}
+
+/**
+ * A scheme the coach saved under a name ("High ball"), next to the last layout of the group. The
+ * same name (any capitals) is the same scheme: saving it again replaces it.
+ */
+export function namedDefenseSchemeAssetId(group: DefenseSchemeGroup, name: string): string {
+  return `${ASSET_PREFIX}${group}:${encodeURIComponent(cleanDefenseSchemeName(name).toLowerCase())}`;
+}
+
+/** The name kept in a saved scheme, or undefined for the last layout of a group (it has none). */
+export function parseDefenseSchemeName(raw: unknown): string | undefined {
+  const name = raw && typeof raw === 'object' ? (raw as { name?: unknown }).name : undefined;
+  return typeof name === 'string' && cleanDefenseSchemeName(name) ? cleanDefenseSchemeName(name) : undefined;
 }
 
 export function isDefenseSchemeAssetId(id: string): boolean {

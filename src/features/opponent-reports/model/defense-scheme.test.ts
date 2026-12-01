@@ -14,6 +14,9 @@ import {
   changedDefenseSlots,
   clampDefenseDotPosition,
   defenseSchemeAssetId,
+  namedDefenseSchemeAssetId,
+  cleanDefenseSchemeName,
+  withDefenseSchemeSlots,
   defenseSchemeGroupForCourt,
   defenseSchemeGroupForZones,
   hasDefenseScheme,
@@ -24,7 +27,7 @@ import {
   parseDefenseSchemeSlots,
   resolveDefenseScheme,
 } from './defense-scheme';
-import { loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots } from '../defense-scheme-storage';
+import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots, saveNamedDefenseScheme } from '../defense-scheme-storage';
 import { buildAttackerCourtSvg } from './report-view';
 import { attackerPieceId } from './board-pieces';
 import { expandAttackerViews } from './split-views';
@@ -288,5 +291,47 @@ describe('saved layout', () => {
     // A position already inside is left alone, and other shapes are not limited.
     expect(clampDefenseDotPosition(drawing, dot, { x: 60, y: 50 })).toEqual({ x: 60, y: 50 });
     expect(clampDefenseDotPosition(drawing, { ...dot, defenseSlot: undefined }, { x: -50, y: 500 })).toEqual({ x: -50, y: 500 });
+  });
+});
+
+describe('defence schemes saved under a name', () => {
+  beforeEach(async () => { await matchProjectDb.appAssets.clear(); await matchProjectDb.syncDeletions.clear(); });
+  const slotsAt = (shift: number) => factoryDefenseScheme('from3').map((entry) => ({ ...entry, x: entry.x - shift }));
+
+  it('keeps several schemes for the same group next to the last layout, and a name is one scheme in any capitals', async () => {
+    await saveDefenseSchemeSlots('from3', [slotsAt(0)[0]]);
+    const first = await saveNamedDefenseScheme('from3', '  High   ball ', slotsAt(5));
+    await saveNamedDefenseScheme('from3', 'Quick ball', slotsAt(9));
+    await saveNamedDefenseScheme('from3', 'high ball', slotsAt(7));
+    await saveNamedDefenseScheme('from4', 'High ball', slotsAt(1));
+    expect(first).toBe(namedDefenseSchemeAssetId('from3', 'HIGH BALL'));
+    const list = await listNamedDefenseSchemes('from3');
+    expect(list.map((entry) => entry.name)).toEqual(['high ball', 'Quick ball']);
+    expect(list[0].slots[0].x).toBeCloseTo(slotsAt(7)[0].x);
+    // The last layout of the group is not one of them and keeps its own content.
+    expect((await loadDefenseSchemeSlots('from3'))).toHaveLength(1);
+    expect(await saveNamedDefenseScheme('from3', '   ', slotsAt(1))).toBeNull();
+    expect(await deleteNamedDefenseScheme(list[1].id)).toBe(true);
+    expect((await listNamedDefenseSchemes('from3')).map((entry) => entry.name)).toEqual(['high ball']);
+    expect(cleanDefenseSchemeName('x'.repeat(80))).toHaveLength(40);
+  });
+
+  it('travels in backups like the last layout', async () => {
+    await saveNamedDefenseScheme('from2', 'Diagonal block', slotsAt(3));
+    const records = readAppAssetRecords(JSON.parse(JSON.stringify(await matchProjectDb.appAssets.toArray()))).filter(isUsableAppAsset);
+    expect(records.map((entry) => entry.id)).toContain(namedDefenseSchemeAssetId('from2', 'Diagonal block'));
+  });
+
+  it('puts a scheme into a drawing as a copy and leaves the other shapes alone', () => {
+    const base = { id: 'd', court: 'half', orientation: 'vertical', viewBoxWidth: ATTACKER_COURT_LAYOUT.width, viewBoxHeight: ATTACKER_COURT_LAYOUT.height, backgroundSvg: '<g/>', shapes: [] } as unknown as OpponentReportDrawing;
+    const note = { id: 'n', kind: 'text', x: 10, y: 10, text: 'diagonal block' } as unknown as OpponentReportDrawing['shapes'][number];
+    const drawing = { ...base, shapes: [note, ...buildDefenseSchemeShapes(base, factoryDefenseScheme('from3'), 'a')] };
+    const swapped = withDefenseSchemeSlots(drawing, 'from3', slotsAt(10), 'b');
+    expect(swapped.shapes.filter((shape) => shape.kind === 'player' && shape.defenseSlot !== undefined)).toHaveLength(6);
+    expect(swapped.shapes.some((shape) => shape.id === 'n')).toBe(true);
+    const slots = defenseSlotsOfShapes(swapped, swapped.shapes);
+    expect(slots.find((entry) => entry.slot === 0)!.x).toBeCloseTo(slotsAt(10)[0].x, 0);
+    // The original drawing is untouched.
+    expect(defenseSlotsOfShapes(drawing, drawing.shapes).find((entry) => entry.slot === 0)!.x).toBeCloseTo(factoryDefenseScheme('from3')[0].x, 0);
   });
 });

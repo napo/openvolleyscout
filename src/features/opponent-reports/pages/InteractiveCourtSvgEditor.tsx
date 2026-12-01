@@ -36,8 +36,8 @@ import { DrawingProperties, type DrawingPointHandle } from './DrawingProperties'
 import { drawingViewport, clampDrawingZoom, clientPointToDrawingCourt } from '../model/drawing-viewport';
 import type { ChartRotation } from '@src/lib/utils/chart-rotation';
 import { removeSelection, shapesInRect, toggleSelection, translateSelection } from '../model/drawing-selection';
-import { clampDefenseDotPosition, changedDefenseSlots, hasDefenseScheme, withDefenseScheme, type DefenseSchemeGroup } from '../model/defense-scheme';
-import { loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots } from '../defense-scheme-storage';
+import { clampDefenseDotPosition, changedDefenseSlots, cleanDefenseSchemeName, defenseSlotsOfShapes, DEFENSE_SCHEME_NAME_MAX, hasDefenseScheme, withDefenseScheme, withDefenseSchemeSlots, type DefenseSchemeGroup } from '../model/defense-scheme';
+import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots, saveNamedDefenseScheme, type NamedDefenseScheme } from '../defense-scheme-storage';
 type ToolMode = DrawingTool;
 
 type DragOperation =
@@ -165,6 +165,47 @@ export function InteractiveCourtSvgEditor({
     const next = withDefenseScheme({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, saved, newShapeId()).shapes;
     defenseBaselineRef.current = next;
     applyShapesWithHistory(next);
+  };
+
+  // Schemes saved under a name ("High ball"): chosen into this drawing as a copy, saved only on request.
+  const [namedSchemes, setNamedSchemes] = useState<NamedDefenseScheme[]>([]);
+  const [pickedSchemeId, setPickedSchemeId] = useState('');
+  const [schemeName, setSchemeName] = useState('');
+  const [schemeNotice, setSchemeNotice] = useState('');
+  const refreshNamedSchemes = async () => {
+    if (!defenseSchemeGroup) { setNamedSchemes([]); return; }
+    setNamedSchemes(await listNamedDefenseSchemes(defenseSchemeGroup).catch(() => []));
+  };
+  useEffect(() => { setPickedSchemeId(''); setSchemeNotice(''); void refreshNamedSchemes(); }, [defenseSchemeGroup]);
+  const pickDefenseScheme = (id: string) => {
+    setPickedSchemeId(id);
+    setSchemeNotice('');
+    const scheme = namedSchemes.find((entry) => entry.id === id);
+    if (!scheme || !defenseSchemeGroup) return;
+    // The dots become a copy of the scheme; the last layout of the group is not touched by choosing it.
+    const next = withDefenseSchemeSlots({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, scheme.slots, newShapeId()).shapes;
+    defenseBaselineRef.current = next;
+    applyShapesWithHistory(next);
+  };
+  const saveDefenseSchemeAsNamed = async () => {
+    if (!defenseSchemeGroup) return;
+    const name = cleanDefenseSchemeName(schemeName);
+    const slots = defenseSlotsOfShapes(drawing, liveShapesRef.current);
+    if (!name || slots.length === 0) return;
+    const id = await saveNamedDefenseScheme(defenseSchemeGroup, name, slots).catch(() => null);
+    if (!id) return;
+    await refreshNamedSchemes();
+    setPickedSchemeId(id);
+    setSchemeName('');
+    setSchemeNotice(t('tacticalEditorDefenseSchemeSaved', { name, group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) }));
+  };
+  const deletePickedDefenseScheme = async () => {
+    const scheme = namedSchemes.find((entry) => entry.id === pickedSchemeId);
+    if (!scheme) return;
+    await deleteNamedDefenseScheme(scheme.id).catch(() => false);
+    await refreshNamedSchemes();
+    setPickedSchemeId('');
+    setSchemeNotice(t('tacticalEditorDefenseSchemeDeleted', { name: scheme.name }));
   };
 
   useEffect(() => {
@@ -564,6 +605,20 @@ export function InteractiveCourtSvgEditor({
         <span className="opponent-report__hint" aria-live="polite">{defenseResetDone
           ? t('tacticalEditorDefenseResetDone', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) })
           : t('tacticalEditorDefenseHint', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) })}</span>
+        <div className="tactical-defense-schemes">
+          {namedSchemes.length > 0 ? <>
+            <select value={pickedSchemeId} aria-label={t('tacticalEditorDefenseSchemes')} onChange={(event) => pickDefenseScheme(event.target.value)}>
+              <option value="">{t('tacticalEditorDefenseSchemePick')}</option>
+              {namedSchemes.map((scheme) => <option key={scheme.id} value={scheme.id}>{scheme.name}</option>)}
+            </select>
+            {pickedSchemeId ? <button type="button" className="btn-secondary btn-small" onClick={() => { void deletePickedDefenseScheme(); }}>{t('tacticalEditorDefenseSchemeDelete')}</button> : null}
+          </> : null}
+          {hasDefenseScheme(drawing) ? <>
+            <input type="text" value={schemeName} maxLength={DEFENSE_SCHEME_NAME_MAX} placeholder={t('tacticalEditorDefenseSchemeName')} aria-label={t('tacticalEditorDefenseSchemeName')} onChange={(event) => setSchemeName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void saveDefenseSchemeAsNamed(); } }} />
+            <button type="button" className="btn-secondary btn-small" disabled={!cleanDefenseSchemeName(schemeName)} onClick={() => { void saveDefenseSchemeAsNamed(); }}>{t('tacticalEditorDefenseSchemeSave')}</button>
+          </> : null}
+          <span className="opponent-report__hint" aria-live="polite">{schemeNotice}</span>
+        </div>
       </div> : null}
       {allowLayoutChange ? <details className="tactical-court-settings"><summary>{t('tacticalEditorCourtSettings')}</summary><div className="tactical-court-settings-fields">
         <label>{t('opponentReportBoardCourt')}<select value={drawing.court} onChange={(event) => { onChange({ ...drawing, court: event.target.value === 'full' ? 'full' : 'half' }); setPan({ x: 0, y: 0 }); }}><option value="half">{t('opponentReportBoardCourtHalf')}</option><option value="full">{t('opponentReportBoardCourtFull')}</option></select></label>
