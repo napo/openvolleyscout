@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.58.0 - 2026-12-01
 
 ### Added
 - Tactical report, Defence systems: in "Manage sheets" you can add a page with one of your saved defence arrangements (the ones saved under a name in the drawing editor of Block and defence). Choose the arrangement and the attack zone, and the page is titled "Defence with attack from zone 4" followed by the arrangement's name. The page keeps its own copy, so changing it never changes the saved one. It prints with the other extra sheets of the board, which you switch on in the booklet settings, and nothing changes if you never add one.

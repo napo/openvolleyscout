@@ -182,13 +182,15 @@ export function InteractiveCourtSvgEditor({
     setSchemeName('');
     setSchemeNotice(t('tacticalEditorDefenseSchemeSaved', { name, group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) }));
   };
-  // Replaces the picked scheme with the current dots: only on request, after a question.
+  // Replaces the picked scheme with the current dots: only on request, after a question asked in the window itself.
+  const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  useEffect(() => { setConfirmOverwrite(false); }, [pickedSchemeId, drawing.id]);
   const overwritePickedDefenseScheme = async () => {
     const scheme = namedSchemes.find((entry) => entry.id === pickedSchemeId);
     if (!scheme || !defenseSchemeGroup) return;
     const slots = defenseSlotsOfShapes(drawing, liveShapesRef.current);
     if (slots.length === 0) return;
-    if (typeof window !== 'undefined' && !window.confirm(t('tacticalEditorDefenseSchemeOverwriteConfirm', { name: scheme.name }))) return;
+    setConfirmOverwrite(false);
     const id = await saveNamedDefenseScheme(defenseSchemeGroup, scheme.name, slots, defenseSchemeObjectsOfShapes(liveShapesRef.current)).catch(() => null);
     if (!id) return;
     await refreshNamedSchemes();
@@ -623,7 +625,12 @@ export function InteractiveCourtSvgEditor({
               <option value="">{t('tacticalEditorDefenseSchemePick')}</option>
               {namedSchemes.map((scheme) => <option key={scheme.id} value={scheme.id}>{scheme.name}</option>)}
             </select>
-            {pickedSchemeId && hasDefenseScheme(drawing) ? <button type="button" className="btn-secondary btn-small" onClick={() => { void overwritePickedDefenseScheme(); }}>{t('tacticalEditorDefenseSchemeOverwrite')}</button> : null}
+            {pickedSchemeId && hasDefenseScheme(drawing) && !confirmOverwrite ? <button type="button" className="btn-secondary btn-small" onClick={() => setConfirmOverwrite(true)}>{t('tacticalEditorDefenseSchemeOverwrite')}</button> : null}
+            {pickedSchemeId && hasDefenseScheme(drawing) && confirmOverwrite ? <span role="alertdialog" aria-label={t('tacticalEditorDefenseSchemeOverwrite')} className="opponent-report__hint">
+              {t('tacticalEditorDefenseSchemeOverwriteConfirm', { name: namedSchemes.find((entry) => entry.id === pickedSchemeId)?.name ?? '' })}{' '}
+              <button type="button" className="btn-primary btn-small" onClick={() => { void overwritePickedDefenseScheme(); }}>{t('tacticalEditorDefenseSchemeOverwrite')}</button>{' '}
+              <button type="button" className="btn-secondary btn-small" onClick={() => setConfirmOverwrite(false)}>{t('cancel')}</button>
+            </span> : null}
             {pickedSchemeId ? <button type="button" className="btn-secondary btn-small" onClick={() => { void deletePickedDefenseScheme(); }}>{t('tacticalEditorDefenseSchemeDelete')}</button> : null}
           </> : null}
           {hasDefenseScheme(drawing) ? <>
