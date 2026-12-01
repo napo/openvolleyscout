@@ -12,10 +12,12 @@ import {
   cleanDefenseSchemeName,
   defenseSchemeAssetId,
   mergeDefenseSchemeSlots,
+  parseDefenseSchemeObjects,
   namedDefenseSchemeAssetId,
   parseDefenseSchemeName,
   parseDefenseSchemeSlots,
   type DefenseSchemeGroup,
+  type DefenseSchemeObject,
   type DefenseSchemeSlot,
 } from './model/defense-scheme';
 
@@ -46,6 +48,8 @@ export interface NamedDefenseScheme {
   id: string;
   name: string;
   slots: DefenseSchemeSlot[];
+  /** Text, areas and arrows saved with the scheme (none for older ones). */
+  objects: DefenseSchemeObject[];
 }
 
 /** The schemes saved under a name for a group, by name. The last layout of the group is not among them. */
@@ -56,17 +60,17 @@ export async function listNamedDefenseSchemes(group: DefenseSchemeGroup): Promis
     .filter((record) => record.kind === DEFENSE_SCHEME_ASSET_KIND)
     .flatMap((record) => {
       const name = parseDefenseSchemeName(record.value);
-      return name ? [{ id: record.id, name, slots: parseDefenseSchemeSlots(record.value) }] : [];
+      return name ? [{ id: record.id, name, slots: parseDefenseSchemeSlots(record.value), objects: parseDefenseSchemeObjects(record.value) }] : [];
     })
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
 /** Saves the slots under a name for the group (the same name replaces the scheme). Returns the id, or null without a name. */
-export async function saveNamedDefenseScheme(group: DefenseSchemeGroup, rawName: string, slots: readonly DefenseSchemeSlot[]): Promise<string | null> {
+export async function saveNamedDefenseScheme(group: DefenseSchemeGroup, rawName: string, slots: readonly DefenseSchemeSlot[], objects: readonly DefenseSchemeObject[] = []): Promise<string | null> {
   const name = cleanDefenseSchemeName(rawName);
   if (!name || slots.length === 0) return null;
   const id = namedDefenseSchemeAssetId(group, name);
-  await putAppAsset({ id, kind: DEFENSE_SCHEME_ASSET_KIND, value: { name, slots: [...slots] } });
+  await putAppAsset({ id, kind: DEFENSE_SCHEME_ASSET_KIND, value: { name, slots: [...slots], objects: [...objects] } });
   notifyLocalDataChanged();
   return id;
 }

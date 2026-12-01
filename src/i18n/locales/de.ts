@@ -2626,6 +2626,8 @@ export const de = {
   tacticalEditorDefenseSchemeOverwrite: "Überschreiben",
   tacticalEditorDefenseSchemeOverwriteConfirm: "Das Schema \"{{name}}\" mit der aktuellen Zeichnung überschreiben? Das bisherige Schema geht verloren.",
   tacticalEditorDefenseSchemeOverwritten: "Schema \"{{name}}\" überschrieben.",
+  tacticalEditorLayerForward: "Nach vorne",
+  tacticalEditorLayerBackward: "Nach hinten",
   tacticalEditorCanvas: "Taktische Zeichenfläche",
   tacticalEditorCanvasHint: "Elemente auswählen und ziehen. Mit den Griffen die Form ändern.",
   teamLibraryCode: "Code",

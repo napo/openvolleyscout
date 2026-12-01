@@ -9,9 +9,12 @@
  */
 import type {
   AttackerDirectionViewConfig,
+  OpponentReportArrowShape,
+  OpponentReportAreaShape,
   OpponentReportDrawing,
   OpponentReportPlayerShape,
   OpponentReportShape,
+  OpponentReportTextShape,
 } from '@src/domain/opponent-report/types';
 import { clampCourtCoord, drawingTextContrast } from './tactical-board';
 import { splitViewParentId } from './split-views';
@@ -290,6 +293,84 @@ export function changedDefenseSlots(
     return !previous || previous.x !== entry.x || previous.y !== entry.y
       || previous.label !== entry.label || previous.color.toLowerCase() !== entry.color.toLowerCase();
   });
+}
+
+// ── Other objects of a scheme: text, area, arrow, dashed arrow ──
+
+/** An object kept in a saved scheme next to the six dots (drawing percentages, like the dots' court). */
+export type DefenseSchemeObject = OpponentReportTextShape | OpponentReportAreaShape | OpponentReportArrowShape;
+
+/** Objects copied from a scheme get an id ending like this, so a later pick of a scheme can replace them. */
+const COPIED_OBJECT_ID = /-obj-\d+$/;
+export const DEFENSE_SCHEME_OBJECT_MAX = 40;
+
+/**
+ * A shape the coach drew by hand (text, area, arrow, dashed arrow; ids made by the editor or copied
+ * from a scheme) and not a dot of the defence or a shape of the analysis court. These go with a saved scheme.
+ */
+export function isDefenseSchemeObject(shape: OpponentReportShape): shape is DefenseSchemeObject {
+  if (shape.kind !== 'text' && shape.kind !== 'area' && shape.kind !== 'arrow') return false;
+  return shape.id.startsWith('shape-') || COPIED_OBJECT_ID.test(shape.id);
+}
+
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const pick = (source: Record<string, unknown>, numbers: readonly string[], strings: readonly string[]): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  for (const key of numbers) if (finite(source[key])) out[key] = source[key];
+  for (const key of strings) if (typeof source[key] === 'string') out[key] = (source[key] as string).slice(0, 200);
+  return out;
+};
+
+/** One object read back from a stored scheme: known fields only, anything else dropped; null when unusable. */
+function parseDefenseSchemeObject(raw: unknown, index: number): DefenseSchemeObject | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  const id = `scheme-obj-${index}`;
+  const color = typeof item.color === 'string' && HEX.test(item.color) ? { color: item.color } : {};
+  if (item.kind === 'text' && typeof item.text === 'string' && finite(item.x) && finite(item.y)) {
+    const extra = pick(item, ['fontSize'], ['legendLabel']);
+    return {
+      id, kind: 'text', text: item.text.slice(0, 200), x: clampCourtCoord(item.x), y: clampCourtCoord(item.y), ...color, ...extra,
+      ...(item.fontWeight === 'bold' || item.fontWeight === 'normal' ? { fontWeight: item.fontWeight } : {}),
+      ...(item.anchor === 'start' || item.anchor === 'middle' || item.anchor === 'end' ? { anchor: item.anchor } : {}),
+      ...(item.halo === false ? { halo: false } : {}),
+      ...(item.fontStyle === 'italic' ? { fontStyle: 'italic' as const } : {}),
+    } as OpponentReportTextShape;
+  }
+  if (item.kind === 'area' && finite(item.x) && finite(item.y) && finite(item.rx) && finite(item.ry)) {
+    return { id, kind: 'area', x: clampCourtCoord(item.x), y: clampCourtCoord(item.y), rx: Math.max(1, Math.min(100, item.rx)), ry: Math.max(1, Math.min(100, item.ry)), ...color, ...pick(item, ['opacity'], ['legendLabel']) } as OpponentReportAreaShape;
+  }
+  if (item.kind === 'arrow' && finite(item.x1) && finite(item.y1) && finite(item.x2) && finite(item.y2)) {
+    return {
+      id, kind: 'arrow', team: item.team === 'opponent' ? 'opponent' : 'own',
+      x1: clampCourtCoord(item.x1), y1: clampCourtCoord(item.y1), x2: clampCourtCoord(item.x2), y2: clampCourtCoord(item.y2),
+      ...(finite(item.cx) && finite(item.cy) ? { cx: clampCourtCoord(item.cx), cy: clampCourtCoord(item.cy) } : {}),
+      ...color, ...pick(item, ['strokeWidth', 'opacity'], ['dash', 'legendLabel']),
+      ...(item.variant === 'move' ? { variant: 'move' as const } : {}),
+      ...(item.linecap === 'butt' || item.linecap === 'square' || item.linecap === 'round' ? { linecap: item.linecap } : {}),
+    } as OpponentReportArrowShape;
+  }
+  return null;
+}
+
+/** The objects of a stored scheme (none for schemes saved before objects existed). */
+export function parseDefenseSchemeObjects(raw: unknown): DefenseSchemeObject[] {
+  const list = raw && typeof raw === 'object' && Array.isArray((raw as { objects?: unknown }).objects) ? (raw as { objects: unknown[] }).objects : [];
+  return list.slice(0, DEFENSE_SCHEME_OBJECT_MAX).map((entry, index) => parseDefenseSchemeObject(entry, index)).filter((entry): entry is DefenseSchemeObject => entry !== null);
+}
+
+/** The objects of a drawing to keep in a scheme (ids dropped on reading back; copies get fresh ones). */
+export function defenseSchemeObjectsOfShapes(shapes: readonly OpponentReportShape[]): DefenseSchemeObject[] {
+  return shapes.filter(isDefenseSchemeObject).slice(0, DEFENSE_SCHEME_OBJECT_MAX).map((shape) => ({ ...shape }));
+}
+
+/**
+ * The shapes with the objects of a scheme put in: objects copied from an earlier scheme are replaced,
+ * what the coach drew by hand on this drawing stays. The copies sit above the existing shapes.
+ */
+export function withDefenseSchemeObjects(shapes: readonly OpponentReportShape[], objects: readonly DefenseSchemeObject[], idPrefix: string): OpponentReportShape[] {
+  const kept = shapes.filter((shape) => !COPIED_OBJECT_ID.test(shape.id));
+  return [...kept, ...objects.map((entry, index) => ({ ...entry, id: `${idPrefix}-obj-${index}` }))];
 }
 
 // ── Saved layout as app data (backups and cloud sync carry every app asset) ──

@@ -2628,6 +2628,8 @@ export const es = {
   tacticalEditorDefenseSchemeOverwrite: "Sobrescribir",
   tacticalEditorDefenseSchemeOverwriteConfirm: "¿Sobrescribir el esquema \"{{name}}\" con el dibujo actual? El esquema anterior se perderá.",
   tacticalEditorDefenseSchemeOverwritten: "Esquema \"{{name}}\" sobrescrito.",
+  tacticalEditorLayerForward: "Traer al frente",
+  tacticalEditorLayerBackward: "Enviar atrás",
   tacticalEditorCanvas: "Área de dibujo táctico",
   tacticalEditorCanvasHint: "Selecciona y arrastra los elementos. Usa los controles para cambiar su forma.",
   teamLibraryCode: "Código",

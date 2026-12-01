@@ -2667,6 +2667,8 @@ export const en = {
   tacticalEditorDefenseSchemeOverwrite: "Overwrite",
   tacticalEditorDefenseSchemeOverwriteConfirm: "Overwrite the scheme \"{{name}}\" with the current drawing? The previous scheme will be lost.",
   tacticalEditorDefenseSchemeOverwritten: "Scheme \"{{name}}\" overwritten.",
+  tacticalEditorLayerForward: "Raise one level",
+  tacticalEditorLayerBackward: "Lower one level",
   tacticalEditorCanvas: "Tactical drawing canvas",
   tacticalEditorCanvasHint: "Select and drag objects. Use the handles to change their shape.",
   teamLibraryCode: "Code",

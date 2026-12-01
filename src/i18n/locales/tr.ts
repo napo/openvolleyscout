@@ -2622,6 +2622,8 @@ export const tr = {
   tacticalEditorDefenseSchemeOverwrite: "Üzerine yaz",
   tacticalEditorDefenseSchemeOverwriteConfirm: "\"{{name}}\" düzeninin üzerine mevcut çizim yazılsın mı? Önceki düzen kaybolacak.",
   tacticalEditorDefenseSchemeOverwritten: "\"{{name}}\" düzeni üzerine yazıldı.",
+  tacticalEditorLayerForward: "Öne getir",
+  tacticalEditorLayerBackward: "Arkaya gönder",
   tacticalEditorCanvas: "Taktik çizim alanı",
   tacticalEditorCanvasHint: "Öğeleri seçip sürükleyin. Şekillerini değiştirmek için tutamaçları kullanın.",
   teamLibraryCode: "Kod",

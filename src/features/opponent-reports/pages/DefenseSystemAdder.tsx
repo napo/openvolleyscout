@@ -33,7 +33,7 @@ export function DefenseSystemAdder({ newId, onAdd }: { newId: () => string; onAd
     if (!picked || !zone) return;
     const id = newId();
     const title = `${t('opponentReportDefenseSystemTitle', { zone })} · ${picked.name}`;
-    onAdd(buildDefenseSystemDrawing({ id, title, group: picked.group, slots: picked.slots }));
+    onAdd(buildDefenseSystemDrawing({ id, title, group: picked.group, slots: picked.slots, objects: picked.objects }));
   };
   return (
     <div className="opponent-report__defense-systems">

@@ -2626,6 +2626,8 @@ export const zh = {
   tacticalEditorDefenseSchemeOverwrite: "覆盖",
   tacticalEditorDefenseSchemeOverwriteConfirm: "用当前图形覆盖阵型\"{{name}}\"？原来的阵型将丢失。",
   tacticalEditorDefenseSchemeOverwritten: "阵型\"{{name}}\"已覆盖。",
+  tacticalEditorLayerForward: "上移一层",
+  tacticalEditorLayerBackward: "下移一层",
   tacticalEditorCanvas: "战术绘图区域",
   tacticalEditorCanvasHint: "选择并拖动元素，使用控制点改变形状。",
   teamLibraryCode: "代码",

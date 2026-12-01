@@ -36,7 +36,8 @@ import { DrawingProperties, type DrawingPointHandle } from './DrawingProperties'
 import { drawingViewport, clampDrawingZoom, clientPointToDrawingCourt } from '../model/drawing-viewport';
 import type { ChartRotation } from '@src/lib/utils/chart-rotation';
 import { removeSelection, shapesInRect, toggleSelection, translateSelection } from '../model/drawing-selection';
-import { clampDefenseDotPosition, changedDefenseSlots, cleanDefenseSchemeName, defenseSlotsOfShapes, DEFENSE_SCHEME_NAME_MAX, hasDefenseScheme, withDefenseScheme, withDefenseSchemeSlots, type DefenseSchemeGroup } from '../model/defense-scheme';
+import { moveDrawingLayer, canMoveDrawingLayer, type DrawingLayerMove } from '../model/drawing-layers';
+import { clampDefenseDotPosition, changedDefenseSlots, cleanDefenseSchemeName, defenseSchemeObjectsOfShapes, defenseSlotsOfShapes, withDefenseSchemeObjects, DEFENSE_SCHEME_NAME_MAX, hasDefenseScheme, withDefenseScheme, withDefenseSchemeSlots, type DefenseSchemeGroup } from '../model/defense-scheme';
 import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots, saveNamedDefenseScheme, type NamedDefenseScheme } from '../defense-scheme-storage';
 type ToolMode = DrawingTool;
 
@@ -183,7 +184,8 @@ export function InteractiveCourtSvgEditor({
     const scheme = namedSchemes.find((entry) => entry.id === id);
     if (!scheme || !defenseSchemeGroup) return;
     // The dots become a copy of the scheme; the last layout of the group is not touched by choosing it.
-    const next = withDefenseSchemeSlots({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, scheme.slots, newShapeId()).shapes;
+    const prefix = newShapeId();
+    const next = withDefenseSchemeObjects(withDefenseSchemeSlots({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, scheme.slots, prefix).shapes, scheme.objects, prefix);
     defenseBaselineRef.current = next;
     applyShapesWithHistory(next);
   };
@@ -192,7 +194,7 @@ export function InteractiveCourtSvgEditor({
     const name = cleanDefenseSchemeName(schemeName);
     const slots = defenseSlotsOfShapes(drawing, liveShapesRef.current);
     if (!name || slots.length === 0) return;
-    const id = await saveNamedDefenseScheme(defenseSchemeGroup, name, slots).catch(() => null);
+    const id = await saveNamedDefenseScheme(defenseSchemeGroup, name, slots, defenseSchemeObjectsOfShapes(liveShapesRef.current)).catch(() => null);
     if (!id) return;
     await refreshNamedSchemes();
     setPickedSchemeId(id);
@@ -206,7 +208,7 @@ export function InteractiveCourtSvgEditor({
     const slots = defenseSlotsOfShapes(drawing, liveShapesRef.current);
     if (slots.length === 0) return;
     if (typeof window !== 'undefined' && !window.confirm(t('tacticalEditorDefenseSchemeOverwriteConfirm', { name: scheme.name }))) return;
-    const id = await saveNamedDefenseScheme(defenseSchemeGroup, scheme.name, slots).catch(() => null);
+    const id = await saveNamedDefenseScheme(defenseSchemeGroup, scheme.name, slots, defenseSchemeObjectsOfShapes(liveShapesRef.current)).catch(() => null);
     if (!id) return;
     await refreshNamedSchemes();
     setPickedSchemeId(id);
@@ -572,6 +574,16 @@ export function InteractiveCourtSvgEditor({
     setTool(next); setSelectedShapeId(null);
     setInkColor(next === 'text' ? '#0f172a' : next === 'area' ? '#facc15' : (favoriteColors[0] ?? TEAM_COLORS[team].fill));
   };
+  // The level of the chosen shapes: a step up or down in the paint order (the drawing becomes layered, looking the same).
+  const moveSelectedLayer = (move: DrawingLayerMove) => {
+    if (selection.length === 0) return;
+    const current = { ...drawing, shapes: liveShapesRef.current };
+    const next = moveDrawingLayer(current, selection, move);
+    if (next === current) return;
+    liveShapesRef.current = next.shapes;
+    setHistory((prev) => pushDrawingHistory(prev, next.shapes));
+    onChange(next);
+  };
   const duplicateSelected = () => {
     if (!selectedShapeId) return;
     const id = newShapeId();
@@ -611,7 +623,7 @@ export function InteractiveCourtSvgEditor({
         setTool('select'); setSelectedShapeId(null);
       }
     }}>
-      <DrawingToolbar tool={tool} onTool={chooseTool} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selection.length > 0} onUndo={handleUndo} onRedo={handleRedo} onDuplicate={duplicateSelected} onDelete={handleDeleteSelected} zoom={zoom} canFit={zoom > 1 || pan.x !== 0 || pan.y !== 0} onZoom={(value) => setZoom(clampDrawingZoom(value))} onFit={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} onOpenHeatmapGrid={onOpenHeatmapGrid} onClose={onClose} onReset={onReset} />
+      <DrawingToolbar tool={tool} onTool={chooseTool} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selection.length > 0} onUndo={handleUndo} onRedo={handleRedo} onDuplicate={duplicateSelected} onDelete={handleDeleteSelected} canForward={selection.length > 0 && canMoveDrawingLayer({ ...drawing, shapes: liveShapesRef.current }, selection, 'forward')} canBackward={selection.length > 0 && canMoveDrawingLayer({ ...drawing, shapes: liveShapesRef.current }, selection, 'backward')} onLayer={moveSelectedLayer} zoom={zoom} canFit={zoom > 1 || pan.x !== 0 || pan.y !== 0} onZoom={(value) => setZoom(clampDrawingZoom(value))} onFit={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} onOpenHeatmapGrid={onOpenHeatmapGrid} onClose={onClose} onReset={onReset} />
       {defenseSchemeGroup ? <div className="tactical-defense-scheme" data-defense-group={defenseSchemeGroup}>
         {!hasDefenseScheme(drawing) ? <button type="button" className="btn-secondary btn-small" onClick={() => { void addDefenseScheme(); }}>{t('tacticalEditorDefenseAdd')}</button> : null}
         <button type="button" className="btn-secondary btn-small" onClick={() => { void resetDefenseScheme(defenseSchemeGroup).then(() => setDefenseResetDone(true)).catch(() => undefined); }}>{t('tacticalEditorDefenseReset')}</button>

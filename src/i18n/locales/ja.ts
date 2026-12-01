@@ -2607,6 +2607,8 @@ export const ja = {
   tacticalEditorDefenseSchemeOverwrite: "上書き保存",
   tacticalEditorDefenseSchemeOverwriteConfirm: "配置「{{name}}」を現在の図で上書きしますか？以前の配置は失われます。",
   tacticalEditorDefenseSchemeOverwritten: "配置「{{name}}」を上書きしました。",
+  tacticalEditorLayerForward: "前面へ",
+  tacticalEditorLayerBackward: "背面へ",
   tacticalEditorCanvas: "戦術描画エリア",
   tacticalEditorCanvasHint: "要素を選択してドラッグします。ハンドルで形を変更できます。",
   teamLibraryCode: "コード",

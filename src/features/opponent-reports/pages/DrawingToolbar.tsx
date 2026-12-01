@@ -17,10 +17,12 @@ function IconButton({ icon, label, onClick, disabled, pressed, shortcut }: { ico
   return <button type="button" className={`tactical-icon-button${pressed ? ' is-active' : ''}`} aria-label={label} title={`${label}${shortcut ? ` (${shortcut.toUpperCase()})` : ''}`} aria-pressed={pressed} aria-keyshortcuts={shortcut} onClick={onClick} disabled={disabled}><ActionIcon name={icon} /></button>;
 }
 
-export function DrawingToolbar({ tool, onTool, canUndo, canRedo, selected, onUndo, onRedo, onDuplicate, onDelete, zoom, canFit = true, onZoom, onFit, onOpenHeatmapGrid, onClose, onReset }: {
+export function DrawingToolbar({ tool, onTool, canUndo, canRedo, selected, onUndo, onRedo, onDuplicate, onDelete, canForward = false, canBackward = false, onLayer, zoom, canFit = true, onZoom, onFit, onOpenHeatmapGrid, onClose, onReset }: {
   tool: DrawingTool; onTool: (tool: DrawingTool) => void;
   canUndo: boolean; canRedo: boolean; selected: boolean;
   onUndo: () => void; onRedo: () => void; onDuplicate: () => void; onDelete: () => void;
+  /** Level of the chosen shapes: one step in front of or behind the next one. */
+  canForward?: boolean; canBackward?: boolean; onLayer?: (move: 'forward' | 'backward') => void;
   zoom: number; canFit?: boolean; onZoom: (zoom: number) => void; onFit: () => void; onOpenHeatmapGrid?: () => void; onClose?: () => void; onReset?: () => void;
 }) {
   const { t } = useTranslation();
@@ -40,6 +42,10 @@ export function DrawingToolbar({ tool, onTool, canUndo, canRedo, selected, onUnd
       <IconButton icon="redo" label={t('opponentReportBoardRedo')} disabled={!canRedo} onClick={onRedo} />
       <IconButton icon="copy" label={t('opponentReportDuplicate')} disabled={!selected} onClick={onDuplicate} />
       <IconButton icon="delete" label={t('opponentReportBoardDeleteSelected')} disabled={!selected} onClick={onDelete} />
+      {onLayer ? <>
+        <IconButton icon="up" label={t('tacticalEditorLayerForward')} disabled={!selected || !canForward} onClick={() => onLayer('forward')} />
+        <IconButton icon="down" label={t('tacticalEditorLayerBackward')} disabled={!selected || !canBackward} onClick={() => onLayer('backward')} />
+      </> : null}
     </div>
     <div className="tactical-toolbar-group">
       <IconButton icon="zoom-out" label={t('tacticalEditorZoomOut')} disabled={zoom <= 1} onClick={() => onZoom(zoom - .25)} />

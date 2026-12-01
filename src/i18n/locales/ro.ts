@@ -2628,6 +2628,8 @@ export const ro = {
   tacticalEditorDefenseSchemeOverwrite: "Suprascrie",
   tacticalEditorDefenseSchemeOverwriteConfirm: "Suprascrii schema \"{{name}}\" cu desenul curent? Schema anterioară se va pierde.",
   tacticalEditorDefenseSchemeOverwritten: "Schema \"{{name}}\" a fost suprascrisă.",
+  tacticalEditorLayerForward: "Adu în față",
+  tacticalEditorLayerBackward: "Trimite în spate",
   tacticalEditorCanvas: "Suprafață de desen tactic",
   tacticalEditorCanvasHint: "Selectează și trage elementele. Folosește mânerele pentru a schimba forma.",
   teamLibraryCode: "Cod",

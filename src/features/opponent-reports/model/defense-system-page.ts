@@ -5,7 +5,7 @@
  * sheet of the board holding a COPY of the scheme, so changing the page never changes the saved scheme.
  */
 import type { OpponentReportDrawing } from '@src/domain/opponent-report/types';
-import { withDefenseScheme, type DefenseSchemeGroup, type DefenseSchemeSlot } from './defense-scheme';
+import { withDefenseScheme, withDefenseSchemeObjects, type DefenseSchemeGroup, type DefenseSchemeObject, type DefenseSchemeSlot } from './defense-scheme';
 import { buildAttackerCourtSvg } from './report-view';
 import { extractEditableDrawingFromSvg } from './tactical-board';
 
@@ -25,10 +25,12 @@ export function buildDefenseSystemDrawing(input: {
   title: string;
   group: DefenseSchemeGroup;
   slots: readonly DefenseSchemeSlot[];
+  objects?: readonly DefenseSchemeObject[];
 }): OpponentReportDrawing {
   const court = buildAttackerCourtSvg([], input.title, { fans: '', arrow: '', scoring: '' });
   const base = extractEditableDrawingFromSvg(court, input.id, input.title);
   const { legendFooter: _legend, ...rest } = base;
   const drawing: OpponentReportDrawing = { ...rest, title: input.title, note: '', court: 'half', orientation: 'vertical' };
-  return withDefenseScheme(drawing, input.group, input.slots, `${input.id}-d`);
+  const withDots = withDefenseScheme(drawing, input.group, input.slots, `${input.id}-d`);
+  return input.objects?.length ? { ...withDots, shapes: withDefenseSchemeObjects(withDots.shapes, input.objects, `${input.id}-d`) } : withDots;
 }

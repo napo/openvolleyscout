@@ -2626,6 +2626,8 @@ export const sl = {
   tacticalEditorDefenseSchemeOverwrite: "Prepiši",
   tacticalEditorDefenseSchemeOverwriteConfirm: "Prepišem postavitev \"{{name}}\" s trenutno risbo? Prejšnja postavitev bo izgubljena.",
   tacticalEditorDefenseSchemeOverwritten: "Postavitev \"{{name}}\" je prepisana.",
+  tacticalEditorLayerForward: "Premakni naprej",
+  tacticalEditorLayerBackward: "Premakni nazaj",
   tacticalEditorCanvas: "Taktična risalna površina",
   tacticalEditorCanvasHint: "Izberi in povleci elemente. Z ročicami spremeni njihovo obliko.",
   teamLibraryCode: "Koda",

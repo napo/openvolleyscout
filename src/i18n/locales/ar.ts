@@ -2628,6 +2628,8 @@ export const ar = {
   tacticalEditorDefenseSchemeOverwrite: "استبدال",
   tacticalEditorDefenseSchemeOverwriteConfirm: "هل تريد استبدال المخطط \"{{name}}\" بالرسم الحالي؟ سيُفقد المخطط السابق.",
   tacticalEditorDefenseSchemeOverwritten: "تم استبدال المخطط \"{{name}}\".",
+  tacticalEditorLayerForward: "إلى الأمام",
+  tacticalEditorLayerBackward: "إلى الخلف",
   tacticalEditorCanvas: "مساحة الرسم التكتيكي",
   tacticalEditorCanvasHint: "يمكن تحديد العناصر وسحبها واستخدام المقابض لتغيير شكلها.",
   teamLibraryCode: "الرمز",

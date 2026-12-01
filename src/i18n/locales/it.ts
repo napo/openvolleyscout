@@ -2667,6 +2667,8 @@ export const it = {
   tacticalEditorDefenseSchemeOverwrite: "Sovrascrivi",
   tacticalEditorDefenseSchemeOverwriteConfirm: "Sovrascrivere lo schema \"{{name}}\" con il disegno attuale? Lo schema precedente andrà perso.",
   tacticalEditorDefenseSchemeOverwritten: "Schema \"{{name}}\" sovrascritto.",
+  tacticalEditorLayerForward: "Alza di un livello",
+  tacticalEditorLayerBackward: "Abbassa di un livello",
   tacticalEditorCanvas: "Area di disegno tattico",
   tacticalEditorCanvasHint: "Seleziona e trascina gli elementi. Usa le maniglie per modificarne la forma.",
   teamLibraryCode: "Codice",
