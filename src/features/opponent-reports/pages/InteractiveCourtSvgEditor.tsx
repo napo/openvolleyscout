@@ -37,8 +37,8 @@ import { drawingViewport, clampDrawingZoom, clientPointToDrawingCourt } from '..
 import type { ChartRotation } from '@src/lib/utils/chart-rotation';
 import { removeSelection, shapesInRect, toggleSelection, translateSelection } from '../model/drawing-selection';
 import { moveDrawingLayer, canMoveDrawingLayer, type DrawingLayerMove } from '../model/drawing-layers';
-import { clampDefenseDotPosition, changedDefenseSlots, cleanDefenseSchemeName, defenseSchemeObjectsOfShapes, defenseSlotsOfShapes, withDefenseSchemeObjects, DEFENSE_SCHEME_NAME_MAX, hasDefenseScheme, withDefenseScheme, withDefenseSchemeSlots, type DefenseSchemeGroup } from '../model/defense-scheme';
-import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots, saveNamedDefenseScheme, type NamedDefenseScheme } from '../defense-scheme-storage';
+import { clampDefenseDotPosition, cleanDefenseSchemeName, defenseSchemeObjectsOfShapes, defenseSlotsOfShapes, withDefenseSchemeObjects, DEFENSE_SCHEME_NAME_MAX, hasDefenseScheme, withDefaultDefenseScheme, withDefenseSchemeSlots, type DefenseSchemeGroup } from '../model/defense-scheme';
+import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeDefault, resetDefenseScheme, saveDefenseSchemeDefault, saveNamedDefenseScheme, type NamedDefenseScheme } from '../defense-scheme-storage';
 type ToolMode = DrawingTool;
 
 type DragOperation =
@@ -140,31 +140,13 @@ export function InteractiveCourtSvgEditor({
   liveShapesRef.current = drawing.shapes;
   const preDragShapesRef = useRef<OpponentReportShape[] | null>(null);
 
-  // Defence dots: every move, new number or colour is saved for the next schemes of the group (last change wins).
-  const defenseBaselineRef = useRef(drawing.shapes);
-  const defenseSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [defenseResetDone, setDefenseResetDone] = useState(false);
-  useEffect(() => { defenseBaselineRef.current = drawing.shapes; }, [drawing.id]);
-  useEffect(() => {
-    if (!defenseSchemeGroup) return;
-    const changed = changedDefenseSlots(drawing, defenseBaselineRef.current, drawing.shapes);
-    defenseBaselineRef.current = drawing.shapes;
-    if (changed.length === 0) return;
-    setDefenseResetDone(false);
-    const pending = new Map(changed.map((entry) => [entry.slot, entry]));
-    if (defenseSaveTimerRef.current) clearTimeout(defenseSaveTimerRef.current);
-    defenseSaveTimerRef.current = setTimeout(() => {
-      defenseSaveTimerRef.current = null;
-      const latest = changedDefenseSlots(drawing, [], liveShapesRef.current).filter((entry) => pending.has(entry.slot));
-      void saveDefenseSchemeSlots(defenseSchemeGroup, latest).catch(() => undefined);
-    }, 400);
-  }, [drawing.shapes, defenseSchemeGroup]);
-  useEffect(() => () => { if (defenseSaveTimerRef.current) clearTimeout(defenseSaveTimerRef.current); }, []);
+  // The group's default changes only when the coach presses the button: moving a dot never saves anything by itself.
+  const [defenseNotice, setDefenseNotice] = useState('');
+  useEffect(() => { setDefenseNotice(''); }, [drawing.id, defenseSchemeGroup]);
   const addDefenseScheme = async () => {
     if (!defenseSchemeGroup || hasDefenseScheme(drawing)) return;
-    const saved = await loadDefenseSchemeSlots(defenseSchemeGroup).catch(() => []);
-    const next = withDefenseScheme({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, saved, newShapeId()).shapes;
-    defenseBaselineRef.current = next;
+    const saved = await loadDefenseSchemeDefault(defenseSchemeGroup).catch(() => ({ slots: [], objects: [] }));
+    const next = withDefaultDefenseScheme({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, saved, newShapeId()).shapes;
     applyShapesWithHistory(next);
   };
 
@@ -186,7 +168,6 @@ export function InteractiveCourtSvgEditor({
     // The dots become a copy of the scheme; the last layout of the group is not touched by choosing it.
     const prefix = newShapeId();
     const next = withDefenseSchemeObjects(withDefenseSchemeSlots({ ...drawing, shapes: liveShapesRef.current }, defenseSchemeGroup, scheme.slots, prefix).shapes, scheme.objects, prefix);
-    defenseBaselineRef.current = next;
     applyShapesWithHistory(next);
   };
   const saveDefenseSchemeAsNamed = async () => {
@@ -213,6 +194,13 @@ export function InteractiveCourtSvgEditor({
     await refreshNamedSchemes();
     setPickedSchemeId(id);
     setSchemeNotice(t('tacticalEditorDefenseSchemeOverwritten', { name: scheme.name }));
+  };
+  const makeDefenseSchemeDefault = async () => {
+    if (!defenseSchemeGroup) return;
+    const slots = defenseSlotsOfShapes(drawing, liveShapesRef.current);
+    if (slots.length === 0) return;
+    const written = await saveDefenseSchemeDefault(defenseSchemeGroup, slots, defenseSchemeObjectsOfShapes(liveShapesRef.current)).catch(() => false);
+    if (written) setDefenseNotice(t('tacticalEditorDefenseDefaultSaved', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) }));
   };
   const deletePickedDefenseScheme = async () => {
     const scheme = namedSchemes.find((entry) => entry.id === pickedSchemeId);
@@ -626,10 +614,9 @@ export function InteractiveCourtSvgEditor({
       <DrawingToolbar tool={tool} onTool={chooseTool} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selection.length > 0} onUndo={handleUndo} onRedo={handleRedo} onDuplicate={duplicateSelected} onDelete={handleDeleteSelected} canForward={selection.length > 0 && canMoveDrawingLayer({ ...drawing, shapes: liveShapesRef.current }, selection, 'forward')} canBackward={selection.length > 0 && canMoveDrawingLayer({ ...drawing, shapes: liveShapesRef.current }, selection, 'backward')} onLayer={moveSelectedLayer} zoom={zoom} canFit={zoom > 1 || pan.x !== 0 || pan.y !== 0} onZoom={(value) => setZoom(clampDrawingZoom(value))} onFit={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} onOpenHeatmapGrid={onOpenHeatmapGrid} onClose={onClose} onReset={onReset} />
       {defenseSchemeGroup ? <div className="tactical-defense-scheme" data-defense-group={defenseSchemeGroup}>
         {!hasDefenseScheme(drawing) ? <button type="button" className="btn-secondary btn-small" onClick={() => { void addDefenseScheme(); }}>{t('tacticalEditorDefenseAdd')}</button> : null}
-        <button type="button" className="btn-secondary btn-small" onClick={() => { void resetDefenseScheme(defenseSchemeGroup).then(() => setDefenseResetDone(true)).catch(() => undefined); }}>{t('tacticalEditorDefenseReset')}</button>
-        <span className="opponent-report__hint" aria-live="polite">{defenseResetDone
-          ? t('tacticalEditorDefenseResetDone', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) })
-          : t('tacticalEditorDefenseHint', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) })}</span>
+        {hasDefenseScheme(drawing) ? <button type="button" className="btn-secondary btn-small" onClick={() => { void makeDefenseSchemeDefault(); }}>{t('tacticalEditorDefenseMakeDefault')}</button> : null}
+        <button type="button" className="btn-secondary btn-small" onClick={() => { void resetDefenseScheme(defenseSchemeGroup).then(() => setDefenseNotice(t('tacticalEditorDefenseResetDone', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) }))).catch(() => undefined); }}>{t('tacticalEditorDefenseReset')}</button>
+        <span className="opponent-report__hint" aria-live="polite">{defenseNotice || t('tacticalEditorDefenseHint', { group: t(`tacticalEditorDefenseGroup_${defenseSchemeGroup}`) })}</span>
         <div className="tactical-defense-schemes">
           {namedSchemes.length > 0 ? <>
             <select value={pickedSchemeId} aria-label={t('tacticalEditorDefenseSchemes')} onChange={(event) => pickDefenseScheme(event.target.value)}>

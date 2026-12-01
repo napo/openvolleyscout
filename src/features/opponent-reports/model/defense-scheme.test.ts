@@ -27,7 +27,7 @@ import {
   parseDefenseSchemeSlots,
   resolveDefenseScheme,
 } from './defense-scheme';
-import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeSlots, saveNamedDefenseScheme } from '../defense-scheme-storage';
+import { deleteNamedDefenseScheme, listNamedDefenseSchemes, loadDefenseSchemeDefault, loadDefenseSchemeSlots, resetDefenseScheme, saveDefenseSchemeDefault, saveDefenseSchemeSlots, saveNamedDefenseScheme } from '../defense-scheme-storage';
 import { buildAttackerCourtSvg } from './report-view';
 import { attackerPieceId } from './board-pieces';
 import { expandAttackerViews } from './split-views';
@@ -209,6 +209,21 @@ describe('saved layout', () => {
     expect(await resetDefenseScheme('from4')).toBe(true);
     expect(await loadDefenseSchemeSlots('from4')).toEqual([]);
     expect(await matchProjectDb.syncDeletions.get(`appAssets:${defenseSchemeAssetId('from4')}`)).toBeDefined();
+  });
+
+  it('the default of a group is replaced only on request, with its objects, and reset brings back the factory layout', async () => {
+    const dots = [{ slot: 0, x: 70, y: 40, label: '1', color: '#2563eb' }];
+    const note = { id: 'shape-1-a', kind: 'text' as const, text: 'Zone', x: 20, y: 30 };
+    expect(await saveDefenseSchemeDefault('from3', [], [note])).toBe(false);
+    expect(await saveDefenseSchemeDefault('from3', dots, [note])).toBe(true);
+    expect(await saveDefenseSchemeDefault('from3', [{ ...dots[0], x: 60 }], [])).toBe(true);
+    const saved = await loadDefenseSchemeDefault('from3');
+    expect(saved.slots).toEqual([{ ...dots[0], x: 60 }]);
+    expect(saved.objects).toEqual([]);
+    await saveDefenseSchemeDefault('from3', dots, [note]);
+    expect((await loadDefenseSchemeDefault('from3')).objects.map((entry) => entry.kind)).toEqual(['text']);
+    expect(await resetDefenseScheme('from3')).toBe(true);
+    expect(await loadDefenseSchemeDefault('from3')).toEqual({ slots: [], objects: [] });
   });
 
   it('never changes a drawing made earlier', async () => {

@@ -27,6 +27,21 @@ export async function loadDefenseSchemeSlots(group: DefenseSchemeGroup): Promise
   return record && record.kind === DEFENSE_SCHEME_ASSET_KIND ? parseDefenseSchemeSlots(record.value) : [];
 }
 
+/** The default of a group: the dots and the objects the coach chose to keep (the factory dots when nothing was saved). */
+export async function loadDefenseSchemeDefault(group: DefenseSchemeGroup): Promise<{ slots: DefenseSchemeSlot[]; objects: DefenseSchemeObject[] }> {
+  const record = await matchProjectDb.appAssets.get(defenseSchemeAssetId(group));
+  const valid = record && record.kind === DEFENSE_SCHEME_ASSET_KIND;
+  return { slots: valid ? parseDefenseSchemeSlots(record.value) : [], objects: valid ? parseDefenseSchemeObjects(record.value) : [] };
+}
+
+/** Makes this layout the default of the group, replacing the previous one. Only on the coach's request. */
+export async function saveDefenseSchemeDefault(group: DefenseSchemeGroup, slots: readonly DefenseSchemeSlot[], objects: readonly DefenseSchemeObject[]): Promise<boolean> {
+  if (slots.length === 0) return false;
+  const written = await putAppAsset({ id: defenseSchemeAssetId(group), kind: DEFENSE_SCHEME_ASSET_KIND, value: { slots: [...slots], objects: [...objects] } });
+  if (written) notifyLocalDataChanged();
+  return written;
+}
+
 /** Saves these slots over the saved layout of the group, no question asked. Returns whether it wrote. */
 export async function saveDefenseSchemeSlots(group: DefenseSchemeGroup, changed: readonly DefenseSchemeSlot[]): Promise<boolean> {
   if (changed.length === 0) return false;

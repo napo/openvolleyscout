@@ -277,6 +277,18 @@ export function withDefenseScheme(
   return { ...drawing, shapes: [...drawing.shapes, ...buildDefenseSchemeShapes(drawing, resolveDefenseScheme(group, saved), idPrefix)] };
 }
 
+/** A new scheme from the group's default (its dots, and the objects the coach saved with it). */
+export function withDefaultDefenseScheme(
+  drawing: OpponentReportDrawing,
+  group: DefenseSchemeGroup,
+  defaults: { slots: readonly DefenseSchemeSlot[]; objects: readonly DefenseSchemeObject[] },
+  idPrefix: string,
+): OpponentReportDrawing {
+  if (hasDefenseScheme(drawing)) return drawing;
+  const withDots = withDefenseScheme(drawing, group, defaults.slots, idPrefix);
+  return defaults.objects.length ? { ...withDots, shapes: withDefenseSchemeObjects(withDots.shapes, defaults.objects, idPrefix) } : withDots;
+}
+
 export function hasDefenseScheme(drawing: Pick<OpponentReportDrawing, 'shapes'>): boolean {
   return drawing.shapes.some((shape) => shape.kind === 'player' && shape.defenseSlot !== undefined);
 }

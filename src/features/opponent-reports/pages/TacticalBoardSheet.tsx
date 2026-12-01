@@ -41,8 +41,8 @@ import {
   type ResolvedBoardPiece,
 } from '../model/board-pieces';
 import { InteractiveCourtSvgEditor } from './InteractiveCourtSvgEditor';
-import { defenseSchemeGroupForCourt, hasDefenseScheme, withDefenseScheme } from '../model/defense-scheme';
-import { loadDefenseSchemeSlots } from '../defense-scheme-storage';
+import { defenseSchemeGroupForCourt, hasDefenseScheme, withDefaultDefenseScheme } from '../model/defense-scheme';
+import { loadDefenseSchemeDefault } from '../defense-scheme-storage';
 import { DefenseSystemAdder } from './DefenseSystemAdder';
 import { AttackerViewsEditor } from './AttackerViewsEditor';
 import { SetterViewsEditor } from './SetterViewsEditor';
@@ -362,10 +362,10 @@ export function TacticalBoardSheet({
       if (!exists) {
         const base = openPieceCourtForEditing(piece, court.key);
         if (!base) return;
-        const saved = await loadDefenseSchemeSlots(group).catch(() => []);
-        // Adding the dots is a real change: the court becomes an editable drawing. The saved
-        // layout is only read here; it is written when the coach later moves a dot.
-        const next = withDefenseScheme(base, group, saved, newDrawingId());
+        const saved = await loadDefenseSchemeDefault(group).catch(() => ({ slots: [], objects: [] }));
+        // Adding the dots is a real change: the court becomes an editable drawing. The group's
+        // default is only read here; it changes only when the coach asks for it in the editor.
+        const next = withDefaultDefenseScheme(base, group, saved, newDrawingId());
         update((current) => updateBoardPieceEdit(current, piece.id, (prev) => ({
           ...prev,
           courtDrawings: { ...(prev.courtDrawings ?? {}), [court.key]: next },
