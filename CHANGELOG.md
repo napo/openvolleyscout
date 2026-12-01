@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.59.0 - 2026-12-01
 
 ### Added
 - Experimental, Video analysis: with "Find the actions in the video" switched on in Settings, Experimental, the app can look for the start of each action in a video file saved on your computer. It uses the picture (the movement), not the sound, so videos without audio work too. In Rapid synchronization, each tap you give on a serve is then placed exactly on the action the app found, so the tap does not have to be perfect. A "Check the synchronization" button says how many serves have a detected action close to where your sync points put them, and "Go to the next detected action" helps to find the first serve.
 - The analysis takes some minutes for a whole match and depends on your computer (about 5 minutes in a recent browser, up to about 12 where the app has to play the video fast), and the screen shows a progress bar, the time elapsed, an estimate of the time left and the details of the video file (size, length, formats, frame rate). You can keep working while it runs: what it has found is used straight away, you can stop it and continue later from where it stopped, and the result stays on this device only.
-- Video analysis: when a local video will not play, "Check the video format" reads the file's picture and sound formats and says what this device cannot play. If only the sound is the problem (for example Dolby Digital), it explains that converting just the sound takes seconds, instead of re-encoding the whole picture, which takes a long time.
 - It works in the browser and in the desktop app and is off by default, and it only works with video files saved on your device, not with YouTube, web links or other streaming videos. It was tried on matches filmed from a fixed side camera and it can be wrong when the camera moves, so it never changes anything without your taps.
+- Video analysis: when a local video will not play, "Check the video format" reads the file's picture and sound formats and says what this device cannot play. If only the sound is the problem (for example Dolby Digital), it explains that converting just the sound takes seconds, instead of re-encoding the whole picture, which takes a long time.
 
 ## 0.58.0 - 2026-12-01
 
