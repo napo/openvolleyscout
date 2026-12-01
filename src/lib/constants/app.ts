@@ -1,6 +1,6 @@
 export const APP_METADATA = {
   name: 'OpenVolleyScout',
-  version: '0.56.2',
+  version: '0.57.0',
   license: 'AGPL-3.0-or-later',
   status: 'active-development',
   author: {
