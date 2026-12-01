@@ -7,7 +7,7 @@
 
 ### Changed
 - Tactical report: the button "Draw our defence positions" is now a clear, filled button instead of a small one.
-- Italian reports: the table "Torna sull'attaccante di prima?" no longer speaks of a female attacker, so it reads right for men's and women's teams.
+- Italian reports: the title and explanation of the table that shows how often the setter goes back to the same attacker no longer assume a female attacker, so they read right for men's and women's teams.
 
 ## 0.57.1 - 2026-12-01
 
@@ -34,7 +34,7 @@
 - Everywhere you pick a team (opponent of a report, team of a system, new match, Trends, and the Team filter of the Analysis tab, Side-out study, Zone analysis and Video analysis) the team now stands out in the same highlighted box as in Settings, Code tables.
 - The Base and Combination filters are easier to read: the K row is called Setter call, and pointing at a code shows its name from the team's table. They also hide codes that never occur in the chosen matches. To see every code as before, turn off "Show only the codes present in the chosen data" in Settings, Analysis tab.
 - Under each court of the tactical report sheet, "Edit SVG drawing" is now a pencil icon, and small notes such as "Few data" sit under the value instead of running into the next column.
-- Italian reports say "Dati" instead of "Campione".
+- Italian reports call the matches behind the figures "Dati" (data) instead of "Campione" (sample).
 
 ### Fixed
 - Tactical report PDF: the arrow heads of the serve targets are now turned along their arrow, as in the preview, instead of lying flat.
