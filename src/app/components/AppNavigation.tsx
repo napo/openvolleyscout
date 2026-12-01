@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import { useLiveMenuStore } from '../store/live-menu-store';
 import { AccessibilityButton } from '@src/features/accessibility/AccessibilityPanel';
@@ -29,12 +29,42 @@ export function AppNavigation({ compact = false }: { compact?: boolean }) {
   const [isMenuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const [isCollapsed, setCollapsed] = useState(false);
+  const collapseAtWidth = useRef(0);
   const isExpanded = isMenuOpen || isLiveMenuOpen;
 
   const closeMenu = () => {
     setMenuOpen(false);
     setLiveMenuOpen(false);
   };
+
+  // Collapse into the hamburger only when the links no longer fit; expand again once there is room.
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const check = () => {
+      const width = header.clientWidth;
+      if (collapseAtWidth.current > 0) {
+        if (width > collapseAtWidth.current + 8) {
+          collapseAtWidth.current = 0;
+          setCollapsed(false);
+        }
+        return;
+      }
+      const inner = header.querySelector<HTMLElement>('.app-header__inner');
+      const navs = header.querySelectorAll<HTMLElement>('.app-header__nav');
+      const overflows = (inner ? inner.scrollWidth > inner.clientWidth + 1 : false)
+        || Array.from(navs).some((nav) => nav.scrollWidth > nav.clientWidth + 1);
+      if (overflows) {
+        collapseAtWidth.current = width;
+        setCollapsed(true);
+      }
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [isCompact]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -66,7 +96,7 @@ export function AppNavigation({ compact = false }: { compact?: boolean }) {
   }, [isExpanded, setLiveMenuOpen]);
 
   return (
-    <header ref={headerRef} className={`app-header${isCompact ? ' app-header--compact' : ''}${isLiveMenuOpen ? ' app-header--live-menu-open' : ''}`}>
+    <header ref={headerRef} className={`app-header${isCompact ? ' app-header--compact' : ''}${isCollapsed ? ' app-header--collapsed' : ''}${isLiveMenuOpen ? ' app-header--live-menu-open' : ''}`}>
       <div className="app-header__inner">
         <NavLink to="/" end className="app-header__brand" onClick={closeMenu}>
           {t('appName')}
@@ -120,8 +150,10 @@ export function AppNavigation({ compact = false }: { compact?: boolean }) {
                 {t(item.labelKey)}
               </NavLink>
             ))}
-            <AccessibilityButton />
           </nav>
+        </div>
+        <div className="app-header__a11y">
+          <AccessibilityButton />
         </div>
       </div>
     </header>
