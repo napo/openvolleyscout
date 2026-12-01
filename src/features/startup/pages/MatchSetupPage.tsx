@@ -3,6 +3,8 @@ import { createDefaultMatchVideoAnalysis, type MatchVideoSource } from '@src/dom
 import { rememberSessionVideoFile, saveVideoFileHandle } from '@src/features/analysis/video/file-handle-store';
 import { checkReplacedVideo } from '@src/features/sync/cloud/video-upload';
 import { SetupVideoField, type SetupVideoFile } from '../components/SetupVideoField';
+import { SetupSceneSearch, useSetupSceneSearch } from '../components/SetupSceneSearch';
+import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
 import { remoteVideoUrlErrorKey, resolveRemoteVideoSource } from '@src/features/analysis/video/remote-video-url';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@src/i18n';
@@ -223,6 +225,11 @@ export function MatchSetupPage() {
   const [formData, setFormData] = useState<MatchSetupData>(() => createEmptyMatchSetupData());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [videoFile, setVideoFile] = useState<SetupVideoFile | null>(null);
+  // Experimental: the search for the actions of the video, started here and kept through the steps.
+  const sceneSearch = useSetupSceneSearch(videoFile);
+  const autoSearchEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
+  const [videoMode, setVideoMode] = useState<'link' | 'file'>('link');
+  const explainsSearch = autoSearchEnabled && videoMode === 'file';
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentStep, setCurrentStep] = useState<MatchWizardStep>('match_info');
   // A new match opens on the one-page quick start; editing a match keeps the full wizard.
@@ -1057,8 +1064,11 @@ export function MatchSetupPage() {
                   inputClassName={`form-input ${errors.videoUrl ? 'form-input-error' : ''}`}
                   onUrlChange={(value) => handleInputChange('videoUrl', value)}
                   onFileChange={(file) => { setVideoFile(file); if (file) handleInputChange('videoUrl', ''); }}
+                  onModeChange={setVideoMode}
                 />
-                {!errors.videoUrl ? <span className="form-hint">{t('matchVideoLinkHint')}</span> : null}
+                {!errors.videoUrl && !explainsSearch ? <span className="form-hint">{t('matchVideoLinkHint')}</span> : null}
+                {sceneSearch && explainsSearch ? <SetupSceneSearch candidates={sceneSearch} /> : null}
+                {!sceneSearch && explainsSearch ? <span className="form-hint">{t('setupSceneSearchHint')}</span> : null}
               </div>
             </div>
           )}
