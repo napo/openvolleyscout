@@ -125,7 +125,7 @@ export const zh = {
   experimentalPredictAttacker: '推荐进攻队员',
   experimentalPredictAttackerDescription: '现场记录(场地/专家):画出进攻后,系统推荐离起点最近的队员。输入评价即确认;点击其他队员可更改。',
   experimentalVideoAutoSync: "在视频中查找回合",
-  experimentalVideoAutoSyncDescription: "在视频分析标签页：在本机保存的视频文件中，用画面（动作）而不是声音查找每个回合的开始，所以没有声音的视频也能用。不适用于 YouTube、网页链接或其他流媒体视频。快速同步的点击会对准找到的回合，也可以用它检查同步。整场比赛需要几分钟，取决于电脑；已用固定摄像机试过，摄像机移动时可能出错。",
+  experimentalVideoAutoSyncDescription: "从电脑上的视频开始（目前不支持流媒体），视频分析标签页中的「自动检测」功能会利用画面（动作）查找每个回合的开始。快速同步的点击随后会对准找到的回合，也可以检查同步情况。整场比赛大约需要十分钟，取决于运行 OVS 的设备。测试是用固定摄像机进行的，所以摄像机移动时可能出错。",
   videoAutoSyncTitle: "自动检测（实验性）",
   videoAutoSyncUnavailable: "需要保存在此设备上的视频文件：不适用于 YouTube、网页链接或流媒体视频。还需要能播放该视频的浏览器或窗口。快速同步照常可用。",
   videoAutoSyncFailed: "无法分析该视频。快速同步照常可用。",

@@ -125,7 +125,7 @@ export const tr = {
   experimentalPredictAttacker: 'Hücumcuyu öner',
   experimentalPredictAttackerDescription: 'Canlı scouting, Saha ve Uzman: hücum çizildikten sonra başlangıç noktasına en yakın oyuncu önerilir. Değerlendirme girmek onu onaylar; değiştirmek için başka bir oyuncuya dokunun.',
   experimentalVideoAutoSync: "Videodaki aksiyonları bul",
-  experimentalVideoAutoSyncDescription: "Video analizi sekmesinde: bu bilgisayarda kayıtlı bir video dosyasında her aksiyonun başlangıcını, sesi değil görüntüyü (hareketi) kullanarak arar; bu yüzden sesi olmayan videolarda da çalışır. YouTube, web bağlantıları veya diğer akış videolarında çalışmaz. Hızlı eşitlemedeki dokunuşlar bulunan aksiyona yerleştirilir ve eşitleme onunla kontrol edilebilir. Bütün bir maç bilgisayara bağlı olarak birkaç dakika sürer ve sabit kamerayla denendi: kamera hareket ederse yanılabilir.",
+  experimentalVideoAutoSyncDescription: "Bilgisayardaki bir videodan yola çıkarak, Video analizi sekmesindeki \"Otomatik algılama\" işlevi her aksiyonun başlangıcını görüntüyü (hareketi) kullanarak arar. Hızlı eşitlemedeki dokunuşlar daha sonra bulunan aksiyona yerleştirilir ve eşitleme kontrol edilebilir. Bütün bir maç, OVS'nin çalıştığı cihaza bağlı olarak yaklaşık on dakika sürer. Testler sabit kamerayla yapıldı, bu yüzden kamera hareket ederse yanılabilir.",
   videoAutoSyncTitle: "Otomatik algılama (deneysel)",
   videoAutoSyncUnavailable: "Bu cihazda kayıtlı bir video dosyası gerekir: YouTube, web bağlantıları veya akış videolarında çalışmaz. Videoyu oynatabilen bir tarayıcı veya pencere de gerekir. Hızlı eşitleme her zamanki gibi çalışır.",
   videoAutoSyncFailed: "Video analiz edilemedi. Hızlı eşitleme her zamanki gibi çalışır.",
