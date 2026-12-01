@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjacentActionSeconds,
   MOTION_SAMPLE_RATE,
   SCENE_CONTEXT_SECONDS,
   SERVE_MARK_LAG_SECONDS,
@@ -104,5 +105,19 @@ describe('scene motion', () => {
   it('does not join anything for a pass that starts at the beginning', () => {
     expect(mergeSceneCandidates([10, 20], [30], 0)).toEqual([30]);
     expect(resumeStartSeconds(60)).toBe(0);
+  });
+});
+
+describe('adjacentActionSeconds', () => {
+  const actions = [30, 60, 90];
+  it('goes to the next action, a lead before its serve', () => {
+    expect(adjacentActionSeconds(actions, 0, 'next')).toBe(28);
+    expect(adjacentActionSeconds(actions, 28, 'next')).toBe(58);
+    expect(adjacentActionSeconds(actions, 100, 'next')).toBeNull();
+  });
+  it('goes to the previous action, and a second press moves on', () => {
+    expect(adjacentActionSeconds(actions, 70, 'previous')).toBe(58);
+    expect(adjacentActionSeconds(actions, 58, 'previous')).toBe(28);
+    expect(adjacentActionSeconds(actions, 10, 'previous')).toBeNull();
   });
 });

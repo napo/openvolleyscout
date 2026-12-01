@@ -5,6 +5,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -66,7 +67,16 @@ import {
   PictureInPictureIcon,
 } from './video-panel-icons';
 import { VideoTransportBar } from './VideoTransportBar';
+import { DetectedActionsModal } from './DetectedActionsModal';
+import { buildDetectedActionList, type ScoutedServe } from './detected-actions';
+import { getMatchTeamSnapshot } from '@src/domain/match/helpers';
+import { buildDataVolleyTouchCode } from '../../model/datavolley-code';
+import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
+import { useSceneCandidates } from '@src/features/analysis/video/auto-sync/useSceneCandidates';
+import { ACTION_JUMP_LEAD_SECONDS, adjacentActionSeconds } from '@src/features/analysis/video/auto-sync/scene-motion';
 import './live-scouting-video-panel.css';
+
+const DECLINED_KEY = 'openvolleyscout.sceneAnalysisDeclined.';
 
 export interface LiveScoutingVideoPanelHandle {
   seekTo(seconds: number, autoplay?: boolean): void;
@@ -845,6 +855,72 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     const readPlayerTime = useCallback(() => playerRef.current?.getCurrentTime(), []);
     const readPlayerDuration = useCallback(() => playerRef.current?.getDuration?.(), []);
     const handleSeek = (seconds: number) => playerRef.current?.seekTo(seconds, isPlaying);
+    // Experimental: the actions found in this video (Video analysis, local file), to jump between them.
+    const autoSyncEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
+    // The search is offered when a video file is given to the match (picked, found again or restored),
+    // not every time the scouting opens: a panel that was already showing its video stays quiet.
+    const [analysisMode, setAnalysisMode] = useState<'hidden' | 'offer' | 'wait' | 'background' | 'declined'>('hidden');
+    const provideKey = `${sourceKey}|${fileObjectUrl ?? ''}`;
+    const initialProvideKey = useRef(provideKey);
+    useEffect(() => {
+      if (provideKey === initialProvideKey.current || source?.kind !== 'file') return;
+      let declined = false;
+      try { declined = Boolean(window.sessionStorage.getItem(DECLINED_KEY + sourceKey)); } catch { /* asked again */ }
+      setAnalysisMode((mode) => (mode === 'wait' || mode === 'background' ? mode : declined ? 'declined' : 'offer'));
+    }, [provideKey, sourceKey, source?.kind]);
+    const sceneCandidates = useSceneCandidates({
+      enabled: autoSyncEnabled && source?.kind === 'file',
+      matchId: project.metadata.id,
+      source,
+      fileObjectUrl,
+    });
+    const detectedActions = sceneCandidates.times;
+    const startAnalysis = (mode: 'wait' | 'background') => { sceneCandidates.setBackground(mode === 'background'); setAnalysisMode(mode); sceneCandidates.analyse(); };
+    const declineAnalysis = () => {
+      setAnalysisMode('declined');
+      try { window.sessionStorage.setItem(DECLINED_KEY + sourceKey, '1'); } catch { /* asked again next time */ }
+    };
+    const unfinished = sceneCandidates.state === 'idle' || (sceneCandidates.state === 'ready' && !sceneCandidates.complete && sceneCandidates.reliableUntil > 0);
+    const analysisBanner = !autoSyncEnabled || source?.kind !== 'file' ? null : sceneCandidates.state === 'running' ? (
+      <div className="live-video-panel__auto" role="status" aria-live="polite">
+        <progress max={1} value={sceneCandidates.progress} />
+        <span>{t('videoAutoSyncAnalyzing', { percent: String(Math.round(sceneCandidates.progress * 100)) })}</span>
+        <span>{t('liveVideoAutoFound', { count: String(sceneCandidates.times.length) })}</span>
+        {!sceneCandidates.background ? <button type="button" className="live-video-panel__speed-btn" onClick={() => sceneCandidates.setBackground(true)}>{t('liveVideoAutoToBackground')}</button> : null}
+        <button type="button" className="live-video-panel__speed-btn" onClick={sceneCandidates.cancel}>{t('videoAutoSyncStop')}</button>
+      </div>
+    ) : sceneCandidates.state === 'ready' && sceneCandidates.complete && (analysisMode === 'wait' || analysisMode === 'background') ? (
+      <div className="live-video-panel__auto" role="status">
+        <span>{t('liveVideoAutoDone', { count: String(sceneCandidates.times.length) })}</span>
+        <button type="button" className="live-video-panel__speed-btn" onClick={() => setAnalysisMode('hidden')}>{t('liveVideoActionsClose')}</button>
+      </div>
+    ) : unfinished && analysisMode === 'offer' ? (
+      <div className="live-video-panel__auto">
+        <span>{t('liveVideoAutoOffer')}</span>
+        <button type="button" className="live-video-panel__speed-btn" onClick={() => startAnalysis('wait')}>{t('liveVideoAutoWait')}</button>
+        <button type="button" className="live-video-panel__speed-btn" onClick={() => startAnalysis('background')}>{t('liveVideoAutoBackground')}</button>
+        <button type="button" className="live-video-panel__speed-btn" onClick={declineAnalysis}>{t('liveVideoAutoNotNow')}</button>
+      </div>
+    ) : null;
+    const [actionListOpen, setActionListOpen] = useState(false);
+    const actionEntries = useMemo(() => {
+      if (!actionListOpen) return [];
+      const latest = withLiveMatchEvents(projectRef.current);
+      const players = [...getMatchTeamSnapshot(latest, 'home').players.map((p) => ['home', p] as const), ...getMatchTeamSnapshot(latest, 'away').players.map((p) => ['away', p] as const)];
+      const serves: ScoutedServe[] = [];
+      for (const event of latest.events) {
+        if (event.type !== 'touch_recorded' || event.touch.skill !== 'serve') continue;
+        const seconds = event.touch.videoTimeSeconds;
+        if (typeof seconds !== 'number' || !Number.isFinite(seconds)) continue;
+        const jersey = players.find(([side, p]) => side === event.touch.teamSide && p.id === event.touch.playerId)?.[1].jerseyNumber;
+        serves.push({ videoSeconds: seconds, code: buildDataVolleyTouchCode({ touch: event.touch, jerseyNumber: jersey }), setNumber: event.touch.setNumber, rallyNumber: event.touch.rallyNumber ?? 0 });
+      }
+      return buildDetectedActionList(detectedActions, serves);
+    }, [actionListOpen, detectedActions]);
+    const jumpToAction = (direction: 'next' | 'previous') => {
+      const target = adjacentActionSeconds(detectedActions, playerRef.current?.getCurrentTime() ?? 0, direction);
+      if (target !== null) playerRef.current?.seekTo(target, isPlaying);
+    };
     const transportBar = showTransportControls ? (
       <VideoTransportBar
         isPlaying={isPlaying}
@@ -855,11 +931,15 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
         getCurrentTime={readPlayerTime}
         getDuration={readPlayerDuration}
         onSeek={handleSeek}
+        onPreviousAction={detectedActions.length > 0 ? () => jumpToAction('previous') : undefined}
+        onNextAction={detectedActions.length > 0 ? () => jumpToAction('next') : undefined}
+        onOpenActionList={detectedActions.length > 0 ? () => setActionListOpen(true) : undefined}
       />
     ) : null;
 
     return (
       <>
+        {actionListOpen ? <DetectedActionsModal entries={actionEntries} currentSeconds={playerRef.current?.getCurrentTime() ?? 0} onJump={(seconds) => playerRef.current?.seekTo(Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS), isPlaying)} onClose={() => setActionListOpen(false)} /> : null}
         {!docked && collapsed && (
           <button
             type="button"
@@ -950,6 +1030,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                           <YouTubeFramePlayer ref={playerRef} videoId={source.videoId} onPlayable={handlePlayable} />
                         </div>
                       ) : playerView}
+                      {analysisBanner}
                       {transportBar}
                     </div>,
                     pipWindow.document.body,
@@ -1004,6 +1085,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
               {/* Transport and source buttons share one row: on a short
                   screen every row taken here is taken from the picture. */}
               <div className="live-video-panel__footer">
+              {!pipWindow && analysisBanner}
               {!pipWindow && transportBar}
               {isWebcamSource && source.mode === 'recorded' && (
                 recordingActive ? (

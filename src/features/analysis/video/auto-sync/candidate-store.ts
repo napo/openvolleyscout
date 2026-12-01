@@ -2,7 +2,8 @@
 /**
  * The candidate rally starts found in a match video, kept on this device (never in the match file, a
  * backup or the cloud: they depend on the video file that is here and are found again in a few
- * minutes). A stored result is used only for the same video source it was found in.
+ * minutes). A result belongs to the video source it was found in, so every match and every tab that
+ * uses the same video shares it. Results saved per match by earlier versions are still read.
  */
 
 const PREFIX = 'openvolleyscout.sceneCandidates.';
@@ -19,9 +20,11 @@ export interface StoredSceneCandidates {
   analysedAt: number;
 }
 
-export function loadSceneCandidates(matchId: string, sourceKey: string): StoredSceneCandidates | null {
+const SOURCE_PREFIX = 'openvolleyscout.sceneCandidatesBySource.';
+
+function readStored(key: string, sourceKey: string): StoredSceneCandidates | null {
   try {
-    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(PREFIX + matchId);
+    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(key);
     if (!raw) return null;
     const value = JSON.parse(raw) as { v?: number } & Partial<StoredSceneCandidates>;
     if (value.v !== VERSION || value.sourceKey !== sourceKey || !Array.isArray(value.times)) return null;
@@ -38,19 +41,27 @@ export function loadSceneCandidates(matchId: string, sourceKey: string): StoredS
   }
 }
 
-export function saveSceneCandidates(matchId: string, stored: StoredSceneCandidates): void {
+/** The result kept for this video source; failing that, the one an earlier version kept for this match. */
+export function loadSceneCandidates(matchId: string, sourceKey: string): StoredSceneCandidates | null {
+  if (!sourceKey) return null;
+  return readStored(SOURCE_PREFIX + sourceKey, sourceKey) ?? readStored(PREFIX + matchId, sourceKey);
+}
+
+export function saveSceneCandidates(stored: StoredSceneCandidates): void {
   try {
     if (typeof window === 'undefined') return;
     const times = stored.times.map((entry) => Math.round(entry * 100) / 100);
-    window.localStorage.setItem(PREFIX + matchId, JSON.stringify({ v: VERSION, ...stored, times }));
+    window.localStorage.setItem(SOURCE_PREFIX + stored.sourceKey, JSON.stringify({ v: VERSION, ...stored, times }));
   } catch {
     // Storage unavailable or full: the result lasts until the page is closed.
   }
 }
 
-export function clearSceneCandidates(matchId: string): void {
+export function clearSceneCandidates(matchId: string, sourceKey: string): void {
   try {
-    if (typeof window !== 'undefined') window.localStorage.removeItem(PREFIX + matchId);
+    if (typeof window === 'undefined') return;
+    window.localStorage.removeItem(SOURCE_PREFIX + sourceKey);
+    window.localStorage.removeItem(PREFIX + matchId);
   } catch {
     // Nothing to clear.
   }

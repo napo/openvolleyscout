@@ -21,6 +21,11 @@ interface VideoTransportBarProps {
   getCurrentTime?: () => number | null | undefined;
   getDuration?: () => number | null | undefined;
   onSeek?: (seconds: number) => void;
+  /** Jump to the previous / next detected action; a button is shown only when its handler is given. */
+  onPreviousAction?: () => void;
+  onNextAction?: () => void;
+  /** Opens the list of detected actions. */
+  onOpenActionList?: () => void;
 }
 
 const TIME_POLL_MS = 250;
@@ -98,6 +103,9 @@ export function VideoTransportBar({
   getCurrentTime,
   getDuration,
   onSeek,
+  onPreviousAction,
+  onNextAction,
+  onOpenActionList,
 }: VideoTransportBarProps) {
   const { t } = useTranslation();
   const shortcut = useVideoShortcutStore((state) => state.shortcut);
@@ -109,6 +117,17 @@ export function VideoTransportBar({
       <VideoSeekBar getCurrentTime={getCurrentTime} getDuration={getDuration} onSeek={onSeek} />
     ) : null}
     <div className="live-video-panel__transport">
+      {onPreviousAction ? (
+        <button
+          type="button"
+          className="live-video-panel__speed-btn live-video-panel__skip-btn"
+          title={t('liveVideoPanelPreviousAction')}
+          aria-label={t('liveVideoPanelPreviousAction')}
+          onClick={onPreviousAction}
+        >
+          |&lt;
+        </button>
+      ) : null}
       {SKIP_BACK_SECONDS.map((seconds) => (
         <button
           key={`back-${seconds}`}
@@ -143,6 +162,28 @@ export function VideoTransportBar({
           +{seconds}
         </button>
       ))}
+      {onNextAction ? (
+        <button
+          type="button"
+          className="live-video-panel__speed-btn live-video-panel__skip-btn"
+          title={t('liveVideoPanelNextAction')}
+          aria-label={t('liveVideoPanelNextAction')}
+          onClick={onNextAction}
+        >
+          &gt;|
+        </button>
+      ) : null}
+      {onOpenActionList ? (
+        <button
+          type="button"
+          className="live-video-panel__speed-btn live-video-panel__skip-btn"
+          title={t('liveVideoActionsTitle')}
+          aria-label={t('liveVideoActionsTitle')}
+          onClick={onOpenActionList}
+        >
+          ≡
+        </button>
+      ) : null}
       <div className="live-video-panel__speed-group">
         {PLAYBACK_RATES.map((rate) => (
           <button

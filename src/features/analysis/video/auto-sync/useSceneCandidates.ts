@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { getVideoSourceKey, type MatchVideoSource } from '@src/domain/video/types';
 import { openLocalVideoSource } from '../clip-export-runner';
 import { resolveLocalVideoUrl } from '../VideoPlayerView';
@@ -14,6 +14,7 @@ import {
   sceneAnalysisMethod,
   type SceneAnalysis,
 } from './scene-analysis';
+import { isUserBusy } from './user-activity';
 import { mergeSceneCandidates, resumeStartSeconds } from './scene-motion';
 
 export type SceneCandidatesState = 'off' | 'unavailable' | 'idle' | 'running' | 'ready' | 'failed';
@@ -37,6 +38,9 @@ export interface SceneCandidates {
   durationSeconds: number;
   /** The whole video was looked at. */
   complete: boolean;
+  /** The analysis waits whenever the person is tapping or typing, so it never competes with their work. */
+  background: boolean;
+  setBackground: (background: boolean) => void;
   /** Starts the analysis, or continues it from where an earlier pass stopped. */
   analyse: () => void;
   /** Starts again from the beginning of the video. */
@@ -46,12 +50,117 @@ export interface SceneCandidates {
   discard: () => void;
 }
 
+/** What is known about the analysis of one video source. It lives outside the screens, so it goes on when they change. */
+interface Entry {
+  state: SceneCandidatesState;
+  progress: number;
+  startedAt: number | null;
+  fileInfo: VideoCodecReport | null;
+  times: number[];
+  reliableUntil: number;
+  durationSeconds: number;
+  background: boolean;
+  controller: AbortController | null;
+}
+
+const EMPTY: Entry = { state: 'idle', progress: 0, startedAt: null, fileInfo: null, times: [], reliableUntil: 0, durationSeconds: 0, background: false, controller: null };
+const entries = new Map<string, Entry>();
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+function update(key: string, patch: Partial<Entry>): void {
+  entries.set(key, { ...(entries.get(key) ?? EMPTY), ...patch });
+  listeners.forEach((listener) => listener());
+}
+
+/** The result kept for the video, read once when nothing is known about it yet. */
+function ensureLoaded(matchId: string, key: string): void {
+  if (entries.has(key)) return;
+  const stored = loadSceneCandidates(matchId, key);
+  if (stored) update(key, { state: 'ready', times: stored.times, reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds });
+}
+
+function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'file' }>, fileObjectUrl: string | null, fromBeginning: boolean): void {
+  const before = entries.get(key) ?? EMPTY;
+  before.controller?.abort();
+  const controller = new AbortController();
+  const complete = before.durationSeconds > 0 && before.reliableUntil >= before.durationSeconds - 1;
+  const startSeconds = !fromBeginning && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
+  const earlier = startSeconds > 0 ? before.times : [];
+  const latest = () => entries.get(key) ?? EMPTY;
+  const keep = (candidates: Array<{ seconds: number }>, until: number, duration: number) => {
+    const merged = mergeSceneCandidates(earlier, candidates.map((entry) => entry.seconds), startSeconds);
+    update(key, { times: merged, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
+    saveSceneCandidates({ sourceKey: key, times: merged, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
+  };
+  update(key, {
+    state: 'running', progress: 0, startedAt: Date.now(), fileInfo: null, controller,
+    ...(startSeconds ? {} : { times: [], reliableUntil: 0 }),
+  });
+  void (async () => {
+    try {
+      const run = {
+        signal: controller.signal,
+        startSeconds,
+        onProgress: (progress: number) => update(key, { progress }),
+        yieldWhile: () => latest().background && isUserBusy(),
+        // What is found so far already helps the rapid synchronization, before the end.
+        onPartial: (partial: { candidates: Array<{ seconds: number }>; reliableUntil: number }) => {
+          update(key, { times: mergeSceneCandidates(earlier, partial.candidates.map((entry) => entry.seconds), startSeconds), reliableUntil: partial.reliableUntil });
+        },
+      };
+      // What the file says about itself is shown while the analysis runs (a failure here changes nothing).
+      void (async () => {
+        try {
+          const infoSource = await openLocalVideoSource(source.path, fileObjectUrl);
+          if (infoSource) update(key, { fileInfo: await probeVideoCodecs(infoSource, { facts: true }) });
+        } catch { /* the facts are only a help */ }
+      })();
+      const playbackUrl = resolveLocalVideoUrl(source.path, fileObjectUrl);
+      let result: SceneAnalysis;
+      if (sceneAnalysisMethod() === 'webcodecs') {
+        const video = await openLocalVideoSource(source.path, fileObjectUrl);
+        if (!video) { update(key, { state: 'unavailable' }); return; }
+        try {
+          result = await analyseVideoScenes(video, run);
+        } catch (error) {
+          // A codec this window cannot decode: the slower way through the player may still read it.
+          if (!(error instanceof SceneAnalysisUnsupportedError) || !playbackUrl || !canAnalyseVideoScenesByPlayback()) throw error;
+          result = await analyseVideoScenesByPlayback(playbackUrl, run);
+        }
+      } else {
+        if (!playbackUrl) { update(key, { state: 'unavailable' }); return; }
+        result = await analyseVideoScenesByPlayback(playbackUrl, run);
+      }
+      keep(result.candidates, result.reliableUntil, result.durationSeconds);
+      update(key, { state: 'ready' });
+    } catch (error) {
+      if (error instanceof SceneAnalysisAbort || controller.signal.aborted) {
+        // Stopped: the part that was looked at is kept and can be continued.
+        const partial = error instanceof SceneAnalysisAbort ? error.partial : null;
+        if (partial) keep(partial.candidates, partial.reliableUntil, latest().durationSeconds);
+        update(key, { state: partial || latest().times.length > 0 ? 'ready' : 'idle' });
+        return;
+      }
+      console.warn('Video scene analysis failed', error);
+      update(key, { state: 'failed' });
+    } finally {
+      update(key, { startedAt: null, controller: null });
+    }
+  })();
+}
+
 /**
- * The detected actions of a match video, for the experimental automatic synchronization. Only a
- * video file saved on this device can be read ('unavailable' for a YouTube or web link, or when the
- * window cannot decode or play video). The analysis is incremental: what is found is usable while it
- * goes on, a stopped analysis keeps its part and can be continued, and a result is kept for the same
- * video source and found again only on request.
+ * The detected actions of a match video, for the experimental automatic synchronization and the
+ * jumps between actions. Only a video file saved on this device can be read ('unavailable' for a
+ * YouTube or web link, or when the window cannot decode or play video). The analysis belongs to the
+ * video, not to the screen: it goes on when the person moves from the match setup to the scouting
+ * or to Video analysis, what is found is usable while it goes on, a stopped analysis keeps its part
+ * and can be continued, and a result is kept for the same video source and found again only on request.
  */
 export function useSceneCandidates(options: {
   enabled: boolean;
@@ -62,115 +171,30 @@ export function useSceneCandidates(options: {
   const { enabled, matchId, source, fileObjectUrl } = options;
   const sourceKey = getVideoSourceKey(source);
   const readable = enabled && source?.kind === 'file' && sceneAnalysisMethod() !== null;
-  const [times, setTimes] = useState<number[]>([]);
-  const [reliableUntil, setReliableUntil] = useState(0);
-  const [durationSeconds, setDurationSeconds] = useState(0);
-  const [state, setState] = useState<SceneCandidatesState>('off');
-  const [progress, setProgress] = useState(0);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [fileInfo, setFileInfo] = useState<VideoCodecReport | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const latest = useRef({ times, reliableUntil, durationSeconds });
-  latest.current = { times, reliableUntil, durationSeconds };
+  const entry = useSyncExternalStore(subscribe, () => entries.get(sourceKey) ?? EMPTY);
+  useEffect(() => { if (readable && sourceKey) ensureLoaded(matchId, sourceKey); }, [readable, matchId, sourceKey]);
 
-  useEffect(() => {
-    abortRef.current?.abort();
-    if (!enabled) { setState('off'); setTimes([]); setReliableUntil(0); return; }
-    if (!readable) { setState('unavailable'); setTimes([]); setReliableUntil(0); return; }
-    const stored = loadSceneCandidates(matchId, sourceKey);
-    setTimes(stored?.times ?? []);
-    setReliableUntil(stored?.reliableUntil ?? 0);
-    setDurationSeconds(stored?.durationSeconds ?? 0);
-    setState(stored ? 'ready' : 'idle');
-    setProgress(0);
-  }, [enabled, readable, matchId, sourceKey]);
-
-  useEffect(() => () => abortRef.current?.abort(), []);
-
+  const fileSource = source?.kind === 'file' ? source : null;
   const run = useCallback((fromBeginning: boolean) => {
-    if (!readable || !source || source.kind !== 'file') return;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const before = latest.current;
-    const complete = before.durationSeconds > 0 && before.reliableUntil >= before.durationSeconds - 1;
-    const startSeconds = !fromBeginning && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
-    const earlier = startSeconds > 0 ? before.times : [];
-    const keep = (candidates: Array<{ seconds: number }>, until: number, duration: number) => {
-      const merged = mergeSceneCandidates(earlier, candidates.map((entry) => entry.seconds), startSeconds);
-      setTimes(merged);
-      setReliableUntil(until);
-      if (duration > 0) setDurationSeconds(duration);
-      saveSceneCandidates(matchId, { sourceKey, times: merged, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
-    };
-    setState('running');
-    setProgress(0);
-    setStartedAt(Date.now());
-    setFileInfo(null);
-    if (!startSeconds) { setTimes([]); setReliableUntil(0); }
-    void (async () => {
-      try {
-        const run = {
-          signal: controller.signal,
-          startSeconds,
-          onProgress: setProgress,
-          // What is found so far already helps the rapid synchronization, before the end.
-          onPartial: (partial: { candidates: Array<{ seconds: number }>; reliableUntil: number }) => {
-            setTimes(mergeSceneCandidates(earlier, partial.candidates.map((entry) => entry.seconds), startSeconds));
-            setReliableUntil(partial.reliableUntil);
-          },
-        };
-        // What the file says about itself is shown while the analysis runs (a failure here changes nothing).
-        void (async () => {
-          try {
-            const infoSource = await openLocalVideoSource(source.path, fileObjectUrl);
-            if (infoSource) setFileInfo(await probeVideoCodecs(infoSource, { facts: true }));
-          } catch { /* the facts are only a help */ }
-        })();
-        const playbackUrl = resolveLocalVideoUrl(source.path, fileObjectUrl);
-        let result: SceneAnalysis;
-        if (sceneAnalysisMethod() === 'webcodecs') {
-          const video = await openLocalVideoSource(source.path, fileObjectUrl);
-          if (!video) { setState('unavailable'); return; }
-          try {
-            result = await analyseVideoScenes(video, run);
-          } catch (error) {
-            // A codec this window cannot decode: the slower way through the player may still read it.
-            if (!(error instanceof SceneAnalysisUnsupportedError) || !playbackUrl || !canAnalyseVideoScenesByPlayback()) throw error;
-            result = await analyseVideoScenesByPlayback(playbackUrl, run);
-          }
-        } else {
-          if (!playbackUrl) { setState('unavailable'); return; }
-          result = await analyseVideoScenesByPlayback(playbackUrl, run);
-        }
-        keep(result.candidates, result.reliableUntil, result.durationSeconds);
-        setState('ready');
-      } catch (error) {
-        if (error instanceof SceneAnalysisAbort || controller.signal.aborted) {
-          // Stopped: the part that was looked at is kept and can be continued.
-          const partial = error instanceof SceneAnalysisAbort ? error.partial : null;
-          if (partial) keep(partial.candidates, partial.reliableUntil, latest.current.durationSeconds);
-          setState(partial || latest.current.times.length > 0 ? 'ready' : 'idle');
-          return;
-        }
-        console.warn('Video scene analysis failed', error);
-        setState('failed');
-      } finally {
-        setStartedAt(null);
-      }
-    })();
-  }, [readable, source, fileObjectUrl, matchId, sourceKey]);
-
+    if (readable && fileSource) startAnalysis(sourceKey, fileSource, fileObjectUrl, fromBeginning);
+  }, [readable, fileSource, sourceKey, fileObjectUrl]);
   const analyse = useCallback(() => run(false), [run]);
   const restart = useCallback(() => run(true), [run]);
-  const cancel = useCallback(() => abortRef.current?.abort(), []);
+  const cancel = useCallback(() => entries.get(sourceKey)?.controller?.abort(), [sourceKey]);
+  const setBackground = useCallback((background: boolean) => update(sourceKey, { background }), [sourceKey]);
   const discard = useCallback(() => {
-    clearSceneCandidates(matchId);
-    setTimes([]);
-    setReliableUntil(0);
-    setState(readable ? 'idle' : 'unavailable');
-  }, [matchId, readable]);
+    entries.get(sourceKey)?.controller?.abort();
+    clearSceneCandidates(matchId, sourceKey);
+    update(sourceKey, { state: 'idle', times: [], reliableUntil: 0, durationSeconds: 0, progress: 0 });
+  }, [matchId, sourceKey]);
 
-  const complete = durationSeconds > 0 && reliableUntil >= durationSeconds - 1;
-  return { state, progress, startedAt, fileInfo, fileName: source?.kind === 'file' ? (source.fileName ?? source.path.split(/[\\/]/).pop() ?? source.path) : '', method: readable ? sceneAnalysisMethod() : null, times, reliableUntil, durationSeconds, complete, analyse, restart, cancel, discard };
+  const state: SceneCandidatesState = !enabled ? 'off' : !readable ? 'unavailable' : entry.state;
+  const complete = entry.durationSeconds > 0 && entry.reliableUntil >= entry.durationSeconds - 1;
+  return {
+    state, progress: entry.progress, startedAt: entry.startedAt, fileInfo: entry.fileInfo,
+    fileName: fileSource ? (fileSource.fileName ?? fileSource.path.split(/[\\/]/).pop() ?? fileSource.path) : '',
+    method: readable ? sceneAnalysisMethod() : null,
+    times: readable ? entry.times : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete,
+    background: entry.background, setBackground, analyse, restart, cancel, discard,
+  };
 }

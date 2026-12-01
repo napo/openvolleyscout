@@ -35,6 +35,8 @@ interface SetupVideoFieldProps {
   onFileChange: (file: SetupVideoFile | null) => void;
   /** Class of the link input, to match the surrounding form. */
   inputClassName?: string;
+  /** Told whenever the link / file tab changes (and at the start). */
+  onModeChange?: (mode: 'link' | 'file') => void;
 }
 
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.mov', '.avi', '.m4v', '.ogv'];
@@ -49,11 +51,13 @@ async function fileSize(path: string): Promise<number | undefined> {
   }
 }
 
-export function SetupVideoField({ url, file, error, onUrlChange, onFileChange, inputClassName }: SetupVideoFieldProps) {
+export function SetupVideoField({ url, file, error, onUrlChange, onFileChange, inputClassName, onModeChange }: SetupVideoFieldProps) {
   const { t, locale } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'link' | 'file'>(file ? 'file' : 'link');
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => { onModeChange?.(mode); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (file) setMode('file');

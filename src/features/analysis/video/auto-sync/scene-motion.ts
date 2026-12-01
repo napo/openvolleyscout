@@ -184,3 +184,24 @@ export function createSceneAccumulator(startSeconds = 0, rate = MOTION_SAMPLE_RA
     },
   };
 }
+
+/** The jump to an action starts this far before the serve, to see the players getting ready. */
+export const ACTION_JUMP_LEAD_SECONDS = 2;
+
+/**
+ * Where "next action" / "previous action" goes from `currentSeconds`, or null when there is none.
+ * A jump lands `ACTION_JUMP_LEAD_SECONDS` before the candidate; the margins make a second press
+ * move on to the following action instead of staying where the first one landed.
+ */
+export function adjacentActionSeconds(
+  candidates: readonly number[],
+  currentSeconds: number,
+  direction: 'next' | 'previous',
+): number | null {
+  const targets = candidates.map((seconds) => Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS));
+  if (direction === 'next') return targets.find((target) => target > currentSeconds + 0.5) ?? null;
+  for (let index = targets.length - 1; index >= 0; index -= 1) {
+    if (targets[index] < currentSeconds - 1.5) return targets[index];
+  }
+  return null;
+}

@@ -395,3 +395,22 @@
     font-style: normal;
     font-weight: 700;
 }
+
+.quick-start__scene-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border, var(--t-d1d5db));
+}
+
+.quick-start__scene-search progress {
+  width: 100%;
+}
+
+.quick-start__scene-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -33,6 +33,13 @@ export interface SceneAnalysisOptions {
   startSeconds?: number;
   /** The trusted candidates found so far, every few minutes of video, so they can be used before the end. */
   onPartial?: (partial: { candidates: SceneCandidate[]; reliableUntil: number }) => void;
+  /** While this says true the pass waits (the person is busy); it goes on when it says false. */
+  yieldWhile?: () => boolean;
+}
+
+/** Resolves when `busy` turns false (checked every few hundred milliseconds) or the signal aborts. */
+async function waitWhile(busy: () => boolean, signal?: AbortSignal): Promise<void> {
+  while (busy() && !signal?.aborted) await new Promise((resolve) => setTimeout(resolve, 300));
 }
 
 /** Minutes of video between two partial results. */
@@ -103,6 +110,7 @@ export async function analyseVideoScenes(source: Source, options: SceneAnalysisO
     let hasPrevious = false;
     let lastReport = 0;
     for await (const wrapped of sink.canvasesAtTimestamps(timestamps)) {
+      if (options.yieldWhile) await waitWhile(options.yieldWhile, signal);
       if (signal?.aborted) throw new SceneAnalysisAbort(found.length > 0 ? { candidates: found.partialCandidates(), reliableUntil: found.reliableUntil() } : null);
       if (!wrapped) { hasPrevious = false; continue; }
       const current = buffers[turn];
@@ -198,6 +206,16 @@ export async function analyseVideoScenesByPlayback(videoUrl: string, options: Sc
     await new Promise<void>((resolve, reject) => {
       const onFrame = (_now: number, metadata: VideoFrameCallbackMetadata) => {
         if (signal?.aborted) { reject(abortWithPartial()); return; }
+        if (options.yieldWhile?.()) {
+          // The person is busy: stop playing, and go on from here in the next pause.
+          video.pause();
+          void waitWhile(options.yieldWhile, signal).then(() => {
+            if (signal?.aborted) { reject(abortWithPartial()); return; }
+            video.requestVideoFrameCallback(onFrame);
+            video.play().catch(() => reject(new SceneAnalysisUnsupportedError('The video cannot be played here')));
+          });
+          return;
+        }
         sample(metadata.mediaTime);
         if (!video.ended) video.requestVideoFrameCallback(onFrame);
       };

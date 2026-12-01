@@ -9,6 +9,8 @@ import type { QuickJerseyEntryOutcome } from '@src/components/roster/QuickJersey
 import { getQuickStartMiddlePositions, parseLineupJersey, type QuickStartLevel, type QuickStartRequest } from '@src/features/scouting/model/quick-start';
 import { MatchTeamSelection, type MatchTeamSelectionProps } from './MatchTeamSelection';
 import { SetupVideoField, type SetupVideoFile } from './SetupVideoField';
+import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
+import { SetupSceneSearch, useSetupSceneSearch } from './SetupSceneSearch';
 import './quick-match-start.css';
 
 /** Court layout seen from behind the team's own baseline: net at the top. */
@@ -84,6 +86,11 @@ export function QuickMatchStart({
   onVideoFileChange,
 }: QuickMatchStartProps) {
   const { t } = useTranslation();
+  const sceneSearch = useSetupSceneSearch(details?.videoFile ?? null);
+  const autoSearchEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
+  const [videoMode, setVideoMode] = useState<'link' | 'file'>(details?.videoFile ? 'file' : 'link');
+  // In the file tab the automatic search is explained instead of the general note about the video.
+  const explainsSearch = autoSearchEnabled && videoMode === 'file';
   const defaultLiberoAuto = useAppStore((state) => state.liberoAutoMiddleReplacement);
   const [ownTeamOnly, setOwnTeamOnly] = useState(initial?.ownTeamOnly ?? !awayHasRoster);
   const [lineup, setLineup] = useState<Partial<Record<CourtPosition, string>>>(initial?.lineup ?? {});
@@ -273,8 +280,11 @@ export function QuickMatchStart({
                 error={details.videoUrlError}
                 onUrlChange={(value) => onDetailChange('videoUrl', value)}
                 onFileChange={(file) => onVideoFileChange?.(file)}
+                onModeChange={setVideoMode}
               />
-              <p className="quick-start__video-hint">{t('matchVideoLinkHint')}</p>
+              {explainsSearch ? null : <p className="quick-start__video-hint">{t('matchVideoLinkHint')}</p>}
+              {sceneSearch && explainsSearch ? <SetupSceneSearch candidates={sceneSearch} /> : null}
+              {!sceneSearch && explainsSearch ? <p className="quick-start__video-hint">{t('setupSceneSearchHint')}</p> : null}
             </div>
           ) : null}
           {details && onDetailChange ? (
