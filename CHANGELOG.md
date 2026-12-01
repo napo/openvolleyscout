@@ -9,6 +9,11 @@
 - Tactical report: the button "Draw our defence positions" is now a clear, filled button instead of a small one.
 - Italian reports: the table "Torna sull'attaccante di prima?" no longer speaks of a female attacker, so it reads right for men's and women's teams.
 
+## 0.57.1 - 2026-12-01
+
+### Changed
+- The top menu now turns into the menu button only when its links no longer fit, for example on a tablet or in a narrow window. On a wide enough screen you see all the links, as before. The accessibility button now stays visible next to the menu button instead of being hidden inside the menu.
+
 ## 0.57.0 - 2026-12-01
 
 ### Added
