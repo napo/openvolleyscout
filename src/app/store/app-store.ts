@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { MatchProject } from '@src/domain/match/types';
 import { createEmptyMatchProject } from '@src/domain/match/factories';
 import { normalizeMatchProject } from '@src/domain/match';
+import { isMatchDiscarded } from '@src/lib/utils/discarded-matches';
 
 // The open match survives page reloads: mobile browsers (iPad Safari, Android
 // WebView) reload or kill background tabs, and scouting must pick up where it
@@ -196,6 +197,8 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     set({ activeProject: createEmptyMatchProject() });
   },
   setActiveProject: (project, options) => {
+    // A late save of a match thrown away on purpose must not open it again.
+    if (isMatchDiscarded(project.metadata.id)) return;
     storeActiveProjectId(project.metadata.id);
     const normalized = normalizeMatchProject(project);
     set({ activeProject: options?.owned ? normalized : cloneProject(normalized) });

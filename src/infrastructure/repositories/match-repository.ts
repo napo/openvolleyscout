@@ -13,6 +13,7 @@ import {
 
 export type { MatchSummaryRecord };
 import { cloneEntity, withRepositoryError } from './shared';
+import { isMatchDiscarded } from '@src/lib/utils/discarded-matches';
 import { notifyLocalDataChanged, notifyMatchDeleted } from '@src/features/sync/cloud/local-change-bus';
 
 const REPOSITORY_NAME = 'matchRepository';
@@ -67,6 +68,8 @@ export const matchRepository = {
 
   async update(project: MatchProject): Promise<MatchProject> {
     return withRepositoryError(REPOSITORY_NAME, 'update match project', async () => {
+      // A match thrown away on purpose is not written back by a save that was already under way.
+      if (isMatchDiscarded(project.metadata.id)) return project;
       const saved = await saveMatchProject(normalizeForPersistence(project));
       notifyLocalDataChanged();
       return saved;

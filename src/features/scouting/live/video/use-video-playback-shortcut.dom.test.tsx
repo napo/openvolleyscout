@@ -32,4 +32,18 @@ describe('scouting video shortcut while the screen is busy', () => {
     window.dispatchEvent(space());
     expect(togglePlay).toHaveBeenCalledTimes(3);
   });
+
+  it('also takes the release of Space, so a focused button is not pressed again', () => {
+    renderHook(() => useVideoPlaybackShortcut(true, vi.fn()));
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    const release = new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true, cancelable: true });
+    button.dispatchEvent(release);
+    expect(release.defaultPrevented).toBe(true);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    const typed = new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true, cancelable: true });
+    input.dispatchEvent(typed);
+    expect(typed.defaultPrevented).toBe(false);
+  });
 });

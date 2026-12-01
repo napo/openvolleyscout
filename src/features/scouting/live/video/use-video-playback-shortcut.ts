@@ -28,18 +28,32 @@ export function handleVideoPlaybackShortcut(
     return;
   }
 
+  if (!isPlainSpaceForVideo(event)) return;
+  consume();
+}
+
+/** A plain Space outside text fields and dialogs: the key that belongs to the video. */
+function isPlainSpaceForVideo(event: KeyboardEvent): boolean {
   if (
     (event.code !== 'Space' && event.key !== ' ')
     || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
-  ) return;
-
+  ) return false;
   const target = event.target instanceof Element ? event.target : null;
-  if (
+  return !(
     target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], dialog')
     || document.querySelector('[aria-modal="true"], dialog[open]')
-  ) return;
+  );
+}
 
-  consume();
+/**
+ * A focused button is pressed by Space when the key is released, not when it goes down, and
+ * stopping the key going down does not stop that. Without this the Space that toggles the video
+ * also presses the scouting button used last (for example "opponent error") again.
+ */
+export function handleVideoPlaybackShortcutRelease(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || !isPlainSpaceForVideo(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => void) {
@@ -65,6 +79,10 @@ export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => voi
       useVideoShortcutStore.getState().shortcut,
     );
     window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
+    };
   }, [enabled]);
 }

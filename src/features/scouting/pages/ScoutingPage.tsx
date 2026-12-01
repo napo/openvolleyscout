@@ -1,4 +1,5 @@
 import { Modal } from '@src/components/Modal';
+import { discardMatch } from '@src/lib/utils/discarded-matches';
 import { formatPlayerLabel, getPlayerDisplayName } from '@src/domain/roster/helpers';
 import { ScoutingLockGate } from '@src/features/sync/cloud/ScoutingLockGate';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -3033,8 +3034,12 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     if (!activeProject || !(await confirmAction(t('liveExitRestartConfirm')))) return;
     const id = activeProject.metadata.id;
     setShowExitDialog(false);
-    await matchRepository.delete(id);
+    // Saves already on their way (video position, automatic save) must not write the match back,
+    // and what was scouted must not stay in memory for the next match.
+    discardMatch(id);
+    useScoutingStore.getState().resetLiveMatch();
     closeProject();
+    await matchRepository.delete(id);
     navigate('/match');
   };
 
