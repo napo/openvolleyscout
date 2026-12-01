@@ -911,6 +911,25 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     ) : null
   );
 
+  // Experimental automatic detection of the actions: right under the synchronization buttons, where Rapid sync is.
+  const renderAutoSync = () => (autoSyncEnabled ? (
+    <SceneAnalysisControls
+      candidates={sceneCandidates}
+      onNext={() => {
+        const next = nextCandidateAfter(sceneCandidates.times, playerRef.current?.getCurrentTime() ?? -1);
+        if (next !== null) playerRef.current?.seekTo(Math.max(0, next - 1), true);
+      }}
+      onCheck={() => {
+        if (rapidQueue.length === 0 || resolvedSyncPoints.length === 0) return null;
+        return checkSyncAgainstCandidates(rapidQueue.map((entry) => getEntryVideoSeconds(entry)), sceneCandidates.times, undefined, sceneCandidates.reliableUntil);
+      }}
+      describeServe={(position) => {
+        const entry = rapidQueue[position];
+        return entry ? `${entry.setNumber}.${entry.rallyNumber}` : null;
+      }}
+    />
+  ) : null);
+
   const renderCalibration = () => (
     <section className="video-analysis__calibration">
       <div className="video-analysis__calibration-header">
@@ -955,6 +974,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           </div>
         ) : null}
       </div>
+      {renderAutoSync()}
       {isAligning ? (
         <div className="video-analysis__align">
           <h4>{t('videoAlignTitle')}</h4>
@@ -1266,23 +1286,6 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               <YouTubeSourceNotice onClose={youtubeNotice.close} />
             ) : null}
             {renderCalibration()}
-            {autoSyncEnabled ? (
-              <SceneAnalysisControls
-                candidates={sceneCandidates}
-                onNext={() => {
-                  const next = nextCandidateAfter(sceneCandidates.times, playerRef.current?.getCurrentTime() ?? -1);
-                  if (next !== null) playerRef.current?.seekTo(Math.max(0, next - 1), true);
-                }}
-                onCheck={() => {
-                  if (rapidQueue.length === 0 || resolvedSyncPoints.length === 0) return null;
-                  return checkSyncAgainstCandidates(rapidQueue.map((entry) => getEntryVideoSeconds(entry)), sceneCandidates.times, undefined, sceneCandidates.reliableUntil);
-                }}
-                describeServe={(position) => {
-                  const entry = rapidQueue[position];
-                  return entry ? `${entry.setNumber}.${entry.rallyNumber}` : null;
-                }}
-              />
-            ) : null}
           </div>
 
           <div className="video-analysis__events-column">

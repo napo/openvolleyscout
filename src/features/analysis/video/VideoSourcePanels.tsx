@@ -6,6 +6,7 @@ import { formatBytes } from '@src/features/sync/cloud/video-sync';
 import { remoteVideoUrlErrorKey, type RemoteVideoUrlError } from './remote-video-url';
 import type { VideoSourceController } from './useVideoSource';
 import { videoFailureMessageKeys } from './video-playback-errors';
+import { VideoFormatCheck } from './VideoFormatCheck';
 
 /** The link field (YouTube or a direct video address) with its load button and its error. */
 export function RemoteVideoForm({ onLoad, hint }: {
@@ -115,6 +116,9 @@ export function VideoMissingResource({ video }: { video: VideoSourceController }
             <p className="video-analysis__hint">{t('videoErrorCode', { code: failure.code })}</p>
           ) : null}
           {path ? <p className="video-analysis__hint">{t('videoErrorLinkKept', { path })}</p> : null}
+          {failure.kind === 'media' && (failure.code === 3 || failure.code === 4) && source?.kind === 'file' && path ? (
+            <VideoFormatCheck path={path} fileObjectUrl={video.fileObjectUrl} />
+          ) : null}
         </>
       ) : (
         <>
