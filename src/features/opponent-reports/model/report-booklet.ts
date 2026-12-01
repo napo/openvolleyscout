@@ -71,30 +71,70 @@ const round2 = (value: number) => Number(value.toFixed(2));
  * One line of a styled note. Alignment is worked out here (no text-anchor) and underline and
  * strikethrough are drawn as lines, so every export (PDF, slides, SVG, share link) shows the same.
  */
-export function styledNoteLine(line: string, left: number, width: number, baseline: number, size: number, style: OpponentReportNoteStyle, measure: (value: string, size: number) => number, ink: string): string {
+/** A line is spread over the full width only when it is already nearly full: a short line (end of a paragraph, a manual break) is never stretched. */
+const JUSTIFY_MIN_FILL = 0.8;
+function justifyExtraPerGap(natural: number, width: number, gaps: number, last: boolean): number {
+  if (last || gaps < 1 || natural >= width || natural < width * JUSTIFY_MIN_FILL) return 0;
+  return (width - natural) / gaps;
+}
+/** A gap is a run of spaces between two words: the leading and trailing ones keep their width. */
+const isGapPiece = (pieces: readonly string[], index: number) => index > 0 && index < pieces.length - 1 && /^\s+$/.test(pieces[index]);
+export function styledNoteLine(line: string, left: number, width: number, baseline: number, size: number, style: OpponentReportNoteStyle, measure: (value: string, size: number) => number, ink: string, last = false): string {
   const fill = style.color ?? ink;
   const textWidth = line ? measure(line, size) / UBUNTU_MEASURE_SAFETY : 0;
+  const pieces = style.align === 'justify' && line.trim() ? line.split(/(\s+)/).filter(Boolean) : [];
+  const extra = justifyExtraPerGap(textWidth, width, pieces.filter((_, index) => isGapPiece(pieces, index)).length, last);
+  const lineWidth = extra > 0 ? width : textWidth;
   const x = round2(style.align === 'right' ? left + width - textWidth : style.align === 'center' ? left + (width - textWidth) / 2 : left);
   const attrs = `${style.bold ? ' font-weight="bold"' : ''}${style.italic ? ' font-style="italic"' : ''}`;
-  const parts = [`<text x="${x}" y="${round2(baseline)}" font-size="${round2(size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(line)}</text>`];
-  const rule = (y: number) => `<line x1="${x}" y1="${round2(y)}" x2="${round2(x + textWidth)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, size * (style.bold ? 0.09 : 0.065)))}"/>`;
+  const parts: string[] = [];
+  if (extra > 0) {
+    // Justified: each word placed on its own, so every export shows the same spacing (no word-spacing support needed).
+    let px = left;
+    pieces.forEach((piece, index) => {
+      const w = measure(piece, size) / UBUNTU_MEASURE_SAFETY;
+      if (!/^\s+$/.test(piece)) parts.push(`<text x="${round2(px)}" y="${round2(baseline)}" font-size="${round2(size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(piece)}</text>`);
+      px += w + (isGapPiece(pieces, index) ? extra : 0);
+    });
+  } else parts.push(`<text x="${x}" y="${round2(baseline)}" font-size="${round2(size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(line)}</text>`);
+  const rule = (y: number) => `<line x1="${x}" y1="${round2(y)}" x2="${round2(x + lineWidth)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, size * (style.bold ? 0.09 : 0.065)))}"/>`;
   if (line.trim() && style.underline) parts.push(rule(baseline + size * 0.14));
   if (line.trim() && style.strike) parts.push(rule(baseline - size * 0.28));
   return parts.join('');
 }
 /** One line of a note with styled parts: each part is placed after the one before it (alignment worked out here as well). */
-export function styledNoteRunLine(line: NoteLayoutLine, left: number, width: number, baseline: number, align: OpponentReportNoteStyle['align'], ink: string): string {
+export function styledNoteRunLine(line: NoteLayoutLine, left: number, width: number, baseline: number, align: OpponentReportNoteStyle['align'], ink: string, last = false): string {
+  // Justified: the words of every part are spread so the line reaches the full width.
+  const pieceLists = line.segments.map((segment) => (segment.text.trim() ? segment.text.split(/(\s+)/).filter(Boolean) : [segment.text]));
+  const flat = pieceLists.flat();
+  const isSpace = (piece: string) => /^\s+$/.test(piece);
+  const firstWord = flat.findIndex((piece) => !isSpace(piece)), lastWord = flat.length - 1 - [...flat].reverse().findIndex((piece) => !isSpace(piece));
+  const gapCount = align === 'justify' ? flat.filter((piece, index) => isSpace(piece) && index > firstWord && index < lastWord).length : 0;
+  const extra = justifyExtraPerGap(line.width, width, gapCount, last);
   let x = align === 'right' ? left + width - line.width : align === 'center' ? left + (width - line.width) / 2 : left;
   const parts: string[] = [];
-  for (const segment of line.segments) {
+  let flatIndex = 0;
+  line.segments.forEach((segment, segmentIndex) => {
     const fill = segment.color ?? ink;
     const attrs = `${segment.bold ? ' font-weight="bold"' : ''}${segment.italic ? ' font-style="italic"' : ''}`;
-    parts.push(`<text x="${round2(x)}" y="${round2(baseline)}" font-size="${round2(segment.size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(segment.text)}</text>`);
-    const rule = (y: number) => `<line x1="${round2(x)}" y1="${round2(y)}" x2="${round2(x + segment.width)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, segment.size * (segment.bold ? 0.09 : 0.065)))}"/>`;
+    const startX = x;
+    if (extra > 0) {
+      const measure = styledUbuntuMeasure({ bold: segment.bold, italic: segment.italic }, UBUNTU_MEASURE_SAFETY, bookletTextWidth);
+      const whole = measure(segment.text, segment.size) || 1;
+      for (const piece of pieceLists[segmentIndex]) {
+        const w = segment.width * (measure(piece, segment.size) / whole);
+        if (!isSpace(piece) && piece) parts.push(`<text x="${round2(x)}" y="${round2(baseline)}" font-size="${round2(segment.size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(piece)}</text>`);
+        x += w + (isSpace(piece) && flatIndex > firstWord && flatIndex < lastWord ? extra : 0);
+        flatIndex += 1;
+      }
+    } else {
+      parts.push(`<text x="${round2(x)}" y="${round2(baseline)}" font-size="${round2(segment.size)}"${attrs} fill="${fill}" xml:space="preserve">${xml(segment.text)}</text>`);
+      x += segment.width;
+    }
+    const rule = (y: number) => `<line x1="${round2(startX)}" y1="${round2(y)}" x2="${round2(x)}" y2="${round2(y)}" stroke="${fill}" stroke-width="${round2(Math.max(0.3, segment.size * (segment.bold ? 0.09 : 0.065)))}"/>`;
     if (segment.text.trim() && segment.underline) parts.push(rule(baseline + segment.size * 0.14));
     if (segment.text.trim() && segment.strike) parts.push(rule(baseline - segment.size * 0.28));
-    x += segment.width;
-  }
+  });
   return parts.join('');
 }
 /** Reuse the entire SVG and apply ONE scale to both axes, including edited drawings. */
@@ -524,7 +564,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
               // A longer note shows its start and continues, whole, in the staff notes.
               const shown = fits ? laid : [...laid.slice(0, capacity - 1), { segments: [{ text: '…', bold: false, italic: false, underline: false, strike: false, size, width: measure('…', size) / UBUNTU_MEASURE_SAFETY }], width: measure('…', size) / UBUNTU_MEASURE_SAFETY, size }];
               let top = boxY + 4;
-              for (const line of shown) { page.elements.push(styledNoteRunLine(line, boxX + pad, boxWidth - 2 * pad, top + line.size, style?.align, theme.ink)); top += lineStep(line); }
+              shown.forEach((line, lineIndex) => { page.elements.push(styledNoteRunLine(line, boxX + pad, boxWidth - 2 * pad, top + line.size, style?.align, theme.ink, lineIndex === shown.length - 1)); top += lineStep(line); });
             } else {
             const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, measure);
             const capacity = Math.max(1, Math.floor((boxHeight - 6) / step));
@@ -535,7 +575,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
             noteCards.push({ id: card.note.id, page, x, y, width: cw, height: ch, fits, lines: noteLines.length, capacity });
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
             if (!style) page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
-            else page.elements.push(...shown.map((line, j) => styledNoteLine(line, boxX + pad, boxWidth - 2 * pad, boxY + 4 + size + j * step, size, style, measure, theme.ink)));
+            else page.elements.push(...shown.map((line, j) => styledNoteLine(line, boxX + pad, boxWidth - 2 * pad, boxY + 4 + size + j * step, size, style, measure, theme.ink, j === shown.length - 1)));
             }
           }
           const sampleY = card.descriptionBelow ? y + courtTop + Math.max(drawingHeight, rowHeight) + 12 + sampleShift : y + ch - visibleSample.length * 8;

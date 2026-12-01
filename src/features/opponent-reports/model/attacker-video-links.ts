@@ -74,6 +74,9 @@ export function buildPlayerSkillVideoLinks(
           label: type || touch.evaluation || '',
           description: [type, touch.evaluation].filter(Boolean).join(' · '),
           caption: `${match.matchId} · ${touch.setNumber} · ${touch.rallyNumber}`,
+          // The margins chosen in the match's Video analysis settings, as for the clips the scout filters.
+          paddingBeforeSeconds: analysis?.paddingBeforeSeconds,
+          paddingAfterSeconds: analysis?.paddingAfterSeconds,
         });
       }
     }

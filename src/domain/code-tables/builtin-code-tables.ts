@@ -84,7 +84,7 @@ const VNL_2021_MALE_SETTER_CALL_ROWS: readonly string[] = [
 export const BUILTIN_CODE_TABLES: readonly BuiltinCodeTable[] = Object.freeze([
   {
     id: 'lega-volley-femminile',
-    name: 'Lega Volley femminile italiana',
+    name: 'Standard italiano volley femminile',
     attackCombinationRows: DEFAULT_ATTACK_COMBINATION_ROWS,
     setterCallRows: DEFAULT_SETTER_CALL_ROWS,
     // The same object matches scouted in the app fall back to.
@@ -92,7 +92,7 @@ export const BUILTIN_CODE_TABLES: readonly BuiltinCodeTable[] = Object.freeze([
   },
   {
     id: 'vnl-2021-male',
-    name: 'VNL 2021 male',
+    name: 'Standard italiano volley maschile',
     attackCombinationRows: VNL_2021_MALE_ATTACK_COMBINATION_ROWS,
     setterCallRows: VNL_2021_MALE_SETTER_CALL_ROWS,
     tables: Object.freeze(parseCodeTableRows(VNL_2021_MALE_ATTACK_COMBINATION_ROWS, VNL_2021_MALE_SETTER_CALL_ROWS)),

@@ -18,6 +18,9 @@ export interface YouTubePlaylistSource {
   description?: string;
   /** Context line shown in the clip list (opponent, set, score). */
   caption: string;
+  /** This action's own margins (a match's video settings); the shared ones apply when absent. */
+  paddingBeforeSeconds?: number;
+  paddingAfterSeconds?: number;
 }
 
 export interface YouTubePlaylistClip {
@@ -64,8 +67,8 @@ export function buildYouTubePlaylistClips(
   const clips: YouTubePlaylistClip[] = [];
   sources.forEach((source) => {
     if (source.videoSeconds === null || !Number.isFinite(source.videoSeconds)) return;
-    const startSeconds = Math.max(0, source.videoSeconds - paddingBeforeSeconds);
-    const endSeconds = Math.max(source.videoSeconds + paddingAfterSeconds, startSeconds + 1);
+    const startSeconds = Math.max(0, source.videoSeconds - (source.paddingBeforeSeconds ?? paddingBeforeSeconds));
+    const endSeconds = Math.max(source.videoSeconds + (source.paddingAfterSeconds ?? paddingAfterSeconds), startSeconds + 1);
     const label: ClipLabel = { startSeconds, endSeconds, text: source.label, ...(source.description ? { description: source.description } : {}) };
     const previous = clips[clips.length - 1];
     if (

@@ -44,7 +44,7 @@ export interface TeamCodeTable extends DataVolleyCodeTables {
   source: TeamCodeTableSource;
   /** ISO time of the last change: when two devices changed the table, cloud sync keeps the newer one. */
   updatedAt: string;
-  /** The name the user gave a changed table (e.g. "Lega Volley femminile italiana (modified)"). */
+  /** The name the user gave a changed table (e.g. "Standard italiano volley femminile (modified)"). */
   name?: string;
 }
 

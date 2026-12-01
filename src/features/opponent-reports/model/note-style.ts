@@ -30,7 +30,7 @@ export function normalizeNoteStyle(style: unknown): OpponentReportNoteStyle | un
   if (s.size === 'small' || s.size === 'large' || s.size === 'xlarge') out.size = s.size;
   for (const key of ['bold', 'italic', 'underline', 'strike'] as const) if (s[key] === true) out[key] = true;
   if (typeof s.color === 'string' && COLOR.test(s.color)) out.color = s.color.toLowerCase();
-  if (s.align === 'center' || s.align === 'right') out.align = s.align;
+  if (s.align === 'center' || s.align === 'right' || s.align === 'justify') out.align = s.align;
   return Object.keys(out).length ? out : undefined;
 }
 

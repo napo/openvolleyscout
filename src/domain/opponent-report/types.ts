@@ -243,8 +243,8 @@ export interface OpponentReportNoteStyle {
   strike?: boolean;
   /** `#rrggbb`; absent = the ink of the print theme. */
   color?: string;
-  /** Absent = left. */
-  align?: 'center' | 'right';
+  /** Absent = left. 'justify' spreads the full lines of a paragraph over the width; its last line and short lines stay left. */
+  align?: 'center' | 'right' | 'justify';
 }
 
 /** A key confirmed (possibly edited) from a suggestion, or written by hand. */

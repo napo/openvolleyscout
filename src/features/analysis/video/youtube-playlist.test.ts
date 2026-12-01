@@ -85,4 +85,12 @@ describe('HTML opened from disk', () => {
     expect(html).toContain("document.querySelector('.stage').hidden = true");
     expect(html).toContain('origin: location.origin');
   });
+
+  it('uses the margins of an action when it carries its own', () => {
+    const clips = buildYouTubePlaylistClips([
+      { ...source('a', 100, 'x'), paddingBeforeSeconds: 5, paddingAfterSeconds: 5 },
+      source('b', 100, 'y'),
+    ], 3, 3);
+    expect(clips.map((clip) => [clip.videoId, clip.startSeconds, clip.endSeconds])).toEqual([['a', 95, 105], ['b', 97, 103]]);
+  });
 });

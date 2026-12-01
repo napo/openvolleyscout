@@ -29,7 +29,7 @@ describe('note style', () => {
   it('keeps only valid fields and drops the usual values', () => {
     expect(normalizeNoteStyle(undefined)).toBeUndefined();
     expect(normalizeNoteStyle({})).toBeUndefined();
-    expect(normalizeNoteStyle({ size: 'huge', bold: 'yes', color: 'red', align: 'justify' })).toBeUndefined();
+    expect(normalizeNoteStyle({ size: 'huge', bold: 'yes', color: 'red', align: 'diagonal' })).toBeUndefined();
     expect(normalizeNoteStyle({ size: 'large', bold: true, color: '#AABBCC', align: 'right', font: 'Comic' })).toEqual({ size: 'large', bold: true, color: '#aabbcc', align: 'right' });
     expect(patchNoteStyle({ size: 'large', align: 'center' }, { size: 'normal', align: 'left' })).toBeUndefined();
     expect(patchNoteStyle(undefined, { italic: true })).toEqual({ italic: true });
@@ -84,5 +84,21 @@ describe('note style', () => {
     const width = measure('Late', 7) / UBUNTU_MEASURE_SAFETY;
     expect(Math.abs(x - (10 + (100 - width) / 2))).toBeLessThan(0.01);
     expect(markup).toContain('fill="#142e42"');
+  });
+
+  it('justifies a nearly full line to the full width and leaves short or last lines alone', () => {
+    const measure = styledUbuntuMeasure({ align: 'justify' }, UBUNTU_MEASURE_SAFETY, bookletTextWidth);
+    const line = 'one two three four five six';
+    const natural = measure(line, 7) / UBUNTU_MEASURE_SAFETY;
+    const full = styledNoteLine(line, 10, natural + 6, 20, 7, { align: 'justify' }, measure, '#000');
+    const xs = [...full.matchAll(/<text x="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(xs).toHaveLength(6);
+    expect(xs[0]).toBe(10);
+    const lastWord = 'six';
+    const lastWidth = measure(lastWord, 7) / UBUNTU_MEASURE_SAFETY;
+    expect(Math.abs(xs[5] + lastWidth - (10 + natural + 6))).toBeLessThan(0.1);
+    // The last line of the note and a short line keep their natural look (one text, at the left).
+    expect(styledNoteLine(line, 10, natural + 6, 20, 7, { align: 'justify' }, measure, '#000', true).match(/<text /g)).toHaveLength(1);
+    expect(styledNoteLine(line, 10, natural * 2, 20, 7, { align: 'justify' }, measure, '#000').match(/<text /g)).toHaveLength(1);
   });
 });

@@ -8,8 +8,8 @@ import './note-style-toolbar.css';
 const SIZE_KEYS: Record<NoteSize, TranslationKey> = { small: 'noteStyleSizeSmall', normal: 'noteStyleSizeNormal', large: 'noteStyleSizeLarge', xlarge: 'noteStyleSizeExtraLarge' };
 const COLOR_KEYS: Record<(typeof NOTE_COLORS)[number]['id'], TranslationKey> = { black: 'noteStyleColorBlack', grey: 'noteStyleColorGrey', red: 'noteStyleColorRed', blue: 'noteStyleColorBlue', green: 'noteStyleColorGreen', orange: 'noteStyleColorOrange' };
 
-const AlignIcon = ({ align }: { align: 'left' | 'center' | 'right' }) => {
-  const short = align === 'left' ? [2, 10] : align === 'right' ? [6, 14] : [4, 12];
+const AlignIcon = ({ align }: { align: 'left' | 'center' | 'right' | 'justify' }) => {
+  const short = align === 'left' ? [2, 10] : align === 'right' ? [6, 14] : align === 'justify' ? [2, 14] : [4, 12];
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <path d={`M2 3h12M${short[0]} 6.5h${short[1] - short[0]}M2 10h12M${short[0]} 13.5h${short[1] - short[0]}`} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
@@ -52,8 +52,8 @@ export function NoteStyleToolbar({ style, onChange, onSelectionPatch, onClearPar
         {toggle('strike', t('noteStyleStrike'), <s>S</s>)}
       </span>
       <span className="note-style-toolbar__group">
-        {(['left', 'center', 'right'] as const).map((entry) => {
-          const label = t(entry === 'left' ? 'noteStyleAlignLeft' : entry === 'center' ? 'noteStyleAlignCenter' : 'noteStyleAlignRight');
+        {(['left', 'center', 'right', 'justify'] as const).map((entry) => {
+          const label = t(entry === 'left' ? 'noteStyleAlignLeft' : entry === 'center' ? 'noteStyleAlignCenter' : entry === 'justify' ? 'noteStyleAlignJustify' : 'noteStyleAlignRight');
           return <button key={entry} type="button" className="note-style-toolbar__button" aria-pressed={align === entry} title={label} aria-label={label} onClick={() => set({ align: entry })}><AlignIcon align={entry} /></button>;
         })}
       </span>
