@@ -5,9 +5,22 @@
 ### Added
 - Tactical report, Defence systems: in "Manage sheets" you can add a page with one of your saved defence arrangements (the ones saved under a name in the drawing editor of Block and defence). Choose the arrangement and the attack zone, and the page is titled "Defence with attack from zone 4" followed by the arrangement's name. The page keeps its own copy, so changing it never changes the saved one. It prints with the other extra sheets of the board, which you switch on in the booklet settings, and nothing changes if you never add one.
 
+- Tactical report, Block and defence: next to "Delete scheme" there is now an "Overwrite" button, which replaces the chosen saved arrangement with the drawing you see. It always asks first, so nothing is overwritten by itself.
+- Tactical report, defence drawing: text, areas, arrows and dashed arrows that you draw on the court are now saved together with a named arrangement and appear on its Defence systems page. Picking an arrangement copies them into the drawing, and arrangements saved before keep working without objects.
+- Tactical report, drawing editor: two new buttons, "Raise one level" and "Lower one level", move the selected objects in front of or behind the others, for example to put an area behind the defence dots. Drawings keep their look until you use them.
+- Tactical report notes: a new "Justify" button spreads the full lines of a note over the whole width. The last line and short lines stay on the left, so the text is never stretched.
+- Tactical report, Block and defence: a new "Use as default" button makes the drawing you see (dots, text, areas and arrows) the starting point for the next defence drawings of that group of attack zones.
+
 ### Changed
+- Tactical report, defence positions: the starting layout of each group of attack zones no longer changes by itself when you move a dot. It changes only when you press "Use as default"; "Reset saved defence layout" still brings back the standard layout. A layout your app had already remembered is kept.
+- Tactical report video links now start and end with the seconds set in the Video analysis tab of each match (before and after the action), the same ones you use to filter clips. Matches with no setting keep 3 seconds. Links you already shared do not change: create the report again to get the new ones.
+- Settings, Code tables: the two built-in lists are now called "Standard italiano volley femminile" and "Standard italiano volley maschile", and their descriptions no longer name a league. The codes in them are the same.
+- Tactical report booklet: when a video link is too long for a QR code, the cell now shows the same line as the others (for example "Watch the sets") as a clickable link, instead of the sentence about the QR code.
 - Tactical report: the button "Draw our defence positions" is now a clear, filled button instead of a small one.
 - Italian reports: the title and explanation of the table that shows how often the setter goes back to the same attacker no longer assume a female attacker, so they read right for men's and women's teams.
+
+### Fixed
+- Tactical report booklet: the explanation "Back to the same attacker?" is no longer printed on a page of its own for every setter, including those you did not select. It stays in the single note about the setters.
 
 ## 0.57.1 - 2026-12-01
 
