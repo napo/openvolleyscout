@@ -1,15 +1,63 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@src/i18n';
+import { formatBytes } from '@src/features/sync/cloud/video-sync';
+import { codecDisplayName, type VideoCodecReport } from '../probe-video-codecs';
 import type { SceneCandidates } from './useSceneCandidates';
 import { SYNC_CHECK_TOLERANCE_SECONDS, type SyncCheckResult } from './sync-check';
 
-/** Minutes left for a running analysis, once there is enough done to tell (null before). */
-export function analysisMinutesLeft(progress: number, startedAt: number | null, now = Date.now()): number | null {
-  if (startedAt === null || progress < 0.03) return null;
+/** Seconds left for a running analysis, once there is enough done to tell (null before). */
+export function analysisSecondsLeft(progress: number, startedAt: number | null, now = Date.now()): number | null {
+  if (startedAt === null || progress < 0.02) return null;
   const elapsedSeconds = (now - startedAt) / 1000;
-  if (elapsedSeconds < 15) return null;
-  return Math.max(1, Math.ceil((elapsedSeconds * (1 - progress)) / progress / 60));
+  if (elapsedSeconds < 10) return null;
+  return Math.max(1, Math.round((elapsedSeconds * (1 - progress)) / progress));
+}
+
+/** 75 -> "1:15", 4000 -> "1:06:40". */
+export function formatClock(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = String(seconds % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
+}
+
+/** The time left is shown to the ten seconds: a guess that jumps every second looks more exact than it is. */
+const roundForDisplay = (seconds: number) => (seconds < 60 ? Math.max(10, Math.round(seconds / 10) * 10) : seconds);
+
+/** What the video file says about itself: size, length, formats, the way it is being read. */
+function VideoFileFacts({ info, method, fileName }: { info: VideoCodecReport; method: SceneCandidates['method']; fileName: string }) {
+  const { t, locale } = useTranslation();
+  const facts = info.facts;
+  const rows: Array<[string, string]> = [];
+  if (fileName) rows.push([t('videoFactFile'), fileName]);
+  if (facts?.sizeBytes) rows.push([t('videoFactSize'), formatBytes(facts.sizeBytes, locale)]);
+  if (facts?.durationSeconds) rows.push([t('videoFactLength'), formatClock(facts.durationSeconds)]);
+  if (info.container) rows.push([t('videoFactFormat'), info.container]);
+  if (info.video) {
+    const parts = [codecDisplayName(info.video.codec), `${info.video.width}x${info.video.height}`];
+    if (facts?.fps) parts.push(`${Math.round(facts.fps * 100) / 100} fps`);
+    if (facts?.videoBitrate) parts.push(`${Math.round((facts.videoBitrate / 1_000_000) * 10) / 10} Mbit/s`);
+    if (facts?.rotation) parts.push(`${facts.rotation}\u00b0`);
+    rows.push([t('videoFactPicture'), parts.join(', ')]);
+  }
+  const sound = info.audio
+    ? [codecDisplayName(info.audio.codec), facts?.audioChannels ? `${facts.audioChannels} ch` : '', facts?.audioSampleRate ? `${Math.round(facts.audioSampleRate / 100) / 10} kHz` : '',
+      facts?.audioBitrate ? `${Math.round(facts.audioBitrate / 1000)} kbit/s` : ''].filter(Boolean).join(', ')
+    : t('videoFormatNoSound');
+  rows.push([t('videoFactSound'), sound]);
+  if (facts?.title) rows.push([t('videoFactTitleTag'), facts.title]);
+  if (facts?.date) rows.push([t('videoFactDate'), facts.date]);
+  if (method) rows.push([t('videoFactMethod'), t(method === 'webcodecs' ? 'videoFactMethodDecoder' : 'videoFactMethodPlayback')]);
+  return (
+    <details className="video-analysis__file-facts" open>
+      <summary>{t('videoFactsTitle')}</summary>
+      <dl>
+        {rows.map(([label, value]) => (<div key={label}><dt>{label}</dt><dd>{value}</dd></div>))}
+      </dl>
+    </details>
+  );
 }
 
 /**
@@ -31,7 +79,15 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
   const [result, setResult] = useState<SyncCheckResult | null | undefined>(undefined);
   const { state, progress, times, complete, reliableUntil } = candidates;
   const firstMiss = result && result.unconfirmed.length > 0 ? describeServe(result.unconfirmed[0]) : null;
-  const minutesLeft = state === 'running' ? analysisMinutesLeft(progress, candidates.startedAt) : null;
+  // Ticks every second while the analysis runs, so the elapsed time and the time left move on their own.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (state !== 'running') return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [state]);
+  const secondsLeft = state === 'running' ? analysisSecondsLeft(progress, candidates.startedAt, now) : null;
+  const elapsed = candidates.startedAt !== null ? (now - candidates.startedAt) / 1000 : 0;
   const hasPartial = state === 'ready' && !complete && reliableUntil > 0;
 
   return (
@@ -42,10 +98,13 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
       {state === 'idle' || state === 'failed' ? <p className="video-analysis__hint">{t('videoAutoSyncTimeNote')}</p> : null}
       {state === 'running' ? (
         <>
+          <progress className="video-analysis__auto-sync-bar" max={1} value={progress} aria-label={t('videoAutoSyncAnalyzing', { percent: String(Math.round(progress * 100)) })} />
           <p className="video-analysis__hint" role="status" aria-live="polite">
             {t('videoAutoSyncAnalyzing', { percent: String(Math.round(progress * 100)) })}
-            {minutesLeft !== null ? ` ${t('videoAutoSyncEta', { minutes: String(minutesLeft) })}` : ''}
+            {' '}{t('videoAutoSyncElapsed', { time: formatClock(elapsed) })}
+            {' '}{secondsLeft !== null ? t('videoAutoSyncEta', { time: formatClock(roundForDisplay(secondsLeft)) }) : t('videoAutoSyncEtaWait')}
           </p>
+          {candidates.fileInfo ? <VideoFileFacts info={candidates.fileInfo} method={candidates.method} fileName={candidates.fileName} /> : null}
           <p className="video-analysis__hint">{t('videoAutoSyncTimeNote')}</p>
           {times.length > 0 ? <p className="video-analysis__hint">{t('videoAutoSyncPartialUse', { count: String(times.length) })}</p> : null}
         </>

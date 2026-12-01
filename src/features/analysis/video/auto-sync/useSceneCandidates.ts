@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getVideoSourceKey, type MatchVideoSource } from '@src/domain/video/types';
 import { openLocalVideoSource } from '../clip-export-runner';
 import { resolveLocalVideoUrl } from '../VideoPlayerView';
+import { probeVideoCodecs, type VideoCodecReport } from '../probe-video-codecs';
 import { clearSceneCandidates, loadSceneCandidates, saveSceneCandidates } from './candidate-store';
 import {
   SceneAnalysisAbort,
@@ -23,6 +24,12 @@ export interface SceneCandidates {
   progress: number;
   /** When the running pass started (ms), for the time left. */
   startedAt: number | null;
+  /** What the video file says about itself (size, length, formats...), read when an analysis starts. */
+  fileInfo: VideoCodecReport | null;
+  /** Name of the video file. */
+  fileName: string;
+  /** How the video is being read: by the decoder of the browser or by playing it fast. */
+  method: 'webcodecs' | 'playback' | null;
   /** Seconds of the video where a rally may start, in time order: only the part that can be trusted so far. */
   times: number[];
   /** Up to where the video was looked at and the candidates can be trusted. */
@@ -61,6 +68,7 @@ export function useSceneCandidates(options: {
   const [state, setState] = useState<SceneCandidatesState>('off');
   const [progress, setProgress] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [fileInfo, setFileInfo] = useState<VideoCodecReport | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const latest = useRef({ times, reliableUntil, durationSeconds });
   latest.current = { times, reliableUntil, durationSeconds };
@@ -98,6 +106,7 @@ export function useSceneCandidates(options: {
     setState('running');
     setProgress(0);
     setStartedAt(Date.now());
+    setFileInfo(null);
     if (!startSeconds) { setTimes([]); setReliableUntil(0); }
     void (async () => {
       try {
@@ -111,6 +120,13 @@ export function useSceneCandidates(options: {
             setReliableUntil(partial.reliableUntil);
           },
         };
+        // What the file says about itself is shown while the analysis runs (a failure here changes nothing).
+        void (async () => {
+          try {
+            const infoSource = await openLocalVideoSource(source.path, fileObjectUrl);
+            if (infoSource) setFileInfo(await probeVideoCodecs(infoSource, { facts: true }));
+          } catch { /* the facts are only a help */ }
+        })();
         const playbackUrl = resolveLocalVideoUrl(source.path, fileObjectUrl);
         let result: SceneAnalysis;
         if (sceneAnalysisMethod() === 'webcodecs') {
@@ -156,5 +172,5 @@ export function useSceneCandidates(options: {
   }, [matchId, readable]);
 
   const complete = durationSeconds > 0 && reliableUntil >= durationSeconds - 1;
-  return { state, progress, startedAt, times, reliableUntil, durationSeconds, complete, analyse, restart, cancel, discard };
+  return { state, progress, startedAt, fileInfo, fileName: source?.kind === 'file' ? (source.fileName ?? source.path.split(/[\\/]/).pop() ?? source.path) : '', method: readable ? sceneAnalysisMethod() : null, times, reliableUntil, durationSeconds, complete, analyse, restart, cancel, discard };
 }

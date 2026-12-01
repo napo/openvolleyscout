@@ -14,11 +14,30 @@ export interface TrackReport {
   canDecode: boolean;
 }
 
+/** What the file says about itself, for the screen that waits for the analysis. */
+export interface VideoFileFacts {
+  sizeBytes: number | null;
+  durationSeconds: number | null;
+  /** Average pictures per second and bits per second, estimated from the first packets. */
+  fps: number | null;
+  videoBitrate: number | null;
+  /** Quarter turns the picture is rotated by (0, 90, 180, 270). */
+  rotation: number;
+  audioChannels: number | null;
+  audioSampleRate: number | null;
+  audioBitrate: number | null;
+  title: string | null;
+  /** Date written in the file (ISO), when there is one. */
+  date: string | null;
+}
+
 export interface VideoCodecReport {
   /** Container name ('MP4', 'Matroska'...); null when the file is not recognised. */
   container: string | null;
   video: (TrackReport & { width: number; height: number }) | null;
   audio: TrackReport | null;
+  /** Only with `probeVideoCodecs(source, { facts: true })`. */
+  facts?: VideoFileFacts;
 }
 
 /** Why a video does not play, from its tracks. */
@@ -43,7 +62,7 @@ const CODEC_NAMES: Record<string, string> = {
 
 export const codecDisplayName = (codec: string | null): string => (codec ? CODEC_NAMES[codec] ?? codec.toUpperCase() : '?');
 
-export async function probeVideoCodecs(source: Source): Promise<VideoCodecReport> {
+export async function probeVideoCodecs(source: Source, options: { facts?: boolean } = {}): Promise<VideoCodecReport> {
   const { Input, MP4, QTFF, WEBM, MATROSKA, MPEG_TS } = await import('mediabunny');
   const input = new Input({ formats: [MP4, QTFF, WEBM, MATROSKA, MPEG_TS], source });
   try {
@@ -51,13 +70,31 @@ export async function probeVideoCodecs(source: Source): Promise<VideoCodecReport
     try { container = (await input.getFormat()).name; } catch { return { container: null, video: null, audio: null }; }
     const videoTrack = await input.getPrimaryVideoTrack();
     const audioTrack = await input.getPrimaryAudioTrack();
-    return {
+    const report: VideoCodecReport = {
       container,
       video: videoTrack
         ? { codec: await videoTrack.getCodec(), canDecode: await videoTrack.canDecode(), width: videoTrack.displayWidth, height: videoTrack.displayHeight }
         : null,
       audio: audioTrack ? { codec: await audioTrack.getCodec(), canDecode: await audioTrack.canDecode() } : null,
     };
+    if (options.facts) {
+      const attempt = async <T,>(read: () => Promise<T>): Promise<T | null> => { try { return await read(); } catch { return null; } };
+      const stats = videoTrack ? await attempt(() => videoTrack.computePacketStats(120)) : null;
+      const tags = await attempt(() => input.getMetadataTags());
+      report.facts = {
+        sizeBytes: await attempt(() => source.getSizeOrNull()),
+        durationSeconds: await attempt(async () => (await input.getDurationFromMetadata()) ?? (await input.computeDuration())),
+        fps: stats && Number.isFinite(stats.averagePacketRate) ? stats.averagePacketRate : null,
+        videoBitrate: stats && Number.isFinite(stats.averageBitrate) ? stats.averageBitrate : null,
+        rotation: videoTrack ? (await attempt(() => videoTrack.getRotation())) ?? 0 : 0,
+        audioChannels: audioTrack ? audioTrack.numberOfChannels : null,
+        audioSampleRate: audioTrack ? audioTrack.sampleRate : null,
+        audioBitrate: audioTrack ? await attempt(async () => (await audioTrack.getAverageBitrate()) ?? (await audioTrack.getBitrate())) : null,
+        title: tags?.title?.trim() || null,
+        date: tags?.date instanceof Date && !Number.isNaN(tags.date.getTime()) ? tags.date.toISOString().slice(0, 10) : null,
+      };
+    }
+    return report;
   } finally {
     input.dispose();
   }

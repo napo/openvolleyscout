@@ -1111,3 +1111,12 @@ div.video-analysis__error ul {
   color: #fff;
   text-align: center;
 }
+
+/* Experimental automatic detection: progress bar and the facts of the video file. */
+.video-analysis__auto-sync-bar { width: 100%; height: 0.9rem; accent-color: var(--accent, #3b4cca); }
+.video-analysis__file-facts { margin: 0.5rem 0; font-size: 0.85rem; }
+.video-analysis__file-facts summary { cursor: pointer; font-weight: 600; }
+.video-analysis__file-facts dl { display: grid; gap: 0.15rem; margin: 0.4rem 0 0; }
+.video-analysis__file-facts dl > div { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: 0.5rem; }
+.video-analysis__file-facts dt { color: var(--text-muted, #566); }
+.video-analysis__file-facts dd { margin: 0; overflow-wrap: anywhere; }
