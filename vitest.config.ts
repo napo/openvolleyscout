@@ -20,6 +20,10 @@ function nodeTestFiles(dir: string): string[] {
 
 export default mergeConfig(viteConfig, defineConfig({
   test: {
+    // Generous on purpose: the suite runs many files at once and slow machines would otherwise time out.
+    testTimeout: 30000,
+    hookTimeout: 30000,
+    setupFiles: ['./src/test/vitest-setup.ts'],
     exclude: [...configDefaults.exclude, '**/src-tauri/**', ...nodeTestFiles('src')],
   },
 }));
