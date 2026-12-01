@@ -527,6 +527,15 @@ export function SettingsPage() {
                 {t('experimentalPredictAttacker')}
               </label>
               <p className="settings-page__text">{t('experimentalPredictAttackerDescription')}</p>
+              <label className="settings-page__checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={scoutingFeatures['video-auto-sync']}
+                  onChange={(e) => setScoutingFeatureEnabled('video-auto-sync', e.target.checked)}
+                />
+                {t('experimentalVideoAutoSync')}
+              </label>
+              <p className="settings-page__text">{t('experimentalVideoAutoSyncDescription')}</p>
               <p className="settings-page__text">{t('experimentalTrendsDescription')}</p>
               {TRENDS_FEATURE_IDS.map((id) => (
                 <label key={id} className="settings-page__checkbox-label">

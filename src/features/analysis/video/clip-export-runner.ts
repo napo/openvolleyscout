@@ -46,7 +46,7 @@ export interface RunClipExportResult {
 }
 
 /** Reads a local file through plugin-fs in ranges, so a long match video is never loaded whole. */
-async function openTauriFileSource(path: string): Promise<Source> {
+export async function openTauriFileSource(path: string): Promise<Source> {
   const { open, SeekMode } = await import('@tauri-apps/plugin-fs');
   const { CustomSource } = await import('./mediabunny-exporter');
   const file = await open(path, { read: true });
@@ -117,6 +117,20 @@ async function deliver(
   // for the .srt would be blocked or prompted by most browsers.
   downloadInBrowser(new Blob([video.data as BlobPart], { type: video.mimeType }), `${baseName}.${video.extension}`);
   return { savedPath: null };
+}
+
+/**
+ * The local match video as a Mediabunny source, read in ranges (never loaded whole): the file path on
+ * desktop, the file the browser user picked otherwise. Null when this device has no way to read it
+ * (a YouTube or web link, a file that is not here).
+ */
+export async function openLocalVideoSource(path: string, fileObjectUrl: string | null): Promise<Source | null> {
+  const desktopPath = isTauri() && isAbsoluteFilePath(path) ? path : null;
+  if (desktopPath) return openTauriFileSource(desktopPath);
+  const videoUrl = resolveLocalVideoUrl(path, fileObjectUrl);
+  if (!videoUrl) return null;
+  const { BlobSource } = await import('./mediabunny-exporter');
+  return new BlobSource(await (await fetch(videoUrl)).blob());
 }
 
 export function canExportLocalClips(path: string, fileObjectUrl: string | null): boolean {

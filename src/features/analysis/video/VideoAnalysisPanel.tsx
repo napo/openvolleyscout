@@ -18,6 +18,11 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from '@src/i18n';
+import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
+import { SceneAnalysisControls } from './auto-sync/SceneAnalysisControls';
+import { snapServeSeconds } from './auto-sync/scene-motion';
+import { checkSyncAgainstCandidates, nextCandidateAfter } from './auto-sync/sync-check';
+import { useSceneCandidates } from './auto-sync/useSceneCandidates';
 import type { TranslationKey } from '@src/i18n';
 import { useAppStore } from '@src/app/store/app-store';
 import { matchRepository } from '@src/infrastructure/repositories';
@@ -306,6 +311,15 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     () => createApproximateTimeCheck(eventIndex, videoAnalysis.syncPoints),
     [eventIndex, videoAnalysis.syncPoints],
   );
+  // Experimental: the actions of the video found by themselves (local file only). Rapid sync taps are placed on them.
+  const autoSyncEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
+  const sceneCandidates = useSceneCandidates({
+    enabled: autoSyncEnabled,
+    matchId: project.metadata.id,
+    source: video.source,
+    fileObjectUrl: video.fileObjectUrl,
+  });
+  const [rapidSnapped, setRapidSnapped] = useState(false);
   const showNotLiveNotice = !eventIndex.clockFollowsPlay && eventIndex.clockDomain === 'time-of-day';
   const skillOffsets = videoAnalysis.skillOffsets;
   const getEntryVideoSeconds = useCallback((entry: VideoEventEntry) => computeEntryVideoSeconds(
@@ -521,7 +535,11 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     const now = playerRef.current?.getCurrentTime();
     if (!rapidEntry || now === null || now === undefined) return;
     const playbackRate = playerRef.current?.getPlaybackRate?.() ?? 1;
-    const syncedSeconds = compensateRapidSyncVideoSeconds(now, playbackRate);
+    const compensated = compensateRapidSyncVideoSeconds(now, playbackRate);
+    // With the experimental detection, a tap close to a detected action is placed exactly on it.
+    const snap = sceneCandidates.times.length > 0 ? snapServeSeconds(sceneCandidates.times, compensated) : { seconds: compensated, snapped: false };
+    const syncedSeconds = snap.seconds;
+    setRapidSnapped(snap.snapped);
     rapidUndoStackRef.current.push({ index: rapidIndex, syncPoints: latestSyncPointsRef.current });
     setRapidUndoCount(rapidUndoStackRef.current.length);
     const next = addRapidSyncPoint(
@@ -817,6 +835,9 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           ) : (
             <p className="video-analysis__rapid-next" role="status">{t('videoRapidSyncFinished')}</p>
           )}
+          {autoSyncEnabled && sceneCandidates.times.length > 0 ? (
+            <p className="video-analysis__hint" aria-live="polite">{rapidSnapped ? t('videoAutoSyncSnapped') : t('videoAutoSyncNotSnapped')}</p>
+          ) : null}
           <button
             type="button"
             className="btn-primary video-analysis__rapid-tap"
@@ -1245,6 +1266,23 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               <YouTubeSourceNotice onClose={youtubeNotice.close} />
             ) : null}
             {renderCalibration()}
+            {autoSyncEnabled ? (
+              <SceneAnalysisControls
+                candidates={sceneCandidates}
+                onNext={() => {
+                  const next = nextCandidateAfter(sceneCandidates.times, playerRef.current?.getCurrentTime() ?? -1);
+                  if (next !== null) playerRef.current?.seekTo(Math.max(0, next - 1), true);
+                }}
+                onCheck={() => {
+                  if (rapidQueue.length === 0 || resolvedSyncPoints.length === 0) return null;
+                  return checkSyncAgainstCandidates(rapidQueue.map((entry) => getEntryVideoSeconds(entry)), sceneCandidates.times, undefined, sceneCandidates.reliableUntil);
+                }}
+                describeServe={(position) => {
+                  const entry = rapidQueue[position];
+                  return entry ? `${entry.setNumber}.${entry.rallyNumber}` : null;
+                }}
+              />
+            ) : null}
           </div>
 
           <div className="video-analysis__events-column">

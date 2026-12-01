@@ -26,10 +26,13 @@ function writeStoredFlag(id: TrendsFeatureId, value: boolean) {
   window.localStorage.setItem(STORAGE_PREFIX + id, String(value));
 }
 
-/** Experimental live-scouting aids (not part of the Trends tab). */
-export type ScoutingFeatureId = 'predict-attacker';
+/**
+ * Experimental aids for scouting and for video (not part of the Trends tab): 'video-auto-sync' finds
+ * the actions of a match video by themselves and lines the serve taps of the rapid synchronization up to them.
+ */
+export type ScoutingFeatureId = 'predict-attacker' | 'video-auto-sync';
 
-export const SCOUTING_FEATURE_IDS: ScoutingFeatureId[] = ['predict-attacker'];
+export const SCOUTING_FEATURE_IDS: ScoutingFeatureId[] = ['predict-attacker', 'video-auto-sync'];
 
 const SCOUTING_STORAGE_PREFIX = 'openvolleyscout.experimentalFeatures.scouting.';
 
