@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.59.1 - 2026-12-02
+
+### Added
+- Experimental, automatic detection of the actions: you can now start the search right when you give the match a video file, in the quick start and in the full match setup (Match video, File on this device). Choose "Start and wait" to finish sooner, or "Start in the background" to go on with the setup and the scouting while it works. In the background it pauses for a moment whenever you tap or type, and you can still watch the video as usual.
+- The search goes on when you move from the setup to the scouting, where the video panel shows how far it is and how many actions it has found so far. The result is kept for the video file, so Video analysis and any other match with the same file use it without searching again; results saved by the previous version are still used.
+- While scouting, the video panel has buttons for the previous and the next detected action, and a list of the detected actions that shows, for each one, the serve you already scouted or "Not scouted yet". Tap a row to go there.
+
+### Changed
+- In the Italian match setup, the tab "File sul computer" is now "File locale da dispositivo".
+
+### Fixed
+- "Delete this match and start again" now really starts from nothing: before, the match could come back with the score and the actions you had just deleted.
+- After tapping a scouting button, the Space bar that starts or stops the video no longer presses that button again (for example it no longer repeated "opponent error" in Firefox).
+
 ## 0.59.0 - 2026-12-01
 
 ### Added
