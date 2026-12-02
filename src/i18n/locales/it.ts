@@ -15,7 +15,7 @@ export const it = {
   efficiencySettingsCustom: 'personalizzata',
   efficiencySettingsReset: 'Valori predefiniti',
   settingsTabShortcuts: "Scorciatoie",
-  settingsTabExperimental: "Esperimenti",
+  settingsTabExperimental: "Funzioni sperimentali",
 
   aboutTabDownloads: "Download",
   aboutDownloadsIntro: "Scarica la build più recente per il tuo dispositivo. I file sono pubblicati nelle release ufficiali di OpenVolleyScout su GitHub.",
@@ -151,7 +151,7 @@ export const it = {
   settingsIndexLabel: "Sezioni delle impostazioni",
   confirmPointAssignmentLabel: 'Richiedi conferma assegnazione punto',
   confirmPointAssignmentDescription: 'Chiede conferma prima di assegnare un punto quando si inserisce il gioco tramite il campo (interfaccia grafica). L\'inserimento manuale tramite codice chiede sempre conferma, indipendentemente da questa impostazione.',
-  experimentalSettingsTitle: 'Sperimentazioni',
+  experimentalSettingsTitle: 'Funzioni sperimentali',
   experimentalSettingsDescription: 'Funzioni opzionali ancora in fase di valutazione. Possono cambiare o essere rimosse in qualsiasi momento.',
   experimentalPredictAttacker: 'Proponi l\'attaccante',
   experimentalPredictAttackerDescription: 'Rilevazione dal vivo, Campo ed Esperta: disegnato l\'attacco, viene selezionato automaticamente il numero più vicino al punto di partenza. Inserendo la valutazione confermi; tocca un altro numero in campo per cambiare.',
