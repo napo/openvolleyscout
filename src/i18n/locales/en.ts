@@ -947,6 +947,7 @@ export const en = {
   skillBlock: 'Block',
   skillDig: 'Dig',
   skillFreeball: 'Freeball',
+  skillFreeballHint: "Free ball: the free ball you RECEIVE, the first touch of the team that gets it (as in DataVolley). The ball you send over softly is not an F: record it as the touch you made (dig, set or attack).",
   skillCover: 'Cover',
   evaluation: 'Evaluation',
   evaluationEqual: 'Neutral',

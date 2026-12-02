@@ -906,6 +906,7 @@ export const tr = {
   skillBlock: 'Blok',
   skillDig: 'Dig',
   skillFreeball: 'Serbest Top',
+  skillFreeballHint: "Freeball: ALDIĞINIZ freeball, yani onu alan takımın ilk teması (DataVolley'deki gibi). Yumuşak gönderdiğiniz top F değildir: yaptığınız temas olarak kaydedin (defans, pas veya hücum).",
   skillCover: 'Örtü',
   evaluation: 'Değerlendirme',
   evaluationEqual: 'Nötr',

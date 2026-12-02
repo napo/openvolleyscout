@@ -903,7 +903,7 @@ export function TagInputPanel({
             setSkillOverride(skill === expected?.skill ? null : skill);
           }}
           aria-label={t(getSkillTranslationKey(skill))}
-          title={t(getSkillTranslationKey(skill))}
+          title={skill === 'freeball' ? t('skillFreeballHint') : t(getSkillTranslationKey(skill))}
         >
           <b className="tag-flow__skill-code">{SKILL_KEY_LETTER[skill] ? t(SKILL_KEY_LETTER[skill]!) : '?'}</b>
           <small className="tag-flow__skill-name">{t(getSkillTranslationKey(skill))}</small>

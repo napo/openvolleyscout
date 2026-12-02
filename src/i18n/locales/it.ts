@@ -947,6 +947,7 @@ export const it = {
   skillBlock: 'Muro',
   skillDig: 'Difesa',
   skillFreeball: 'Freeball',
+  skillFreeballHint: "Freeball: la free ball che RICEVI, cioè il primo tocco di chi la riceve (come in DataVolley). La palla che mandi di là piano non è una F: si registra come il tocco che hai fatto (difesa, alzata o attacco).",
   skillCover: 'Copertura',
   evaluation: 'Valutazione',
   evaluationEqual: 'Neutra',

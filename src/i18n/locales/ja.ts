@@ -908,6 +908,7 @@ export const ja = {
   skillBlock: "ブロック",
   skillDig: "ディグ",
   skillFreeball: "フリーボール",
+  skillFreeballHint: "フリーボール：受ける側のフリーボール、つまりそれを受けたチームの最初のタッチ（DataVolleyと同じ）。軽く返したボールはFではなく、行ったタッチ（ディグ、トス、アタック）として記録します。",
   skillCover: "カバー",
   evaluation: "評価",
   evaluationEqual: "ミス",

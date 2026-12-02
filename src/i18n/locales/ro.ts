@@ -908,6 +908,7 @@ export const ro = {
   skillBlock: 'Blocaj',
   skillDig: 'Apărare',
   skillFreeball: 'Freeball',
+  skillFreeballHint: "Freeball: freeball-ul pe care îl PRIMEȘTI, prima atingere a echipei care îl primește (ca în DataVolley). Mingea trimisă ușor peste plasă nu este F: se înregistrează ca atingerea făcută (preluare, pasă sau atac).",
   skillCover: 'Acoperire',
   evaluation: 'Evaluare',
   evaluationEqual: 'Neutră',

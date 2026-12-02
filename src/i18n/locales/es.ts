@@ -908,6 +908,7 @@ export const es = {
   skillBlock: 'Bloqueo',
   skillDig: 'Defensa',
   skillFreeball: 'Bola libre',
+  skillFreeballHint: "Freeball: el freeball que RECIBES, el primer toque del equipo que lo recibe (como en DataVolley). La pelota que mandas suave al otro campo no es una F: se registra como el toque que hiciste (defensa, colocación o ataque).",
   skillCover: 'Cobertura',
   evaluation: 'Valoración',
   evaluationEqual: 'Neutra',

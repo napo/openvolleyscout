@@ -81,6 +81,8 @@ After any non-terminal touch the cycle repeats. Draw a trajectory and OVS propos
 - The proposal is changeable from the toolbar (dig, freeball, cover).
 - The default dig evaluation follows the DataVolley attack ↔ dig compound table (attack `+` → dig `-`, attack `-` → dig `#`).
 
+**Freeball (`F`) is the free ball you receive.** As in DataVolley, `F` is the first touch of the team that gets a free ball, rated by how many attack combinations it allows (`#` all of them, `+` ball inside 3 m, `!` outside 3 m, `-` only one forced attack, `/` back over the net, `=` error). After an `F` the next touches are the set and the attack of the same team, not a dig by the opponent. The ball a team sends over softly is not an `F`: record it as the touch that was made (dig, set or attack).
+
 ### 2nd team touch - Set
 
 - OVS highlights with **orange rings** - the setter ring is prominent.

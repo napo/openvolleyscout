@@ -906,6 +906,7 @@ export const zh = {
   skillBlock: '块',
   skillDig: '挖掘',
   skillFreeball: '自由球',
+  skillFreeballHint: "自由球：您接的自由球，即接球一方的第一次触球（与 DataVolley 相同）。轻轻送过网的球不是 F，应记为您所做的触球（防守、二传或进攻）。",
   skillCover: '封面',
   evaluation: '评价',
   evaluationEqual: '中性',

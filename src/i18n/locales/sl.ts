@@ -906,6 +906,7 @@ export const sl = {
   skillBlock: 'Blokiraj',
   skillDig: 'Kopati',
   skillFreeball: 'Freeball',
+  skillFreeballHint: "Freeball: freeball, ki ga SPREJMETE, torej prvi dotik ekipe, ki ga dobi (kot v DataVolley). Žoga, ki jo nežno pošljete čez, ni F: zabeležite jo kot dotik, ki ste ga naredili (obramba, podaja ali napad).",
   skillCover: 'Pokrov',
   evaluation: 'Evalvacija',
   evaluationEqual: 'Nevtralno',

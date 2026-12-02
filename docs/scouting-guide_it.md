@@ -81,6 +81,8 @@ Dopo qualsiasi tocco non terminale il ciclo si ripete. Disegna una traiettoria e
 - La proposta è modificabile dalla toolbar (difesa, freeball, copertura).
 - La valutazione predefinita della difesa segue la tabella composta attacco ↔ difesa di DataVolley (attacco `+` → difesa `-`, attacco `-` → difesa `#`).
 
+**La freeball (`F`) è la free ball che si riceve.** Come in DataVolley, `F` è il primo tocco di chi riceve una free ball, valutato in base a quante combinazioni di attacco permette (`#` tutte, `+` palla dentro i 3 metri, `!` fuori dai 3 metri, `-` un solo attacco obbligato, `/` palla di nuovo di là, `=` errore). Dopo una `F` i tocchi successivi sono l'alzata e l'attacco della stessa squadra, non una difesa dell'avversario. La palla che una squadra manda di là piano non è una `F`: si registra come il tocco che è stato fatto (difesa, alzata o attacco).
+
 ### 2° tocco di squadra - Alzata
 
 - OVS evidenzia con **anelli arancioni** - l'anello dell'alzatore è ben visibile.

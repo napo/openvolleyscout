@@ -908,6 +908,7 @@ export const ar = {
   skillBlock: 'الصد',
   skillDig: 'الدفاع',
   skillFreeball: 'الكرة الحرة',
+  skillFreeballHint: "الكرة الحرة: الكرة الحرة التي تستقبلها، أي أول لمسة للفريق الذي يحصل عليها (كما في DataVolley). الكرة التي ترسلها بلطف ليست F: سجّلها كاللمسة التي قمت بها (دفاع أو تمرير أو هجوم).",
   skillCover: 'التغطية',
   evaluation: 'التقييم',
   evaluationEqual: 'محايد',

@@ -906,6 +906,7 @@ export const de = {
   skillBlock: 'Blockieren',
   skillDig: 'Graben',
   skillFreeball: 'Freiball',
+  skillFreeballHint: "Freeball: der Freeball, den Sie ANNEHMEN, also die erste Berührung des Teams, das ihn bekommt (wie in DataVolley). Der sanft hinübergespielte Ball ist kein F: erfassen Sie ihn als die Berührung, die Sie gemacht haben (Abwehr, Zuspiel oder Angriff).",
   skillCover: 'Abdeckung',
   evaluation: 'Bewertung',
   evaluationEqual: 'Neutral',
