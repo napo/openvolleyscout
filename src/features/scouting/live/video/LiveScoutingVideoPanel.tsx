@@ -68,7 +68,7 @@ import {
 } from './video-panel-icons';
 import { VideoTransportBar, stepPlaybackRate } from './VideoTransportBar';
 import { DetectedActionsModal } from './DetectedActionsModal';
-import { buildDetectedActionList, type ScoutedServe } from './detected-actions';
+import { buildDetectedActionList, type RecordedPause, type ScoutedServe } from './detected-actions';
 import { getMatchTeamSnapshot } from '@src/domain/match/helpers';
 import { buildDataVolleyTouchCode } from '../../model/datavolley-code';
 import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
@@ -894,7 +894,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       fileObjectUrl,
     });
     const detectedActions = sceneCandidates.times;
-    const startAnalysis = (mode: 'wait' | 'background') => { sceneCandidates.setBackground(mode === 'background'); setAnalysisMode(mode); sceneCandidates.analyse(); };
+    const startAnalysis = (mode: 'wait' | 'background', again = false) => { sceneCandidates.setBackground(mode === 'background'); setAnalysisMode(mode); if (again) sceneCandidates.restart(); else sceneCandidates.analyse(); };
     const declineAnalysis = () => {
       setAnalysisMode('declined');
       try { window.sessionStorage.setItem(DECLINED_KEY + sourceKey, '1'); } catch { /* asked again next time */ }
@@ -913,6 +913,12 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
         <span>{t('liveVideoAutoDone', { count: String(sceneCandidates.times.length) })}</span>
         <button type="button" className="live-video-panel__speed-btn" onClick={() => setAnalysisMode('hidden')}>{t('liveVideoActionsClose')}</button>
       </div>
+    ) : sceneCandidates.state === 'ready' && sceneCandidates.complete && !sceneCandidates.ranHere && analysisMode === 'offer' ? (
+      <div className="live-video-panel__auto" role="status">
+        <span>{t('liveVideoAutoAlreadyDone', { count: String(sceneCandidates.times.length) })}</span>
+        <button type="button" className="live-video-panel__speed-btn" onClick={() => startAnalysis('wait', true)}>{t('liveVideoAutoRedo')}</button>
+        <button type="button" className="live-video-panel__speed-btn" onClick={declineAnalysis}>{t('liveVideoAutoNoThanks')}</button>
+      </div>
     ) : unfinished && analysisMode === 'offer' ? (
       <div className="live-video-panel__auto">
         <span>{t('liveVideoAutoOffer')}</span>
@@ -927,15 +933,26 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       const latest = withLiveMatchEvents(projectRef.current);
       const players = [...getMatchTeamSnapshot(latest, 'home').players.map((p) => ['home', p] as const), ...getMatchTeamSnapshot(latest, 'away').players.map((p) => ['away', p] as const)];
       const serves: ScoutedServe[] = [];
-      for (const event of latest.events) {
-        if (event.type !== 'touch_recorded' || event.touch.skill !== 'serve') continue;
-        const seconds = event.touch.videoTimeSeconds;
-        if (typeof seconds !== 'number' || !Number.isFinite(seconds)) continue;
-        const jersey = players.find(([side, p]) => side === event.touch.teamSide && p.id === event.touch.playerId)?.[1].jerseyNumber;
-        serves.push({ videoSeconds: seconds, code: buildDataVolleyTouchCode({ touch: event.touch, jerseyNumber: jersey }), setNumber: event.touch.setNumber, rallyNumber: event.touch.rallyNumber ?? 0 });
-      }
-      return buildDetectedActionList(detectedActions, serves);
-    }, [actionListOpen, detectedActions]);
+      // The video position of every entry that has one, to place the time-outs and ends of set between them.
+      const positions: Array<number | null> = latest.events.map((event) => {
+        const value = event.type === 'touch_recorded' ? event.touch.videoTimeSeconds : event.type === 'point_awarded' ? event.videoTimeSeconds : undefined;
+        return typeof value === 'number' && Number.isFinite(value) ? value : null;
+      });
+      const recorded: RecordedPause[] = [];
+      latest.events.forEach((event, index) => {
+        if (event.type === 'touch_recorded' && event.touch.skill === 'serve') {
+          const seconds = positions[index];
+          if (seconds === null) return;
+          const jersey = players.find(([side, p]) => side === event.touch.teamSide && p.id === event.touch.playerId)?.[1].jerseyNumber;
+          serves.push({ videoSeconds: seconds, code: buildDataVolleyTouchCode({ touch: event.touch, jerseyNumber: jersey }), setNumber: event.touch.setNumber, rallyNumber: event.touch.rallyNumber ?? 0 });
+        } else if (event.type === 'timeout_called' || event.type === 'set_ended') {
+          const after = positions.slice(0, index).reduce<number>((found, value) => (value === null ? found : value), Number.NEGATIVE_INFINITY);
+          const before = positions.slice(index + 1).find((value): value is number => value !== null) ?? null;
+          recorded.push({ kind: event.type === 'timeout_called' ? 'timeout' : 'setBreak', after, before });
+        }
+      });
+      return buildDetectedActionList(detectedActions, serves, sceneCandidates.quiet, recorded);
+    }, [actionListOpen, detectedActions, sceneCandidates.quiet]);
     const jumpToAction = (direction: 'next' | 'previous') => {
       const target = adjacentActionSeconds(detectedActions, playerRef.current?.getCurrentTime() ?? 0, direction);
       if (target !== null) playerRef.current?.seekTo(target, isPlaying);

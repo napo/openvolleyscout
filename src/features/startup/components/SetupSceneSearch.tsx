@@ -62,7 +62,7 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
           <p className="quick-start__video-hint">{candidates.background ? t('setupSceneSearchContinues') : t('setupSceneSearchWaiting')}</p>
         </>
       ) : null}
-      {state === 'ready' && complete ? <p className="quick-start__video-hint" role="status">{t('liveVideoAutoDone', { count: String(times.length) })}</p> : null}
+      {state === 'ready' && complete ? <p className="quick-start__video-hint" role="status">{candidates.ranHere ? t('liveVideoAutoDone', { count: String(times.length) }) : t('liveVideoAutoAlreadyDone', { count: String(times.length) })}</p> : null}
       <div className="quick-start__scene-search-actions">
         {canStart ? (
           <>
@@ -76,7 +76,7 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
         ) : null}
         {state === 'ready' && complete ? (
           <button type="button" className="btn-secondary btn-small" onClick={() => { candidates.setBackground(false); candidates.restart(); }}>
-            {t('videoAutoSyncAgain')}
+            {t('liveVideoAutoRedo')}
           </button>
         ) : null}
         {state === 'running' && !candidates.background ? (

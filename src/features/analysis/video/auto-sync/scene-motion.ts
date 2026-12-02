@@ -152,10 +152,11 @@ export function resumeStartSeconds(reliableUntilSeconds: number): number {
 }
 
 /** The candidates of an earlier pass up to where a resumed pass takes over, then those of the resumed pass. */
-export function mergeSceneCandidates(earlier: readonly number[], resumed: readonly number[], resumedFromSeconds: number): number[] {
+export function mergeSceneCandidates<T extends number | { seconds: number }>(earlier: readonly T[], resumed: readonly T[], resumedFromSeconds: number): T[] {
   if (resumedFromSeconds <= 0) return [...resumed];
   const handOver = resumedFromSeconds + SCENE_CONTEXT_SECONDS;
-  return [...earlier.filter((seconds) => seconds < handOver), ...resumed.filter((seconds) => seconds >= handOver)];
+  const at = (entry: T) => (typeof entry === 'number' ? entry : entry.seconds);
+  return [...earlier.filter((entry) => at(entry) < handOver), ...resumed.filter((entry) => at(entry) >= handOver)];
 }
 
 /**

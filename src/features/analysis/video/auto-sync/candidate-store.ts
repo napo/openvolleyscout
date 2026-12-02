@@ -14,6 +14,8 @@ export interface StoredSceneCandidates {
   sourceKey: string;
   /** Seconds of the video, in time order. */
   times: number[];
+  /** How long the picture stood still before each candidate, in seconds (same order as `times`); absent in results saved by earlier versions. */
+  quiet?: number[];
   durationSeconds: number;
   /** Up to where the video was looked at and the candidates can be trusted (the whole video when finished). */
   reliableUntil: number;
@@ -29,9 +31,13 @@ function readStored(key: string, sourceKey: string): StoredSceneCandidates | nul
     const value = JSON.parse(raw) as { v?: number } & Partial<StoredSceneCandidates>;
     if (value.v !== VERSION || value.sourceKey !== sourceKey || !Array.isArray(value.times)) return null;
     const times = value.times.filter((entry): entry is number => typeof entry === 'number' && Number.isFinite(entry));
+    const quiet = Array.isArray(value.quiet) && value.quiet.length === times.length && value.quiet.every((entry) => typeof entry === 'number' && Number.isFinite(entry))
+      ? value.quiet
+      : undefined;
     return {
       sourceKey,
       times,
+      ...(quiet ? { quiet } : {}),
       durationSeconds: typeof value.durationSeconds === 'number' ? value.durationSeconds : 0,
       reliableUntil: typeof value.reliableUntil === 'number' ? value.reliableUntil : (typeof value.durationSeconds === 'number' ? value.durationSeconds : 0),
       analysedAt: typeof value.analysedAt === 'number' ? value.analysedAt : 0,
@@ -51,7 +57,8 @@ export function saveSceneCandidates(stored: StoredSceneCandidates): void {
   try {
     if (typeof window === 'undefined') return;
     const times = stored.times.map((entry) => Math.round(entry * 100) / 100);
-    window.localStorage.setItem(SOURCE_PREFIX + stored.sourceKey, JSON.stringify({ v: VERSION, ...stored, times }));
+    const quiet = stored.quiet?.map((entry) => Math.round(entry * 10) / 10);
+    window.localStorage.setItem(SOURCE_PREFIX + stored.sourceKey, JSON.stringify({ v: VERSION, ...stored, times, ...(quiet ? { quiet } : {}) }));
   } catch {
     // Storage unavailable or full: the result lasts until the page is closed.
   }

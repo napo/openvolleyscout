@@ -5,7 +5,8 @@
 ### Added
 - Tactical report: each defence system page now has its note printed in a box beside the chart, like the attackers, and the note editor of those pages has the style buttons (size, weight, colour, alignment). A note that does not fit in its box still goes to the notes at the end.
 - In the note editor of the tactical report, the text now shows the alignment you chose (left, centred, right or justified), so you see it as it will print.
-- Match setup: when the automatic detection of the actions has already been done for the video, a button lets you do it again.
+- Match setup and scouting: when the automatic detection of the actions has already been done for the video, a message says so, with the number of actions found, and asks whether you want to do it again.
+- Scouting, list of detected actions: after a long pause in the picture the row now says "Possible time-out" (about 30 seconds) or "Possible end of set" (about 3 minutes). These are only suggestions: nothing is recorded. When you record the time-out or the end of the set, the row shows "Time-out" or "End of set", and the scouted serve shows as "Serve" with its code. Searches done with an earlier version have no suggestions: use "Do it again" to get them. The lengths are estimates and the suggestions can be wrong.
 
 ### Changed
 - Tactical report: when several defence systems share a page, the page title is now the generic "Defence systems" instead of the title of the first one. A page with a single chart keeps its own title.

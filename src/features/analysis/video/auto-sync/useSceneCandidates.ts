@@ -35,11 +35,15 @@ export interface SceneCandidates {
   method: 'webcodecs' | 'playback' | null;
   /** Seconds of the video where a rally may start, in time order: only the part that can be trusted so far. */
   times: number[];
+  /** How long the picture stood still before each of the `times`, in seconds (empty when not known: a result saved by an earlier version). */
+  quiet: number[];
   /** Up to where the video was looked at and the candidates can be trusted. */
   reliableUntil: number;
   durationSeconds: number;
   /** The whole video was looked at. */
   complete: boolean;
+  /** An analysis of this video was started in this session (what is shown was not found earlier). */
+  ranHere: boolean;
   /** The analysis waits whenever the person is tapping or typing, so it never competes with their work. */
   background: boolean;
   setBackground: (background: boolean) => void;
@@ -60,13 +64,15 @@ interface Entry {
   startedAt: number | null;
   fileInfo: VideoCodecReport | null;
   times: number[];
+  quiet: number[];
   reliableUntil: number;
   durationSeconds: number;
   background: boolean;
+  ranHere: boolean;
   controller: AbortController | null;
 }
 
-const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], reliableUntil: 0, durationSeconds: 0, background: false, controller: null };
+const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, controller: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 
@@ -84,7 +90,7 @@ function update(key: string, patch: Partial<Entry>): void {
 function ensureLoaded(matchId: string, key: string): void {
   if (entries.has(key)) return;
   const stored = loadSceneCandidates(matchId, key);
-  if (stored) update(key, { state: 'ready', times: stored.times, reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds });
+  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds });
 }
 
 function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'file' }>, fileObjectUrl: string | null, fromBeginning: boolean): void {
@@ -93,18 +99,22 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
   const controller = new AbortController();
   const complete = before.durationSeconds > 0 && before.reliableUntil >= before.durationSeconds - 1;
   const startSeconds = !fromBeginning && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
-  const earlier = startSeconds > 0 ? before.times : [];
+  const earlier = startSeconds > 0 ? before.times.map((seconds, index) => ({ seconds, quietSeconds: before.quiet[index] ?? -1 })) : [];
   const latest = () => entries.get(key) ?? EMPTY;
-  const keep = (candidates: Array<{ seconds: number }>, until: number, duration: number) => {
-    const merged = mergeSceneCandidates(earlier, candidates.map((entry) => entry.seconds), startSeconds);
-    update(key, { times: merged, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
-    saveSceneCandidates({ sourceKey: key, times: merged, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
+  const merge = (candidates: Array<{ seconds: number; quietSeconds: number }>) => {
+    const merged = mergeSceneCandidates(earlier, candidates, startSeconds);
+    return { times: merged.map((entry) => entry.seconds), quiet: merged.map((entry) => entry.quietSeconds) };
+  };
+  const keep = (candidates: Array<{ seconds: number; quietSeconds: number }>, until: number, duration: number) => {
+    const { times, quiet } = merge(candidates);
+    update(key, { times, quiet, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
+    saveSceneCandidates({ sourceKey: key, times, quiet, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
   };
   // A pass that continues an earlier one shows the progress of the whole video, from where that one arrived.
   const startProgress = before.durationSeconds > 0 ? Math.min(1, startSeconds / before.durationSeconds) : 0;
   update(key, {
-    state: 'running', progress: startProgress, startProgress, startedAt: Date.now(), fileInfo: null, controller,
-    ...(startSeconds ? {} : { times: [], reliableUntil: 0 }),
+    state: 'running', ranHere: true, progress: startProgress, startProgress, startedAt: Date.now(), fileInfo: null, controller,
+    ...(startSeconds ? {} : { times: [], quiet: [], reliableUntil: 0 }),
   });
   void (async () => {
     try {
@@ -114,8 +124,8 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
         onProgress: (fraction: number) => update(key, { progress: startProgress + fraction * (1 - startProgress) }),
         yieldWhile: () => latest().background && isUserBusy(),
         // What is found so far already helps the rapid synchronization, before the end.
-        onPartial: (partial: { candidates: Array<{ seconds: number }>; reliableUntil: number }) => {
-          update(key, { times: mergeSceneCandidates(earlier, partial.candidates.map((entry) => entry.seconds), startSeconds), reliableUntil: partial.reliableUntil });
+        onPartial: (partial: { candidates: Array<{ seconds: number; quietSeconds: number }>; reliableUntil: number }) => {
+          update(key, { ...merge(partial.candidates), reliableUntil: partial.reliableUntil });
         },
       };
       // What the file says about itself is shown while the analysis runs (a failure here changes nothing).
@@ -190,7 +200,7 @@ export function useSceneCandidates(options: {
   const discard = useCallback(() => {
     entries.get(sourceKey)?.controller?.abort();
     clearSceneCandidates(matchId, sourceKey);
-    update(sourceKey, { state: 'idle', times: [], reliableUntil: 0, durationSeconds: 0, progress: 0 });
+    update(sourceKey, { state: 'idle', times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, progress: 0 });
   }, [matchId, sourceKey]);
 
   const state: SceneCandidatesState = !enabled ? 'off' : !readable ? 'unavailable' : entry.state;
@@ -199,7 +209,7 @@ export function useSceneCandidates(options: {
     state, progress: entry.progress, startProgress: entry.startProgress, startedAt: entry.startedAt, fileInfo: entry.fileInfo,
     fileName: fileSource ? (fileSource.fileName ?? fileSource.path.split(/[\\/]/).pop() ?? fileSource.path) : '',
     method: readable ? sceneAnalysisMethod() : null,
-    times: readable ? entry.times : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete,
+    times: readable ? entry.times : [], quiet: readable ? entry.quiet : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
     background: entry.background, setBackground, analyse, restart, cancel, discard,
   };
 }

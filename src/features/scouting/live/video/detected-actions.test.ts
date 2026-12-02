@@ -13,6 +13,20 @@ describe('buildDetectedActionList', () => {
     expect(list[0].serve?.code).toBe('near');
   });
   it('leaves every action empty when nothing is scouted', () => {
-    expect(buildDetectedActionList([10, 20], []).every((entry) => !entry.serve)).toBe(true);
+    expect(buildDetectedActionList([10, 20], []).every((entry) => !entry.serve && !entry.pause)).toBe(true);
+  });
+  it('suggests a time-out or the end of a set from how long the picture stood still', () => {
+    const list = buildDetectedActionList([30, 60, 200], [], [6, 28, 170]);
+    expect(list.map((entry) => entry.pause)).toEqual([undefined, { kind: 'timeout', confirmed: false }, { kind: 'setBreak', confirmed: false }]);
+  });
+  it('shows a recorded time-out or end of set as confirmed, on the longest pause between its neighbours', () => {
+    const list = buildDetectedActionList([30, 60, 90, 200], [], [6, 28, 8, 170], [
+      { kind: 'timeout', after: 40, before: 62 },
+      { kind: 'setBreak', after: 95, before: 205 },
+    ]);
+    expect(list.map((entry) => entry.pause)).toEqual([undefined, { kind: 'timeout', confirmed: true }, undefined, { kind: 'setBreak', confirmed: true }]);
+  });
+  it('does not suggest what is unknown (a result saved by an earlier version)', () => {
+    expect(buildDetectedActionList([30, 60], []).every((entry) => !entry.pause)).toBe(true);
   });
 });
