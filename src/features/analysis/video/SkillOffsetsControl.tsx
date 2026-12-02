@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SkillType } from '@src/domain/common/enums';
 import { useTranslation } from '@src/i18n';
+import { isSkillIconName, SkillIcon } from '@src/components/skill-icons/SkillIcon';
 
 const SKILLS = [
   { skill: 'serve', labelKey: 'skillServe' },
@@ -41,23 +42,27 @@ export function SkillOffsetsControl({ offsets, onChange }: SkillOffsetsControlPr
       <div className="video-analysis__skill-offsets-grid">
         {SKILLS.map(({ skill, labelKey }) => {
           const value = offsets[skill] ?? 0;
+          const name = t(labelKey);
           return (
-            <label key={skill}>
-              <span>{t(labelKey)}</span>
-              <span className="video-analysis__skill-offset-input">
-                <button type="button" className="btn-secondary btn-small" onClick={() => onChange(setSkillOffset(offsets, skill, value - 0.5))} aria-label={`${t(labelKey)} −0.5 s`}>−</button>
-                <input
-                  type="number"
-                  step={0.5}
-                  min={-10}
-                  max={10}
-                  value={value}
-                  onChange={(event) => onChange(setSkillOffset(offsets, skill, Number(event.target.value)))}
-                />
-                <button type="button" className="btn-secondary btn-small" onClick={() => onChange(setSkillOffset(offsets, skill, value + 0.5))} aria-label={`${t(labelKey)} +0.5 s`}>+</button>
-                <span>s</span>
+            <div key={skill} className="video-analysis__skill-offset" role="group" aria-label={name}>
+              {/* The pictogram stands for the skill; its name shows on hover and is read aloud. */}
+              <span className="video-analysis__skill-offset-icon" title={name}>
+                {isSkillIconName(skill) ? <SkillIcon skill={skill} size={24} /> : null}
+                <span className="visually-hidden">{name}</span>
               </span>
-            </label>
+              <button type="button" className="video-analysis__step-btn" onClick={() => onChange(setSkillOffset(offsets, skill, value - 0.5))} aria-label={`${name} −0.5 s`} title={`${name} −0.5 s`}>−</button>
+              <input
+                type="number"
+                step={0.5}
+                min={-10}
+                max={10}
+                value={value}
+                aria-label={`${name} (s)`}
+                onChange={(event) => onChange(setSkillOffset(offsets, skill, Number(event.target.value)))}
+              />
+              <button type="button" className="video-analysis__step-btn" onClick={() => onChange(setSkillOffset(offsets, skill, value + 0.5))} aria-label={`${name} +0.5 s`} title={`${name} +0.5 s`}>+</button>
+              <span className="video-analysis__skill-offset-unit">s</span>
+            </div>
           );
         })}
       </div>

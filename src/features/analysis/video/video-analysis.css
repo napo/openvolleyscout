@@ -956,24 +956,52 @@ label.video-analysis__multiselect-option {
 }
 .video-analysis__skill-offsets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
 }
-.video-analysis__skill-offsets-grid label {
+.video-analysis__skill-offset {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-}
-.video-analysis__skill-offset-input {
-  display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
 }
-.video-analysis__skill-offset-input input {
-  width: 4rem;
+.video-analysis__skill-offset-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+}
+.video-analysis__skill-offset input {
+  width: 3.5rem;
+  min-width: 0;
+  height: 2rem;
+  padding: 0 0.25rem;
   text-align: right;
+}
+.video-analysis__step-btn {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border, rgba(127, 127, 127, 0.45));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.video-analysis__step-btn:hover { background: rgba(127, 127, 127, 0.15); }
+.video-analysis__skill-offset-unit {
+  font-size: 0.85rem;
+  opacity: 0.7;
 }
 
 /* Fine tuning bar and saved filters */
