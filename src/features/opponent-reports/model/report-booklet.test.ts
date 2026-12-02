@@ -192,6 +192,24 @@ describe('booklet planning and printing',()=>{
     const off={...withPage,booklet:{...withPage.booklet,includeBoardExtras:false}};
     expect(buildReportBooklet(off,view,t).pages.some(page=>page.includes('High ball'))).toBe(false);
   });
+  it('prints the note of each defence system in a box beside its chart, and gives the shared page a generic title',()=>{
+    const {report,view}=fixture();
+    const one=buildDefenseSystemDrawing({id:'sheet-d1',title:'Defence from zone 2 · Z2 diago',group:'from2',slots:factoryDefenseScheme('from2')});
+    const two=buildDefenseSystemDrawing({id:'sheet-d2',title:'Defence from zone 4 · Z4 para',group:'from4',slots:factoryDefenseScheme('from4')});
+    const settings={...report.booklet!,format:'custom' as const,base:'extended' as const,includeBoardExtras:true};
+    for(const a4 of [false,true]){
+      const withNotes={...report,drawings:[{...one,note:'Block closes the line'},{...two,note:'Libero starts deep'}],booklet:settings};
+      const pages=buildReportBooklet(withNotes,view,t,'',{a4}).pages;
+      const joined=pages.join('');
+      expect(joined,`a4=${a4} first note`).toContain('data-court-note="extra:sheet-d1:note"');
+      expect(joined,`a4=${a4} second note`).toContain('data-court-note="extra:sheet-d2:note"');
+      expect(joined).toContain('Block closes the line');
+      // Two charts share the page: its title is the generic one, not the first chart's.
+      expect(pages.some(page=>page.includes(`>${en.opponentReportDefenseSystemsTitle}<`)),`a4=${a4} title`).toBe(true);
+    }
+    const single={...report,drawings:[{...one,note:''}],booklet:settings};
+    expect(buildReportBooklet(single,view,t).pages.some(page=>page.includes('>Defence from zone 2 · Z2 diago<'))).toBe(true);
+  });
   it('never prints a page of its own for the back-to-the-same-attacker explanation of the setters',()=>{
     const {report,view,player}=fixture();
     const cell=(text:string)=>({text});

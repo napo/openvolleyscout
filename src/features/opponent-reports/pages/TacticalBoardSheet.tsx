@@ -276,7 +276,9 @@ export function TacticalBoardSheet({
   const deferredView = useDeferredValue(view);
   const buildNotePlanRef = useRef(buildNotePlan);
   buildNotePlanRef.current = buildNotePlan;
-  const noteBoxCandidate = (piece: ResolvedBoardPiece) => piece.sheetId === 'attackers' && piece.kind === 'player-card' && Boolean(piece.court);
+  // The note of an attacker's chart or of a chart of an extra sheet (defence systems) is printed in a box beside it.
+  const noteBoxCandidate = (piece: ResolvedBoardPiece) => Boolean(piece.court)
+    && ((piece.sheetId === 'attackers' && piece.kind === 'player-card') || piece.kind === 'extra-sheet');
   const notePreviewWanted = selected === 'attackers' && activePieces.some((piece) => noteBoxCandidate(piece)
     && (piece.note.trim() || focusedNote === piece.id || report.staffNoteEdits?.[`${piece.id}:note`] !== undefined));
   // Built after the change is painted (deferred), only while a preview is on screen; never per key.
@@ -1111,6 +1113,8 @@ export function TacticalBoardSheet({
                       setNoteSelection(field.selectionEnd > field.selectionStart ? { pieceId: piece.id, start: field.selectionStart, end: field.selectionEnd, text: field.value } : null);
                     }}
                     value={piece.note}
+                    // The note shows the alignment chosen for it (left, centred, right, justified), as it will print.
+                    style={{ textAlign: normalizeNoteStyle(report.pieceEdits?.[piece.id]?.noteStyle)?.align ?? 'left' }}
                     onCommit={(value) => {
                       if (piece.kind === 'extra-sheet' && piece.drawingId) {
                         update((current) => ({
@@ -1131,7 +1135,7 @@ export function TacticalBoardSheet({
                     }}
                   />
                 </label>
-                {noteBoxCandidate(piece) && piece.kind !== 'extra-sheet' ? (
+                {noteBoxCandidate(piece) ? (
                   (() => {
                     const edit = report.pieceEdits?.[piece.id];
                     const whole = normalizeNoteStyle(edit?.noteStyle);

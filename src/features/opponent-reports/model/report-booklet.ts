@@ -4,6 +4,7 @@ import { layoutNoteRuns, noteRunsFor, trimNoteRuns, type NoteLayoutLine } from '
 import { opponentReportTitle } from './report-title';
 import { reportComponentOrder } from './report-components';
 import { APP_METADATA } from '@src/lib/constants/app';
+import { hasDefenseScheme } from './defense-scheme';
 import { buildBoardPieceCatalog, resolveBoardPieces, PIECE_KEYS_MAIN, PIECE_TEAM_ROSTER, PIECE_TEAM_STARTS, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTERS, PIECE_OVERVIEW_BREAK_REACTION, PIECE_RECEPTION_SERVE_TARGETS, setterPieceId, setterRepeatPieceId, attackerPieceId, attackerPlayerKeyFromPieceId, attackerViewIdFromPieceId, servePieceId, type ResolvedBoardCourt, type ResolvedBoardPiece } from './board-pieces';
 import { formatViewCell, type ReportView, type ViewT } from './report-view';
 import { playerLabel } from './report-keys';
@@ -748,6 +749,17 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     if (piece && report.pieceEdits?.[piece.id]?.table && piece.table) deferred.push({ id: `${piece.id}:table`, title: piece.title,
       body: [piece.table.columns.join(' | '), ...piece.table.rows.map(row => row.map(formatViewCell).join(' | '))].join('\n') });
   };
+  /** The note of a piece as printed in a box beside its court (the staff-notes text wins over the piece's own). */
+  const cardNote = (p: ResolvedBoardPiece) => {
+    const id = `${p.id}:note`;
+    const body = (report.staffNoteEdits?.[id] ?? p.note).trim();
+    const style = normalizeNoteStyle(report.pieceEdits?.[p.id]?.noteStyle);
+    // Style of parts of the note counts only while it was made on this very text (a note edited in the staff notes has none).
+    const raw = report.staffNoteEdits?.[id] ?? p.note;
+    const rich = noteRunsFor(report.pieceEdits?.[p.id]?.noteRuns, raw);
+    const trimmed = rich ? trimNoteRuns(rich) : undefined;
+    return body ? { id, body, ...(style ? { style } : {}), ...(trimmed?.runs ? { runs: trimmed.runs } : {}) } : undefined;
+  };
   const resolvedBoardPieces = resolveBoardPieces(report, view, t);
   const hasBoardSelection = Array.isArray(report.boardPieceIds);
   const boardPieceIdSet = new Set(resolvedBoardPieces.map((p) => p.id));
@@ -1067,16 +1079,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       descriptionBelow: true,
       descriptionLineLimit: a4 ? 5 : 3,
       videoNumber: videoNumbers.get(p.id),
-      note: (() => {
-        const id = `${p.id}:note`;
-        const body = (report.staffNoteEdits?.[id] ?? p.note).trim();
-        const style = normalizeNoteStyle(report.pieceEdits?.[p.id]?.noteStyle);
-        // Style of parts of the note counts only while it was made on this very text (a note edited in the staff notes has none).
-        const raw = report.staffNoteEdits?.[id] ?? p.note;
-        const rich = noteRunsFor(report.pieceEdits?.[p.id]?.noteRuns, raw);
-        const trimmed = rich ? trimNoteRuns(rich) : undefined;
-        return body ? { id, body, ...(style ? { style } : {}), ...(trimmed?.runs ? { runs: trimmed.runs } : {}) } : undefined;
-      })(),
+      note: cardNote(p),
     });
     if (view.attackerViews?.length) {
       for (const customView of view.attackerViews) {
@@ -1299,21 +1302,34 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       ...(drawable.size ? servers.map(p => p.id) : [])]);
     const extraPieces = resolveBoardPieces(report, view, t).filter((p) => !included.has(p.id) && !p.unprinted);
     const extraCards: Card[] = [];
+    const extraNoted: ResolvedBoardPiece[] = [];
+    // Several charts share these pages, so the title is generic; a single chart keeps its own.
+    const extraPageTitle = () => {
+      const charted = extraPieces.filter((p) => p.courts?.length || p.court);
+      if (charted.length === 0) return t('bookletNotes');
+      if (charted.length === 1) return charted[0].title;
+      const onlyDefence = charted.every((p) => [p.court, ...(p.courts ?? [])].every((court) => !court || (court.drawing && hasDefenseScheme(court.drawing))));
+      return onlyDefence ? t('opponentReportDefenseSystemsTitle') : t('opponentReportSheet_board');
+    };
     const extraParagraphs: Array<{ label?: string; body: string }> = [];
     for (const piece of extraPieces) {
       component = piece.sheetId;
       const courts = piece.courts ?? (piece.court ? [piece.court] : []);
       if (courts.length) {
-        courts.forEach((court) => {
+        // The note of a chart goes in a box beside it (the first court of a piece with several).
+        const beside = cardNote(piece);
+        courts.forEach((court, courtIndex) => {
           extraCards.push({
             title: piece.title === court.label ? piece.title : `${piece.title} · ${court.label}`,
             court,
             body: [piece.subtitle, court.sample].filter(Boolean).join('\n'),
             descriptionBelow: true,
             descriptionLineLimit: a4 ? 5 : 3,
+            ...(courtIndex === 0 && beside ? { note: beside } : {}),
           });
         });
-        const extraLines = [...(piece.items ?? []), ...(piece.secondaryItems ?? []), ...(!a4 && piece.table ? [piece.table.columns.join(' | '), ...piece.table.rows.map(row => row.map(formatViewCell).join(' | '))] : []), piece.note].filter(Boolean).join('\n');
+        extraNoted.push(piece);
+        const extraLines = [...(piece.items ?? []), ...(piece.secondaryItems ?? []), ...(!a4 && piece.table ? [piece.table.columns.join(' | '), ...piece.table.rows.map(row => row.map(formatViewCell).join(' | '))] : []), beside ? '' : piece.note].filter(Boolean).join('\n');
         if (extraLines) extraParagraphs.push({ label: piece.title, body: extraLines });
       } else {
         const body = [piece.subtitle, ...(piece.items ?? []), ...(piece.secondaryItems ?? []), ...(!a4 && piece.table ? [piece.table.columns.join(' | '), ...piece.table.rows.map(row => row.map(formatViewCell).join(' | '))] : []), piece.note].filter(Boolean).join('\n');
@@ -1323,7 +1339,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     if (extraCards.length) {
       const extraCustomLegend = collectCustomLegendEntries(extraCards.map((c) => c.court?.drawing));
       grids(
-        extraPieces.find((p) => (p.courts?.length || p.court))?.title ?? t('bookletNotes'),
+        extraPageTitle(),
         extraCards,
         2,
         3,
@@ -1333,6 +1349,12 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
         pages[pages.length - 1].elements.push(
           fitBookletCourt(legend(buildCustomLegendSvg(extraCustomLegend)), M, BOTTOM - 28, WIDTH, 28, 'extra-legend'),
         );
+      }
+      // A note that did not fit in its box goes to the staff notes at the end, as for the other charts.
+      for (const piece of extraNoted) {
+        if (piece.note.trim() || report.staffNoteEdits?.[`${piece.id}:note`]?.trim()) {
+          deferred.push({ id: `${piece.id}:note`, title: piece.title, body: report.staffNoteEdits?.[`${piece.id}:note`] ?? piece.note, inBox: notesInBox.has(`${piece.id}:note`) });
+        }
       }
     }
     if (extraParagraphs.length) {
