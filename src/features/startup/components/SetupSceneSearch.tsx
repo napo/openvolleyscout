@@ -74,6 +74,11 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
             </button>
           </>
         ) : null}
+        {state === 'ready' && complete ? (
+          <button type="button" className="btn-secondary btn-small" onClick={() => { candidates.setBackground(false); candidates.restart(); }}>
+            {t('videoAutoSyncAgain')}
+          </button>
+        ) : null}
         {state === 'running' && !candidates.background ? (
           <button type="button" className="btn-secondary btn-small" onClick={() => candidates.setBackground(true)}>{t('liveVideoAutoToBackground')}</button>
         ) : null}
