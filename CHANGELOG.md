@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.59.3 - 2026-12-02
+
+### Added
+- Tactical report: each defence system page now has its note printed in a box beside the chart, like the attackers, and the note editor of those pages has the style buttons (size, weight, colour, alignment). A note that does not fit in its box still goes to the notes at the end.
+- In the note editor of the tactical report, the text now shows the alignment you chose (left, centred, right or justified), so you see it as it will print.
+- Match setup: when the automatic detection of the actions has already been done for the video, a button lets you do it again.
+
+### Changed
+- Tactical report: when several defence systems share a page, the page title is now the generic "Defence systems" instead of the title of the first one. A page with a single chart keeps its own title.
+
+### Fixed
+- Video analysis: the delay by skill now shows the pictogram of each skill with small minus and plus buttons on one line. Before, the labels overlapped the numbers and the buttons were too big. The name of the skill shows when you hover over its pictogram.
+
 ## 0.59.2 - 2026-12-02
 
 ### Added
