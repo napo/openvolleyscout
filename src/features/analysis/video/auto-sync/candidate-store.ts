@@ -6,6 +6,8 @@
  * uses the same video shares it. Results saved per match by earlier versions are still read.
  */
 
+import { normalizeCourt, type CourtCorners } from './court';
+
 const PREFIX = 'openvolleyscout.sceneCandidates.';
 const VERSION = 1;
 
@@ -17,6 +19,8 @@ export interface StoredSceneCandidates {
   /** How long the picture stood still before each candidate, in seconds (same order as `times`); absent in results saved by earlier versions. */
   quiet?: number[];
   durationSeconds: number;
+  /** The court (see `court.ts`) the search was made with: empty when it looked at the whole picture. */
+  courtKey?: string;
   /** Up to where the video was looked at and the candidates can be trusted (the whole video when finished). */
   reliableUntil: number;
   analysedAt: number;
@@ -39,6 +43,7 @@ function readStored(key: string, sourceKey: string): StoredSceneCandidates | nul
       times,
       ...(quiet ? { quiet } : {}),
       durationSeconds: typeof value.durationSeconds === 'number' ? value.durationSeconds : 0,
+      courtKey: typeof value.courtKey === 'string' ? value.courtKey : '',
       reliableUntil: typeof value.reliableUntil === 'number' ? value.reliableUntil : (typeof value.durationSeconds === 'number' ? value.durationSeconds : 0),
       analysedAt: typeof value.analysedAt === 'number' ? value.analysedAt : 0,
     };
@@ -71,5 +76,27 @@ export function clearSceneCandidates(matchId: string, sourceKey: string): void {
     window.localStorage.removeItem(PREFIX + matchId);
   } catch {
     // Nothing to clear.
+  }
+}
+
+const COURT_PREFIX = 'openvolleyscout.sceneCourt.';
+
+/** The court drawn for this video (kept on this device, like the result of the search), or null. */
+export function loadCourt(sourceKey: string): CourtCorners | null {
+  try {
+    const raw = typeof window === 'undefined' || !sourceKey ? null : window.localStorage.getItem(COURT_PREFIX + sourceKey);
+    return raw ? normalizeCourt(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCourt(sourceKey: string, court: CourtCorners | null): void {
+  try {
+    if (typeof window === 'undefined' || !sourceKey) return;
+    if (court) window.localStorage.setItem(COURT_PREFIX + sourceKey, JSON.stringify(court.map(([x, y]) => [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000])));
+    else window.localStorage.removeItem(COURT_PREFIX + sourceKey);
+  } catch {
+    // Storage unavailable or full: the court lasts until the page is closed.
   }
 }

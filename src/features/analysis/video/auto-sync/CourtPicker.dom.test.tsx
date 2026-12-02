@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { I18nProvider } from '@src/i18n';
+import { loadCourt, saveCourt } from './candidate-store';
+import { CourtPicker } from './CourtPicker';
+import { DEFAULT_COURT } from './court';
+
+afterEach(() => { cleanup(); window.localStorage.clear(); });
+
+const frame = { dataUrl: 'data:image/jpeg;base64,AAAA', width: 1280, height: 720, durationSeconds: 100 };
+
+describe('court picker', () => {
+  it('shows a picture of the video and saves the four corners', async () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+    render(<I18nProvider><CourtPicker initial={null} grabFrame={() => Promise.resolve(frame)} onSave={onSave} onClose={onClose} /></I18nProvider>);
+    await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
+    expect(document.querySelectorAll('.court-picker__handle')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: /save the court/i }));
+    expect(onSave).toHaveBeenCalledWith(DEFAULT_COURT);
+    expect(onClose).toHaveBeenCalled();
+  });
+  it('can go back to the whole picture when a court was drawn, and says when the video cannot be read', async () => {
+    const onSave = vi.fn();
+    render(<I18nProvider><CourtPicker initial={DEFAULT_COURT} grabFrame={() => Promise.resolve(null)} onSave={onSave} onClose={vi.fn()} /></I18nProvider>);
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /use the whole picture/i }));
+    expect(onSave).toHaveBeenCalledWith(null);
+  });
+  it('keeps the court of a video on this device', () => {
+    expect(loadCourt('file:a.mp4')).toBeNull();
+    saveCourt('file:a.mp4', DEFAULT_COURT);
+    expect(loadCourt('file:a.mp4')).toEqual(DEFAULT_COURT);
+    expect(loadCourt('file:b.mp4')).toBeNull();
+    saveCourt('file:a.mp4', null);
+    expect(loadCourt('file:a.mp4')).toBeNull();
+  });
+});

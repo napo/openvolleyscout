@@ -4,7 +4,9 @@ import { getVideoSourceKey, type MatchVideoSource } from '@src/domain/video/type
 import { openLocalVideoSource } from '../clip-export-runner';
 import { resolveLocalVideoUrl } from '../VideoPlayerView';
 import { probeVideoCodecs, type VideoCodecReport } from '../probe-video-codecs';
-import { clearSceneCandidates, loadSceneCandidates, saveSceneCandidates } from './candidate-store';
+import { clearSceneCandidates, loadCourt, loadSceneCandidates, saveCourt, saveSceneCandidates } from './candidate-store';
+import { courtKey, courtMask, type CourtCorners } from './court';
+import { grabVideoFrame, type GrabbedFrame } from './video-frame';
 import {
   SceneAnalysisAbort,
   SceneAnalysisUnsupportedError,
@@ -44,6 +46,13 @@ export interface SceneCandidates {
   complete: boolean;
   /** An analysis of this video was started in this session (what is shown was not found earlier). */
   ranHere: boolean;
+  /** The court drawn on the video: the movement is measured only inside it (null = the whole picture). */
+  court: CourtCorners | null;
+  setCourt: (court: CourtCorners | null) => void;
+  /** The result was made with another court (or none) than the one drawn now: doing the search again uses the new one. */
+  outdatedCourt: boolean;
+  /** A picture of the video at a moment, to draw the court on. */
+  grabFrame: (seconds: number) => Promise<GrabbedFrame | null>;
   /** The analysis waits whenever the person is tapping or typing, so it never competes with their work. */
   background: boolean;
   setBackground: (background: boolean) => void;
@@ -69,10 +78,13 @@ interface Entry {
   durationSeconds: number;
   background: boolean;
   ranHere: boolean;
+  court: CourtCorners | null;
+  /** The court (as `courtKey`) the saved result was made with. */
+  resultCourtKey: string;
   controller: AbortController | null;
 }
 
-const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, controller: null };
+const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, resultCourtKey: '', controller: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 
@@ -90,7 +102,9 @@ function update(key: string, patch: Partial<Entry>): void {
 function ensureLoaded(matchId: string, key: string): void {
   if (entries.has(key)) return;
   const stored = loadSceneCandidates(matchId, key);
-  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds });
+  const court = loadCourt(key);
+  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds, court, resultCourtKey: stored.courtKey ?? '' });
+  else if (court) update(key, { court });
 }
 
 function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'file' }>, fileObjectUrl: string | null, fromBeginning: boolean): void {
@@ -98,7 +112,10 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
   before.controller?.abort();
   const controller = new AbortController();
   const complete = before.durationSeconds > 0 && before.reliableUntil >= before.durationSeconds - 1;
-  const startSeconds = !fromBeginning && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
+  const sameCourt = courtKey(before.court) === before.resultCourtKey;
+  const startSeconds = !fromBeginning && sameCourt && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
+  // A search continued with another court than the one that made the earlier part starts again from the beginning.
+  const usedCourtKey = courtKey(before.court);
   const earlier = startSeconds > 0 ? before.times.map((seconds, index) => ({ seconds, quietSeconds: before.quiet[index] ?? -1 })) : [];
   const latest = () => entries.get(key) ?? EMPTY;
   const merge = (candidates: Array<{ seconds: number; quietSeconds: number }>) => {
@@ -108,12 +125,12 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
   const keep = (candidates: Array<{ seconds: number; quietSeconds: number }>, until: number, duration: number) => {
     const { times, quiet } = merge(candidates);
     update(key, { times, quiet, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
-    saveSceneCandidates({ sourceKey: key, times, quiet, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
+    saveSceneCandidates({ sourceKey: key, times, quiet, courtKey: usedCourtKey, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
   };
   // A pass that continues an earlier one shows the progress of the whole video, from where that one arrived.
   const startProgress = before.durationSeconds > 0 ? Math.min(1, startSeconds / before.durationSeconds) : 0;
   update(key, {
-    state: 'running', ranHere: true, progress: startProgress, startProgress, startedAt: Date.now(), fileInfo: null, controller,
+    state: 'running', ranHere: true, resultCourtKey: usedCourtKey, progress: startProgress, startProgress, startedAt: Date.now(), fileInfo: null, controller,
     ...(startSeconds ? {} : { times: [], quiet: [], reliableUntil: 0 }),
   });
   void (async () => {
@@ -123,6 +140,7 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
         startSeconds,
         onProgress: (fraction: number) => update(key, { progress: startProgress + fraction * (1 - startProgress) }),
         yieldWhile: () => latest().background && isUserBusy(),
+        ...(before.court ? { courtMask: courtMask(before.court) } : {}),
         // What is found so far already helps the rapid synchronization, before the end.
         onPartial: (partial: { candidates: Array<{ seconds: number; quietSeconds: number }>; reliableUntil: number }) => {
           update(key, { ...merge(partial.candidates), reliableUntil: partial.reliableUntil });
@@ -196,6 +214,11 @@ export function useSceneCandidates(options: {
   const analyse = useCallback(() => run(false), [run]);
   const restart = useCallback(() => run(true), [run]);
   const cancel = useCallback(() => entries.get(sourceKey)?.controller?.abort(), [sourceKey]);
+  const setCourt = useCallback((court: CourtCorners | null) => {
+    saveCourt(sourceKey, court);
+    update(sourceKey, { court });
+  }, [sourceKey]);
+  const grabFrame = useCallback((seconds: number) => (fileSource ? grabVideoFrame(fileSource.path, fileObjectUrl, seconds) : Promise.resolve(null)), [fileSource, fileObjectUrl]);
   const setBackground = useCallback((background: boolean) => update(sourceKey, { background }), [sourceKey]);
   const discard = useCallback(() => {
     entries.get(sourceKey)?.controller?.abort();
@@ -210,6 +233,8 @@ export function useSceneCandidates(options: {
     fileName: fileSource ? (fileSource.fileName ?? fileSource.path.split(/[\\/]/).pop() ?? fileSource.path) : '',
     method: readable ? sceneAnalysisMethod() : null,
     times: readable ? entry.times : [], quiet: readable ? entry.quiet : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
+    court: readable ? entry.court : null, setCourt, grabFrame,
+    outdatedCourt: readable && entry.times.length > 0 && entry.state !== 'running' && courtKey(entry.court) !== entry.resultCourtKey,
     background: entry.background, setBackground, analyse, restart, cancel, discard,
   };
 }

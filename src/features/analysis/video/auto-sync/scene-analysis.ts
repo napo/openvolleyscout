@@ -8,6 +8,7 @@
  * is opened differs (`openLocalVideoSource`).
  */
 import type { Source } from 'mediabunny';
+import { meanDifference } from './court';
 import {
   MOTION_FRAME_BYTES,
   MOTION_FRAME_HEIGHT,
@@ -35,6 +36,8 @@ export interface SceneAnalysisOptions {
   onPartial?: (partial: { candidates: SceneCandidate[]; reliableUntil: number }) => void;
   /** While this says true the pass waits (the person is busy); it goes on when it says false. */
   yieldWhile?: () => boolean;
+  /** Only the pixels marked 1 count in the movement (the court, see `court.ts`); absent = the whole picture. */
+  courtMask?: Uint8Array;
 }
 
 /** Resolves when `busy` turns false (checked every few hundred milliseconds) or the signal aborts. */
@@ -117,9 +120,7 @@ export async function analyseVideoScenes(source: Source, options: SceneAnalysisO
       const previous = buffers[1 - turn];
       grey(wrapped.canvas, current);
       if (hasPrevious) {
-        let sum = 0;
-        for (let pixel = 0; pixel < MOTION_FRAME_BYTES; pixel += 1) sum += Math.abs(current[pixel] - previous[pixel]);
-        found.push(sum / MOTION_FRAME_BYTES);
+        found.push(meanDifference(current, previous, options.courtMask));
       } else {
         found.repeatLast();
       }
@@ -187,11 +188,10 @@ export async function analyseVideoScenesByPlayback(videoUrl: string, options: Sc
       context.drawImage(video, 0, 0, MOTION_FRAME_WIDTH, MOTION_FRAME_HEIGHT);
       grey(canvas, buffers[turn]);
       if (lastSlot >= 0) {
-        let sum = 0;
-        for (let pixel = 0; pixel < MOTION_FRAME_BYTES; pixel += 1) sum += Math.abs(buffers[turn][pixel] - buffers[1 - turn][pixel]);
+        const change = meanDifference(buffers[turn], buffers[1 - turn], options.courtMask);
         // Frames the player skipped: the change is spread over the slots in between.
         const covered = slot - lastSlot;
-        for (let k = 0; k < covered; k += 1) found.push(sum / MOTION_FRAME_BYTES / covered);
+        for (let k = 0; k < covered; k += 1) found.push(change / covered);
       }
       lastSlot = slot;
       turn = 1 - turn;
