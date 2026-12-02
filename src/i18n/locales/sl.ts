@@ -3438,6 +3438,7 @@ export const sl = {
   noteStyleAlignCenter: "Na sredino",
   noteStyleAlignRight: "Poravnaj desno",
   noteStyleAlignJustify: "Obojestransko poravnaj",
+  noteStyleAlignParagraph: "Poravnava velja za odstavek, kjer je kazalec (ali za izbrane).",
   noteStyleColor: "Barva besedila",
   noteStyleColorTheme: "Barva teme tiskanja",
   noteStyleColorBlack: "Črna",

@@ -3419,6 +3419,7 @@ export const ja = {
   noteStyleAlignCenter: "中央揃え",
   noteStyleAlignRight: "右揃え",
   noteStyleAlignJustify: "両端揃え",
+  noteStyleAlignParagraph: "配置は、カーソルのある段落（または選択した段落）に適用されます。",
   noteStyleColor: "文字色",
   noteStyleColorTheme: "印刷テーマの色",
   noteStyleColorBlack: "黒",

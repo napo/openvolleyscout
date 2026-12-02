@@ -31,7 +31,56 @@ export function normalizeNoteStyle(style: unknown): OpponentReportNoteStyle | un
   for (const key of ['bold', 'italic', 'underline', 'strike'] as const) if (s[key] === true) out[key] = true;
   if (typeof s.color === 'string' && COLOR.test(s.color)) out.color = s.color.toLowerCase();
   if (s.align === 'center' || s.align === 'right' || s.align === 'justify') out.align = s.align;
+  const paragraphs = normalizeParagraphAlign(s.paragraphAlign);
+  if (paragraphs) out.paragraphAlign = paragraphs;
   return Object.keys(out).length ? out : undefined;
+}
+
+type ParagraphAlign = NonNullable<OpponentReportNoteStyle['paragraphAlign']>;
+const ALIGNS = ['left', 'center', 'right', 'justify'] as const;
+
+/** Only valid entries; trailing "as the whole note" entries dropped; undefined when none is left. */
+export function normalizeParagraphAlign(raw: unknown): ParagraphAlign | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const list: ParagraphAlign = raw.map((entry) => ((ALIGNS as readonly unknown[]).includes(entry) ? (entry as ParagraphAlign[number]) : null));
+  while (list.length && list[list.length - 1] === null) list.pop();
+  return list.length ? list : undefined;
+}
+
+/** How a paragraph of the note is aligned: its own setting, else the whole note's. */
+export function paragraphAlignOf(style: OpponentReportNoteStyle | undefined, paragraph: number): OpponentReportNoteStyle['align'] {
+  const own = style?.paragraphAlign?.[paragraph];
+  if (own) return own === 'left' ? undefined : own;
+  return style?.align;
+}
+
+/** The alignment of the paragraphs from `first` to `last` set to `align` (the whole note's alignment is kept as it is). */
+export function setParagraphsAlign(style: OpponentReportNoteStyle | undefined, first: number, last: number, align: 'left' | 'center' | 'right' | 'justify', paragraphCount: number): OpponentReportNoteStyle | undefined {
+  const list: Array<ParagraphAlign[number]> = Array.from({ length: Math.max(paragraphCount, last + 1) }, (_, index) => style?.paragraphAlign?.[index] ?? null);
+  for (let index = first; index <= last; index += 1) list[index] = align;
+  return normalizeNoteStyle({ ...style, paragraphAlign: list });
+}
+
+/**
+ * The paragraph alignment after the text was edited: paragraphs before the edit keep their place, those after
+ * it follow the lines added or removed, and an edit inside one paragraph changes nothing.
+ */
+export function shiftParagraphAlign(aligns: OpponentReportNoteStyle['paragraphAlign'], before: string, after: string): OpponentReportNoteStyle['paragraphAlign'] {
+  if (!aligns?.length || before === after) return aligns;
+  const previous = before.split('\n'), next = after.split('\n');
+  let head = 0;
+  while (head < previous.length && head < next.length && previous[head] === next[head]) head += 1;
+  let tail = 0;
+  while (tail < previous.length - head && tail < next.length - head && previous[previous.length - 1 - tail] === next[next.length - 1 - tail]) tail += 1;
+  const middleAfter = next.length - head - tail;
+  const shifted: ParagraphAlign = Array.from({ length: next.length }, () => null);
+  aligns.forEach((entry, index) => {
+    if (entry === null || index >= previous.length) return;
+    if (index < head) shifted[index] = entry;
+    else if (index >= previous.length - tail) shifted[index + next.length - previous.length] = entry;
+    else if (index - head < middleAfter) shifted[index] = entry;
+  });
+  return normalizeParagraphAlign(shifted);
 }
 
 export const noteSizeOf = (style: OpponentReportNoteStyle | undefined): NoteSize => style?.size ?? 'normal';

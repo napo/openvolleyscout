@@ -1,5 +1,5 @@
 import type { OpponentReport, OpponentReportBooklet, OpponentReportComponentId, OpponentReportNoteRuns, OpponentReportNoteStyle } from '@src/domain/opponent-report/types';
-import { NOTE_SIZE_SCALE, normalizeNoteStyle, noteSizeOf, styledUbuntuMeasure } from './note-style';
+import { NOTE_SIZE_SCALE, normalizeNoteStyle, paragraphAlignOf, noteSizeOf, styledUbuntuMeasure } from './note-style';
 import { layoutNoteRuns, noteRunsFor, trimNoteRuns, type NoteLayoutLine } from './note-runs';
 import { opponentReportTitle } from './report-title';
 import { reportComponentOrder } from './report-components';
@@ -63,6 +63,14 @@ export function wrapBookletText(text: string, width: number, size: number, measu
     result.push(line.trimEnd());
   }
   return result;
+}
+/** The note broken into lines by paragraph (a line break of the note ends a paragraph), each line knowing its paragraph. */
+export function wrapNoteParagraphs(body: string, width: number, size: number, measure?: (value: string, size: number) => number): Array<{ text: string; paragraph: number; ends: boolean }> {
+  return body.split('\n').flatMap((paragraph, index) => {
+    const lines = wrapBookletText(paragraph, width, size, measure);
+    const list = lines.length ? lines : [''];
+    return list.map((text, lineIndex) => ({ text, paragraph: index, ends: lineIndex === list.length - 1 }));
+  });
 }
 function svgText(x: number, y: number, value: string, size = 8, bold = false, fill = color): string {
   return `<text x="${x}" y="${y}" font-size="${size}"${bold ? ' font-weight="bold"' : ''} fill="${fill}" xml:space="preserve">${xml(value)}</text>`;
@@ -563,20 +571,20 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
               noteCards.push({ id: card.note.id, page, x, y, width: cw, height: ch, fits, lines: laid.length, capacity });
               page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
               // A longer note shows its start and continues, whole, in the staff notes.
-              const shown = fits ? laid : [...laid.slice(0, capacity - 1), { segments: [{ text: '…', bold: false, italic: false, underline: false, strike: false, size, width: measure('…', size) / UBUNTU_MEASURE_SAFETY }], width: measure('…', size) / UBUNTU_MEASURE_SAFETY, size }];
+              const shown = fits ? laid : [...laid.slice(0, capacity - 1), { segments: [{ text: '…', bold: false, italic: false, underline: false, strike: false, size, width: measure('…', size) / UBUNTU_MEASURE_SAFETY }], width: measure('…', size) / UBUNTU_MEASURE_SAFETY, size, paragraph: Number.MAX_SAFE_INTEGER, endsParagraph: true }];
               let top = boxY + 4;
-              shown.forEach((line, lineIndex) => { page.elements.push(styledNoteRunLine(line, boxX + pad, boxWidth - 2 * pad, top + line.size, style?.align, theme.ink, lineIndex === shown.length - 1)); top += lineStep(line); });
+              shown.forEach((line) => { page.elements.push(styledNoteRunLine(line, boxX + pad, boxWidth - 2 * pad, top + line.size, paragraphAlignOf(style, line.paragraph), theme.ink, line.endsParagraph)); top += lineStep(line); });
             } else {
-            const noteLines = wrapBookletText(card.note.body, boxWidth - 2 * pad, size, measure);
+            const noteLines = wrapNoteParagraphs(card.note.body, boxWidth - 2 * pad, size, measure);
             const capacity = Math.max(1, Math.floor((boxHeight - 6) / step));
             const fits = noteLines.length <= capacity;
             // A longer note shows its start and continues, whole, in the staff notes.
-            const shown = fits ? noteLines : [...noteLines.slice(0, capacity - 1), '…'];
+            const shown = fits ? noteLines : [...noteLines.slice(0, capacity - 1), { text: '…', paragraph: Number.MAX_SAFE_INTEGER, ends: true }];
             if (fits) notesInBox.add(card.note.id);
             noteCards.push({ id: card.note.id, page, x, y, width: cw, height: ch, fits, lines: noteLines.length, capacity });
             page.elements.push(`<rect x="${boxX}" y="${boxY}" width="${boxWidth}" height="${boxHeight}" rx="3" fill="${theme.soft}" stroke="${theme.border}" stroke-width=".6" data-court-note="${xml(card.note.id)}"/>`);
-            if (!style) page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line, size)));
-            else page.elements.push(...shown.map((line, j) => styledNoteLine(line, boxX + pad, boxWidth - 2 * pad, boxY + 4 + size + j * step, size, style, measure, theme.ink, j === shown.length - 1)));
+            if (!style) page.elements.push(...shown.map((line, j) => text(boxX + pad, boxY + 4 + size + j * step, line.text, size)));
+            else page.elements.push(...shown.map((line, j) => styledNoteLine(line.text, boxX + pad, boxWidth - 2 * pad, boxY + 4 + size + j * step, size, { ...style, align: paragraphAlignOf(style, line.paragraph) }, measure, theme.ink, line.ends)));
             }
           }
           const sampleY = card.descriptionBelow ? y + courtTop + Math.max(drawingHeight, rowHeight) + 12 + sampleShift : y + ch - visibleSample.length * 8;

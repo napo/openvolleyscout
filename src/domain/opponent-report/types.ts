@@ -245,6 +245,11 @@ export interface OpponentReportNoteStyle {
   color?: string;
   /** Absent = left. 'justify' spreads the full lines of a paragraph over the width; its last line and short lines stay left. */
   align?: 'center' | 'right' | 'justify';
+  /**
+   * Alignment of single paragraphs (the lines between two line breaks of the note), by position in the note:
+   * a paragraph with an entry uses it instead of `align`; null or no entry = as the whole note.
+   */
+  paragraphAlign?: Array<'left' | 'center' | 'right' | 'justify' | null>;
 }
 
 /** A key confirmed (possibly edited) from a suggestion, or written by hand. */

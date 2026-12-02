@@ -3443,6 +3443,7 @@ export const en = {
   noteStyleAlignCenter: "Centre",
   noteStyleAlignRight: "Align right",
   noteStyleAlignJustify: "Justify",
+  noteStyleAlignParagraph: "Alignment applies to the paragraph where the cursor is (or to the selected ones).",
   noteStyleColor: "Text colour",
   noteStyleColorTheme: "Colour of the print theme",
   noteStyleColorBlack: "Black",

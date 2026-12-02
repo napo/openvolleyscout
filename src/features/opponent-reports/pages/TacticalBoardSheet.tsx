@@ -14,6 +14,7 @@ import type { KeySuggestion } from '../model/report-keys';
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { NoteStyleToolbar } from './NoteStyleToolbar';
 import { normalizeNoteStyle } from '../model/note-style';
+import { paragraphAlignOf, setParagraphsAlign, shiftParagraphAlign } from '../model/note-style';
 import { applyNoteRunPatch, noteRunsFor, normalizeNoteRuns, selectionNoteLook, shiftNoteRuns } from '../model/note-runs';
 import { NotePrintPreview, readNotePreviewLayout, saveNotePreviewLayout, type NotePreviewLayout } from './NotePrintPreview';
 import { ActionIcon } from '@src/components/ActionIcon';
@@ -271,6 +272,8 @@ export function TacticalBoardSheet({
   const [notePreviewLayout, setNotePreviewLayout] = useState<NotePreviewLayout>(readNotePreviewLayout);
   const [focusedNote, setFocusedNote] = useState<string | null>(null);
   // Text selected in a note field (and the text it was selected in): the style buttons then change only that text.
+  // Where the cursor was last in a note field (kept when the field loses focus to the style buttons).
+  const [noteCaret, setNoteCaret] = useState<{ pieceId: string; start: number; end: number; text: string } | null>(null);
   const [noteSelection, setNoteSelection] = useState<{ pieceId: string; start: number; end: number; text: string } | null>(null);
   const deferredReport = useDeferredValue(report);
   const deferredView = useDeferredValue(view);
@@ -279,7 +282,7 @@ export function TacticalBoardSheet({
   // The note of an attacker's chart or of a chart of an extra sheet (defence systems) is printed in a box beside it.
   const noteBoxCandidate = (piece: ResolvedBoardPiece) => Boolean(piece.court)
     && ((piece.sheetId === 'attackers' && piece.kind === 'player-card') || piece.kind === 'extra-sheet');
-  const notePreviewWanted = selected === 'attackers' && activePieces.some((piece) => noteBoxCandidate(piece)
+  const notePreviewWanted = (selected === 'attackers' || selected === 'board') && activePieces.some((piece) => noteBoxCandidate(piece)
     && (piece.note.trim() || focusedNote === piece.id || report.staffNoteEdits?.[`${piece.id}:note`] !== undefined));
   // Built after the change is painted (deferred), only while a preview is on screen; never per key.
   const notePlan = useMemo(
@@ -1111,13 +1114,24 @@ export function TacticalBoardSheet({
                     onSelect={(event) => {
                       const field = event.currentTarget;
                       setNoteSelection(field.selectionEnd > field.selectionStart ? { pieceId: piece.id, start: field.selectionStart, end: field.selectionEnd, text: field.value } : null);
+                      // Where the cursor is (also with nothing selected): the alignment buttons act on its paragraph.
+                      setNoteCaret({ pieceId: piece.id, start: field.selectionStart, end: field.selectionEnd, text: field.value });
                     }}
                     value={piece.note}
-                    // The note shows the alignment chosen for it (left, centred, right, justified), as it will print.
-                    style={{ textAlign: normalizeNoteStyle(report.pieceEdits?.[piece.id]?.noteStyle)?.align ?? 'left' }}
                     onCommit={(value) => {
+                      // Alignments of single paragraphs follow their paragraphs when lines are added or removed.
+                      const withShiftedAlign = (current: typeof report) => {
+                        const whole = normalizeNoteStyle(current.pieceEdits?.[piece.id]?.noteStyle);
+                        if (!whole?.paragraphAlign) return current;
+                        return updateBoardPieceEdit(current, piece.id, (prev) => {
+                          const style = normalizeNoteStyle(prev?.noteStyle);
+                          const next = normalizeNoteStyle({ ...style, paragraphAlign: shiftParagraphAlign(style?.paragraphAlign, piece.note, value) });
+                          const { noteStyle: _old, ...rest } = prev ?? {};
+                          return next ? { ...rest, noteStyle: next } : rest;
+                        });
+                      };
                       if (piece.kind === 'extra-sheet' && piece.drawingId) {
-                        update((current) => ({
+                        update((current) => withShiftedAlign({
                           ...current,
                           drawings: updateTacticalDrawing(current.drawings ?? [], piece.drawingId!, (d) => ({
                             ...d,
@@ -1129,7 +1143,10 @@ export function TacticalBoardSheet({
                           // Styled parts follow their words when the text changes.
                           const { noteRuns: previousRuns, ...rest } = prev ?? {};
                           const runs = shiftNoteRuns(normalizeNoteRuns(previousRuns), value);
-                          return { ...rest, note: value, ...(runs ? { noteRuns: runs } : {}) };
+                          const style = normalizeNoteStyle(prev?.noteStyle);
+                          const shifted = style?.paragraphAlign ? normalizeNoteStyle({ ...style, paragraphAlign: shiftParagraphAlign(style.paragraphAlign, piece.note, value) }) : style;
+                          const { noteStyle: _style, ...withoutStyle } = rest as typeof rest & { noteStyle?: unknown };
+                          return { ...withoutStyle, note: value, ...(runs ? { noteRuns: runs } : {}), ...(shifted ? { noteStyle: shifted } : {}) };
                         }));
                       }
                     }}
@@ -1141,8 +1158,22 @@ export function TacticalBoardSheet({
                     const whole = normalizeNoteStyle(edit?.noteStyle);
                     const selection = noteSelection && noteSelection.pieceId === piece.id ? noteSelection : null;
                     const parts = noteRunsFor(edit?.noteRuns, piece.note);
+                    // The paragraphs the cursor (or the selection) touches: the alignment buttons act on them.
+                    const caret = noteCaret && noteCaret.pieceId === piece.id && noteCaret.text === piece.note ? noteCaret : null;
+                    const paragraphCount = piece.note.split('\n').length;
+                    const firstParagraph = caret ? caret.text.slice(0, caret.start).split('\n').length - 1 : 0;
+                    const lastParagraph = caret ? caret.text.slice(0, caret.end > caret.start && caret.text[caret.end - 1] === '\n' ? caret.end - 1 : caret.end).split('\n').length - 1 : 0;
+                    const paragraphs = paragraphCount > 1 && caret ? {
+                      current: (paragraphAlignOf(whole, firstParagraph) ?? 'left') as 'left' | 'center' | 'right' | 'justify',
+                      onPick: (align: 'left' | 'center' | 'right' | 'justify') => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {
+                        const next = setParagraphsAlign(normalizeNoteStyle(prev?.noteStyle), firstParagraph, Math.max(firstParagraph, lastParagraph), align, paragraphCount);
+                        const { noteStyle: _style, ...rest } = prev ?? {};
+                        return next ? { ...rest, noteStyle: next } : rest;
+                      })),
+                    } : undefined;
                     return (
                       <NoteStyleToolbar
+                        paragraphs={paragraphs}
                         style={selection ? selectionNoteLook(parts, selection.text, selection.start, selection.end, whole) : whole}
                         hasParts={Boolean(parts)}
                         onClearParts={() => update((current) => updateBoardPieceEdit(current, piece.id, (prev) => {

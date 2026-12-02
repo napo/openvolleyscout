@@ -3440,6 +3440,7 @@ export const ar = {
   noteStyleAlignCenter: "توسيط",
   noteStyleAlignRight: "محاذاة لليمين",
   noteStyleAlignJustify: "ضبط",
+  noteStyleAlignParagraph: "ينطبق المحاذاة على الفقرة التي يوجد فيها المؤشر (أو على الفقرات المحددة).",
   noteStyleColor: "لون النص",
   noteStyleColorTheme: "لون سمة الطباعة",
   noteStyleColorBlack: "أسود",

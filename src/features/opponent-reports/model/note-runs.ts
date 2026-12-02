@@ -146,7 +146,7 @@ export function applyNoteRunPatch(rich: OpponentReportNoteRuns | undefined, text
 // ── Layout of a note with runs ──
 
 export interface NoteSegment { text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean; color?: string; size: number; width: number }
-export interface NoteLayoutLine { segments: NoteSegment[]; /** Width as printed, without the safety margin. */ width: number; /** The largest size on the line. */ size: number }
+export interface NoteLayoutLine { segments: NoteSegment[]; /** Width as printed, without the safety margin. */ width: number; /** The largest size on the line. */ size: number; /** The paragraph of the note this line belongs to (counting from 0). */ paragraph: number; /** The last line of its paragraph. */ endsParagraph: boolean }
 
 interface Glyph { ch: string; look: ResolvedNoteLook; size: number; width: number }
 
@@ -172,10 +172,12 @@ export function layoutNoteRuns(
     i += ch.length;
   }
   const lines: Glyph[][] = [];
+  const lineParagraph: Array<{ paragraph: number; ends: boolean }> = [];
   const trimEnd = (line: Glyph[]) => { while (line.length && /\s/.test(line[line.length - 1].ch)) line.pop(); return line; };
   const paragraphs: Glyph[][] = [[]];
   for (const glyph of glyphs) { if (glyph.ch === '\n') paragraphs.push([]); else paragraphs[paragraphs.length - 1].push(glyph); }
-  for (const paragraph of paragraphs) {
+  paragraphs.forEach((paragraph, paragraphIndex) => {
+    const firstLine = lines.length;
     let line: Glyph[] = [], used = 0;
     const tokens: Glyph[][] = [];
     for (const glyph of paragraph) {
@@ -192,8 +194,9 @@ export function layoutNoteRuns(
       }
     }
     lines.push(trimEnd(line));
-  }
-  return lines.map((line) => {
+    for (let index = firstLine; index < lines.length; index += 1) lineParagraph[index] = { paragraph: paragraphIndex, ends: index === lines.length - 1 };
+  });
+  return lines.map((line, lineIndex) => {
     const segments: NoteSegment[] = [];
     for (const glyph of line) {
       const last = segments[segments.length - 1];
@@ -202,6 +205,6 @@ export function layoutNoteRuns(
         last.text += glyph.ch; last.width += glyph.width / safety;
       } else segments.push({ text: glyph.ch, bold, italic, underline, strike, ...(color ? { color } : {}), size: glyph.size, width: glyph.width / safety });
     }
-    return { segments, width: segments.reduce((n, s) => n + s.width, 0), size: line.length ? Math.max(...line.map((g) => g.size)) : baseSize };
+    return { segments, width: segments.reduce((n, s) => n + s.width, 0), size: line.length ? Math.max(...line.map((g) => g.size)) : baseSize, paragraph: lineParagraph[lineIndex].paragraph, endsParagraph: lineParagraph[lineIndex].ends };
   });
 }

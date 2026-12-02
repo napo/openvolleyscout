@@ -3440,6 +3440,7 @@ export const es = {
   noteStyleAlignCenter: "Centrar",
   noteStyleAlignRight: "Alinear a la derecha",
   noteStyleAlignJustify: "Justificar",
+  noteStyleAlignParagraph: "La alineación se aplica al párrafo donde está el cursor (o a los seleccionados).",
   noteStyleColor: "Color del texto",
   noteStyleColorTheme: "Color del tema de impresión",
   noteStyleColorBlack: "Negro",

@@ -3434,6 +3434,7 @@ export const tr = {
   noteStyleAlignCenter: "Ortala",
   noteStyleAlignRight: "Sağa hizala",
   noteStyleAlignJustify: "İki yana yasla",
+  noteStyleAlignParagraph: "Hizalama imlecin bulunduğu paragrafa (veya seçili paragraflara) uygulanır.",
   noteStyleColor: "Metin rengi",
   noteStyleColorTheme: "Yazdırma temasının rengi",
   noteStyleColorBlack: "Siyah",

@@ -3440,6 +3440,7 @@ export const ro = {
   noteStyleAlignCenter: "Centrat",
   noteStyleAlignRight: "Aliniere la dreapta",
   noteStyleAlignJustify: "Aliniere justificată",
+  noteStyleAlignParagraph: "Alinierea se aplică paragrafului în care se află cursorul (sau celor selectate).",
   noteStyleColor: "Culoarea textului",
   noteStyleColorTheme: "Culoarea temei de tipărire",
   noteStyleColorBlack: "Negru",

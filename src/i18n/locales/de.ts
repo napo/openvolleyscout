@@ -3438,6 +3438,7 @@ export const de = {
   noteStyleAlignCenter: "Zentriert",
   noteStyleAlignRight: "Rechtsbündig",
   noteStyleAlignJustify: "Blocksatz",
+  noteStyleAlignParagraph: "Die Ausrichtung gilt für den Absatz, in dem der Cursor steht (oder für die markierten).",
   noteStyleColor: "Textfarbe",
   noteStyleColorTheme: "Farbe des Druckthemas",
   noteStyleColorBlack: "Schwarz",

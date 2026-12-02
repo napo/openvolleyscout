@@ -3438,6 +3438,7 @@ export const zh = {
   noteStyleAlignCenter: "居中",
   noteStyleAlignRight: "右对齐",
   noteStyleAlignJustify: "两端对齐",
+  noteStyleAlignParagraph: "对齐方式适用于光标所在的段落（或所选段落）。",
   noteStyleColor: "文字颜色",
   noteStyleColorTheme: "打印主题的颜色",
   noteStyleColorBlack: "黑色",

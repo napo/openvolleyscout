@@ -790,3 +790,23 @@ describe('zone analysis pages',()=>{
     }
   });
 });
+
+describe('alignment of single paragraphs of a note',()=>{
+  it('aligns each paragraph on its own: the note default for the others, its own setting for the chosen one',()=>{
+    const {report,view}=fixture();
+    const drawing=buildDefenseSystemDrawing({id:'sheet-p1',title:'Defence from zone 2 · Para',group:'from2',slots:factoryDefenseScheme('from2')});
+    const xs=(noteStyle:Record<string,unknown>|undefined)=>{
+      const withNote={...report,drawings:[{...drawing,note:'AAAA\nBBBB'}],pieceEdits:noteStyle?{'extra:sheet-p1':{noteStyle}}:undefined,booklet:{...report.booklet!,format:'custom' as const,base:'extended' as const,includeBoardExtras:true}};
+      const page=buildReportBooklet(withNote as never,view,t).pages.find(p=>p.includes('data-court-note="extra:sheet-p1:note"'))!;
+      const at=(word:string)=>Number(new RegExp(`<text x="([\\d.]+)"[^>]*>${word}</text>`).exec(page)?.[1]);
+      return {a:at('AAAA'),b:at('BBBB')};
+    };
+    const plain=xs({size:'small'});
+    expect(plain.a).toBe(plain.b);
+    const mixed=xs({size:'small',paragraphAlign:[null,'right']});
+    expect(mixed.a).toBe(plain.a);
+    expect(mixed.b).toBeGreaterThan(mixed.a);
+    const all=xs({size:'small',align:'right',paragraphAlign:['left']});
+    expect(all.b).toBeGreaterThan(all.a);
+  });
+});
