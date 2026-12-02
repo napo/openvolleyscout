@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.59.2 - 2026-12-02
+
+### Added
+- Scouting: a Redo button (Ctrl+Y) next to Undo puts back the action you just undid, one step at a time, as long as you have not recorded anything new. Undo itself still goes back one action at a time until there is nothing left.
+- Video: playback speed 0.75x, and keys for the video outside text fields: Left and Right arrows jump 5 seconds back or forward (with Shift, 10 seconds), Up and Down change the speed.
+- In the Tags pad, the F key now explains that Freeball is the free ball you receive (as in DataVolley), and the scouting guide says the same.
+
+### Changed
+- Tags pad, full set: Cover is always among the skills. In the reduced set it still appears only when the details are switched on.
+- The length of a set in the match report and in the exported DataVolley file now follows the video when the match was scouted with the video open, so pauses, phone calls and replays no longer make a set last more than an hour. Without video the length is calculated as before, and imported matches keep their own lengths.
+
+### Fixed
+- Video: after starting the video from the list of codes the play button now shows "pause"; after finishing a set the video no longer starts again from the beginning in the next one; and the video is visible while you enter the lineup.
+- Video in its own window: the video section on the main screen now closes by itself, so the scouting buttons get their room back, and the "Video" button brings the video back with one tap.
+- Notes: a tag typed in the first field is saved even if you do not press Add, and the two fields are now named "New custom tag" and "Written note".
+- The opponent tactical analysis panel now has a clear close button, and Esc closes it.
+
 ## 0.59.1 - 2026-12-02
 
 ### Added
