@@ -844,3 +844,25 @@ describe('general notes with a look of their own',()=>{
     expect(stale).not.toMatch(/font-weight="bold"[^>]*fill="#dc2626"[^>]*>BOLDPART</);
   });
 });
+
+describe('priorities with a look of their own',()=>{
+  it('prints a priority with its look, keeps the label and the tint, and leaves the others as always',()=>{
+    for(const a4 of [false,true]){
+      const {report}=fixture();
+      report.keys=[
+        {id:'k1',source:'custom',text:'Serve on number seven'},
+        {id:'k2',source:'custom',text:'Block the line'},
+        {id:'k3',source:'custom',text:'Defend deep'},
+      ];
+      const viewOf=(r:typeof report)=>buildReportView(r,computeOpponentReportMetrics([]),[],DEFAULT_THRESHOLDS,t,DEFAULT_RECEPTION_SYSTEM_BLOCK,computeAttackingReportMetrics([]));
+      const before=buildReportBooklet(report,viewOf(report),t,'',{a4});
+      const styledReport={...report,keys:[{...report.keys![0],style:{bold:true,color:'#dc2626'}},...report.keys!.slice(1)]};
+      const after=buildReportBooklet(styledReport,viewOf(styledReport),t,'',{a4});
+      const keysPage=(plan:{pages:string[]})=>plan.pages.find(page=>page.includes('Block the line'))!;
+      expect(keysPage(after),`a4=${a4} bold`).toMatch(/font-weight="bold"[^>]*fill="#dc2626"[^>]*>Serve on number seven</);
+      expect(keysPage(after),`a4=${a4} others`).toContain('>Block the line<');
+      expect(keysPage(after),`a4=${a4} label`).toContain(`1. ${en.priorityPrimary}`);
+      expect(keysPage(before)).not.toMatch(/fill="#dc2626"[^>]*>Serve on number seven</);
+    }
+  });
+});

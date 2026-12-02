@@ -261,6 +261,9 @@ export interface OpponentReportKey {
   /** Language-independent automatic wording; text is the coach's override/fallback. */
   suggestion?: { kind: string; params: Record<string, string | number>; sample: number };
   includeInPrint?: boolean;
+  /** The look of this priority as printed (size, weight, colour, alignment) and of parts of it. */
+  style?: OpponentReportNoteStyle;
+  runs?: OpponentReportNoteRuns;
 }
 
 export interface OpponentReportBooklet {

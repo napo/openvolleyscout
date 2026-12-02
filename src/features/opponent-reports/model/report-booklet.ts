@@ -449,28 +449,34 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
       draw: (x, baseline) => styledNoteLine(line.text, x, width, baseline - 8.5 + size, size, { ...style, align: paragraphAlignOf(style, line.paragraph) }, measure, theme.ink, line.ends),
     }));
   };
-  const prose = (title: string, paragraphs: Array<{ body: string; primary?: boolean; label?: string; /** The note as the coach styled it: `heading` printed plain above `body`. */ styled?: { heading: string; look: NoteLook } }>) => {
+  const prose = (title: string, paragraphs: Array<{ body: string; primary?: boolean; label?: string; /** The text as the coach styled it: `heading` (may be empty) printed plain above `body`. */ styled?: { heading: string; look: NoteLook } }>) => {
     let page = add(title), y = TOP;
     for (const paragraph of paragraphs) {
       if (paragraph.styled) {
         const blockWidth = WIDTH - 18;
+        // A block with a label (the priorities) has it above the text and a tint behind, as the plain ones.
+        const top = paragraph.label ? 27 : 15, bottomPad = paragraph.label ? 25 : 16;
         const lines = [
-          ...wrapBookletText(paragraph.styled.heading, blockWidth, 8.5).map((line) => ({ height: 12, draw: (x: number, baseline: number) => text(x, baseline, line, 8.5) })),
+          ...(paragraph.styled.heading ? wrapBookletText(paragraph.styled.heading, blockWidth, 8.5).map((line) => ({ height: 12, draw: (x: number, baseline: number) => text(x, baseline, line, 8.5) })) : []),
           ...styledProseLines(paragraph.body, paragraph.styled.look, blockWidth),
         ];
-        let next = 0;
+        let next = 0, firstBlock = true;
         while (next < lines.length) {
           // As many lines as fit below the last note; a page that is still empty takes at least one.
           let used = 0, count = 0;
-          while (next + count < lines.length && y + 8 + used + lines[next + count].height <= BOTTOM - 8) { used += lines[next + count].height; count += 1; }
+          while (next + count < lines.length && y + bottomPad + used + lines[next + count].height <= BOTTOM - 8) { used += lines[next + count].height; count += 1; }
           if (count === 0) {
             if (y > TOP) { page = add(title); y = TOP; continue; }
             used = lines[next].height; count = 1;
           }
-          let baseline = y + 15;
+          const height = Math.max(34, used + bottomPad);
+          if (paragraph.primary) page.elements.push(`<rect x="${M}" y="${y}" width="${WIDTH}" height="${height}" rx="5" fill="${theme.accentSoft}"/>`);
+          if (paragraph.label && firstBlock) page.elements.push(text(M + 8, y + 13, paragraph.label, 8, true, theme.accent));
+          let baseline = y + top;
           for (const line of lines.slice(next, next + count)) { page.elements.push(line.draw(M + 8, baseline)); baseline += line.height; }
-          y += Math.max(34, used + 16) + 8;
+          y += height + 8;
           next += count;
+          firstBlock = false;
           if (next < lines.length) { page = add(title); y = TOP; }
         }
         continue;
@@ -820,7 +826,15 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
 
   const keys = catalog.get(PIECE_KEYS_MAIN);
   const legacyItems = report.pieceEdits?.[PIECE_KEYS_MAIN]?.items;
-  const printable = legacyItems ? legacyItems.slice(0, 5).map((body, index) => ({ body, index })) : view.keys.slice(0, 5).flatMap((key, index) => index < 3 || key.includeInPrint !== false ? [{ body: key.text + (key.sample !== undefined ? ` (${key.sampleText ?? t('opponentReportKeySample', { n: key.sample })})` : ''), index }] : []);
+  const printable = legacyItems ? legacyItems.slice(0, 5).map((body, index) => ({ body, index, look: undefined as NoteLook | undefined })) : view.keys.slice(0, 5).flatMap((key, index) => {
+    if (index >= 3 && key.includeInPrint === false) return [];
+    const body = key.text + (key.sample !== undefined ? ` (${key.sampleText ?? t('opponentReportKeySample', { n: key.sample })})` : '');
+    // Parts with their own look were made on the text of the priority; the sample after it prints as usual.
+    const parts = noteRunsFor(key.runs, key.text);
+    const style = normalizeNoteStyle(key.style);
+    const look: NoteLook | undefined = style || parts ? { ...(style ? { style } : {}), ...(parts ? { runs: { text: body, runs: parts.runs } } : {}) } : undefined;
+    return [{ body, index, look }];
+  });
   // Reaction after a conceded break: a short block under the priorities in every layout.
   const breakReaction = catalog.get(PIECE_OVERVIEW_BREAK_REACTION);
   const breakTable = breakReaction?.table ?? view.overview.breakReaction;
@@ -1029,7 +1043,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   }
   if (showKeys) {
     prose(keys?.title ?? t('opponentReportSheet_keys'), [
-      ...(printable.length ? printable.map(({ body, index }) => ({ body, primary: index < 3, label: `${index + 1}. ${t(index < 3 ? 'priorityPrimary' : 'prioritySecondary')}` })) : [{ body: t('opponentReportKeysNoProposals') }]),
+      ...(printable.length ? printable.map(({ body, index, look }) => ({ body, primary: index < 3, label: `${index + 1}. ${t(index < 3 ? 'priorityPrimary' : 'prioritySecondary')}`, ...(look ? { styled: { heading: '', look } } : {}) })) : [{ body: t('opponentReportKeysNoProposals') }]),
       ...(breakLines.length ? [{ body: breakLines.join('\n'), label: breakReaction?.title ?? t('opponentReportBreakReaction') }] : []),
       ...(indicatorBody ? [{ body: indicatorBody, label: t('opponentReportTeamIndicators') }] : []),
     ]);

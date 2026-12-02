@@ -9,7 +9,7 @@ import { placeSvgLabels } from '@src/lib/utils/svg-label-placement';
 import { athletePoseForRole, type AthletePose } from '@src/components/athlete-silhouettes/athlete-silhouettes';
 import { attackerViewFilterLabel } from './attacker-view-label';
 import { reportPriorities, priorityText } from './report-priorities';
-import type { OpponentReport } from '@src/domain/opponent-report/types';
+import type { OpponentReport, OpponentReportNoteRuns, OpponentReportNoteStyle } from '@src/domain/opponent-report/types';
 import type { CourtPosition } from '@src/domain/common/enums';
 import type { ReceptionSystemBlock } from '@src/domain/systems/types';
 import {
@@ -56,7 +56,7 @@ export interface ViewTable {
 
 export interface ReportView {
   advice?: Record<string, string>;
-  keys: { id?: string; text: string; source: 'confirmed' | 'suggested'; sample?: number; sampleText?: string; includeInPrint?: boolean }[];
+  keys: { id?: string; text: string; source: 'confirmed' | 'suggested'; sample?: number; sampleText?: string; includeInPrint?: boolean; style?: OpponentReportNoteStyle; runs?: OpponentReportNoteRuns }[];
   overview: {
     rotations: ViewTable;
     strengths: string[];
@@ -400,6 +400,8 @@ export function resolveReportKeys(
     sample: key.source === 'auto' ? key.suggestion?.sample : undefined,
     sampleText: key.source === 'auto' && key.suggestion ? keySampleText(key.suggestion, t) : undefined,
     includeInPrint: key.includeInPrint,
+    ...(key.style ? { style: key.style } : {}),
+    ...(key.runs ? { runs: key.runs } : {}),
   }));
 }
 
