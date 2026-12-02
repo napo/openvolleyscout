@@ -960,6 +960,8 @@ export const ja = {
   addPointToTeam: "{{team}} に得点を追加",
   undoAction: "取り消し",
   undoActionShortcutHint: "直前の入力を取り消す（Ctrl+Z / ⌘Z）",
+  redoAction: 'やり直し',
+  redoActionShortcutHint: '取り消した操作を元に戻す（Ctrl+Y / ⌘Y）',
   undoGroupedAction: "直前の操作を取り消す",
   undoForTeam: "{{team}} の直前の得点を取り消す",
   undoLastPoint: "直前の得点を取り消す",

@@ -958,6 +958,8 @@ export const zh = {
   addPointToTeam: '将点添加到 {{team}}',
   undoAction: '撤消',
   undoActionShortcutHint: '撤消上次侦察操作 (Ctrl+Z / ⌘Z)',
+  redoAction: '重做',
+  redoActionShortcutHint: '恢复已撤销的操作（Ctrl+Y / ⌘Y）',
   undoGroupedAction: '撤消上次操作',
   undoForTeam: '撤消 {{team}} 的最后一点',
   undoLastPoint: '撤消最后一点',

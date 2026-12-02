@@ -960,6 +960,8 @@ export const es = {
   addPointToTeam: 'Añadir punto a {{team}}',
   undoAction: 'Deshacer',
   undoActionShortcutHint: 'Deshacer última acción (Ctrl+Z / ⌘Z)',
+  redoAction: 'Rehacer',
+  redoActionShortcutHint: 'Volver a poner la acción deshecha (Ctrl+Y / ⌘Y)',
   undoGroupedAction: 'Deshacer última acción',
   undoForTeam: 'Deshacer punto {{team}}',
   undoLastPoint: 'Deshacer último punto',

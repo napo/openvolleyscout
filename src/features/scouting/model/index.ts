@@ -1,4 +1,5 @@
 // Scouting feature model exports and shared types.
+import type { LiveRedoEntry } from './live-redo';
 import type { TeamSide } from '@src/domain/common/enums';
 import type { MatchEvent } from '@src/domain/events/types';
 import type { MatchProject } from '@src/domain/match/types';
@@ -23,6 +24,8 @@ export type ScoutingState = {
   liveMatch: LiveMatchState | null;
   activeConfig: ScoutingMatchConfig | null;
   undoStack: LiveUndoEntry[];
+  /** What the last Undo steps took away, for Redo. */
+  redoStack: LiveRedoEntry[];
   /**
    * Counts the times the event log was replaced as a whole (a code edited,
    * deleted or inserted, a lineup completed), not appended to. An edit can
@@ -66,6 +69,8 @@ export type ScoutingState = {
   /** Keeps the undo stack aligned after the event log was edited as a whole (code list). */
   realignUndoStack: (previousLog: readonly MatchEvent[], nextLog: readonly MatchEvent[]) => void;
   performGroupedUndo: () => ScoutingStoreActionResult;
+  /** Puts back what the last Undo took away. */
+  performRedo: () => ScoutingStoreActionResult;
 };
 
 export { useScoutingStore } from './scouting-store';

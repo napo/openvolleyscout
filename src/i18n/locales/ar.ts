@@ -960,6 +960,8 @@ export const ar = {
   addPointToTeam: 'إضافة نقطة لـ {{team}}',
   undoAction: 'تراجع',
   undoActionShortcutHint: 'التراجع عن آخر إجراء تحليل (Ctrl+Z / ⌘Z)',
+  redoAction: 'إعادة',
+  redoActionShortcutHint: 'استعادة الإجراء الذي تم التراجع عنه (Ctrl+Y / ⌘Y)',
   undoGroupedAction: 'التراجع عن آخر إجراء',
   undoForTeam: 'التراجع عن آخر نقطة لـ {{team}}',
   undoLastPoint: 'التراجع عن آخر نقطة',

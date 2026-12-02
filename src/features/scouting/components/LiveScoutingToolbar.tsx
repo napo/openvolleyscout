@@ -49,6 +49,8 @@ type LiveScoutingToolbarProps = {
   controlsDisabled: boolean;
   skillEditable: boolean;
   canUndo: boolean;
+  canRedo?: boolean;
+  onRedo?: () => void;
   canRemoveLastTouch?: boolean;
   canOpenEvents: boolean;
   onSkillChange: (skill: SkillType) => void;
@@ -123,6 +125,8 @@ export function LiveScoutingToolbar({
   controlsDisabled,
   skillEditable,
   canUndo,
+  canRedo = false,
+  onRedo,
   canRemoveLastTouch = false,
   canOpenEvents,
   onSkillChange,
@@ -362,6 +366,18 @@ export function LiveScoutingToolbar({
         >
           {t('undoAction')}
         </button>
+        {onRedo ? (
+          <button
+            type="button"
+            className="live-scouting-toolbar__action live-scouting-toolbar__action--undo-action"
+            aria-label={t('redoAction')}
+            title={t('redoActionShortcutHint')}
+            onClick={onRedo}
+            disabled={!canRedo}
+          >
+            {t('redoAction')}
+          </button>
+        ) : null}
         {onOpenNote ? (
           <button
             type="button"

@@ -999,6 +999,8 @@ export const en = {
   addPointToTeam: 'Add point to {{team}}',
   undoAction: 'Undo',
   undoActionShortcutHint: 'Undo last scouting action (Ctrl+Z / ⌘Z)',
+  redoAction: 'Redo',
+  redoActionShortcutHint: 'Put back the action you undid (Ctrl+Y / ⌘Y)',
   undoGroupedAction: 'Undo last action',
   undoForTeam: 'Undo last point for {{team}}',
   undoLastPoint: 'Undo last point',

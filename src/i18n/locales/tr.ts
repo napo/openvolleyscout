@@ -958,6 +958,8 @@ export const tr = {
   addPointToTeam: '{{team}} ye puan ekle',
   undoAction: 'Geri Al',
   undoActionShortcutHint: 'Son scouting eylemini geri al (Ctrl+Z / ⌘Z)',
+  redoAction: 'Yinele',
+  redoActionShortcutHint: 'Geri alınan işlemi geri koy (Ctrl+Y / ⌘Y)',
   undoGroupedAction: 'Son eylemi geri al',
   undoForTeam: '{{team}} için son puanı geri al',
   undoLastPoint: 'Son puanı geri al',

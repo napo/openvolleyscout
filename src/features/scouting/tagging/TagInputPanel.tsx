@@ -200,6 +200,8 @@ interface TagInputPanelProps {
   onUndo: () => void;
   onOpenNote?: () => void;
   canUndo: boolean;
+  canRedo?: boolean;
+  onRedo?: () => void;
   /** Records a substitution before the current rally; false when it is not allowed. */
   onSubstitute: (teamSide: TeamSide, playerOutId: string, playerInId: string) => boolean;
   /**
@@ -249,6 +251,8 @@ export function TagInputPanel({
   onUndo,
   onOpenNote,
   canUndo,
+  canRedo = false,
+  onRedo,
   onSubstitute,
   onLiberoReturn,
   onAssignJersey,
@@ -1107,6 +1111,11 @@ export function TagInputPanel({
             <button type="button" className="tag-input__undo" onClick={onUndo} disabled={!canUndo}>
               {t('undoAction')}
             </button>
+            {onRedo ? (
+              <button type="button" className="tag-input__undo" onClick={onRedo} disabled={!canRedo} title={t('redoActionShortcutHint')}>
+                {t('redoAction')}
+              </button>
+            ) : null}
             {onOpenNote ? (
               <button type="button" className="tag-input__note" onClick={onOpenNote} title={t('pointNoteTitle')}>
                 {t('pointNoteButton')}

@@ -958,6 +958,8 @@ export const sl = {
   addPointToTeam: 'Dodaj točko v {{team}}',
   undoAction: 'Razveljavi',
   undoActionShortcutHint: 'Razveljavi zadnje iskalno dejanje (Ctrl+Z / ⌘Z)',
+  redoAction: 'Ponovi',
+  redoActionShortcutHint: 'Povrni razveljavljeno dejanje (Ctrl+Y / ⌘Y)',
   undoGroupedAction: 'Razveljavi zadnje dejanje',
   undoForTeam: 'Razveljavi zadnjo točko za {{team}}',
   undoLastPoint: 'Razveljavi zadnjo točko',

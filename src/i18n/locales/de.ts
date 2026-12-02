@@ -958,6 +958,8 @@ export const de = {
   addPointToTeam: 'Punkt zu {{team}} hinzufügen',
   undoAction: 'Rückgängig machen',
   undoActionShortcutHint: 'Letzte Scouting-Aktion rückgängig machen (Strg+Z / ⌘Z)',
+  redoAction: 'Wiederholen',
+  redoActionShortcutHint: 'Rückgängig gemachte Aktion wiederherstellen (Strg+Y / ⌘Y)',
   undoGroupedAction: 'Letzte Aktion rückgängig machen',
   undoForTeam: 'Letzten Punkt für {{team}} rückgängig machen',
   undoLastPoint: 'Letzten Punkt rückgängig machen',

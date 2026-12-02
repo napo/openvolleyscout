@@ -960,6 +960,8 @@ export const ro = {
   addPointToTeam: 'Adaugă punct pentru {{team}}',
   undoAction: 'Anulează',
   undoActionShortcutHint: 'Anulează ultima acțiune de scouting (Ctrl+Z / ⌘Z)',
+  redoAction: 'Refă',
+  redoActionShortcutHint: 'Pune la loc acțiunea anulată (Ctrl+Y / ⌘Y)',
   undoGroupedAction: 'Anulează ultima acțiune',
   undoForTeam: 'Anulează ultimul punct pentru {{team}}',
   undoLastPoint: 'Anulează ultimul punct',

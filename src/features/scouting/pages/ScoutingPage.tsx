@@ -1,4 +1,5 @@
 import { Modal } from '@src/components/Modal';
+import { getRedoAvailable } from '../model/live-redo';
 import { discardMatch } from '@src/lib/utils/discarded-matches';
 import { formatPlayerLabel, getPlayerDisplayName } from '@src/domain/roster/helpers';
 import { ScoutingLockGate } from '@src/features/sync/cloud/ScoutingLockGate';
@@ -1610,6 +1611,13 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     showTransientCourtMessage(t('undoAction'));
   };
 
+  const handleRedo = () => {
+    const result = useScoutingStore.getState().performRedo();
+    if (!result.ok) return;
+    syncCourtStateFromLiveMatch();
+    showTransientCourtMessage(t('redoAction'));
+  };
+
   const handleRemoveLastTouch = () => {
     const touchBeingRemoved = useScoutingStore.getState().liveMatch?.currentRallyTouches.at(-1);
     const result = removeLastTouchFromCurrentRally();
@@ -2365,6 +2373,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   });
   const undoLastPointAvailability = getUndoLastPointAvailability(liveMatch);
   const groupedUndoAvailability = getGroupedUndoAvailability(liveMatch, undoStack);
+  const redoStack = useScoutingStore((state) => state.redoStack);
   const rallyCorrectionAvailability = getCurrentRallyCorrectionAvailability(liveMatch);
   const canRemoveLastTouch = rallyCorrectionAvailability.removeLastTouch.canApply;
   const latestUndoablePointTeamSide = undoLastPointAvailability.canApply
@@ -2378,6 +2387,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     : '';
   const scoreFeedbackTeamName = scoreFeedback?.teamSide === 'home' ? homeTeamName : awayTeamName;
   const canEditLiveScore = activeStage === 'live_rally' && Boolean(liveMatch?.isSetStarted) && !isAceVictimSelection;
+  const canRedo = canEditLiveScore && Boolean(liveMatch) && getRedoAvailable(redoStack, liveMatch?.eventLog ?? []);
 
   const leftTeamCurrentSetStats = leftTeamSide === 'home' ? homeTeamCurrentSetStats : awayTeamCurrentSetStats;
   const rightTeamCurrentSetStats = rightTeamSide === 'home' ? homeTeamCurrentSetStats : awayTeamCurrentSetStats;
@@ -3211,6 +3221,8 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                   onCommitTouches={handleTouchesCommitted}
                   onFinalizeRally={finalizeRally}
                   onUndo={handleGroupedUndo}
+                  onRedo={handleRedo}
+                  canRedo={canRedo}
                   onOpenNote={openCreatePointNote}
                   canUndo={canEditLiveScore && groupedUndoAvailability.canApply}
                   onSubstitute={recordSubstitutionBeforeRally}
@@ -3260,6 +3272,8 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                       onAceVictimSelectionChange={setIsAceVictimSelection}
                       onBallPointerDown={handleBallPointerDown}
                       canUndo={canEditLiveScore && groupedUndoAvailability.canApply}
+                      canRedo={canRedo}
+                      onRedo={handleRedo}
                       canRemoveLastTouch={canRemoveLastTouch}
                       canOpenEvents={canEditLiveScore}
                       onUndo={handleGroupedUndo}

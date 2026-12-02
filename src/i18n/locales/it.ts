@@ -999,6 +999,8 @@ export const it = {
   addPointToTeam: 'Aggiungi punto a {{team}}',
   undoAction: 'Annulla',
   undoActionShortcutHint: 'Annulla ultima azione (Ctrl+Z / ⌘Z)',
+  redoAction: 'Ripristina',
+  redoActionShortcutHint: "Ripristina l'azione annullata (Ctrl+Y / ⌘Y)",
   undoGroupedAction: 'Annulla ultima azione',
   undoForTeam: 'Annulla punto {{team}}',
   undoLastPoint: 'Annulla ultimo punto',

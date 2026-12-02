@@ -102,6 +102,8 @@ interface LiveRallyStageProps {
   onAceVictimSelectionChange?: (isSelecting: boolean) => void;
   onBallPointerDown?: () => void;
   canUndo?: boolean;
+  canRedo?: boolean;
+  onRedo?: () => void;
   canRemoveLastTouch?: boolean;
   canOpenEvents?: boolean;
   onUndo?: () => void;
@@ -178,6 +180,8 @@ export function LiveRallyStage({
   onAceVictimSelectionChange,
   onBallPointerDown,
   canUndo = false,
+  canRedo = false,
+  onRedo,
   canRemoveLastTouch = false,
   canOpenEvents = true,
   onUndo,
@@ -433,6 +437,13 @@ export function LiveRallyStage({
   useEffect(() => {
     if (!keyboardShortcutsEnabled) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
+      const isRedoShortcut = (event.ctrlKey || event.metaKey)
+        && ((event.key.toLowerCase() === 'y' && !event.shiftKey) || (event.key.toLowerCase() === 'z' && event.shiftKey));
+      if (isRedoShortcut) {
+        event.preventDefault();
+        if (canRedo && onRedo) onRedo();
+        return;
+      }
       const isUndoShortcut = (event.ctrlKey || event.metaKey) && event.key === 'z' && !event.shiftKey;
       if (isUndoShortcut) {
         event.preventDefault();
@@ -458,7 +469,7 @@ export function LiveRallyStage({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keyboardShortcutsEnabled, canUndo, canRemoveLastTouch, onUndo, onRemoveLastTouch]);
+  }, [keyboardShortcutsEnabled, canUndo, canRedo, canRemoveLastTouch, onUndo, onRedo, onRemoveLastTouch]);
 
   const predictAttacker = useExperimentalFeaturesStore((state) => state.scoutingFeatures['predict-attacker']);
   const quickFlow = useQuickScoutFlowController({
@@ -981,6 +992,8 @@ export function LiveRallyStage({
             controlsDisabled={quickFlow.phase !== 'reception_confirm' && !(isOneTeamScouting && quickFlow.phase === 'attack_player_selected') && quickFlow.phase !== 'attack_eval' && quickFlow.phase !== 'block_eval' && quickFlow.phase !== 'blocker_select' && quickFlow.phase !== 'play_ready' && quickFlow.phase !== 'awaiting_player'}
             skillEditable={!flow.forceSkill && quickFlow.phase !== 'block_eval' && quickFlow.phase !== 'blocker_select'}
             canUndo={canUndo}
+            canRedo={canRedo}
+            onRedo={onRedo}
             canRemoveLastTouch={canRemoveLastTouch}
             canOpenEvents={canOpenEvents}
             onSkillChange={flow.handleSkillChange}

@@ -31,6 +31,7 @@ import {
   buildGroupedUndoResult,
   createUndoEntry,
   getGroupedUndoAvailability } from './live-undo-stack';
+import { MAX_REDO_ENTRIES, applyRedo, createRedoEntry, isRedoEntryApplicable } from './live-redo';
 import { loadUndoStack, saveUndoStack } from './live-undo-persistence';
 import { realignUndoEntries, shiftUndoEntriesForInsertion } from './live-undo-entry';
 
@@ -58,6 +59,7 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
   liveMatch: null,
   activeConfig: null,
   undoStack: [],
+  redoStack: [],
   eventLogRevision: 0,
 
   syncWithProject: (project, options) => {
@@ -337,7 +339,7 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
   },
 
   resetLiveMatch: () => {
-    set({ liveMatch: null, activeConfig: null, undoStack: [] });
+    set({ liveMatch: null, activeConfig: null, undoStack: [], redoStack: [] });
   },
 
   pushUndoEntry: (entry) => {
@@ -401,8 +403,37 @@ export const useScoutingStore = create<ScoutingState>((set, get) => ({
       return createActionResult(false, 'replay_unavailable');
     }
 
-    set({ liveMatch: nextLiveMatch, undoStack: result.nextStack });
+    const redoEntry = createRedoEntry(liveMatch.eventLog, result.nextEventLog);
+    set((state) => ({
+      liveMatch: nextLiveMatch,
+      undoStack: result.nextStack,
+      redoStack: redoEntry ? [...state.redoStack, redoEntry].slice(-MAX_REDO_ENTRIES) : state.redoStack,
+    }));
 
+    return createActionResult(true);
+  },
+
+  performRedo: () => {
+    const { liveMatch, redoStack } = get();
+    const entry = redoStack.at(-1);
+    if (!liveMatch || !entry) {
+      return createActionResult(false, 'no_supported_action');
+    }
+    if (!isRedoEntryApplicable(entry, liveMatch.eventLog)) {
+      // Something was recorded after the undo: what it took away can no longer be put back.
+      set({ redoStack: [] });
+      return createActionResult(false, 'no_supported_action');
+    }
+    const nextLiveMatch = rebuildLiveMatch(applyRedo(entry, liveMatch.eventLog), liveMatch.activeProjectId);
+    if (!nextLiveMatch) {
+      return createActionResult(false, 'replay_unavailable');
+    }
+    set((state) => ({
+      liveMatch: nextLiveMatch,
+      redoStack: state.redoStack.slice(0, -1),
+      // Undo takes the same events away again.
+      undoStack: [...state.undoStack, createUndoEntry({ eventCountBefore: entry.baseLength, label: 'redo', actionType: 'redo' })],
+    }));
     return createActionResult(true);
   },
 }));
