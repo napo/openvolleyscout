@@ -45,6 +45,8 @@ import { InteractiveCourtSvgEditor } from './InteractiveCourtSvgEditor';
 import { defenseSchemeGroupForCourt, hasDefenseScheme, withDefaultDefenseScheme } from '../model/defense-scheme';
 import { loadDefenseSchemeDefault } from '../defense-scheme-storage';
 import { DefenseSystemAdder } from './DefenseSystemAdder';
+import { StyledNoteField } from './StyledNoteField';
+import { MANUAL_NOTE_ID, storedNoteLook } from '../model/note-look';
 import { AttackerViewsEditor } from './AttackerViewsEditor';
 import { SetterViewsEditor } from './SetterViewsEditor';
 import { ZoneViewsEditor } from './ZoneViewsEditor';
@@ -535,10 +537,27 @@ export function TacticalBoardSheet({
       <div ref={editorRef} className="report-composer__editor" tabIndex={-1} aria-label={selected === 'format' ? t('bookletFormat') : componentLabel(selected)}>
       {selected === 'format' ? <BookletSettings report={report} plan={plan} attackers={view.attackers} update={update} /> : selected === 'notes' ? <section className="report-composer__staff-notes" aria-label={t('bookletNotes')}>
         {staffNotes.map(note => <div key={note.id}>
-          <label className="report-composer__notes">{note.title}<DraftTextField multiline rows={Math.min(12, Math.max(3, note.body.split('\n').length + 1))} value={note.body} onCommit={value => update(current => ({...current, staffNoteEdits:{...current.staffNoteEdits,[note.id]:value}}))} /></label>
-          {report.staffNoteEdits?.[note.id] !== undefined ? <button type="button" className="btn-secondary" onClick={() => update(current => {const edits={...current.staffNoteEdits};delete edits[note.id];return {...current,staffNoteEdits:edits};})}>{t('opponentReportBoardResetPiece')}</button> : null}
+          <StyledNoteField
+            label={note.title}
+            text={note.body}
+            rows={Math.min(12, Math.max(3, note.body.split('\n').length + 1))}
+            look={storedNoteLook(report, note.id)}
+            onChange={({ text, look }) => update(current => {
+              const looks = { ...current.staffNoteLooks };
+              if (look) looks[note.id] = look; else delete looks[note.id];
+              return { ...current, staffNoteEdits: { ...current.staffNoteEdits, [note.id]: text }, staffNoteLooks: Object.keys(looks).length ? looks : undefined };
+            })}
+          />
+          {report.staffNoteEdits?.[note.id] !== undefined ? <button type="button" className="btn-secondary" onClick={() => update(current => {const edits={...current.staffNoteEdits};delete edits[note.id];const looks={...current.staffNoteLooks};delete looks[note.id];return {...current,staffNoteEdits:edits,staffNoteLooks:Object.keys(looks).length?looks:undefined};})}>{t('opponentReportBoardResetPiece')}</button> : null}
         </div>)}
-        <label className="report-composer__notes">{t('opponentReportNotes')}<DraftTextField multiline rows={6} value={report.notes} placeholder={t('opponentReportNotesPlaceholder')} onCommit={value => update(current => ({...current, notes:value}))} /></label>
+        <StyledNoteField
+          label={t('opponentReportNotes')}
+          text={report.notes}
+          rows={6}
+          placeholder={t('opponentReportNotesPlaceholder')}
+          look={storedNoteLook(report, MANUAL_NOTE_ID)}
+          onChange={({ text, look }) => update(current => ({ ...current, notes: text, notesStyle: look?.style, notesRuns: look?.runs }))}
+        />
       </section> : (
         <>
           {selected === 'serve' && view.serve.servers.some((server) => server.hasDirections) ? (
@@ -1152,7 +1171,8 @@ export function TacticalBoardSheet({
                     }}
                   />
                 </label>
-                {noteBoxCandidate(piece) ? (
+                {/* Every note has the toolbar: one that is not printed beside its chart is printed in the pages of notes with the same look. */}
+                {(
                   (() => {
                     const edit = report.pieceEdits?.[piece.id];
                     const whole = normalizeNoteStyle(edit?.noteStyle);
@@ -1193,7 +1213,7 @@ export function TacticalBoardSheet({
                       />
                     );
                   })()
-                ) : null}
+                )}
                 {override !== undefined ? (
                   <div className="opponent-report__note-override" role="note">
                     <p className="opponent-report__warning">{t('tacticalNoteOverride')}</p>

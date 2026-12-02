@@ -1,6 +1,7 @@
 import type { OpponentReport, OpponentReportBooklet, OpponentReportComponentId, OpponentReportNoteRuns, OpponentReportNoteStyle } from '@src/domain/opponent-report/types';
 import { NOTE_SIZE_SCALE, normalizeNoteStyle, paragraphAlignOf, noteSizeOf, styledUbuntuMeasure } from './note-style';
 import { layoutNoteRuns, noteRunsFor, trimNoteRuns, type NoteLayoutLine } from './note-runs';
+import { noteLookOf, type NoteLook } from './note-look';
 import { opponentReportTitle } from './report-title';
 import { reportComponentOrder } from './report-components';
 import { APP_METADATA } from '@src/lib/constants/app';
@@ -429,9 +430,51 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   const noteCards: Array<Omit<ReportNoteCard, 'page'> & { page: Page }> = [];
   let component: OpponentReportComponentId = 'keys';
   const add = (title: string): Page => { const page = { title, elements: [] as string[], component }; pages.push(page); return page; };
-  const prose = (title: string, paragraphs: Array<{ body: string; primary?: boolean; label?: string }>) => {
+  /**
+   * A note with its own look in the pages of notes: its heading in the plain text, then its lines as the
+   * coach styled them (size, weight, colour, alignment, parts with their own look), the same lines as in the
+   * box beside a court. A line never goes below the margin: what does not fit continues on the next page.
+   */
+  const styledProseLines = (body: string, look: NoteLook, width: number): Array<{ height: number; draw: (x: number, baseline: number) => string }> => {
+    const style = look.style;
+    const size = 8.5 * NOTE_SIZE_SCALE[noteSizeOf(style)];
+    const rich = noteRunsFor(look.runs, body);
+    if (rich) {
+      const laid = layoutNoteRuns(rich, style, size, width, UBUNTU_MEASURE_SAFETY, bookletTextWidth);
+      return laid.map((line) => ({ height: line.size * 1.41, draw: (x, baseline) => styledNoteRunLine(line, x, width, baseline - 8.5 + line.size, paragraphAlignOf(style, line.paragraph), theme.ink, line.endsParagraph) }));
+    }
+    const measure = style ? styledUbuntuMeasure(style, UBUNTU_MEASURE_SAFETY, bookletTextWidth) : ubuntuTextWidth;
+    return wrapNoteParagraphs(body, width, size, measure).map((line) => ({
+      height: size * 1.41,
+      draw: (x, baseline) => styledNoteLine(line.text, x, width, baseline - 8.5 + size, size, { ...style, align: paragraphAlignOf(style, line.paragraph) }, measure, theme.ink, line.ends),
+    }));
+  };
+  const prose = (title: string, paragraphs: Array<{ body: string; primary?: boolean; label?: string; /** The note as the coach styled it: `heading` printed plain above `body`. */ styled?: { heading: string; look: NoteLook } }>) => {
     let page = add(title), y = TOP;
     for (const paragraph of paragraphs) {
+      if (paragraph.styled) {
+        const blockWidth = WIDTH - 18;
+        const lines = [
+          ...wrapBookletText(paragraph.styled.heading, blockWidth, 8.5).map((line) => ({ height: 12, draw: (x: number, baseline: number) => text(x, baseline, line, 8.5) })),
+          ...styledProseLines(paragraph.body, paragraph.styled.look, blockWidth),
+        ];
+        let next = 0;
+        while (next < lines.length) {
+          // As many lines as fit below the last note; a page that is still empty takes at least one.
+          let used = 0, count = 0;
+          while (next + count < lines.length && y + 8 + used + lines[next + count].height <= BOTTOM - 8) { used += lines[next + count].height; count += 1; }
+          if (count === 0) {
+            if (y > TOP) { page = add(title); y = TOP; continue; }
+            used = lines[next].height; count = 1;
+          }
+          let baseline = y + 15;
+          for (const line of lines.slice(next, next + count)) { page.elements.push(line.draw(M + 8, baseline)); baseline += line.height; }
+          y += Math.max(34, used + 16) + 8;
+          next += count;
+          if (next < lines.length) { page = add(title); y = TOP; }
+        }
+        continue;
+      }
       const content = wrapBookletText(paragraph.body, WIDTH - 18, 8.5);
       const capacity = Math.floor((BOTTOM - TOP - 32) / 12);
       for (let offset = 0; offset < Math.max(1, content.length); offset += capacity) {
@@ -1445,7 +1488,7 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
   // Coalesce identical sheet-level notes repeated by several cards/bands.
   const seen = new Set<string>();
   const staffNotes: ReportStaffNote[] = [];
-  const annotations: Array<{ body: string }> = [];
+  const annotations: Array<{ body: string; styled?: { heading: string; look: NoteLook } }> = [];
   for (const entry of deferred) {
     const fingerprint = entry.title + '\u0000' + entry.body + (entry.inBox ? '\u0001' : '');
     if (seen.has(fingerprint)) continue;
@@ -1454,7 +1497,11 @@ export function buildReportBooklet(report: OpponentReport, view: ReportView, t: 
     const id = entry.id ?? `continuation:${fingerprint}`;
     const body = entry.id === 'manual' ? entry.body : report.staffNoteEdits?.[id] ?? entry.body;
     if (entry.id !== 'manual') staffNotes.push({ id, title: entry.title, body });
-    if (body.trim() && !entry.inBox) annotations.push({ body: `${entry.title}\n${body}` });
+    if (body.trim() && !entry.inBox) {
+      // A note with a look of its own prints with it; one without prints as always.
+      const look = noteLookOf(report, entry.id === 'manual' ? 'manual' : id, body);
+      annotations.push(look ? { body, styled: { heading: entry.title, look } } : { body: `${entry.title}\n${body}` });
+    }
   }
   component = 'notes';
   const qrColumns = a4 ? 4 : 3, qrSize = a4 ? 96 : 88, qrCell = WIDTH / qrColumns, qrRowHeight = qrSize + 52;

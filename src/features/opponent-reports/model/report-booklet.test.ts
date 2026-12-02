@@ -810,3 +810,37 @@ describe('alignment of single paragraphs of a note',()=>{
     expect(all.b).toBeGreaterThan(all.a);
   });
 });
+
+describe('general notes with a look of their own',()=>{
+  const pageHeight=(page:string)=>Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(page)?.[1]);
+  const lowestText=(page:string)=>Math.max(...[...page.matchAll(/<text [^>]*y="([\d.]+)"/g)].map(m=>Number(m[1])));
+  it('prints a note without a look as always, and keeps every line of a styled long note inside the page',()=>{
+    for(const a4 of [false,true]){
+      const {report,view}=fixture();
+      report.booklet={...report.booklet!,format:'custom',includeServe:true};
+      report.notes=Array.from({length:60},(_,i)=>`Paragraph ${i+1} `+'text '.repeat(40)).join('\n')+'\nEND-OF-NOTE';
+      const plain=buildReportBooklet(report,view,t,'',{a4}).pages;
+      for(const style of [{size:'xlarge' as const,align:'justify' as const},{size:'small' as const,paragraphAlign:[null,'center','right'] as Array<'center'|'right'|null>},{bold:true,color:'#dc2626'}]){
+        const styled=buildReportBooklet({...report,notesStyle:style},view,t,'',{a4}).pages;
+        const joined=styled.join('');
+        expect(joined,`a4=${a4} tail`).toContain('END-OF-NOTE');
+        expect(joined,`a4=${a4} first`).toContain('Paragraph');
+        for(const page of styled) expect(lowestText(page),`a4=${a4} ${JSON.stringify(style)}`).toBeLessThanOrEqual(pageHeight(page));
+        expect(styled.length%(a4?1:4)).toBe(0);
+      }
+      // No look at all: the same pages as before.
+      expect(buildReportBooklet({...report,notesStyle:undefined,notesRuns:undefined},view,t,'',{a4}).pages).toEqual(plain);
+    }
+  });
+  it('prints parts of a note with their own look',()=>{
+    const {report,view}=fixture();
+    report.notes='Plain start BOLDPART plain end';
+    const start=report.notes.indexOf('BOLDPART');
+    const styled={...report,notesRuns:{text:report.notes,runs:[{start,end:start+8,bold:true,color:'#dc2626'}]}};
+    const joined=buildReportBooklet(styled,view,t).pages.join('');
+    expect(joined).toMatch(/font-weight="bold"[^>]*fill="#dc2626"[^>]*>BOLDPART</);
+    // Runs made on another text are ignored.
+    const stale=buildReportBooklet({...styled,notes:'Another text BOLDPART'},view,t).pages.join('');
+    expect(stale).not.toMatch(/font-weight="bold"[^>]*fill="#dc2626"[^>]*>BOLDPART</);
+  });
+});

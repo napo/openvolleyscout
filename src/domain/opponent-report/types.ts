@@ -429,10 +429,15 @@ export interface OpponentReport {
   matchIds: string[];
   /** General notes. */
   notes: string;
+  /** The look of the general notes as printed (size, weight, colour, alignment) and of parts of them. */
+  notesStyle?: OpponentReportNoteStyle;
+  notesRuns?: OpponentReportNoteRuns;
   /** Show receiver names under the dots in "Where to serve" (default: true). */
   showServeTargetNames?: boolean;
   /** Coach overrides for automatically collected staff notes; empty text excludes a note. */
   staffNoteEdits?: Record<string, string>;
+  /** The look of a staff note as printed, by note id (the style of the whole note and of parts of it). */
+  staffNoteLooks?: Record<string, { style?: OpponentReportNoteStyle; runs?: OpponentReportNoteRuns }>;
   /** Free notes keyed by subject (e.g. `attacker:<player key>`), filled in later phases. */
   freeTexts: Record<string, string>;
   drawings: OpponentReportDrawing[];
