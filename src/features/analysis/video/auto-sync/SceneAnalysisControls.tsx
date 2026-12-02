@@ -7,11 +7,13 @@ import type { SceneCandidates } from './useSceneCandidates';
 import { SYNC_CHECK_TOLERANCE_SECONDS, type SyncCheckResult } from './sync-check';
 
 /** Seconds left for a running analysis, once there is enough done to tell (null before). */
-export function analysisSecondsLeft(progress: number, startedAt: number | null, now = Date.now()): number | null {
-  if (startedAt === null || progress < 0.02) return null;
+export function analysisSecondsLeft(progress: number, startedAt: number | null, now = Date.now(), startedFrom = 0): number | null {
+  // `progress` is the share of the whole video looked at; a pass that continues an earlier one started at `startedFrom`.
+  const done = progress - startedFrom;
+  if (startedAt === null || done < 0.02) return null;
   const elapsedSeconds = (now - startedAt) / 1000;
   if (elapsedSeconds < 10) return null;
-  return Math.max(1, Math.round((elapsedSeconds * (1 - progress)) / progress));
+  return Math.max(1, Math.round((elapsedSeconds * (1 - progress)) / done));
 }
 
 /** 75 -> "1:15", 4000 -> "1:06:40". */
@@ -86,7 +88,7 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [state]);
-  const secondsLeft = state === 'running' ? analysisSecondsLeft(progress, candidates.startedAt, now) : null;
+  const secondsLeft = state === 'running' ? analysisSecondsLeft(progress, candidates.startedAt, now, candidates.startProgress) : null;
   const elapsed = candidates.startedAt !== null ? (now - candidates.startedAt) / 1000 : 0;
   const hasPartial = state === 'ready' && !complete && reliableUntil > 0;
 

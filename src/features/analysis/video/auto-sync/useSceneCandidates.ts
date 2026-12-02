@@ -21,8 +21,10 @@ export type SceneCandidatesState = 'off' | 'unavailable' | 'idle' | 'running' | 
 
 export interface SceneCandidates {
   state: SceneCandidatesState;
-  /** 0..1 of the pass that is running. */
+  /** 0..1 of the whole video looked at: a pass that continues an earlier one starts from where that one arrived. */
   progress: number;
+  /** Where the running pass started, on the same 0..1 scale (0 when it starts from the beginning). */
+  startProgress: number;
   /** When the running pass started (ms), for the time left. */
   startedAt: number | null;
   /** What the video file says about itself (size, length, formats...), read when an analysis starts. */
@@ -54,6 +56,7 @@ export interface SceneCandidates {
 interface Entry {
   state: SceneCandidatesState;
   progress: number;
+  startProgress: number;
   startedAt: number | null;
   fileInfo: VideoCodecReport | null;
   times: number[];
@@ -63,7 +66,7 @@ interface Entry {
   controller: AbortController | null;
 }
 
-const EMPTY: Entry = { state: 'idle', progress: 0, startedAt: null, fileInfo: null, times: [], reliableUntil: 0, durationSeconds: 0, background: false, controller: null };
+const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], reliableUntil: 0, durationSeconds: 0, background: false, controller: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 
@@ -97,8 +100,10 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
     update(key, { times: merged, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
     saveSceneCandidates({ sourceKey: key, times: merged, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
   };
+  // A pass that continues an earlier one shows the progress of the whole video, from where that one arrived.
+  const startProgress = before.durationSeconds > 0 ? Math.min(1, startSeconds / before.durationSeconds) : 0;
   update(key, {
-    state: 'running', progress: 0, startedAt: Date.now(), fileInfo: null, controller,
+    state: 'running', progress: startProgress, startProgress, startedAt: Date.now(), fileInfo: null, controller,
     ...(startSeconds ? {} : { times: [], reliableUntil: 0 }),
   });
   void (async () => {
@@ -106,7 +111,7 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
       const run = {
         signal: controller.signal,
         startSeconds,
-        onProgress: (progress: number) => update(key, { progress }),
+        onProgress: (fraction: number) => update(key, { progress: startProgress + fraction * (1 - startProgress) }),
         yieldWhile: () => latest().background && isUserBusy(),
         // What is found so far already helps the rapid synchronization, before the end.
         onPartial: (partial: { candidates: Array<{ seconds: number }>; reliableUntil: number }) => {
@@ -191,7 +196,7 @@ export function useSceneCandidates(options: {
   const state: SceneCandidatesState = !enabled ? 'off' : !readable ? 'unavailable' : entry.state;
   const complete = entry.durationSeconds > 0 && entry.reliableUntil >= entry.durationSeconds - 1;
   return {
-    state, progress: entry.progress, startedAt: entry.startedAt, fileInfo: entry.fileInfo,
+    state, progress: entry.progress, startProgress: entry.startProgress, startedAt: entry.startedAt, fileInfo: entry.fileInfo,
     fileName: fileSource ? (fileSource.fileName ?? fileSource.path.split(/[\\/]/).pop() ?? fileSource.path) : '',
     method: readable ? sceneAnalysisMethod() : null,
     times: readable ? entry.times : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete,

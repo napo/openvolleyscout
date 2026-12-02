@@ -11,6 +11,7 @@
 - Tactical report: when several defence systems share a page, the page title is now the generic "Defence systems" instead of the title of the first one. A page with a single chart keeps its own title.
 
 ### Fixed
+- Automatic detection of the actions: when you continue a search that was not finished, the progress bar now starts from where the video had arrived, and the time left is worked out from that point. Before, the bar started again from zero.
 - Video analysis: the delay by skill now shows the pictogram of each skill with small minus and plus buttons on one line. Before, the labels overlapped the numbers and the buttons were too big. The name of the skill shows when you hover over its pictogram.
 
 ## 0.59.2 - 2026-12-02

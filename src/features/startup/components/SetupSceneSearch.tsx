@@ -43,7 +43,7 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
   }, [state]);
   if (state === 'off') return null;
   if (state === 'unavailable') return <p className="quick-start__video-hint">{t('videoAutoSyncUnavailable')}</p>;
-  const left = state === 'running' ? analysisSecondsLeft(progress, candidates.startedAt, now) : null;
+  const left = state === 'running' ? analysisSecondsLeft(progress, candidates.startedAt, now, candidates.startProgress) : null;
   const canStart = state === 'idle' || state === 'failed' || (state === 'ready' && !complete && candidates.reliableUntil > 0);
 
   return (

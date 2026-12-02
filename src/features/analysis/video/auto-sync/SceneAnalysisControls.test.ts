@@ -13,6 +13,12 @@ describe('analysis time', () => {
     expect(analysisSecondsLeft(0.2, start, start + 60_000)).toBe(240);
     expect(analysisSecondsLeft(0.999, start, start + 60_000)).toBe(1);
   });
+  it('counts the pace from where a continued pass started', () => {
+    // Continuing from 50%: a tenth more in 60 s means five more minutes for the other 40%... 0.5 left at 0.1 per minute.
+    expect(analysisSecondsLeft(0.6, start, start + 60_000, 0.5)).toBe(240);
+    // Almost nothing done since the start of the pass: not enough to tell.
+    expect(analysisSecondsLeft(0.51, start, start + 60_000, 0.5)).toBeNull();
+  });
   it('writes a time as minutes and seconds, with hours when there are some', () => {
     expect(formatClock(75)).toBe('1:15');
     expect(formatClock(9)).toBe('0:09');
