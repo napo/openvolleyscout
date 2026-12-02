@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.59.5 - 2026-12-02
+
+### Added
+- Tactical report: the alignment of a note is now chosen paragraph by paragraph. The alignment buttons act on the paragraph where the cursor is (or on the selected ones), so you can justify only some paragraphs. A paragraph is the text between two line breaks.
+- Tactical report: the same style buttons (size, bold, italic, underline, strikethrough, colour, alignment, and style of a selected part) are now on every free text: the notes of every chart, the staff notes, the general notes and the priorities. The report prints them with that style. A text without style prints exactly as before.
+- Tactical report: the notes of the defence systems and of the other extra sheets now show the "as printed" preview while you type, like the notes of the attackers.
+
+### Changed
+- Tactical report: the note field no longer shows the alignment inside the text box (a box cannot show a different alignment for each paragraph). The alignment shows in the "as printed" preview.
+
+### Fixed
+- Tactical report: the last line of a justified paragraph is no longer stretched to the full width, even when it is almost full.
+
 ## 0.59.4 - 2026-12-02
 
 ### Changed
