@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.59.4 - 2026-12-02
+
+### Changed
+- Video that does not open: the message no longer tells you to convert the video to H.264 and AAC when it is already H.264. It now says to link the original file again first, without any conversion, and that a video without sound is fine. Videos shared through MatchShare are already in a format that devices can play, so converting them takes a long time for nothing.
+
+### Fixed
+- Video that does not open: the message now also shows the technical detail that the device gives with the error code, so that the real cause can be found when a video does not open on a phone or tablet.
+
 ## 0.59.3 - 2026-12-02
 
 ### Added
