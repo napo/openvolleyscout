@@ -516,7 +516,7 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
             video.load();
             return;
           }
-          onPlayableRef.current?.(false, undefined, { kind: 'media', code: code ?? 0 });
+          onPlayableRef.current?.(false, undefined, { kind: 'media', code: code ?? 0, ...(video.error?.message ? { detail: video.error.message } : {}) });
         }}
       />
     );

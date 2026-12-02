@@ -115,6 +115,9 @@ export function VideoMissingResource({ video }: { video: VideoSourceController }
           {failure.kind === 'media' && failure.code > 0 ? (
             <p className="video-analysis__hint">{t('videoErrorCode', { code: failure.code })}</p>
           ) : null}
+          {failure.kind === 'media' && failure.detail ? (
+            <p className="video-analysis__hint">{t('videoErrorDetail', { detail: failure.detail })}</p>
+          ) : null}
           {path ? <p className="video-analysis__hint">{t('videoErrorLinkKept', { path })}</p> : null}
           {failure.kind === 'media' && (failure.code === 3 || failure.code === 4) && source?.kind === 'file' && path ? (
             <VideoFormatCheck path={path} fileObjectUrl={video.fileObjectUrl} />

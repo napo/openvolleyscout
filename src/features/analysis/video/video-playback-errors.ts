@@ -20,7 +20,7 @@ export const MAX_SILENT_VIDEO_RETRIES = 1;
  * 'android-copy-failed' come from the desktop/Android app, where the file is not streamed directly.
  */
 export type VideoPlaybackFailure =
-  | { kind: 'media'; code: number }
+  | { kind: 'media'; code: number; /** What the browser says about the failure (a technical text), when it says anything. */ detail?: string }
   | { kind: 'too-large'; bytes: number }
   | { kind: 'android-copy-failed' };
 
