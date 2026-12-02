@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.59.6 - 2026-12-02
+
+### Fixed
+- Scouting, list of detected actions: the window was covered by its own grey background, so it looked grey and could not be read or tapped. It now shows the list, opens on the action where the video is, scrolls, and the arrow keys (Up, Down, Page Up, Page Down, Home, End) move between the rows.
+
 ## 0.59.5 - 2026-12-02
 
 ### Added
