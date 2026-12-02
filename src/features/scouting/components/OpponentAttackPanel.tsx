@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MatchEvent } from '@src/domain/events/types';
 import type { TeamSide } from '@src/domain/common/enums';
 import { useTranslation } from '@src/i18n';
@@ -379,6 +379,16 @@ export function OpponentAttackPanel({
 
   const data = viewSide === 'home' ? home : away;
 
+  // Escape closes the open panel (on a small screen it covers the whole page).
+  useEffect(() => {
+    if (embedded || isCollapsed || !onToggleCollapsed) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[aria-modal="true"], dialog[open]')) onToggleCollapsed();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [embedded, isCollapsed, onToggleCollapsed]);
+
   // No auto-switch: user chooses ATK or SRV manually. servePhase only affects what SRV tab shows.
   const effectiveSkillTab: SkillTab = skillTab;
 
@@ -508,10 +518,11 @@ export function OpponentAttackPanel({
           type="button"
           className="opponent-attack-panel__toggle-btn"
           onClick={onToggleCollapsed}
-          title={isCollapsed ? t('attackDirectionsPanel') : t('attackDirectionsPanel')}
+          title={isCollapsed ? t('attackDirectionsPanel') : t('liveVideoActionsClose')}
+          aria-label={isCollapsed ? t('attackDirectionsPanel') : t('liveVideoActionsClose')}
           aria-expanded={!isCollapsed}
         >
-          {isCollapsed ? '▶' : '◀'}
+          {isCollapsed ? '▶' : '✕'}
         </button>}
       </div>
 

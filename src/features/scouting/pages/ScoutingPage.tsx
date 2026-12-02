@@ -3122,6 +3122,17 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           draftKey={activeProject && !isCorrectingSetStart ? `${activeProject.metadata.id}:${currentSetNumber}` : undefined}
         />
       )}
+      {/* The video stays at hand while the lineup is entered: the lineup is read from it. */}
+      {activeStage === 'set_setup' && activeProject?.videoAnalysis?.source && hasVideoSidebarSpace && !isSmartphoneLandscape && !isSmartphonePortrait ? (
+        <LiveScoutingVideoPanel
+          ref={liveVideoPanelRef}
+          project={activeProject}
+          isCollapsed={videoPanelCollapsed}
+          onCollapsedChange={setVideoPanelCollapsed}
+          docked={false}
+          isOnScreen
+        />
+      ) : null}
 
       {renderDeadBallEventsPanel ? (
         <ScoutingStageFrame

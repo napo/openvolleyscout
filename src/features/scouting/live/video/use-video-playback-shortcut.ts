@@ -38,11 +38,44 @@ function isPlainSpaceForVideo(event: KeyboardEvent): boolean {
     (event.code !== 'Space' && event.key !== ' ')
     || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
   ) return false;
+  return !isInsideTextOrDialog(event);
+}
+
+function isInsideTextOrDialog(event: KeyboardEvent): boolean {
   const target = event.target instanceof Element ? event.target : null;
-  return !(
+  return Boolean(
     target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], dialog')
-    || document.querySelector('[aria-modal="true"], dialog[open]')
+    || document.querySelector('[aria-modal="true"], dialog[open]'),
   );
+}
+
+/** What the arrow keys do to the video, outside text fields and dialogs. */
+export interface VideoControlKeys {
+  /** Jumps by the given seconds (negative = back). */
+  skip: (seconds: number) => void;
+  /** Moves to the next faster (+1) or slower (-1) speed. */
+  stepRate: (direction: 1 | -1) => void;
+}
+
+/**
+ * Left / Right jump 5 seconds back / forward (with Shift, 10); Up / Down change the speed.
+ * The arrow keys do nothing else outside text fields, so they can belong to the video.
+ */
+export function handleVideoControlKeys(event: KeyboardEvent, controls: VideoControlKeys): void {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  if (isInsideTextOrDialog(event)) return;
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    if (event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) controls.stepRate(event.key === 'ArrowUp' ? 1 : -1);
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  const seconds = event.shiftKey ? 10 : 5;
+  controls.skip(event.key === 'ArrowLeft' ? -seconds : seconds);
 }
 
 /**
@@ -56,9 +89,11 @@ export function handleVideoPlaybackShortcutRelease(event: KeyboardEvent) {
   event.stopPropagation();
 }
 
-export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => void) {
+export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => void, controls?: VideoControlKeys) {
   const toggleRef = useRef(togglePlay);
   toggleRef.current = togglePlay;
+  const controlsRef = useRef(controls);
+  controlsRef.current = controls;
 
   useEffect(() => {
     if (!enabled) return;
@@ -79,8 +114,11 @@ export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => voi
       useVideoShortcutStore.getState().shortcut,
     );
     window.addEventListener('keydown', onKeyDown, true);
+    const onControlKeys = (event: KeyboardEvent) => { if (controlsRef.current) handleVideoControlKeys(event, controlsRef.current); };
+    window.addEventListener('keydown', onControlKeys, true);
     window.addEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
     return () => {
+      window.removeEventListener('keydown', onControlKeys, true);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
     };

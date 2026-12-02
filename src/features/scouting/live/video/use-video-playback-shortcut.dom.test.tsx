@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook } from '@testing-library/react';
-import { useVideoPlaybackShortcut } from './use-video-playback-shortcut';
+import { handleVideoControlKeys, useVideoPlaybackShortcut } from './use-video-playback-shortcut';
 
 afterEach(cleanup);
 
@@ -45,5 +45,25 @@ describe('scouting video shortcut while the screen is busy', () => {
     const typed = new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true, cancelable: true });
     input.dispatchEvent(typed);
     expect(typed.defaultPrevented).toBe(false);
+  });
+});
+
+describe('video control keys', () => {
+  const key = (name: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
+  const controls = () => ({ skip: vi.fn(), stepRate: vi.fn() });
+
+  it('jumps 5 seconds with the arrows and 10 with Shift', () => {
+    const c = controls();
+    handleVideoControlKeys(key('ArrowLeft'), c);
+    handleVideoControlKeys(key('ArrowRight'), c);
+    handleVideoControlKeys(key('ArrowRight', { shiftKey: true }), c);
+    expect(c.skip.mock.calls).toEqual([[-5], [5], [10]]);
+  });
+
+  it('changes the speed with Up and Down', () => {
+    const c = controls();
+    handleVideoControlKeys(key('ArrowUp'), c);
+    handleVideoControlKeys(key('ArrowDown'), c);
+    expect(c.stepRate.mock.calls).toEqual([[1], [-1]]);
   });
 });

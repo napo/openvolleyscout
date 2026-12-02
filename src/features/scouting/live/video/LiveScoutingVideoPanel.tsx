@@ -66,7 +66,7 @@ import {
   NoVideoIcon,
   PictureInPictureIcon,
 } from './video-panel-icons';
-import { VideoTransportBar } from './VideoTransportBar';
+import { VideoTransportBar, stepPlaybackRate } from './VideoTransportBar';
 import { DetectedActionsModal } from './DetectedActionsModal';
 import { buildDetectedActionList, type ScoutedServe } from './detected-actions';
 import { getMatchTeamSnapshot } from '@src/domain/match/helpers';
@@ -299,6 +299,9 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       } else {
         handleTogglePlay();
       }
+    }, poppedOut ? undefined : {
+      skip: handleSkip,
+      stepRate: (direction) => handleSetPlaybackRate(stepPlaybackRate(playbackRate, direction)),
     });
     const webcamStream = useWebcamStream(
       isWebcamSource ? source.deviceId : undefined,
@@ -325,11 +328,13 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
           return;
         }
         playerRef.current?.seekTo(seconds, autoplay);
+        // The play button must show what the video is doing (a jump from the list of codes plays it).
+        if (autoplay) setIsPlaying(true);
       },
       getCurrentTime() {
         return getEffectiveCurrentTime();
       },
-    }), [poppedOut, getEffectiveCurrentTime]);
+    }), [poppedOut, getEffectiveCurrentTime, setIsPlaying]);
 
     // Re-clamp the panel back on-screen if the window shrinks (or the app
     // reopens on a smaller display) after geometry was persisted for a
@@ -426,6 +431,10 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       }
     }, [videoAnalysis.lastPlaybackPositionSeconds]);
 
+    // A video that has not loaded yet reports 0: saving that would lose the real position.
+    const isPlayableRef = useRef(false);
+    isPlayableRef.current = isPlayable;
+
     const persistVideoAnalysis = useCallback((patch: Partial<MatchVideoAnalysis>) => {
       // With the events being scouted: the match on screen can be a save behind
       // (an undo, a deleted code), and saving it alone would bring them back.
@@ -455,7 +464,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       if (!source || (collapsed && !poppedOut)) return undefined;
       const intervalId = window.setInterval(() => {
         const time = getEffectiveCurrentTime();
-        if (typeof time !== 'number') return;
+        if (typeof time !== 'number' || !isPlayableRef.current) return;
         persistVideoAnalysis({
           lastPlaybackPositionSeconds: time,
           lastPlaybackAtIso: new Date().toISOString(),
@@ -472,7 +481,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     flushPositionRef.current = () => {
       if (!source) return;
       const time = getEffectiveCurrentTime();
-      if (typeof time !== 'number') return;
+      if (typeof time !== 'number' || (!isPlayableRef.current && !poppedOut)) return;
       persistVideoAnalysis({
         lastPlaybackPositionSeconds: time,
         lastPlaybackAtIso: new Date().toISOString(),
@@ -678,6 +687,16 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       void win.once('tauri://destroyed', handleClosed);
       void win.once('tauri://error', handleClosed);
     };
+
+    // Video moved to its own window: close the section here so the scouting buttons get the room
+    // back, and open it again when the video comes back.
+    const detached = poppedOut || pipWindow !== null;
+    const wasDetachedRef = useRef(false);
+    useEffect(() => {
+      if (canCollapse && detached !== wasDetachedRef.current) onCollapsedChange(detached);
+      wasDetachedRef.current = detached;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [detached]);
 
     const handleBringBack = () => {
       void popoutWindowRef.current?.close();
@@ -945,10 +964,11 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
             type="button"
             className="live-video-panel__toggle live-video-panel__toggle--collapsed"
             style={{ top: collapsedPosition.top, left: collapsedPosition.left }}
-            onClick={() => onCollapsedChange(false)}
-            aria-label={t('liveVideoPanelToggle')}
-            title={t('liveVideoPanelTitle')}
-            data-label={t('liveVideoPanelTitle')}
+            // With the video in its own window (that can get lost behind others) the button brings it back.
+            onClick={() => { if (poppedOut) handleBringBack(); else if (pipWindow) handleClosePictureInPicture(); else onCollapsedChange(false); }}
+            aria-label={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelToggle')}
+            title={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelTitle')}
+            data-label={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelTitle')}
           >
             <ActionIcon name="video" />
           </button>

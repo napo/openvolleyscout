@@ -4,7 +4,16 @@ import { PlayIcon, PauseIcon } from './video-panel-icons';
 import { useVideoShortcutStore } from './video-shortcut-store';
 import { formatVideoShortcut } from './video-shortcut';
 
-export const PLAYBACK_RATES = [0.5, 1, 1.5, 2] as const;
+export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.5, 2] as const;
+
+/** The next faster (+1) or slower (-1) speed, staying at the end of the list. */
+export function stepPlaybackRate(current: number, direction: 1 | -1): number {
+  const index = PLAYBACK_RATES.findIndex((rate) => rate >= current - 1e-9);
+  const here = index === -1 ? PLAYBACK_RATES.length - 1 : index;
+  const exact = PLAYBACK_RATES[here] === current;
+  const next = direction === 1 ? (exact ? here + 1 : here) : here - 1;
+  return PLAYBACK_RATES[Math.min(PLAYBACK_RATES.length - 1, Math.max(0, next))];
+}
 
 /** Jumps offered around Play, in seconds. */
 export const SKIP_BACK_SECONDS = [10, 5] as const;

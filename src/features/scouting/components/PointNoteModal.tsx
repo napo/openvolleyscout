@@ -94,7 +94,18 @@ export function PointNoteModal({
     setNewKeywordDraft('');
   };
 
-  const canSaveManual = selectedTags.length > 0 || selectedKeywords.length > 0 || text.trim().length > 0;
+  // A tag typed in the first field and not added yet is not lost: saving adds it.
+  const pendingKeyword = normalizeCustomKeyword(newKeywordDraft);
+  const canSaveManual = selectedTags.length > 0 || selectedKeywords.length > 0 || text.trim().length > 0 || Boolean(pendingKeyword);
+  const saveManual = () => {
+    let keywords = selectedKeywords;
+    if (pendingKeyword) {
+      const pool = addCustomPointNoteKeyword(pendingKeyword);
+      const canonical = pool.find((item) => item.toLowerCase() === pendingKeyword.toLowerCase()) ?? pendingKeyword;
+      keywords = keywords.some((item) => item.toLowerCase() === canonical.toLowerCase()) ? keywords : [...keywords, canonical];
+    }
+    onSave({ tags: selectedTags, customKeywords: keywords, text });
+  };
 
   return (
     <Modal className="point-note-backdrop" ariaLabel={isEditing ? t('pointNoteEditTitle') : t('pointNoteTitle')} onClose={onClose}>
@@ -176,7 +187,7 @@ export function PointNoteModal({
           onKeyDown={(event) => {
             if (event.key === 'Enter' && canSaveManual) {
               event.preventDefault();
-              onSave({ tags: selectedTags, customKeywords: selectedKeywords, text });
+              saveManual();
             } else if (event.key === 'Escape') {
               event.preventDefault();
               onClose();
@@ -197,7 +208,7 @@ export function PointNoteModal({
             type="button"
             className="btn-primary"
             disabled={!canSaveManual}
-            onClick={() => onSave({ tags: selectedTags, customKeywords: selectedKeywords, text })}
+            onClick={saveManual}
           >
             {t('pointNoteSave')}
           </button>
