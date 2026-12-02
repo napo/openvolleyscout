@@ -58,10 +58,11 @@ function getOutcomeStyle(skill: SkillType, evaluation: SkillEvaluation, selected
     ? { background: color, borderColor: color, color: getEvaluationInk(skill, evaluation) }
     : { background: getEvaluationTint(skill, evaluation), borderColor: color, color: '#1f2937' };
 }
-/** Skills that can be chosen by hand; free ball and cover come with the details. */
-// Serve, attack, reception, block (Italian B A R M); the full set adds set, dig, free ball (P D F).
+/** Skills that can be chosen by hand. */
+// Serve, attack, reception, block (Italian B A R M); the full set adds set, dig, free ball and cover (P D F C).
+// The reduced set shows cover only when the details are on.
 const REDUCED_SKILLS: SkillType[] = ['serve', 'attack', 'receive', 'block'];
-const FULL_SKILLS: SkillType[] = [...REDUCED_SKILLS, 'set', 'dig', 'freeball'];
+const FULL_SKILLS: SkillType[] = [...REDUCED_SKILLS, 'set', 'dig', 'freeball', 'cover'];
 const EXTRA_SKILLS: SkillType[] = ['cover'];
 /** The letter on each skill key, per language (Italian B R A M as on the paper form); the codes stay DataVolley's. */
 const SKILL_KEY_LETTER: Partial<Record<SkillType, TranslationKey>> = {
@@ -822,7 +823,7 @@ export function TagInputPanel({
   );
 
   const baseSkills = tagSkillSet === 'reduced' ? REDUCED_SKILLS : FULL_SKILLS;
-  const skillTabs = showDetails ? [...baseSkills, ...EXTRA_SKILLS] : baseSkills;
+  const skillTabs = showDetails ? [...baseSkills, ...EXTRA_SKILLS.filter((skill) => !baseSkills.includes(skill))] : baseSkills;
   // The player of the play is known: chosen, the server in P1, the setter, or about to be tapped for a suggested partner play.
   const serverKnown = activeSkill === 'serve' && servingTeam !== null && isRecorded(servingTeam);
   const setterKnown = activeSkill === 'set' && Boolean(setterOnCourt(activeSide));

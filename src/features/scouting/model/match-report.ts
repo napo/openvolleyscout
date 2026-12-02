@@ -1,4 +1,5 @@
 import ubuntuRegularUrl from '../../../assets/fonts/ubuntu/Ubuntu-Regular.ttf?url';
+import { getSetVideoDurationMillis } from '@src/domain/events/set-video-duration';
 import type { TranslationKey } from '@src/i18n';
 import ubuntuBoldUrl from '../../../assets/fonts/ubuntu/Ubuntu-Bold.ttf?url';
 import ubuntuItalicUrl from '../../../assets/fonts/ubuntu/Ubuntu-Italic.ttf?url';
@@ -145,6 +146,13 @@ export function getSetDurationLabel(setNumber: number, eventLog: MatchEvent[]): 
   // that record the real duration independently of the synthetic event clock).
   if (typeof endedEvent.durationMillis === 'number' && endedEvent.durationMillis > 0) {
     return formatDurationLabel(endedEvent.durationMillis);
+  }
+
+  // With the video open, the length of the set on the video: scouting with pauses, calls or replays
+  // makes the clock times much longer than the set.
+  const onVideo = getSetVideoDurationMillis(eventLog, setNumber);
+  if (onVideo !== null) {
+    return formatDurationLabel(onVideo);
   }
 
   // Fall back to computing duration from set_started / set_ended createdAt timestamps.

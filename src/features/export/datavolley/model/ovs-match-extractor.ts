@@ -1,4 +1,5 @@
 import { DATA_VOLLEY_SKILL_CODE, formatDataVolleyCodeTail, getDataVolleyCodeFields } from '../../../scouting/model/datavolley-code';
+import { getSetVideoDurationMillis } from '../../../../domain/events/set-video-duration';
 import { createCourtOpsReader } from '../../../../domain/events/court-ops';
 import type { TeamSide } from '@src/domain/common/enums';
 import type { DataVolleyRowStamp, MatchEvent } from '@src/domain/events/types';
@@ -401,7 +402,12 @@ function getSets(project: MatchProject): DataVolleyExportSet[] {
     const setNumber = index + 1;
     const completedSet = completedByNumber.get(setNumber);
     const setStarted = setStartedByNumber.get(setNumber);
-    const duration = completedSet && setStarted && isRealTimestamp(completedSet.completedAt) && isRealTimestamp(setStarted.createdAt)
+    // A set that came with its own duration (an imported file) keeps it; a scouted one uses the video.
+    const hasOwnDuration = project.events.some((event) => event.type === 'set_ended' && event.setNumber === setNumber && typeof event.durationMillis === 'number');
+    const videoMillis = completedSet && !hasOwnDuration ? getSetVideoDurationMillis(project.events, setNumber) : null;
+    const duration = videoMillis !== null
+      ? Math.max(0, Math.round(videoMillis / 60000))
+      : completedSet && setStarted && isRealTimestamp(completedSet.completedAt) && isRealTimestamp(setStarted.createdAt)
       ? Math.max(0, Math.round((completedSet.completedAt - setStarted.createdAt) / 60000))
       : undefined;
 
