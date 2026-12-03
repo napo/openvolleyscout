@@ -537,4 +537,5 @@
 }
 
 .live-video-actions__row.is-current { font-weight: 700; }
+.live-video-actions__quiet { margin-left: auto; font-size: 0.75rem; opacity: 0.65; white-space: nowrap; }
 .live-video-actions__row.is-open .live-video-actions__code { opacity: 0.6; font-style: italic; }

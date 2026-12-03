@@ -25,6 +25,15 @@ describe('floating list of detected actions', () => {
     expect(document.querySelector('.point-note-backdrop')).toBeNull();
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('false');
   });
+  it('says what each action may be, and how long the picture stood still before it', () => {
+    render(panel({ entries: [{ seconds: 30, quietSeconds: 12 }, { seconds: 400, quietSeconds: 190, pause: { kind: 'setBreak' as const, confirmed: false } }, entries[2]] }));
+    expect(document.body.textContent).toContain('Possible start of action');
+    expect(document.body.textContent).toContain('Possible end / start of set');
+    expect(document.body.textContent).toContain('12 s pause');
+    expect(document.body.textContent).toContain('190 s pause');
+    // A scouted serve names the action by its code instead.
+    expect(document.body.textContent).toContain('*09SQ+');
+  });
   it('opens on the current action, moves with the arrow keys and stays open after a jump', () => {
     const onJump = vi.fn();
     const onClose = vi.fn();

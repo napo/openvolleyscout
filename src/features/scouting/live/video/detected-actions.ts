@@ -24,6 +24,8 @@ export interface DetectedActionEntry {
   seconds: number;
   /** The scouted serve that belongs to this action; absent when it has not been scouted (yet). */
   serve?: ScoutedServe;
+  /** How long the picture stood still before this action, in seconds (absent when not known). */
+  quietSeconds?: number;
   /** The pause before this action: recorded by the scout (confirmed) or only suggested by how long the picture stood still. */
   pause?: { kind: PauseKind; confirmed: boolean };
 }
@@ -61,8 +63,10 @@ export function buildDetectedActionList(
   return candidates.map((seconds, index) => {
     const kind = confirmed.get(index);
     const suggested = kind ? null : suggestPauseKind(quiet[index]);
+    const stood = quiet[index];
     return {
       seconds,
+      ...(stood !== undefined && stood >= 0 ? { quietSeconds: stood } : {}),
       serve: byCandidate.get(seconds),
       ...(kind ? { pause: { kind, confirmed: true } } : suggested ? { pause: { kind: suggested, confirmed: false } } : {}),
     };

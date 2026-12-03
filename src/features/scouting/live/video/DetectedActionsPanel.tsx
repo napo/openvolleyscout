@@ -148,8 +148,11 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
               <span className="live-video-actions__time">{formatVideoTime(entry.seconds)}</span>
               <span className="live-video-actions__code">
                 {pauseLabel(entry, t)}
-                {entry.serve ? `${entry.serve.setNumber}.${entry.serve.rallyNumber}  ${t('liveVideoActionsServe')} ${entry.serve.code}` : entry.pause ? '' : t('liveVideoActionsNotScouted')}
+                {entry.serve ? `${entry.serve.setNumber}.${entry.serve.rallyNumber}  ${t('liveVideoActionsServe')} ${entry.serve.code}` : entry.pause ? '' : t('liveVideoActionsMaybeStart')}
               </span>
+              {entry.quietSeconds !== undefined && entry.quietSeconds >= 1 ? (
+                <span className="live-video-actions__quiet">{t('liveVideoActionsQuiet', { seconds: String(Math.round(entry.quietSeconds)) })}</span>
+              ) : null}
             </button>
           </li>
         ))}
