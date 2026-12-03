@@ -100,3 +100,26 @@ export function saveCourt(sourceKey: string, court: CourtCorners | null): void {
     // Storage unavailable or full: the court lasts until the page is closed.
   }
 }
+
+const DISMISSED_PREFIX = 'openvolleyscout.sceneDismissed.';
+
+/** The detected actions the person removed from the list of this video source. */
+export function loadDismissed(sourceKey: string): number[] {
+  try {
+    const raw = typeof window === 'undefined' || !sourceKey ? null : window.localStorage.getItem(DISMISSED_PREFIX + sourceKey);
+    const value = raw ? JSON.parse(raw) as unknown : null;
+    return Array.isArray(value) ? value.filter((entry): entry is number => typeof entry === 'number' && Number.isFinite(entry)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveDismissed(sourceKey: string, removed: readonly number[]): void {
+  try {
+    if (typeof window === 'undefined' || !sourceKey) return;
+    if (removed.length === 0) window.localStorage.removeItem(DISMISSED_PREFIX + sourceKey);
+    else window.localStorage.setItem(DISMISSED_PREFIX + sourceKey, JSON.stringify(removed.map((entry) => Math.round(entry * 100) / 100)));
+  } catch {
+    // Storage unavailable or full: the removal lasts until the page is closed.
+  }
+}

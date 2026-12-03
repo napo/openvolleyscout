@@ -4,7 +4,8 @@ import { getVideoSourceKey, type MatchVideoSource } from '@src/domain/video/type
 import { openLocalVideoSource } from '../clip-export-runner';
 import { resolveLocalVideoUrl } from '../VideoPlayerView';
 import { probeVideoCodecs, type VideoCodecReport } from '../probe-video-codecs';
-import { clearSceneCandidates, loadCourt, loadSceneCandidates, saveCourt, saveSceneCandidates } from './candidate-store';
+import { clearSceneCandidates, loadCourt, loadDismissed, loadSceneCandidates, saveCourt, saveDismissed, saveSceneCandidates } from './candidate-store';
+import { dismiss, emptyHistory, redo, undo, withoutDismissed, type DismissHistory } from './dismissed-actions';
 import { courtKey, courtMask, type CourtCorners } from './court';
 import { grabVideoFrame, type GrabbedFrame } from './video-frame';
 import {
@@ -35,7 +36,7 @@ export interface SceneCandidates {
   fileName: string;
   /** How the video is being read: by the decoder of the browser or by playing it fast. */
   method: 'webcodecs' | 'playback' | null;
-  /** Seconds of the video where a rally may start, in time order: only the part that can be trusted so far. */
+  /** Seconds of the video where a rally may start, in time order: only the part that can be trusted so far, without the ones the person removed. */
   times: number[];
   /** How long the picture stood still before each of the `times`, in seconds (empty when not known: a result saved by an earlier version). */
   quiet: number[];
@@ -58,6 +59,12 @@ export interface SceneCandidates {
   /** The analysis waits whenever the person is tapping or typing, so it never competes with their work. */
   background: boolean;
   setBackground: (background: boolean) => void;
+  /** Removes a detected action from the list of this video (it can be taken back). */
+  dismissAction: (seconds: number) => void;
+  undoDismiss: () => void;
+  redoDismiss: () => void;
+  canUndoDismiss: boolean;
+  canRedoDismiss: boolean;
   /** Starts the analysis, or continues it from where an earlier pass stopped. First asks the person to check the court (see `courtPending`). */
   analyse: () => void;
   /** Starts again from the beginning of the video (also after the court was checked). */
@@ -89,12 +96,14 @@ interface Entry {
   court: CourtCorners | null;
   /** A search waits for the court to be checked; says whether it starts again from the beginning. */
   pendingStart: { fromBeginning: boolean } | null;
+  /** The detected actions the person removed from the list, and the history to take it back. */
+  removed: DismissHistory;
   /** The court (as `courtKey`) the saved result was made with. */
   resultCourtKey: string;
   controller: AbortController | null;
 }
 
-const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, pendingStart: null, resultCourtKey: '', controller: null };
+const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, pendingStart: null, removed: emptyHistory(), resultCourtKey: '', controller: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 
@@ -113,8 +122,9 @@ function ensureLoaded(matchId: string, key: string): void {
   if (entries.has(key)) return;
   const stored = loadSceneCandidates(matchId, key);
   const court = loadCourt(key);
-  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds, court, resultCourtKey: stored.courtKey ?? '' });
-  else if (court) update(key, { court });
+  const removed = emptyHistory(loadDismissed(key));
+  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds, court, resultCourtKey: stored.courtKey ?? '', removed });
+  else update(key, { ...(court ? { court } : {}), removed });
 }
 
 function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'file' }>, fileObjectUrl: string | null, fromBeginning: boolean): void {
@@ -237,6 +247,14 @@ export function useSceneCandidates(options: {
     update(sourceKey, { court });
   }, [sourceKey]);
   const grabFrame = useCallback((seconds: number) => (fileSource ? grabVideoFrame(fileSource.path, fileObjectUrl, seconds) : Promise.resolve(null)), [fileSource, fileObjectUrl]);
+  const changeRemoved = useCallback((change: (history: DismissHistory) => DismissHistory) => {
+    const next = change((entries.get(sourceKey) ?? EMPTY).removed);
+    saveDismissed(sourceKey, next.current);
+    update(sourceKey, { removed: next });
+  }, [sourceKey]);
+  const dismissAction = useCallback((seconds: number) => changeRemoved((history) => dismiss(history, seconds)), [changeRemoved]);
+  const undoDismiss = useCallback(() => changeRemoved(undo), [changeRemoved]);
+  const redoDismiss = useCallback(() => changeRemoved(redo), [changeRemoved]);
   const setBackground = useCallback((background: boolean) => update(sourceKey, { background }), [sourceKey]);
   const discard = useCallback(() => {
     entries.get(sourceKey)?.controller?.abort();
@@ -246,15 +264,17 @@ export function useSceneCandidates(options: {
 
   const state: SceneCandidatesState = !enabled ? 'off' : !readable ? 'unavailable' : entry.state;
   const complete = entry.durationSeconds > 0 && entry.reliableUntil >= entry.durationSeconds - 1;
+  const shown = withoutDismissed(entry.times, entry.quiet, entry.removed.current);
   return {
     state, progress: entry.progress, startProgress: entry.startProgress, startedAt: entry.startedAt, fileInfo: entry.fileInfo,
     fileName: fileSource ? (fileSource.fileName ?? fileSource.path.split(/[\\/]/).pop() ?? fileSource.path) : '',
     method: readable ? sceneAnalysisMethod() : null,
-    times: readable ? entry.times : [], quiet: readable ? entry.quiet : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
+    times: readable ? shown.times : [], quiet: readable ? shown.quiet : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
     court: readable ? entry.court : null, setCourt, grabFrame,
     videoUrl: readable && fileSource ? resolveLocalVideoUrl(fileSource.path, fileObjectUrl) : null,
     outdatedCourt: readable && entry.times.length > 0 && entry.state !== 'running' && courtKey(entry.court) !== entry.resultCourtKey,
     background: entry.background, setBackground, analyse, restart, cancel, discard,
     courtPending: readable && entry.pendingStart !== null, confirmCourt, cancelCourt,
+    dismissAction, undoDismiss, redoDismiss, canUndoDismiss: entry.removed.undo.length > 0, canRedoDismiss: entry.removed.redo.length > 0,
   };
 }

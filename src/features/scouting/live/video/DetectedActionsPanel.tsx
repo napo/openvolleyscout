@@ -31,7 +31,7 @@ const PANEL_MARGIN = 8;
  * be moved by its title bar, it stays open while the person jumps from one action to another and it
  * follows the video, and only the person closes it.
  */
-export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClose, getAvoidBox }: {
+export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClose, getAvoidBox, onRemove, onUndo, onRedo, canUndo = false, canRedo = false }: {
   entries: readonly DetectedActionEntry[];
   /** Position of the video now: the nearest action before it is marked. */
   getCurrentSeconds: () => number;
@@ -39,6 +39,12 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
   onClose: () => void;
   /** Where the video is on the screen, so the list does not open over it (null when it is elsewhere). */
   getAvoidBox?: () => Box | null;
+  /** Removes an action from the list (a false find). With `onUndo` and `onRedo` the person can take it back. */
+  onRemove?: (seconds: number) => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
 }) {
   const { t } = useTranslation();
   const covered = entries.filter((entry) => entry.serve).length;
@@ -107,9 +113,34 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
     window.addEventListener('pointercancel', stop);
   };
 
+  /** Removes a row and leaves the focus on the next one (or the one before), so the keyboard can go on. */
+  const removeAt = (row: HTMLElement) => {
+    const seconds = Number(row.dataset.seconds);
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-seconds]') ?? [])];
+    const neighbour = rows[rows.indexOf(row) + 1] ?? rows[rows.indexOf(row) - 1];
+    if (neighbour) neighbour.querySelector<HTMLElement>('.live-video-actions__row')?.focus();
+    onRemove?.(seconds);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Only while the focus is in the list: Escape elsewhere belongs to the scouting.
     if (event.key === 'Escape') { event.stopPropagation(); onClose(); return; }
+    // Undo and redo of the removals while the focus is in the list (the scouting has its own undo, kept apart).
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y')) {
+      const redoKey = event.key.toLowerCase() === 'y' || event.shiftKey;
+      event.preventDefault();
+      event.stopPropagation();
+      if (redoKey) { if (canRedo) onRedo?.(); } else if (canUndo) onUndo?.();
+      return;
+    }
+    if ((event.key === 'Delete' || event.key === 'Backspace') && onRemove) {
+      const row = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-seconds]');
+      if (!row) return;
+      event.preventDefault();
+      event.stopPropagation();
+      removeAt(row);
+      return;
+    }
     const keys: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8, Home: -Infinity, End: Infinity };
     if (!(event.key in keys)) return;
     const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('.live-video-actions__row') ?? [])];
@@ -133,12 +164,16 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
     >
       <div className="live-video-actions__bar" onPointerDown={dragStart} title={t('liveVideoActionsDrag')}>
         <h3>{t('liveVideoActionsTitle')}</h3>
-        <button type="button" className="live-video-actions__close" aria-label={t('liveVideoActionsClose')} onClick={onClose}>x</button>
+        <div className="live-video-actions__bar-buttons">
+          {onUndo ? <button type="button" className="live-video-actions__tool" onClick={onUndo} disabled={!canUndo} aria-label={t('liveVideoActionsUndo')} title={t('liveVideoActionsUndo')}>&#8630;</button> : null}
+          {onRedo ? <button type="button" className="live-video-actions__tool" onClick={onRedo} disabled={!canRedo} aria-label={t('liveVideoActionsRedo')} title={t('liveVideoActionsRedo')}>&#8631;</button> : null}
+          <button type="button" className="live-video-actions__close" aria-label={t('liveVideoActionsClose')} onClick={onClose}>x</button>
+        </div>
       </div>
       <p className="live-video-panel__hint">{t('liveVideoActionsSummary', { scouted: String(covered), total: String(entries.length) })}</p>
       <ol className="live-video-actions__list" ref={listRef}>
         {entries.map((entry, index) => (
-          <li key={entry.seconds}>
+          <li key={entry.seconds} data-seconds={entry.seconds} className="live-video-actions__item">
             <button
               type="button"
               data-current={index === currentIndex ? 'true' : undefined}
@@ -154,6 +189,15 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
                 <span className="live-video-actions__quiet">{t('liveVideoActionsQuiet', { seconds: String(Math.round(entry.quietSeconds)) })}</span>
               ) : null}
             </button>
+            {onRemove ? (
+              <button
+                type="button"
+                className="live-video-actions__remove"
+                aria-label={t('liveVideoActionsRemove', { time: formatVideoTime(entry.seconds) })}
+                title={t('liveVideoActionsRemove', { time: formatVideoTime(entry.seconds) })}
+                onClick={(event) => removeAt(event.currentTarget.closest<HTMLElement>('[data-seconds]') as HTMLElement)}
+              >&times;</button>
+            ) : null}
           </li>
         ))}
       </ol>

@@ -539,3 +539,54 @@
 .live-video-actions__row.is-current { font-weight: 700; }
 .live-video-actions__quiet { margin-left: auto; font-size: 0.75rem; opacity: 0.65; white-space: nowrap; }
 .live-video-actions__row.is-open .live-video-actions__code { opacity: 0.6; font-style: italic; }
+
+.live-video-actions__bar-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.live-video-actions__tool {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  min-width: 2rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.live-video-actions__tool:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.live-video-actions__item {
+  display: flex;
+  align-items: center;
+}
+
+.live-video-actions__item .live-video-actions__row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.live-video-actions__remove {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.5;
+  font-size: 1.1rem;
+  line-height: 1;
+  min-width: 2rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.live-video-actions__remove:hover,
+.live-video-actions__remove:focus-visible {
+  opacity: 1;
+  color: #b91c1c;
+}

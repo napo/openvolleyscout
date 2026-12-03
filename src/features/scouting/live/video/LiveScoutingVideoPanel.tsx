@@ -982,6 +982,11 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
             getCurrentSeconds={() => playerRef.current?.getCurrentTime() ?? 0}
             onJump={(seconds) => playerRef.current?.seekTo(Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS), isPlaying)}
             onClose={() => setActionListOpen(false)}
+            onRemove={sceneCandidates.dismissAction}
+            onUndo={sceneCandidates.undoDismiss}
+            onRedo={sceneCandidates.redoDismiss}
+            canUndo={sceneCandidates.canUndoDismiss}
+            canRedo={sceneCandidates.canRedoDismiss}
             getAvoidBox={() => {
               const box = containerRef.current?.getBoundingClientRect();
               return box && box.width > 0 && !pipWindow && !poppedOut ? { x: box.left, y: box.top, width: box.width, height: box.height } : null;

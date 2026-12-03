@@ -34,6 +34,29 @@ describe('floating list of detected actions', () => {
     // A scouted serve names the action by its code instead.
     expect(document.body.textContent).toContain('*09SQ+');
   });
+  it('removes an action with its button or the Delete key, and takes it back or does it again with the keyboard', () => {
+    const onRemove = vi.fn();
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    render(panel({ onRemove, onUndo, onRedo, canUndo: true, canRedo: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the action at 1:10' }));
+    expect(onRemove).toHaveBeenCalledWith(70);
+    // Delete on the focused row removes it and the focus goes to a neighbour, so the keyboard can go on.
+    fireEvent.keyDown(rows()[2], { key: 'Delete' });
+    expect(onRemove).toHaveBeenLastCalledWith(120);
+    fireEvent.keyDown(rows()[0], { key: 'z', ctrlKey: true });
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(rows()[0], { key: 'z', ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(rows()[0], { key: 'y', ctrlKey: true });
+    expect(onRedo).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndo).toHaveBeenCalledTimes(2);
+  });
+  it('has nothing to take back or do again at first', () => {
+    render(panel({ onRemove: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn() }));
+    expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(true);
+  });
   it('opens on the current action, moves with the arrow keys and stays open after a jump', () => {
     const onJump = vi.fn();
     const onClose = vi.fn();
