@@ -1515,6 +1515,8 @@ export const sl = {
   courtTitle: "Nariši igrišče",
   courtHelp: "Povlecite štiri vogale na igrišče (zadnje in stranske črte). Iskanje nato meri gibanje samo znotraj, brez gledalcev, klopi in sodnika. Izberite trenutek, ko so igralke na igrišču.",
   courtFrame: "Trenutek v videu",
+  courtPlay: "Predvajaj",
+  courtPause: "Premor",
   courtFrameError: "Tega videa tu ni mogoče prebrati za risanje igrišča.",
   courtLoading: "Branje slike videa...",
   courtSave: "Shrani igrišče",

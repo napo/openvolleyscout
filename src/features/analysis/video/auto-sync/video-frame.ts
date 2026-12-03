@@ -101,3 +101,20 @@ export async function frameToPixels(dataUrl: string, width: number): Promise<{ r
     return null;
   }
 }
+
+/** The pixels of the picture a video element shows now, at `width`; null when it cannot be read (a video from another origin). */
+export function videoToPixels(video: HTMLVideoElement, width: number): { rgba: Uint8ClampedArray; width: number; height: number } | null {
+  try {
+    if (!video.videoWidth || !video.videoHeight) return null;
+    const height = Math.max(1, Math.round((width * video.videoHeight) / video.videoWidth));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(video, 0, 0, width, height);
+    return { rgba: context.getImageData(0, 0, width, height).data, width, height };
+  } catch {
+    return null;
+  }
+}

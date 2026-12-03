@@ -1513,6 +1513,8 @@ export const ja = {
   courtTitle: "コートを描く",
   courtHelp: "4つの角をコート（エンドラインとサイドライン）に合わせてドラッグしてください。検索はその内側の動きだけを測り、観客、ベンチ、審判は含まれません。選手がコートにいる場面を選んでください。",
   courtFrame: "動画の位置",
+  courtPlay: "再生",
+  courtPause: "一時停止",
   courtFrameError: "この動画はここでは読み込めないため、コートを描けません。",
   courtLoading: "動画の画像を読み込み中...",
   courtSave: "コートを保存",

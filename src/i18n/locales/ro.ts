@@ -1517,6 +1517,8 @@ export const ro = {
   courtTitle: "Desenează terenul",
   courtHelp: "Trage cele patru colțuri pe teren (liniile de fund și laterale). Căutarea măsoară apoi mișcarea doar înăuntru, fără spectatori, bancă sau arbitru. Alege un moment cu jucătoarele pe teren.",
   courtFrame: "Momentul din video",
+  courtPlay: "Redă",
+  courtPause: "Pauză",
   courtFrameError: "Acest video nu poate fi citit aici pentru a desena terenul.",
   courtLoading: "Se citește o imagine din video...",
   courtSave: "Salvează terenul",

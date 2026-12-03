@@ -1515,6 +1515,8 @@ export const zh = {
   courtTitle: "绘制比赛场地",
   courtHelp: "将四个角拖到场地上（底线和边线）。搜索只测量场地内的动作，不包括观众、替补席和裁判。请选择球员在场上的时刻。",
   courtFrame: "视频时刻",
+  courtPlay: "播放",
+  courtPause: "暂停",
   courtFrameError: "此处无法读取该视频，无法绘制场地。",
   courtLoading: "正在读取视频画面...",
   courtSave: "保存场地",

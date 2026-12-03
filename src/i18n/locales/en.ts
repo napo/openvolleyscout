@@ -1556,6 +1556,8 @@ export const en = {
   courtTitle: "Draw the playing court",
   courtHelp: "Drag the four corners onto the court (the end lines and the side lines). The search then measures the movement only inside it, without spectators, bench or referee. Choose a moment with the players on court.",
   courtFrame: "Moment of the video",
+  courtPlay: "Play",
+  courtPause: "Pause",
   courtFrameError: "This video cannot be read here to draw the court.",
   courtLoading: "Reading a picture of the video...",
   courtSave: "Save the court",

@@ -4,7 +4,7 @@ import { Modal } from '@src/components/Modal';
 import { useTranslation } from '@src/i18n';
 import { COURT_MARGIN, DEFAULT_COURT, netLine, type CourtCorners, type CourtPoint } from './court';
 import { COURT_DETECT_WIDTH, MIN_COURT_CONFIDENCE, detectCourt } from './court-detect';
-import { frameToPixels, type GrabbedFrame } from './video-frame';
+import { frameToPixels, videoToPixels, type GrabbedFrame } from './video-frame';
 import './court-picker.css';
 
 /**
@@ -20,8 +20,17 @@ function clampShift(shift: { x: number; y: number }, scale: number): { x: number
 /** Width of the stage in picture widths: the picture and the margin on both sides. */
 const SPAN = 1 + 2 * COURT_MARGIN;
 const MAX_ZOOM = 8;
+/** Speeds of the player (a browser plays little above 16 times). */
+const RATES = [1, 2, 4, 8, 16] as const;
 
-export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = false }: {
+function clock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const rest = `${String(Math.floor((total % 3600) / 60)).padStart(hours > 0 ? 2 : 1, '0')}:${String(total % 60).padStart(2, '0')}`;
+  return hours > 0 ? `${hours}:${rest}` : rest;
+}
+
+export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClose, confirm = false }: {
   initial: CourtCorners | null;
   /**
    * The step before a search: the court is a first guess to correct (or keep as it is), and saving it
@@ -29,6 +38,8 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
    */
   confirm?: boolean;
   grabFrame: (seconds: number) => Promise<GrabbedFrame | null>;
+  /** Where the video can be played from: the picture is then the video itself, with a player to look through it. Without it (or when it does not play here) the picture is a still one. */
+  videoUrl?: string | null;
   /** The court drawn, or null to use the whole picture again. */
   onSave: (court: CourtCorners | null) => void;
   onClose: () => void;
@@ -47,6 +58,13 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
   const view = useRef<HTMLDivElement>(null);
   // The corner picked to be moved (shown in yellow): it follows the drag, a tap on the picture or the arrow keys.
   const [selected, setSelected] = useState<number | null>(null);
+  // The player: the picture is the video itself once it plays here; until then (or when it never does) it is the still picture.
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playable, setPlayable] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState<(typeof RATES)[number]>(1);
+  const [clockSeconds, setClockSeconds] = useState(0);
+  const [lengthSeconds, setLengthSeconds] = useState(0);
   // The guess made from the lines of the picture, and whether the person already moved a corner (then it is theirs).
   const [recognised, setRecognised] = useState<CourtCorners | null>(null);
   const touched = useRef(false);
@@ -104,19 +122,42 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
   }, []);
 
   // A court saved for this video is kept; otherwise the corners start where the lines of the picture say.
+  const recognise = (picture: { rgba: Uint8ClampedArray; width: number; height: number } | null) => {
+    const found = picture ? detectCourt(picture.rgba, picture.width, picture.height) : null;
+    const guess = found && found.confidence >= MIN_COURT_CONFIDENCE ? found.court : null;
+    setRecognised(guess);
+    if (!initial && !touched.current) setCorners([...(guess ?? DEFAULT_COURT)]);
+  };
   useEffect(() => {
-    if (!frame) return undefined;
+    if (!frame || playable) return undefined;
     let current = true;
-    void frameToPixels(frame.dataUrl, COURT_DETECT_WIDTH).then((picture) => {
-      if (!current) return;
-      const found = picture ? detectCourt(picture.rgba, picture.width, picture.height) : null;
-      const guess = found && found.confidence >= MIN_COURT_CONFIDENCE ? found.court : null;
-      setRecognised(guess);
-      if (!initial && !touched.current) setCorners([...(guess ?? DEFAULT_COURT)]);
-    });
+    void frameToPixels(frame.dataUrl, COURT_DETECT_WIDTH).then((picture) => { if (current) recognise(picture); });
     return () => { current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frame]);
+  }, [frame, playable]);
+
+  // The first picture of the player: a tenth of the way in, as for the still one. Looking again at a stopped picture
+  // recognises the court there (unless the person already moved a corner).
+  const onVideoReady = () => {
+    const video = videoRef.current;
+    if (!video || playable) return;
+    setPlayable(true);
+    setLengthSeconds(video.duration || 0);
+    if (video.duration > 5) video.currentTime = video.duration * 0.1; else recognise(videoToPixels(video, COURT_DETECT_WIDTH));
+  };
+  const onVideoStopped = () => {
+    const video = videoRef.current;
+    if (video && video.paused) recognise(videoToPixels(video, COURT_DETECT_WIDTH));
+  };
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) { video.playbackRate = rate; void video.play(); } else video.pause();
+  };
+  const chooseRate = (next: (typeof RATES)[number]) => {
+    setRate(next);
+    if (videoRef.current) videoRef.current.playbackRate = next;
+  };
 
   const move = (event: ReactPointerEvent<SVGElement>) => {
     const index = dragging.current;
@@ -165,6 +206,7 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
     placeCorner(selected, [clamp(x + (direction[0] * pixels * SPAN) / box.width), clamp(y + (direction[1] * pixels * SPAN) / box.height)]);
   };
 
+  const pictureBox = { left: `${(COURT_MARGIN / SPAN) * 100}%`, top: `${(COURT_MARGIN / SPAN) * 100}%`, width: `${100 / SPAN}%`, height: `${100 / SPAN}%` };
   const guessed = initial !== null || recognised !== null;
   const help = confirm ? t(guessed ? 'courtConfirmHelp' : 'courtConfirmHelpDefault') : t('courtHelp');
 
@@ -205,7 +247,23 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
           {frame ? null : <span className="court-picker__loading">{t('courtLoading')}</span>}
           {frame ? (
             <div className="court-picker__view" ref={view} style={{ transform: `translate(${shift.x * 100}%, ${shift.y * 100}%) scale(${zoom})` }}>
-              <img src={frame.dataUrl} alt="" draggable={false} style={{ left: `${(COURT_MARGIN / SPAN) * 100}%`, top: `${(COURT_MARGIN / SPAN) * 100}%`, width: `${100 / SPAN}%`, height: `${100 / SPAN}%` }} />
+              {playable ? null : <img src={frame.dataUrl} alt="" draggable={false} style={pictureBox} />}
+              {videoUrl ? (
+                <video
+                  ref={videoRef}
+                  src={videoUrl}
+                  muted
+                  playsInline
+                  preload="auto"
+                  style={{ ...pictureBox, visibility: playable ? 'visible' : 'hidden' }}
+                  onLoadedData={onVideoReady}
+                  onError={() => setPlayable(false)}
+                  onTimeUpdate={(event) => setClockSeconds(event.currentTarget.currentTime)}
+                  onPlay={() => setPlaying(true)}
+                  onPause={() => setPlaying(false)}
+                  onSeeked={onVideoStopped}
+                />
+              ) : null}
               <svg
                 viewBox={`${-COURT_MARGIN} ${-COURT_MARGIN} ${SPAN} ${SPAN}`}
                 preserveAspectRatio="none"
@@ -237,7 +295,24 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
             </div>
           ) : null}
         </div>
-        {frame && frame.durationSeconds > 0 ? (
+        {playable ? (
+          <div className="court-picker__player" role="group" aria-label={t('courtFrame')}>
+            <button type="button" className="btn-secondary btn-small" onClick={togglePlay} aria-label={playing ? t('courtPause') : t('courtPlay')}>{playing ? '||' : '>'}</button>
+            {RATES.map((value) => (
+              <button key={value} type="button" className={`btn-secondary btn-small${rate === value ? ' is-selected' : ''}`} aria-pressed={rate === value} onClick={() => chooseRate(value)}>{value}x</button>
+            ))}
+            <input
+              type="range"
+              aria-label={t('courtFrame')}
+              min={0}
+              max={Math.max(1, Math.floor(lengthSeconds))}
+              step={0.1}
+              value={Math.min(clockSeconds, Math.max(1, Math.floor(lengthSeconds)))}
+              onChange={(event) => { const next = Number(event.target.value); setClockSeconds(next); if (videoRef.current) videoRef.current.currentTime = next; }}
+            />
+            <span className="court-picker__clock">{clock(clockSeconds)} / {clock(lengthSeconds)}</span>
+          </div>
+        ) : frame && frame.durationSeconds > 0 ? (
           <label className="court-picker__moment">
             <span>{t('courtFrame')}</span>
             <input

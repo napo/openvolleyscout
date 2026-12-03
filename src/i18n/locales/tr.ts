@@ -1511,6 +1511,8 @@ export const tr = {
   courtTitle: "Oyun alanını çiz",
   courtHelp: "Dört köşeyi sahaya sürükleyin (arka ve yan çizgiler). Arama hareketi yalnızca içinde ölçer; seyirci, yedek kulübesi ve hakem sayılmaz. Oyuncuların sahada olduğu bir an seçin.",
   courtFrame: "Videodaki an",
+  courtPlay: "Oynat",
+  courtPause: "Duraklat",
   courtFrameError: "Bu video burada okunamıyor, saha çizilemiyor.",
   courtLoading: "Videodan bir görüntü okunuyor...",
   courtSave: "Sahayı kaydet",

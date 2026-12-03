@@ -8,5 +8,5 @@ import type { SceneCandidates } from './useSceneCandidates';
  */
 export function CourtCheck({ candidates }: { candidates: SceneCandidates }) {
   if (!candidates.courtPending) return null;
-  return <CourtPicker confirm initial={candidates.court} grabFrame={candidates.grabFrame} onSave={candidates.confirmCourt} onClose={candidates.cancelCourt} />;
+  return <CourtPicker confirm initial={candidates.court} grabFrame={candidates.grabFrame} videoUrl={candidates.videoUrl} onSave={candidates.confirmCourt} onClose={candidates.cancelCourt} />;
 }

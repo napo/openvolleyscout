@@ -69,6 +69,20 @@ describe('court picker', () => {
     expect(saved[0][1]).toBeCloseTo(0.5, 1);
     expect(saved[1]).toEqual(DEFAULT_COURT[1]);
   });
+  it('looks through the video with a player once it plays here, and keeps the still picture until then', async () => {
+    render(<I18nProvider><CourtPicker initial={null} videoUrl="blob:video" grabFrame={() => Promise.resolve(frame)} onSave={vi.fn()} onClose={vi.fn()} /></I18nProvider>);
+    await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
+    // Until the video can play, the still picture is what is shown and there is no player.
+    expect(screen.queryByRole('button', { name: /^play$/i })).toBeNull();
+    const video = document.querySelector('.court-picker__stage video') as HTMLVideoElement;
+    expect(video).not.toBeNull();
+    fireEvent.loadedData(video);
+    expect(document.querySelector('.court-picker__stage img')).toBeNull();
+    expect(screen.getByRole('button', { name: /^play$/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '8x' }));
+    expect(video.playbackRate).toBe(8);
+    expect(screen.getByRole('button', { name: '8x' }).getAttribute('aria-pressed')).toBe('true');
+  });
   it('keeps the court of a video on this device', () => {
     expect(loadCourt('file:a.mp4')).toBeNull();
     saveCourt('file:a.mp4', DEFAULT_COURT);

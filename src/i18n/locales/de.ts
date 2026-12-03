@@ -1515,6 +1515,8 @@ export const de = {
   courtTitle: "Spielfeld einzeichnen",
   courtHelp: "Ziehen Sie die vier Ecken auf das Spielfeld (Grund- und Seitenlinien). Die Suche misst die Bewegung dann nur darin, ohne Zuschauer, Bank oder Schiedsrichter. Wählen Sie einen Moment mit den Spielerinnen auf dem Feld.",
   courtFrame: "Zeitpunkt im Video",
+  courtPlay: "Abspielen",
+  courtPause: "Pause",
   courtFrameError: "Dieses Video kann hier nicht gelesen werden, um das Spielfeld einzuzeichnen.",
   courtLoading: "Ein Bild des Videos wird gelesen...",
   courtSave: "Spielfeld speichern",

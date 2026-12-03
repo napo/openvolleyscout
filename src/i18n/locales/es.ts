@@ -1517,6 +1517,8 @@ export const es = {
   courtTitle: "Dibuja la cancha",
   courtHelp: "Arrastra las cuatro esquinas sobre la cancha (líneas de fondo y laterales). La búsqueda mide el movimiento solo dentro, sin espectadores, banquillo ni árbitro. Elige un momento con las jugadoras en la cancha.",
   courtFrame: "Momento del vídeo",
+  courtPlay: "Reproducir",
+  courtPause: "Pausa",
   courtFrameError: "No se puede leer este vídeo aquí para dibujar la cancha.",
   courtLoading: "Leyendo una imagen del vídeo...",
   courtSave: "Guardar la cancha",

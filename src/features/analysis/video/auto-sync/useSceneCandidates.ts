@@ -53,6 +53,8 @@ export interface SceneCandidates {
   outdatedCourt: boolean;
   /** A picture of the video at a moment, to draw the court on. */
   grabFrame: (seconds: number) => Promise<GrabbedFrame | null>;
+  /** An address the video can be played from, to look through it while drawing the court (null when it cannot be played here). */
+  videoUrl: string | null;
   /** The analysis waits whenever the person is tapping or typing, so it never competes with their work. */
   background: boolean;
   setBackground: (background: boolean) => void;
@@ -250,6 +252,7 @@ export function useSceneCandidates(options: {
     method: readable ? sceneAnalysisMethod() : null,
     times: readable ? entry.times : [], quiet: readable ? entry.quiet : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
     court: readable ? entry.court : null, setCourt, grabFrame,
+    videoUrl: readable && fileSource ? resolveLocalVideoUrl(fileSource.path, fileObjectUrl) : null,
     outdatedCourt: readable && entry.times.length > 0 && entry.state !== 'running' && courtKey(entry.court) !== entry.resultCourtKey,
     background: entry.background, setBackground, analyse, restart, cancel, discard,
     courtPending: readable && entry.pendingStart !== null, confirmCourt, cancelCourt,

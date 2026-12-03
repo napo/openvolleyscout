@@ -1556,6 +1556,8 @@ export const it = {
   courtTitle: "Disegna il campo da gioco",
   courtHelp: "Trascina i quattro angoli sul campo (linee di fondo e laterali). La ricerca misura poi il movimento solo lì dentro, senza spettatori, panchina e arbitro. Scegli un momento con le giocatrici in campo.",
   courtFrame: "Momento del video",
+  courtPlay: "Riproduci",
+  courtPause: "Pausa",
   courtFrameError: "Non riesco a leggere questo video qui per disegnare il campo.",
   courtLoading: "Lettura di un'immagine del video...",
   courtSave: "Salva il campo",
