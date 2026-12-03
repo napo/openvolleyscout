@@ -43,7 +43,6 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
   // The guess made from the lines of the picture, and whether the person already moved a corner (then it is theirs).
   const [recognised, setRecognised] = useState<CourtCorners | null>(null);
   const touched = useRef(false);
-  const [large, setLarge] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [shift, setShift] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [netAcross, setNetAcross] = useState(true);
@@ -111,7 +110,7 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
 
   return (
     <Modal onClose={onClose} ariaLabel={t('courtTitle')} className="point-note-backdrop">
-      <div className={`point-note-modal court-picker${large ? ' court-picker--large' : ''}`}>
+      <div className="point-note-modal court-picker">
         <h3>{t('courtTitle')}</h3>
         <p className="court-picker__help">{help} {t('courtNetHelp')}</p>
         <div className="court-picker__tools" role="group" aria-label={t('courtZoomLabel')}>
@@ -119,7 +118,6 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
           <button type="button" className="btn-secondary btn-small" onClick={() => applyZoom(zoom * 1.5)} disabled={zoom >= 6} aria-label={t('courtZoomIn')}>+</button>
           <button type="button" className="btn-secondary btn-small" onClick={() => { setZoom(1); setShift({ x: 0, y: 0 }); }} disabled={zoom === 1}>{t('courtZoomReset')}</button>
           <button type="button" className="btn-secondary btn-small" onClick={() => setNetAcross((current) => !current)}>{t('courtNetTurn')}</button>
-          <button type="button" className="btn-secondary btn-small" aria-pressed={large} onClick={() => setLarge((current) => !current)}>{large ? t('courtSmaller') : t('courtLarger')}</button>
         </div>
         {failed ? <p className="court-picker__error" role="alert">{t('courtFrameError')}</p> : null}
         <div className="court-picker__stage" ref={stage} style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}

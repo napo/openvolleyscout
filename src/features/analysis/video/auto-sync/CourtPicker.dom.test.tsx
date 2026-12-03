@@ -39,11 +39,9 @@ describe('court picker', () => {
     fireEvent.click(screen.getByRole('button', { name: /start the search/i }));
     expect(onSave).toHaveBeenCalledWith(DEFAULT_COURT);
   });
-  it('can be enlarged and zoomed', async () => {
+  it('can be zoomed', async () => {
     render(<I18nProvider><CourtPicker initial={null} grabFrame={() => Promise.resolve(frame)} onSave={vi.fn()} onClose={vi.fn()} /></I18nProvider>);
     await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: /larger window/i }));
-    expect(document.querySelector('.court-picker--large')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /zoom in/i }));
     expect((document.querySelector('.court-picker__view') as HTMLElement).style.transform).toContain('scale(1.5)');
   });

@@ -67,7 +67,7 @@ import {
   PictureInPictureIcon,
 } from './video-panel-icons';
 import { VideoTransportBar, stepPlaybackRate } from './VideoTransportBar';
-import { DetectedActionsModal } from './DetectedActionsModal';
+import { DetectedActionsPanel } from './DetectedActionsPanel';
 import { buildDetectedActionList, type RecordedPause, type ScoutedServe } from './detected-actions';
 import { getMatchTeamSnapshot } from '@src/domain/match/helpers';
 import { buildDataVolleyTouchCode } from '../../model/datavolley-code';
@@ -976,7 +976,18 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
 
     return (
       <>
-        {actionListOpen ? <DetectedActionsModal entries={actionEntries} currentSeconds={playerRef.current?.getCurrentTime() ?? 0} onJump={(seconds) => playerRef.current?.seekTo(Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS), isPlaying)} onClose={() => setActionListOpen(false)} /> : null}
+        {actionListOpen ? (
+          <DetectedActionsPanel
+            entries={actionEntries}
+            getCurrentSeconds={() => playerRef.current?.getCurrentTime() ?? 0}
+            onJump={(seconds) => playerRef.current?.seekTo(Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS), isPlaying)}
+            onClose={() => setActionListOpen(false)}
+            getAvoidBox={() => {
+              const box = containerRef.current?.getBoundingClientRect();
+              return box && box.width > 0 && !pipWindow && !poppedOut ? { x: box.left, y: box.top, width: box.width, height: box.height } : null;
+            }}
+          />
+        ) : null}
         {!docked && collapsed && (
           <button
             type="button"

@@ -469,6 +469,49 @@
   overflow: hidden;
 }
 
+/* The list floats over the page without a backdrop: the video and the scouting stay usable beside it. */
+.live-video-actions--floating {
+  position: fixed;
+  z-index: 1100;
+  width: min(22.5rem, calc(100vw - 1rem));
+  max-height: min(60vh, 32rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  background: var(--color-surface, var(--surface-0));
+  color: var(--color-text, var(--ink-strong));
+  border: 1px solid var(--color-border, var(--t-d1d5db));
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+}
+
+.live-video-actions__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.live-video-actions__bar h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.live-video-actions__close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  min-width: 2rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
 .live-video-actions__list {
   list-style: none;
   margin: 0;

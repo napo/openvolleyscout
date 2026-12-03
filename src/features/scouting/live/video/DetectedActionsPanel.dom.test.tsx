@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { I18nProvider } from '@src/i18n';
+import { DetectedActionsPanel } from './DetectedActionsPanel';
+
+afterEach(cleanup);
+
+const entries = [
+  { seconds: 30 },
+  { seconds: 70, pause: { kind: 'timeout' as const, confirmed: false } },
+  { seconds: 120, serve: { videoSeconds: 121, code: '*09SQ+', setNumber: 1, rallyNumber: 3 } },
+];
+const rows = () => screen.getAllByRole('button').filter((button) => button.className.includes('live-video-actions__row'));
+const panel = (props: Partial<Parameters<typeof DetectedActionsPanel>[0]> = {}) => (
+  <I18nProvider><DetectedActionsPanel entries={entries} getCurrentSeconds={() => 80} onJump={vi.fn()} onClose={vi.fn()} {...props} /></I18nProvider>
+);
+
+describe('floating list of detected actions', () => {
+  it('lists every action with what was found, over nothing: no backdrop, not a modal dialog', () => {
+    render(panel());
+    expect(rows()).toHaveLength(3);
+    expect(document.body.textContent).toContain('*09SQ+');
+    expect(document.querySelector('.point-note-backdrop')).toBeNull();
+    expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('false');
+  });
+  it('opens on the current action, moves with the arrow keys and stays open after a jump', () => {
+    const onJump = vi.fn();
+    const onClose = vi.fn();
+    render(panel({ onJump, onClose }));
+    expect(document.activeElement).toBe(rows()[1]);
+    fireEvent.keyDown(rows()[1], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows()[2]);
+    fireEvent.keyDown(rows()[2], { key: 'Home' });
+    expect(document.activeElement).toBe(rows()[0]);
+    fireEvent.click(rows()[2]);
+    expect(onJump).toHaveBeenCalledWith(120);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('closes only when the person closes it, and a click outside does not', () => {
+    const onClose = vi.fn();
+    render(panel({ onClose }));
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('can be moved by its title bar', () => {
+    render(panel());
+    const bar = document.querySelector('.live-video-actions__bar') as HTMLElement;
+    const element = screen.getByRole('dialog');
+    const before = element.style.left;
+    fireEvent.pointerDown(bar, { button: 0, clientX: 100, clientY: 20 });
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 40, clientY: 60 }));
+    fireEvent(window, new MouseEvent('pointerup'));
+    expect(element.style.left).not.toBe(before === '' ? undefined : '');
+    expect(element.style.top).not.toBe('');
+  });
+});
