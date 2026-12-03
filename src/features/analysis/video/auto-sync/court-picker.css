@@ -99,9 +99,24 @@
 }
 
 .court-picker__net {
-  stroke: #facc15;
+  stroke: #22d3ee;
   stroke-width: 0.004;
   stroke-dasharray: 0.02 0.012;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
+}
+
+.court-picker__handle.is-selected {
+  fill: #facc15;
+  stroke: #a16207;
+}
+
+.court-picker__corner-button.is-selected {
+  background: #facc15;
+  color: #422006;
+}
+
+.court-picker__stage:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
 }

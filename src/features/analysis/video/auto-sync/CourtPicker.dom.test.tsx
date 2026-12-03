@@ -9,6 +9,9 @@ import { DEFAULT_COURT } from './court';
 
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
+/** A pointer event with a position (the test window has no pointer events of its own, so a mouse event carries it). */
+const pointer = (target: Element, type: string, x: number, y: number) => fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+
 const frame = { dataUrl: 'data:image/jpeg;base64,AAAA', width: 1280, height: 720, durationSeconds: 100 };
 
 describe('court picker', () => {
@@ -44,6 +47,27 @@ describe('court picker', () => {
     await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /zoom in/i }));
     expect((document.querySelector('.court-picker__view') as HTMLElement).style.transform).toContain('scale(1.5)');
+  });
+  it('selects a corner (yellow), then a tap on the picture puts it there, also when zoomed in and moved', async () => {
+    const onSave = vi.fn();
+    render(<I18nProvider><CourtPicker initial={DEFAULT_COURT} grabFrame={() => Promise.resolve(frame)} onSave={onSave} onClose={vi.fn()} /></I18nProvider>);
+    await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
+    // The view as the screen shows it: the stage (picture and margin) zoomed in and moved, which the position has to be read from.
+    const view = document.querySelector('.court-picker__view') as HTMLElement;
+    view.getBoundingClientRect = () => ({ left: -200, top: -100, width: 2800, height: 1575, right: 2600, bottom: 1475, x: -200, y: -100, toJSON: () => ({}) });
+    const handle = document.querySelectorAll('.court-picker__handle')[0] as SVGCircleElement;
+    pointer(handle, 'pointerdown', 10, 10);
+    pointer(handle, 'pointerup', 10, 10);
+    expect(handle.getAttribute('class')).toContain('is-selected');
+    const svg = document.querySelector('.court-picker__view svg') as SVGElement;
+    // The middle of the picture (the stage is 1.4 times as wide as the picture): left + width / 2 on both axes.
+    pointer(svg, 'pointerdown', 1200, 687.5);
+    pointer(svg, 'pointerup', 1200, 687.5);
+    fireEvent.click(screen.getByRole('button', { name: /save the court/i }));
+    const saved = onSave.mock.calls[0][0] as number[][];
+    expect(saved[0][0]).toBeCloseTo(0.5, 1);
+    expect(saved[0][1]).toBeCloseTo(0.5, 1);
+    expect(saved[1]).toEqual(DEFAULT_COURT[1]);
   });
   it('keeps the court of a video on this device', () => {
     expect(loadCourt('file:a.mp4')).toBeNull();
