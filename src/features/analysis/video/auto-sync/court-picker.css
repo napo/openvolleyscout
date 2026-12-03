@@ -30,9 +30,12 @@
   touch-action: none;
 }
 
-.court-picker__stage img {
+.court-picker__stage img,
+.court-picker__stage video {
   position: absolute;
   display: block;
+  /* The box has the shape of the picture, so nothing is cut or stretched. */
+  object-fit: fill;
 }
 
 .court-picker__stage svg {
@@ -105,8 +108,8 @@
 .court-picker__work {
   display: flex;
   flex-wrap: wrap;
-  flex: 1 1 auto;
-  min-height: 0;
+  /* It grows with the window, and never gets smaller than what it holds: the window scrolls instead. */
+  flex: 1 0 auto;
   gap: 0.75rem;
   align-items: stretch;
 }
@@ -114,7 +117,7 @@
 .court-picker__main {
   display: flex;
   flex-direction: column;
-  flex: 1 1 24rem;
+  flex: 100 1 24rem;
   min-width: 0;
   min-height: 0;
 }
@@ -133,10 +136,11 @@
 }
 
 .court-picker__side {
-  flex: 0 0 9.5rem;
+  /* Beside the picture it is a column of 9.5rem; when it drops below (narrow window) its boxes sit side by side. */
+  flex: 1 1 9.5rem;
   align-self: flex-start;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: 0.6rem;
 }
 
