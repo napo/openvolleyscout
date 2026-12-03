@@ -159,7 +159,41 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
     if (videoRef.current) videoRef.current.playbackRate = next;
   };
 
-  const move = (event: ReactPointerEvent<SVGElement>) => {
+  // Like a map: dragging the picture moves it, two fingers pinch it, a tap with a corner selected puts the corner there.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinching = useRef(false);
+  const stageFraction = (clientX: number, clientY: number) => {
+    const box = stage.current?.getBoundingClientRect();
+    return box && box.width > 0 && box.height > 0 ? { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height, box } : null;
+  };
+
+  const pressStart = (event: ReactPointerEvent<HTMLElement>) => {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size >= 2) { pinching.current = true; press.current = null; return; }
+    if (dragging.current === null) {
+      press.current = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+  };
+
+  const move = (event: ReactPointerEvent<HTMLElement>) => {
+    const known = pointers.current.get(event.pointerId);
+    if (known && pinching.current && pointers.current.size >= 2) {
+      const [first, second] = [...pointers.current.values()];
+      const before = Math.hypot(first.x - second.x, first.y - second.y);
+      const beforeMid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const [nextFirst, nextSecond] = [...pointers.current.values()];
+      const after = Math.hypot(nextFirst.x - nextSecond.x, nextFirst.y - nextSecond.y);
+      const mid = { x: (nextFirst.x + nextSecond.x) / 2, y: (nextFirst.y + nextSecond.y) / 2 };
+      const at = stageFraction(mid.x, mid.y);
+      if (at && before > 0) {
+        applyZoom(zoom * (after / before), { x: at.x, y: at.y });
+        setShift((now) => clampShift({ x: now.x + (mid.x - beforeMid.x) / at.box.width, y: now.y + (mid.y - beforeMid.y) / at.box.height }, Math.min(MAX_ZOOM, Math.max(1, zoom * (after / before)))));
+      }
+      return;
+    }
+    if (known) pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const index = dragging.current;
     if (index !== null) {
       if (grab.current && Math.hypot(event.clientX - grab.current.x, event.clientY - grab.current.y) > 3) grab.current.moved = true;
@@ -168,19 +202,26 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
       return;
     }
     const current = press.current;
-    const box = stage.current?.getBoundingClientRect();
-    if (!current || !box || box.width === 0) return;
+    const at = stageFraction(event.clientX, event.clientY);
+    if (!current || !at) return;
     if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > 4) current.moved = true;
     if (current.moved && zoom > 1) {
       const dx = event.clientX - current.lastX;
       const dy = event.clientY - current.lastY;
-      setShift((now) => clampShift({ x: now.x + dx / box.width, y: now.y + dy / box.height }, zoom));
+      setShift((now) => clampShift({ x: now.x + dx / at.box.width, y: now.y + dy / at.box.height }, zoom));
     }
     current.lastX = event.clientX;
     current.lastY = event.clientY;
   };
 
-  const release = (event: ReactPointerEvent<SVGElement>) => {
+  const release = (event: ReactPointerEvent<HTMLElement>) => {
+    pointers.current.delete(event.pointerId);
+    if (pinching.current) {
+      // The fingers of a pinch never place a corner.
+      if (pointers.current.size === 0) pinching.current = false;
+      press.current = null;
+      return;
+    }
     if (dragging.current !== null) {
       // A tap on the corner that was already selected lets it go.
       if (grab.current && !grab.current.moved && grab.current.wasSelected) setSelected(null);
@@ -214,119 +255,155 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
     <Modal onClose={onClose} ariaLabel={t('courtTitle')} className="point-note-backdrop">
       <div className="point-note-modal court-picker">
         <h3>{t('courtTitle')}</h3>
-        <p className="court-picker__help">{help} {t('courtSelectHelp')} {t('courtNetHelp')}</p>
-        <div className="court-picker__tools" role="group" aria-label={t('courtZoomLabel')}>
-          <button type="button" className="btn-secondary btn-small" onClick={() => applyZoom(zoom / 1.5)} disabled={zoom <= 1} aria-label={t('courtZoomOut')}>-</button>
-          <button type="button" className="btn-secondary btn-small" onClick={() => applyZoom(zoom * 1.5)} disabled={zoom >= MAX_ZOOM} aria-label={t('courtZoomIn')}>+</button>
-          <button type="button" className="btn-secondary btn-small" onClick={() => { setZoom(1); setShift({ x: 0, y: 0 }); }} disabled={zoom === 1}>{t('courtZoomReset')}</button>
-          <button type="button" className="btn-secondary btn-small" onClick={() => setNetAcross((current) => !current)}>{t('courtNetTurn')}</button>
-          {corners.map((_, index) => (
-            <button
-              key={index}
-              type="button"
-              className={`btn-secondary btn-small court-picker__corner-button${selected === index ? ' is-selected' : ''}`}
-              aria-pressed={selected === index}
-              aria-label={t('courtCornerSelect', { number: String(index + 1) })}
-              title={t('courtCornerSelect', { number: String(index + 1) })}
-              onClick={() => pickCorner(index)}
-            >{index + 1}</button>
-          ))}
-        </div>
+        <p className="court-picker__help">{help}</p>
+        <details className="court-picker__tips">
+          <summary>{t('courtTips')}</summary>
+          <p>{t('courtSelectHelp')} {t('courtNetHelp')}</p>
+        </details>
         {failed ? <p className="court-picker__error" role="alert">{t('courtFrameError')}</p> : null}
-        <div
-          className="court-picker__stage"
-          ref={stage}
-          tabIndex={0}
-          style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
-          onKeyDown={nudge}
-          onWheel={(event) => {
-            const box = stage.current?.getBoundingClientRect();
-            if (frame && box && box.width > 0) applyZoom(zoom * (event.deltaY < 0 ? 1.2 : 1 / 1.2), { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height });
-          }}
-        >
-          {frame ? null : <span className="court-picker__loading">{t('courtLoading')}</span>}
-          {frame ? (
-            <div className="court-picker__view" ref={view} style={{ transform: `translate(${shift.x * 100}%, ${shift.y * 100}%) scale(${zoom})` }}>
-              {playable ? null : <img src={frame.dataUrl} alt="" draggable={false} style={pictureBox} />}
-              {videoUrl ? (
-                <video
-                  ref={videoRef}
-                  src={videoUrl}
-                  muted
-                  playsInline
-                  preload="auto"
-                  style={{ ...pictureBox, visibility: playable ? 'visible' : 'hidden' }}
-                  onLoadedData={onVideoReady}
-                  onError={() => setPlayable(false)}
-                  onTimeUpdate={(event) => setClockSeconds(event.currentTarget.currentTime)}
-                  onPlay={() => setPlaying(true)}
-                  onPause={() => setPlaying(false)}
-                  onSeeked={onVideoStopped}
-                />
+        <div className="court-picker__work">
+          <div className="court-picker__main">
+            <div
+              className="court-picker__stage"
+              ref={stage}
+              tabIndex={0}
+              style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
+              onKeyDown={nudge}
+              onWheel={(event) => {
+                const at = stageFraction(event.clientX, event.clientY);
+                if (frame && at) applyZoom(zoom * (event.deltaY < 0 ? 1.2 : 1 / 1.2), { x: at.x, y: at.y });
+              }}
+              onDoubleClick={(event) => {
+                if ((event.target as HTMLElement).closest('.court-picker__zoom, .court-picker__handle')) return;
+                const at = stageFraction(event.clientX, event.clientY);
+                if (frame && at) applyZoom(zoom * 2, { x: at.x, y: at.y });
+              }}
+            >
+              {frame ? null : <span className="court-picker__loading">{t('courtLoading')}</span>}
+              {frame ? (
+                <div
+                  className="court-picker__view"
+                  ref={view}
+                  style={{ transform: `translate(${shift.x * 100}%, ${shift.y * 100}%) scale(${zoom})` }}
+                  onPointerDown={pressStart}
+                  onPointerMove={move}
+                  onPointerUp={release}
+                  onPointerCancel={release}
+                >
+                  {playable ? null : <img src={frame.dataUrl} alt="" draggable={false} style={pictureBox} />}
+                  {videoUrl ? (
+                    <video
+                      ref={videoRef}
+                      src={videoUrl}
+                      muted
+                      playsInline
+                      preload="auto"
+                      style={{ ...pictureBox, visibility: playable ? 'visible' : 'hidden' }}
+                      onLoadedData={onVideoReady}
+                      onError={() => setPlayable(false)}
+                      onTimeUpdate={(event) => setClockSeconds(event.currentTarget.currentTime)}
+                      onPlay={() => setPlaying(true)}
+                      onPause={() => setPlaying(false)}
+                      onSeeked={onVideoStopped}
+                    />
+                  ) : null}
+                  <svg viewBox={`${-COURT_MARGIN} ${-COURT_MARGIN} ${SPAN} ${SPAN}`} preserveAspectRatio="none">
+                    <polygon points={corners.map(([x, y]) => `${x},${y}`).join(' ')} className="court-picker__area" />
+                    {net ? <line x1={net[0][0]} y1={net[0][1]} x2={net[1][0]} y2={net[1][1]} className="court-picker__net" /> : null}
+                  </svg>
+                  {corners.map(([x, y], index) => (
+                    <div
+                      key={index}
+                      role="button"
+                      aria-label={t('courtCornerSelect', { number: String(index + 1) })}
+                      aria-pressed={selected === index}
+                      className={`court-picker__handle${selected === index ? ' is-selected' : ''}`}
+                      // The pin keeps its size on the screen whatever the zoom is.
+                      style={{ left: `${((x + COURT_MARGIN) / SPAN) * 100}%`, top: `${((y + COURT_MARGIN) / SPAN) * 100}%`, transform: `translate(-50%, -50%) scale(${1 / zoom})` }}
+                      onPointerDown={(event) => {
+                        event.stopPropagation();
+                        grab.current = { x: event.clientX, y: event.clientY, wasSelected: selected === index, moved: false };
+                        dragging.current = index;
+                        setSelected(index);
+                        stage.current?.focus({ preventScroll: true });
+                        event.currentTarget.setPointerCapture?.(event.pointerId);
+                      }}
+                    >{index + 1}</div>
+                  ))}
+                </div>
               ) : null}
-              <svg
-                viewBox={`${-COURT_MARGIN} ${-COURT_MARGIN} ${SPAN} ${SPAN}`}
-                preserveAspectRatio="none"
-                onPointerDown={(event) => { if (dragging.current === null) press.current = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false }; }}
-                onPointerMove={move}
-                onPointerUp={release}
-                onPointerCancel={release}
-              >
-                <polygon points={corners.map(([x, y]) => `${x},${y}`).join(' ')} className="court-picker__area" />
-                {net ? <line x1={net[0][0]} y1={net[0][1]} x2={net[1][0]} y2={net[1][1]} className="court-picker__net" /> : null}
-                {corners.map(([x, y], index) => (
-                  <circle
-                    key={index}
-                    cx={x}
-                    cy={y}
-                    r={(selected === index ? 0.02 : 0.016) / zoom}
-                    className={`court-picker__handle${selected === index ? ' is-selected' : ''}`}
-                    onPointerDown={(event) => {
-                      event.stopPropagation();
-                      grab.current = { x: event.clientX, y: event.clientY, wasSelected: selected === index, moved: false };
-                      dragging.current = index;
-                      setSelected(index);
-                      stage.current?.focus({ preventScroll: true });
-                      (event.currentTarget as SVGCircleElement).setPointerCapture?.(event.pointerId);
-                    }}
-                  />
-                ))}
-              </svg>
+              <div className="court-picker__zoom" role="group" aria-label={t('courtZoomLabel')}>
+                <button type="button" onClick={() => applyZoom(zoom * 1.5)} disabled={zoom >= MAX_ZOOM} aria-label={t('courtZoomIn')} title={t('courtZoomIn')}>+</button>
+                <button type="button" onClick={() => applyZoom(zoom / 1.5)} disabled={zoom <= 1} aria-label={t('courtZoomOut')} title={t('courtZoomOut')}>&minus;</button>
+                <button type="button" onClick={() => { setZoom(1); setShift({ x: 0, y: 0 }); }} disabled={zoom === 1} aria-label={t('courtZoomReset')} title={t('courtZoomReset')}><FitIcon /></button>
+                <span className="court-picker__zoom-level" aria-hidden="true">{zoom.toFixed(1)}x</span>
+              </div>
             </div>
-          ) : null}
-        </div>
-        {playable ? (
-          <div className="court-picker__player" role="group" aria-label={t('courtFrame')}>
-            <button type="button" className="btn-secondary btn-small" onClick={togglePlay} aria-label={playing ? t('courtPause') : t('courtPlay')}>{playing ? '||' : '>'}</button>
-            {RATES.map((value) => (
-              <button key={value} type="button" className={`btn-secondary btn-small${rate === value ? ' is-selected' : ''}`} aria-pressed={rate === value} onClick={() => chooseRate(value)}>{value}x</button>
-            ))}
-            <input
-              type="range"
-              aria-label={t('courtFrame')}
-              min={0}
-              max={Math.max(1, Math.floor(lengthSeconds))}
-              step={0.1}
-              value={Math.min(clockSeconds, Math.max(1, Math.floor(lengthSeconds)))}
-              onChange={(event) => { const next = Number(event.target.value); setClockSeconds(next); if (videoRef.current) videoRef.current.currentTime = next; }}
-            />
-            <span className="court-picker__clock">{clock(clockSeconds)} / {clock(lengthSeconds)}</span>
+            {playable ? (
+              <div className="court-picker__player" role="group" aria-label={t('courtFrame')}>
+                <button type="button" className="court-picker__play" onClick={togglePlay} aria-label={playing ? t('courtPause') : t('courtPlay')} title={playing ? t('courtPause') : t('courtPlay')}>
+                  {playing ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <div className="court-picker__rates" role="group" aria-label={t('courtSpeed')}>
+                  {RATES.map((value) => (
+                    <button key={value} type="button" className={rate === value ? 'is-selected' : undefined} aria-pressed={rate === value} onClick={() => chooseRate(value)}>{value}x</button>
+                  ))}
+                </div>
+                <input
+                  type="range"
+                  aria-label={t('courtFrame')}
+                  min={0}
+                  max={Math.max(1, Math.floor(lengthSeconds))}
+                  step={0.1}
+                  value={Math.min(clockSeconds, Math.max(1, Math.floor(lengthSeconds)))}
+                  onChange={(event) => { const next = Number(event.target.value); setClockSeconds(next); if (videoRef.current) videoRef.current.currentTime = next; }}
+                />
+                <span className="court-picker__clock">{clock(clockSeconds)} / {clock(lengthSeconds)}</span>
+              </div>
+            ) : frame && frame.durationSeconds > 0 ? (
+              <label className="court-picker__moment">
+                <span>{t('courtFrame')}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.floor(frame.durationSeconds)}
+                  step={1}
+                  value={Math.round(moment)}
+                  onChange={(event) => setMoment(Number(event.target.value))}
+                  onPointerUp={() => load(moment)}
+                  onKeyUp={() => load(moment)}
+                />
+              </label>
+            ) : null}
           </div>
-        ) : frame && frame.durationSeconds > 0 ? (
-          <label className="court-picker__moment">
-            <span>{t('courtFrame')}</span>
-            <input
-              type="range"
-              min={0}
-              max={Math.floor(frame.durationSeconds)}
-              step={1}
-              value={Math.round(moment)}
-              onChange={(event) => setMoment(Number(event.target.value))}
-              onPointerUp={() => load(moment)}
-              onKeyUp={() => load(moment)}
-            />
-          </label>
-        ) : null}
+          <aside className="court-picker__side">
+            <div className="court-picker__box" role="group" aria-label={t('courtCorners')}>
+              <strong>{t('courtCorners')}</strong>
+              {/* The four corners as a rectangle, numbered as on the picture: a tap selects one and brings it to the middle. */}
+              <div className={`court-picker__map${netAcross ? '' : ' is-net-along'}`}>
+                <span className="court-picker__map-net" aria-hidden="true" />
+                {corners.map((_, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`court-picker__map-corner court-picker__map-corner--${index}${selected === index ? ' is-selected' : ''}`}
+                    aria-pressed={selected === index}
+                    aria-label={t('courtCornerSelect', { number: String(index + 1) })}
+                    title={t('courtCornerSelect', { number: String(index + 1) })}
+                    onClick={() => pickCorner(index)}
+                  >{index + 1}</button>
+                ))}
+              </div>
+              <small>{t('courtMapNote')}</small>
+            </div>
+            <div className="court-picker__box">
+              <strong>{t('courtNet')}</strong>
+              <button type="button" className="btn-secondary btn-small court-picker__net-button" onClick={() => setNetAcross((current) => !current)}>
+                <TurnIcon /> {t('courtNetTurn')}
+              </button>
+            </div>
+          </aside>
+        </div>
         <div className="court-picker__actions">
           <button type="button" className="btn-primary" disabled={!frame} onClick={() => { onSave(corners as unknown as CourtCorners); onClose(); }}>{t(confirm ? 'courtConfirmStart' : 'courtSave')}</button>
           <button type="button" className="btn-secondary" onClick={() => { touched.current = false; setCorners([...(recognised ?? initial ?? DEFAULT_COURT)]); }}>{t('courtReset')}</button>
@@ -337,3 +414,9 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
     </Modal>
   );
 }
+
+const iconProps = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+const PlayIcon = () => <svg {...iconProps} fill="currentColor" stroke="none"><path d="M4 2.5v11l9-5.5z" /></svg>;
+const PauseIcon = () => <svg {...iconProps} fill="currentColor" stroke="none"><rect x="3.5" y="2.5" width="3" height="11" rx="0.6" /><rect x="9.5" y="2.5" width="3" height="11" rx="0.6" /></svg>;
+const FitIcon = () => <svg {...iconProps}><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></svg>;
+const TurnIcon = () => <svg {...iconProps}><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v2.8h-2.8" /></svg>;

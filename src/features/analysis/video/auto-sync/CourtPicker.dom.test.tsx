@@ -83,6 +83,16 @@ describe('court picker', () => {
     expect(video.playbackRate).toBe(8);
     expect(screen.getByRole('button', { name: '8x' }).getAttribute('aria-pressed')).toBe('true');
   });
+  it('numbers the corners on the picture and in a rectangle, and the rectangle selects them', async () => {
+    render(<I18nProvider><CourtPicker initial={DEFAULT_COURT} grabFrame={() => Promise.resolve(frame)} onSave={vi.fn()} onClose={vi.fn()} /></I18nProvider>);
+    await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
+    expect([...document.querySelectorAll('.court-picker__handle')].map((pin) => pin.textContent)).toEqual(['1', '2', '3', '4']);
+    expect([...document.querySelectorAll('.court-picker__map-corner')].map((corner) => corner.textContent)).toEqual(['1', '2', '3', '4']);
+    fireEvent.click(document.querySelectorAll('.court-picker__map-corner')[2]);
+    expect(document.querySelectorAll('.court-picker__handle')[2].getAttribute('class')).toContain('is-selected');
+    expect(document.querySelectorAll('.court-picker__map-corner')[2].getAttribute('class')).toContain('is-selected');
+    expect(document.querySelectorAll('.court-picker__handle')[0].getAttribute('class')).not.toContain('is-selected');
+  });
   it('keeps the court of a video on this device', () => {
     expect(loadCourt('file:a.mp4')).toBeNull();
     saveCourt('file:a.mp4', DEFAULT_COURT);

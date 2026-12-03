@@ -35,6 +35,7 @@
 }
 
 .court-picker__stage svg {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -56,14 +57,6 @@
   stroke: #22c55e;
   stroke-width: 0.004;
   vector-effect: non-scaling-stroke;
-}
-
-.court-picker__handle {
-  fill: #fff;
-  stroke: #16a34a;
-  stroke-width: 0.004;
-  vector-effect: non-scaling-stroke;
-  cursor: grab;
 }
 
 .court-picker__moment {
@@ -91,13 +84,6 @@
   transform-origin: center;
 }
 
-.court-picker__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0 0 0.5rem;
-}
-
 .court-picker__net {
   stroke: #22d3ee;
   stroke-width: 0.004;
@@ -106,38 +92,244 @@
   pointer-events: none;
 }
 
-.court-picker__handle.is-selected {
-  fill: #facc15;
-  stroke: #a16207;
-}
-
-.court-picker__corner-button.is-selected {
-  background: #facc15;
-  color: #422006;
-}
-
 .court-picker__stage:focus-visible {
   outline: 2px solid #facc15;
   outline-offset: 2px;
 }
 
+
+/* The picture and its side panel: side by side when the window is wide, one under the other when it is narrow. */
+.court-picker__work {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.court-picker__main {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.court-picker__side {
+  flex: 0 0 9.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.court-picker__box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.court-picker__box small {
+  opacity: 0.75;
+}
+
+.court-picker__net-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.court-picker__tips {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+}
+
+.court-picker__tips summary {
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+/* Numbered pins on the picture: round, and the same size on the screen at any zoom. */
+.court-picker__handle {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  color: #14532d;
+  border: 2px solid #16a34a;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.court-picker__handle.is-selected {
+  background: #facc15;
+  color: #422006;
+  border-color: #a16207;
+  width: 32px;
+  height: 32px;
+  z-index: 1;
+}
+
+/* The zoom control sits over the picture, as on a map. */
+.court-picker__zoom {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+  touch-action: manipulation;
+}
+
+.court-picker__zoom button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-bottom: 1px solid #d1d5db;
+  background: transparent;
+  color: #111827;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.court-picker__zoom button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.court-picker__zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.court-picker__zoom-level {
+  padding: 0.15rem 0;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #374151;
+}
+
+/* The four corners as a rectangle (the net across it), numbered as on the picture. */
+.court-picker__map {
+  position: relative;
+  height: 5.5rem;
+  margin: 0.9rem 0.9rem 0.4rem;
+  border: 2px solid #16a34a;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.court-picker__map-net {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px dashed #22d3ee;
+}
+
+.court-picker__map.is-net-along .court-picker__map-net {
+  left: 50%;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  border-top: 0;
+  border-left: 2px dashed #22d3ee;
+}
+
+.court-picker__map-corner {
+  position: absolute;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: -0.85rem 0 0 -0.85rem;
+  border-radius: 50%;
+  border: 2px solid #16a34a;
+  background: #fff;
+  color: #14532d;
+  font-weight: 700;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.court-picker__map-corner.is-selected {
+  background: #facc15;
+  color: #422006;
+  border-color: #a16207;
+}
+
+.court-picker__map-corner--0 { left: 0; top: 0; }
+.court-picker__map-corner--1 { left: 100%; top: 0; }
+.court-picker__map-corner--2 { left: 100%; top: 100%; }
+.court-picker__map-corner--3 { left: 0; top: 100%; }
+
+/* The player under the picture. */
 .court-picker__player {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  margin: 0.5rem 0;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
   font-size: 0.85rem;
+}
+
+.court-picker__play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-primary, #2563eb);
+  color: #fff;
+  cursor: pointer;
+}
+
+.court-picker__rates {
+  display: inline-flex;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.court-picker__rates button {
+  border: 0;
+  border-right: 1px solid var(--color-border, #d1d5db);
+  background: transparent;
+  color: inherit;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.court-picker__rates button:last-child {
+  border-right: 0;
+}
+
+.court-picker__rates button.is-selected {
+  background: #facc15;
+  color: #422006;
+  font-weight: 700;
 }
 
 .court-picker__player input[type='range'] {
   flex: 1 1 8rem;
   min-width: 6rem;
-}
-
-.court-picker__player .is-selected {
-  background: #facc15;
-  color: #422006;
 }
 
 .court-picker__clock {
