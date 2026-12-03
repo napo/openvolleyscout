@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Modal } from '@src/components/Modal';
 import { useTranslation } from '@src/i18n';
 import { COURT_MARGIN, DEFAULT_COURT, netLine, type CourtCorners, type CourtPoint } from './court';
@@ -13,13 +13,15 @@ import './court-picker.css';
  */
 /** Keeps a zoomed picture covering the frame: the shift is a share of the frame, at most what the extra size allows. */
 function clampShift(shift: { x: number; y: number }, scale: number): { x: number; y: number } {
-  const limit = (scale - 1) / 2;
+  const limit = Math.max(0, (scale - 1) / 2);
   return { x: Math.min(limit, Math.max(-limit, shift.x)), y: Math.min(limit, Math.max(-limit, shift.y)) };
 }
 
 /** Width of the stage in picture widths: the picture and the margin on both sides. */
 const SPAN = 1 + 2 * COURT_MARGIN;
 const MAX_ZOOM = 8;
+/** Zooming out shows the margin around the picture, where the corner of a court cut by the frame can be placed. */
+const MIN_ZOOM = 1 / SPAN;
 /** Speeds of the player (a browser plays little above 16 times). */
 const RATES = [1, 2, 4, 8, 16] as const;
 
@@ -55,6 +57,9 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
   /** A press on a corner: whether it was already the selected one, and whether it has been dragged since. */
   const grab = useRef<{ x: number; y: number; wasSelected: boolean; moved: boolean } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  // The picture is fitted to the room the window leaves it (both ways), whatever size the person gives the window.
+  const room = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ width: number; height: number } | null>(null);
   const view = useRef<HTMLDivElement>(null);
   // The corner picked to be moved (shown in yellow): it follows the drag, a tap on the picture or the arrow keys.
   const [selected, setSelected] = useState<number | null>(null);
@@ -68,6 +73,22 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
   // The guess made from the lines of the picture, and whether the person already moved a corner (then it is theirs).
   const [recognised, setRecognised] = useState<CourtCorners | null>(null);
   const touched = useRef(false);
+  useLayoutEffect(() => {
+    const box = room.current;
+    if (!box || !frame || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => {
+      const availableWidth = box.clientWidth;
+      const availableHeight = box.clientHeight;
+      if (availableWidth <= 0 || availableHeight <= 0) return;
+      // The picture itself fills the room; the margin around it lies beyond the edges until the person zooms out.
+      const scale = Math.min(availableWidth / frame.width, availableHeight / frame.height) * SPAN;
+      setFit({ width: Math.floor(frame.width * scale), height: Math.floor(frame.height * scale) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [frame]);
   const [zoom, setZoom] = useState(1);
   const [shift, setShift] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [netAcross, setNetAcross] = useState(true);
@@ -76,7 +97,7 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
   // The picture is enlarged around its middle, or around the pointer (the wheel), so what is looked at stays under it.
   // The shift keeps the picture from leaving the frame.
   const applyZoom = (next: number, around?: { x: number; y: number }) => {
-    const scale = Math.min(MAX_ZOOM, Math.max(1, next));
+    const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
     setShift((current) => {
       if (!around) return clampShift(current, scale);
       const picked = 0.5 + (around.x - 0.5 - current.x) / zoom;
@@ -189,7 +210,7 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
       const at = stageFraction(mid.x, mid.y);
       if (at && before > 0) {
         applyZoom(zoom * (after / before), { x: at.x, y: at.y });
-        setShift((now) => clampShift({ x: now.x + (mid.x - beforeMid.x) / at.box.width, y: now.y + (mid.y - beforeMid.y) / at.box.height }, Math.min(MAX_ZOOM, Math.max(1, zoom * (after / before)))));
+        setShift((now) => clampShift({ x: now.x + (mid.x - beforeMid.x) / at.box.width, y: now.y + (mid.y - beforeMid.y) / at.box.height }, Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * (after / before)))));
       }
       return;
     }
@@ -263,11 +284,12 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
         {failed ? <p className="court-picker__error" role="alert">{t('courtFrameError')}</p> : null}
         <div className="court-picker__work">
           <div className="court-picker__main">
+            <div className="court-picker__room" ref={room}>
             <div
               className="court-picker__stage"
               ref={stage}
               tabIndex={0}
-              style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
+              style={frame ? (fit ? { width: fit.width, height: fit.height } : { width: '100%', aspectRatio: `${frame.width} / ${frame.height}` }) : undefined}
               onKeyDown={nudge}
               onWheel={(event) => {
                 const at = stageFraction(event.clientX, event.clientY);
@@ -332,10 +354,11 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
                   ))}
                 </div>
               ) : null}
+            </div>
               <div className="court-picker__zoom" role="group" aria-label={t('courtZoomLabel')}>
                 <button type="button" onClick={() => applyZoom(zoom * 1.5)} disabled={zoom >= MAX_ZOOM} aria-label={t('courtZoomIn')} title={t('courtZoomIn')}>+</button>
-                <button type="button" onClick={() => applyZoom(zoom / 1.5)} disabled={zoom <= 1} aria-label={t('courtZoomOut')} title={t('courtZoomOut')}>&minus;</button>
-                <button type="button" onClick={() => { setZoom(1); setShift({ x: 0, y: 0 }); }} disabled={zoom === 1} aria-label={t('courtZoomReset')} title={t('courtZoomReset')}><FitIcon /></button>
+                <button type="button" onClick={() => applyZoom(zoom / 1.5)} disabled={zoom <= MIN_ZOOM + 1e-6} aria-label={t('courtZoomOut')} title={t('courtZoomOut')}>&minus;</button>
+                <button type="button" onClick={() => { setZoom(1); setShift({ x: 0, y: 0 }); }} disabled={zoom === 1 && shift.x === 0 && shift.y === 0} aria-label={t('courtZoomReset')} title={t('courtZoomReset')}><FitIcon /></button>
                 <span className="court-picker__zoom-level" aria-hidden="true">{zoom.toFixed(1)}x</span>
               </div>
             </div>
