@@ -1478,6 +1478,7 @@ export const ar = {
   liveVideoActionsUndo: "تراجع",
   liveVideoActionsRedo: "إعادة",
   liveVideoActionsRemove: "إزالة اللعبة عند {{time}}",
+  liveVideoActionsRestoreAll: "استعادة كل المحذوف ({{count}})",
   liveVideoActionsTimeout: "وقت مستقطع",
   liveVideoActionsSetEnd: "نهاية الشوط",
   liveVideoActionsMaybeTimeout: "وقت مستقطع محتمل",

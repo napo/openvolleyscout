@@ -1478,6 +1478,7 @@ export const ro = {
   liveVideoActionsUndo: "Anulează",
   liveVideoActionsRedo: "Refă",
   liveVideoActionsRemove: "Elimină acțiunea de la {{time}}",
+  liveVideoActionsRestoreAll: "Restabilește toate cele eliminate ({{count}})",
   liveVideoActionsTimeout: "Time-out",
   liveVideoActionsSetEnd: "Sfârșit de set",
   liveVideoActionsMaybeTimeout: "Posibil time-out",

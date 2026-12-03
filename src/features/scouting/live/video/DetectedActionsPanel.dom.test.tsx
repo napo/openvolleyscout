@@ -52,6 +52,14 @@ describe('floating list of detected actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(onUndo).toHaveBeenCalledTimes(2);
   });
+  it('offers to bring every removed action back only while some are removed', () => {
+    const onRestoreAll = vi.fn();
+    const { rerender } = render(panel({ onRestoreAll, removedCount: 0 }));
+    expect(screen.queryByRole('button', { name: /bring back all/i })).toBeNull();
+    rerender(panel({ onRestoreAll, removedCount: 3 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bring back all removed (3)' }));
+    expect(onRestoreAll).toHaveBeenCalledTimes(1);
+  });
   it('has nothing to take back or do again at first', () => {
     render(panel({ onRemove: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn() }));
     expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);

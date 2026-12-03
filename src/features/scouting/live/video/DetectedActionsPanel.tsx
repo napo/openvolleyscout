@@ -31,7 +31,7 @@ const PANEL_MARGIN = 8;
  * be moved by its title bar, it stays open while the person jumps from one action to another and it
  * follows the video, and only the person closes it.
  */
-export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClose, getAvoidBox, onRemove, onUndo, onRedo, canUndo = false, canRedo = false }: {
+export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClose, getAvoidBox, onRemove, onUndo, onRedo, onRestoreAll, removedCount = 0, canUndo = false, canRedo = false }: {
   entries: readonly DetectedActionEntry[];
   /** Position of the video now: the nearest action before it is marked. */
   getCurrentSeconds: () => number;
@@ -43,6 +43,10 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
   onRemove?: (seconds: number) => void;
   onUndo?: () => void;
   onRedo?: () => void;
+  /** Brings back every removed action; offered while some are removed. */
+  onRestoreAll?: () => void;
+  /** How many actions are removed from the list now. */
+  removedCount?: number;
   canUndo?: boolean;
   canRedo?: boolean;
 }) {
@@ -201,6 +205,11 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
           </li>
         ))}
       </ol>
+      {onRestoreAll && removedCount > 0 ? (
+        <button type="button" className="btn-secondary btn-small live-video-actions__restore" onClick={onRestoreAll}>
+          {t('liveVideoActionsRestoreAll', { count: String(removedCount) })}
+        </button>
+      ) : null}
     </div>
   );
 }

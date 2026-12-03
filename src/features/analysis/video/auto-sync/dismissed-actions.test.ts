@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dismiss, emptyHistory, isDismissed, redo, undo, withoutDismissed } from './dismissed-actions';
+import { dismiss, emptyHistory, isDismissed, redo, restoreAll, undo, withoutDismissed } from './dismissed-actions';
 
 describe('removed detected actions', () => {
   it('removes an action, takes it back and does it again', () => {
@@ -26,6 +26,15 @@ describe('removed detected actions', () => {
     expect(isDismissed(history.current, 70.6)).toBe(true);
     expect(isDismissed(history.current, 72)).toBe(false);
     expect(dismiss(history, 70.4)).toBe(history);
+  });
+  it('brings every removed action back in one step, which can be taken back as one', () => {
+    const history = dismiss(dismiss(dismiss(emptyHistory(), 70), 120), 200);
+    const all = restoreAll(history);
+    expect(all.current).toEqual([]);
+    expect(undo(all).current).toEqual([70, 120, 200]);
+    expect(redo(undo(all)).current).toEqual([]);
+    // Nothing removed, nothing to bring back.
+    expect(restoreAll(emptyHistory())).toEqual(emptyHistory());
   });
   it('lists the found times without the removed ones, with their pauses in step', () => {
     expect(withoutDismissed([10, 70, 120], [5, 40, 9], [70])).toEqual({ times: [10, 120], quiet: [5, 9] });

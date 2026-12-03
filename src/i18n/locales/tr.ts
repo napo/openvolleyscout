@@ -1472,6 +1472,7 @@ export const tr = {
   liveVideoActionsUndo: "Geri al",
   liveVideoActionsRedo: "Yinele",
   liveVideoActionsRemove: "{{time}} konumundaki aksiyonu kaldır",
+  liveVideoActionsRestoreAll: "Kaldırılanların tümünü geri getir ({{count}})",
   liveVideoActionsTimeout: "Mola",
   liveVideoActionsSetEnd: "Set sonu",
   liveVideoActionsMaybeTimeout: "Olası mola",

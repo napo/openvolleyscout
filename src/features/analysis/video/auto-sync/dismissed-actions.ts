@@ -25,6 +25,12 @@ export function dismiss(history: DismissHistory, seconds: number): DismissHistor
   return { current: [...history.current, seconds], undo: [...history.undo, history.current], redo: [] };
 }
 
+/** Brings every removed action back in one step (which can be taken back as one). */
+export function restoreAll(history: DismissHistory): DismissHistory {
+  if (history.current.length === 0) return history;
+  return { current: [], undo: [...history.undo, history.current], redo: [] };
+}
+
 export function undo(history: DismissHistory): DismissHistory {
   const previous = history.undo[history.undo.length - 1];
   if (!previous) return history;

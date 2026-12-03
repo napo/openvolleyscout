@@ -1476,6 +1476,7 @@ export const zh = {
   liveVideoActionsUndo: "撤销",
   liveVideoActionsRedo: "重做",
   liveVideoActionsRemove: "移除 {{time}} 处的回合",
+  liveVideoActionsRestoreAll: "恢复所有已移除项 ({{count}})",
   liveVideoActionsTimeout: "暂停",
   liveVideoActionsSetEnd: "局终",
   liveVideoActionsMaybeTimeout: "可能是暂停",

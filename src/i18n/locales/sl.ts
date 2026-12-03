@@ -1476,6 +1476,7 @@ export const sl = {
   liveVideoActionsUndo: "Razveljavi",
   liveVideoActionsRedo: "Uveljavi znova",
   liveVideoActionsRemove: "Odstrani akcijo pri {{time}}",
+  liveVideoActionsRestoreAll: "Obnovi vse odstranjene ({{count}})",
   liveVideoActionsTimeout: "Odmor",
   liveVideoActionsSetEnd: "Konec seta",
   liveVideoActionsMaybeTimeout: "Možen odmor",

@@ -1476,6 +1476,7 @@ export const de = {
   liveVideoActionsUndo: "Rückgängig",
   liveVideoActionsRedo: "Wiederholen",
   liveVideoActionsRemove: "Aktion bei {{time}} entfernen",
+  liveVideoActionsRestoreAll: "Alle entfernten wiederherstellen ({{count}})",
   liveVideoActionsTimeout: "Auszeit",
   liveVideoActionsSetEnd: "Satzende",
   liveVideoActionsMaybeTimeout: "Mögliche Auszeit",

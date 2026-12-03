@@ -985,6 +985,8 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
             onRemove={sceneCandidates.dismissAction}
             onUndo={sceneCandidates.undoDismiss}
             onRedo={sceneCandidates.redoDismiss}
+            onRestoreAll={sceneCandidates.restoreDismissed}
+            removedCount={sceneCandidates.dismissedCount}
             canUndo={sceneCandidates.canUndoDismiss}
             canRedo={sceneCandidates.canRedoDismiss}
             getAvoidBox={() => {

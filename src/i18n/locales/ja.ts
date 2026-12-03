@@ -1474,6 +1474,7 @@ export const ja = {
   liveVideoActionsUndo: "元に戻す",
   liveVideoActionsRedo: "やり直す",
   liveVideoActionsRemove: "{{time}} のプレーを削除",
+  liveVideoActionsRestoreAll: "削除したものをすべて元に戻す ({{count}})",
   liveVideoActionsTimeout: "タイムアウト",
   liveVideoActionsSetEnd: "セット終了",
   liveVideoActionsMaybeTimeout: "タイムアウトの可能性",

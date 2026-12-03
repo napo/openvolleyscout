@@ -5,7 +5,7 @@ import { openLocalVideoSource } from '../clip-export-runner';
 import { resolveLocalVideoUrl } from '../VideoPlayerView';
 import { probeVideoCodecs, type VideoCodecReport } from '../probe-video-codecs';
 import { clearSceneCandidates, loadCourt, loadDismissed, loadSceneCandidates, saveCourt, saveDismissed, saveSceneCandidates } from './candidate-store';
-import { dismiss, emptyHistory, redo, undo, withoutDismissed, type DismissHistory } from './dismissed-actions';
+import { dismiss, emptyHistory, redo, restoreAll, undo, withoutDismissed, type DismissHistory } from './dismissed-actions';
 import { courtKey, courtMask, type CourtCorners } from './court';
 import { grabVideoFrame, type GrabbedFrame } from './video-frame';
 import {
@@ -63,6 +63,10 @@ export interface SceneCandidates {
   dismissAction: (seconds: number) => void;
   undoDismiss: () => void;
   redoDismiss: () => void;
+  /** Brings back every action that was removed (one step for the undo). */
+  restoreDismissed: () => void;
+  /** How many detected actions are removed from the list now. */
+  dismissedCount: number;
   canUndoDismiss: boolean;
   canRedoDismiss: boolean;
   /** Starts the analysis, or continues it from where an earlier pass stopped. First asks the person to check the court (see `courtPending`). */
@@ -255,6 +259,7 @@ export function useSceneCandidates(options: {
   const dismissAction = useCallback((seconds: number) => changeRemoved((history) => dismiss(history, seconds)), [changeRemoved]);
   const undoDismiss = useCallback(() => changeRemoved(undo), [changeRemoved]);
   const redoDismiss = useCallback(() => changeRemoved(redo), [changeRemoved]);
+  const restoreDismissed = useCallback(() => changeRemoved(restoreAll), [changeRemoved]);
   const setBackground = useCallback((background: boolean) => update(sourceKey, { background }), [sourceKey]);
   const discard = useCallback(() => {
     entries.get(sourceKey)?.controller?.abort();
@@ -275,6 +280,6 @@ export function useSceneCandidates(options: {
     outdatedCourt: readable && entry.times.length > 0 && entry.state !== 'running' && courtKey(entry.court) !== entry.resultCourtKey,
     background: entry.background, setBackground, analyse, restart, cancel, discard,
     courtPending: readable && entry.pendingStart !== null, confirmCourt, cancelCourt,
-    dismissAction, undoDismiss, redoDismiss, canUndoDismiss: entry.removed.undo.length > 0, canRedoDismiss: entry.removed.redo.length > 0,
+    dismissAction, undoDismiss, redoDismiss, restoreDismissed, dismissedCount: entry.removed.current.length, canUndoDismiss: entry.removed.undo.length > 0, canRedoDismiss: entry.removed.redo.length > 0,
   };
 }

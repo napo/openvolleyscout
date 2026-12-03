@@ -1478,6 +1478,7 @@ export const es = {
   liveVideoActionsUndo: "Deshacer",
   liveVideoActionsRedo: "Rehacer",
   liveVideoActionsRemove: "Quitar la acción de {{time}}",
+  liveVideoActionsRestoreAll: "Restaurar todas las quitadas ({{count}})",
   liveVideoActionsTimeout: "Tiempo muerto",
   liveVideoActionsSetEnd: "Fin de set",
   liveVideoActionsMaybeTimeout: "Posible tiempo muerto",

@@ -1517,6 +1517,7 @@ export const en = {
   liveVideoActionsUndo: "Undo",
   liveVideoActionsRedo: "Redo",
   liveVideoActionsRemove: "Remove the action at {{time}}",
+  liveVideoActionsRestoreAll: "Bring back all removed ({{count}})",
   liveVideoActionsTimeout: "Time-out",
   liveVideoActionsSetEnd: "End of set",
   liveVideoActionsMaybeTimeout: "Possible time-out",
