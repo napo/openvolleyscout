@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Modal } from '@src/components/Modal';
 import { useTranslation } from '@src/i18n';
 import { DEFAULT_COURT, netLine, type CourtCorners, type CourtPoint } from './court';
-import type { GrabbedFrame } from './video-frame';
+import { COURT_DETECT_WIDTH, MIN_COURT_CONFIDENCE, detectCourt } from './court-detect';
+import { frameToGray, type GrabbedFrame } from './video-frame';
 import './court-picker.css';
 
 /**
@@ -36,6 +37,9 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
   const dragging = useRef<number | null>(null);
   const panning = useRef<{ x: number; y: number } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  // The guess made from the lines of the picture, and whether the person already moved a corner (then it is theirs).
+  const [recognised, setRecognised] = useState<CourtCorners | null>(null);
+  const touched = useRef(false);
   const [large, setLarge] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [shift, setShift] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -66,6 +70,21 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A court saved for this video is kept; otherwise the corners start where the lines of the picture say.
+  useEffect(() => {
+    if (!frame) return undefined;
+    let current = true;
+    void frameToGray(frame.dataUrl, COURT_DETECT_WIDTH).then((picture) => {
+      if (!current) return;
+      const found = picture ? detectCourt(picture.gray, picture.width, picture.height) : null;
+      const guess = found && found.confidence >= MIN_COURT_CONFIDENCE ? found.court : null;
+      setRecognised(guess);
+      if (!initial && !touched.current) setCorners([...(guess ?? DEFAULT_COURT)]);
+    });
+    return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame]);
+
   const move = (event: ReactPointerEvent<SVGElement>) => {
     const index = dragging.current;
     const box = stage.current?.getBoundingClientRect();
@@ -76,12 +95,13 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
       return;
     }
     if (index === null || !box || box.width === 0) return;
+    touched.current = true;
     const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
     const y = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
     setCorners((current) => current.map((point, at) => (at === index ? [x, y] as CourtPoint : point)));
   };
 
-  const guessed = initial !== null;
+  const guessed = initial !== null || recognised !== null;
   const help = confirm ? t(guessed ? 'courtConfirmHelp' : 'courtConfirmHelpDefault') : t('courtHelp');
   const stopDrag = () => { dragging.current = null; panning.current = null; };
 
@@ -145,7 +165,7 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
         ) : null}
         <div className="court-picker__actions">
           <button type="button" className="btn-primary" disabled={!frame} onClick={() => { onSave(corners as unknown as CourtCorners); onClose(); }}>{t(confirm ? 'courtConfirmStart' : 'courtSave')}</button>
-          <button type="button" className="btn-secondary" onClick={() => setCorners([...DEFAULT_COURT])}>{t('courtReset')}</button>
+          <button type="button" className="btn-secondary" onClick={() => { touched.current = false; setCorners([...(recognised ?? initial ?? DEFAULT_COURT)]); }}>{t('courtReset')}</button>
           {initial && !confirm ? <button type="button" className="btn-secondary" onClick={() => { onSave(null); onClose(); }}>{t('courtRemove')}</button> : null}
           <button type="button" className="btn-secondary" onClick={onClose}>{t('cancel')}</button>
         </div>
