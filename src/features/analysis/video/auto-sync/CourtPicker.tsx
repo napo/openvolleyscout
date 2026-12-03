@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Modal } from '@src/components/Modal';
 import { useTranslation } from '@src/i18n';
-import { DEFAULT_COURT, netLine, type CourtCorners, type CourtPoint } from './court';
+import { COURT_MARGIN, DEFAULT_COURT, netLine, type CourtCorners, type CourtPoint } from './court';
 import { COURT_DETECT_WIDTH, MIN_COURT_CONFIDENCE, detectCourt } from './court-detect';
-import { frameToGray, type GrabbedFrame } from './video-frame';
+import { frameToPixels, type GrabbedFrame } from './video-frame';
 import './court-picker.css';
 
 /**
@@ -16,6 +16,9 @@ function clampShift(shift: { x: number; y: number }, scale: number): { x: number
   const limit = (scale - 1) / 2;
   return { x: Math.min(limit, Math.max(-limit, shift.x)), y: Math.min(limit, Math.max(-limit, shift.y)) };
 }
+
+/** Width of the stage in picture widths: the picture and the margin on both sides. */
+const SPAN = 1 + 2 * COURT_MARGIN;
 
 export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = false }: {
   initial: CourtCorners | null;
@@ -74,9 +77,9 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
   useEffect(() => {
     if (!frame) return undefined;
     let current = true;
-    void frameToGray(frame.dataUrl, COURT_DETECT_WIDTH).then((picture) => {
+    void frameToPixels(frame.dataUrl, COURT_DETECT_WIDTH).then((picture) => {
       if (!current) return;
-      const found = picture ? detectCourt(picture.gray, picture.width, picture.height) : null;
+      const found = picture ? detectCourt(picture.rgba, picture.width, picture.height) : null;
       const guess = found && found.confidence >= MIN_COURT_CONFIDENCE ? found.court : null;
       setRecognised(guess);
       if (!initial && !touched.current) setCorners([...(guess ?? DEFAULT_COURT)]);
@@ -96,8 +99,9 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
     }
     if (index === null || !box || box.width === 0) return;
     touched.current = true;
-    const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    const y = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+    // The stage is the picture with a margin all around it, where a corner of a court cut by the frame can be placed.
+    const x = Math.min(1 + COURT_MARGIN, Math.max(-COURT_MARGIN, ((event.clientX - box.left) / box.width) * SPAN - COURT_MARGIN));
+    const y = Math.min(1 + COURT_MARGIN, Math.max(-COURT_MARGIN, ((event.clientY - box.top) / box.height) * SPAN - COURT_MARGIN));
     setCorners((current) => current.map((point, at) => (at === index ? [x, y] as CourtPoint : point)));
   };
 
@@ -123,9 +127,9 @@ export function CourtPicker({ initial, grabFrame, onSave, onClose, confirm = fal
           {frame ? null : <span className="court-picker__loading">{t('courtLoading')}</span>}
           {frame ? (
             <div className="court-picker__view" style={{ transform: `translate(${shift.x * 100}%, ${shift.y * 100}%) scale(${zoom})` }}>
-              <img src={frame.dataUrl} alt="" draggable={false} />
+              <img src={frame.dataUrl} alt="" draggable={false} style={{ left: `${(COURT_MARGIN / SPAN) * 100}%`, top: `${(COURT_MARGIN / SPAN) * 100}%`, width: `${100 / SPAN}%`, height: `${100 / SPAN}%` }} />
               <svg
-                viewBox="0 0 1 1"
+                viewBox={`${-COURT_MARGIN} ${-COURT_MARGIN} ${SPAN} ${SPAN}`}
                 preserveAspectRatio="none"
                 onPointerDown={(event) => { if (zoom > 1 && dragging.current === null) panning.current = { x: event.clientX, y: event.clientY }; }}
                 onPointerMove={move}

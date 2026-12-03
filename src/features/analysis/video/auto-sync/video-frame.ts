@@ -82,8 +82,8 @@ export async function grabVideoFrame(path: string, fileObjectUrl: string | null,
   }
 }
 
-/** A picture as grey levels at `width` (row after row), to look for the lines of the court; null when it cannot be read here. */
-export async function frameToGray(dataUrl: string, width: number): Promise<{ gray: Uint8Array; width: number; height: number } | null> {
+/** The pixels of a picture at `width` (RGBA, row after row, as a canvas gives them), to look for the lines of the court; null when it cannot be read here. */
+export async function frameToPixels(dataUrl: string, width: number): Promise<{ rgba: Uint8ClampedArray; width: number; height: number } | null> {
   try {
     const image = new Image();
     image.src = dataUrl;
@@ -96,10 +96,7 @@ export async function frameToGray(dataUrl: string, width: number): Promise<{ gra
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) return null;
     context.drawImage(image, 0, 0, width, height);
-    const { data } = context.getImageData(0, 0, width, height);
-    const gray = new Uint8Array(width * height);
-    for (let at = 0; at < gray.length; at += 1) gray[at] = Math.round(0.299 * data[at * 4] + 0.587 * data[at * 4 + 1] + 0.114 * data[at * 4 + 2]);
-    return { gray, width, height };
+    return { rgba: context.getImageData(0, 0, width, height).data, width, height };
   } catch {
     return null;
   }

@@ -13,7 +13,10 @@ export type CourtCorners = readonly [CourtPoint, CourtPoint, CourtPoint, CourtPo
 /** A first guess to start from: the lower middle of the picture, where a fixed camera at one end usually sees the floor. */
 export const DEFAULT_COURT: CourtCorners = [[0.28, 0.58], [0.76, 0.58], [1, 0.95], [0, 0.95]];
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+/** How far outside the picture a corner can be placed: a camera often cuts the court, whose corners then fall beyond the frame. */
+export const COURT_MARGIN = 0.2;
+
+const clampCorner = (value: number) => Math.min(1 + COURT_MARGIN, Math.max(-COURT_MARGIN, value));
 
 /** Only a usable court: four numbers pairs inside the picture, covering a visible area. */
 export function normalizeCourt(raw: unknown): CourtCorners | null {
@@ -21,13 +24,13 @@ export function normalizeCourt(raw: unknown): CourtCorners | null {
   const points: CourtPoint[] = [];
   for (const entry of raw) {
     if (!Array.isArray(entry) || entry.length !== 2 || !entry.every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
-    points.push([clamp01(entry[0]), clamp01(entry[1])]);
+    points.push([clampCorner(entry[0]), clampCorner(entry[1])]);
   }
   const area = polygonArea(points as unknown as CourtCorners);
   return area >= 0.02 ? (points as unknown as CourtCorners) : null;
 }
 
-/** Area as a share of the picture (shoelace formula). */
+/** Area as a share of the picture (shoelace formula; the part outside the picture counts too). */
 export function polygonArea(points: CourtCorners): number {
   let sum = 0;
   for (let index = 0; index < points.length; index += 1) {
