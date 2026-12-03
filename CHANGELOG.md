@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.60.0 - 2026-12-03
+
+### Added
+- Video: before every automatic search you now check the court. The app shows the court area it recognised (or a first guess) and asks you to keep it or correct it. The picture works like a map: drag, zoom with the wheel or by pinching, numbered corner points, the net line, and a player with speed control to find a good moment. You can resize the window as you like and the picture follows.
+- Video, list of detected actions: it is now a floating window you can move, that stays open and sits beside the video. Each row says what it may be (possible start of action, possible end / start of set, time-out) and how long the picture stood still. Time-outs (about 30 seconds) and breaks between sets (about 3 minutes) are recognised with their usual margins.
+- Video, list of detected actions: you can remove a row, with undo, redo and "restore all". The removal belongs to the video and stays when you search again. A click on a row moves the video there, a double click also starts playing.
+
+### Changed
+- The court buttons of the automatic search are gone: the court check is now a step of the search itself.
+
 ## 0.59.6 - 2026-12-02
 
 ### Fixed

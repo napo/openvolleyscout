@@ -980,7 +980,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
           <DetectedActionsPanel
             entries={actionEntries}
             getCurrentSeconds={() => playerRef.current?.getCurrentTime() ?? 0}
-            onJump={(seconds) => playerRef.current?.seekTo(Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS), isPlaying)}
+            onJump={(seconds, play) => playerRef.current?.seekTo(Math.max(0, seconds - ACTION_JUMP_LEAD_SECONDS), play ?? isPlaying)}
             onClose={() => setActionListOpen(false)}
             onRemove={sceneCandidates.dismissAction}
             onUndo={sceneCandidates.undoDismiss}

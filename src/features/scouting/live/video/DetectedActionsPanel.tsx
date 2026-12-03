@@ -35,7 +35,7 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
   entries: readonly DetectedActionEntry[];
   /** Position of the video now: the nearest action before it is marked. */
   getCurrentSeconds: () => number;
-  onJump: (seconds: number) => void;
+  onJump: (seconds: number, play?: boolean) => void;
   onClose: () => void;
   /** Where the video is on the screen, so the list does not open over it (null when it is elsewhere). */
   getAvoidBox?: () => Box | null;
@@ -183,6 +183,7 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
               data-current={index === currentIndex ? 'true' : undefined}
               className={`live-video-actions__row${index === currentIndex ? ' is-current' : ''}${entry.serve ? '' : ' is-open'}`}
               onClick={() => onJump(entry.seconds)}
+              onDoubleClick={() => onJump(entry.seconds, true)}
             >
               <span className="live-video-actions__time">{formatVideoTime(entry.seconds)}</span>
               <span className="live-video-actions__code">
