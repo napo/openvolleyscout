@@ -29,6 +29,24 @@ describe('court picker', () => {
     fireEvent.click(screen.getByRole('button', { name: /use the whole picture/i }));
     expect(onSave).toHaveBeenCalledWith(null);
   });
+  it('as the step before a search it asks for help, has no way to skip the court and saves the court to start', async () => {
+    const onSave = vi.fn();
+    render(<I18nProvider><CourtPicker confirm initial={DEFAULT_COURT} grabFrame={() => Promise.resolve(frame)} onSave={onSave} onClose={vi.fn()} /></I18nProvider>);
+    await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
+    expect(screen.getByText(/I need a little help/i)).toBeTruthy();
+    expect(document.querySelector('.court-picker__net')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /use the whole picture/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /start the search/i }));
+    expect(onSave).toHaveBeenCalledWith(DEFAULT_COURT);
+  });
+  it('can be enlarged and zoomed', async () => {
+    render(<I18nProvider><CourtPicker initial={null} grabFrame={() => Promise.resolve(frame)} onSave={vi.fn()} onClose={vi.fn()} /></I18nProvider>);
+    await waitFor(() => expect(document.querySelector('.court-picker__stage img')).not.toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: /larger window/i }));
+    expect(document.querySelector('.court-picker--large')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /zoom in/i }));
+    expect((document.querySelector('.court-picker__view') as HTMLElement).style.transform).toContain('scale(1.5)');
+  });
   it('keeps the court of a video on this device', () => {
     expect(loadCourt('file:a.mp4')).toBeNull();
     saveCourt('file:a.mp4', DEFAULT_COURT);

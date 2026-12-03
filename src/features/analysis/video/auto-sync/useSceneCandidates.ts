@@ -56,10 +56,16 @@ export interface SceneCandidates {
   /** The analysis waits whenever the person is tapping or typing, so it never competes with their work. */
   background: boolean;
   setBackground: (background: boolean) => void;
-  /** Starts the analysis, or continues it from where an earlier pass stopped. */
+  /** Starts the analysis, or continues it from where an earlier pass stopped. First asks the person to check the court (see `courtPending`). */
   analyse: () => void;
-  /** Starts again from the beginning of the video. */
+  /** Starts again from the beginning of the video (also after the court was checked). */
   restart: () => void;
+  /** A search was asked for and waits for the person to check the court drawn on the video. */
+  courtPending: boolean;
+  /** The court the person confirmed: it is saved and the waiting search starts with it. */
+  confirmCourt: (court: CourtCorners | null) => void;
+  /** The person gave up checking the court: no search starts. */
+  cancelCourt: () => void;
   /** Stops; what was found so far is kept and used. */
   cancel: () => void;
   discard: () => void;
@@ -79,12 +85,14 @@ interface Entry {
   background: boolean;
   ranHere: boolean;
   court: CourtCorners | null;
+  /** A search waits for the court to be checked; says whether it starts again from the beginning. */
+  pendingStart: { fromBeginning: boolean } | null;
   /** The court (as `courtKey`) the saved result was made with. */
   resultCourtKey: string;
   controller: AbortController | null;
 }
 
-const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, resultCourtKey: '', controller: null };
+const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, pendingStart: null, resultCourtKey: '', controller: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 
@@ -208,11 +216,19 @@ export function useSceneCandidates(options: {
   useEffect(() => { if (readable && sourceKey) ensureLoaded(matchId, sourceKey); }, [readable, matchId, sourceKey]);
 
   const fileSource = source?.kind === 'file' ? source : null;
+  // The search never starts without the person checking the court first: it waits for `confirmCourt`.
   const run = useCallback((fromBeginning: boolean) => {
-    if (readable && fileSource) startAnalysis(sourceKey, fileSource, fileObjectUrl, fromBeginning);
-  }, [readable, fileSource, sourceKey, fileObjectUrl]);
+    if (readable && fileSource) update(sourceKey, { pendingStart: { fromBeginning } });
+  }, [readable, fileSource, sourceKey]);
   const analyse = useCallback(() => run(false), [run]);
   const restart = useCallback(() => run(true), [run]);
+  const confirmCourt = useCallback((court: CourtCorners | null) => {
+    const waiting = entries.get(sourceKey)?.pendingStart;
+    saveCourt(sourceKey, court);
+    update(sourceKey, { court, pendingStart: null });
+    if (waiting && readable && fileSource) startAnalysis(sourceKey, fileSource, fileObjectUrl, waiting.fromBeginning);
+  }, [readable, fileSource, sourceKey, fileObjectUrl]);
+  const cancelCourt = useCallback(() => update(sourceKey, { pendingStart: null }), [sourceKey]);
   const cancel = useCallback(() => entries.get(sourceKey)?.controller?.abort(), [sourceKey]);
   const setCourt = useCallback((court: CourtCorners | null) => {
     saveCourt(sourceKey, court);
@@ -236,5 +252,6 @@ export function useSceneCandidates(options: {
     court: readable ? entry.court : null, setCourt, grabFrame,
     outdatedCourt: readable && entry.times.length > 0 && entry.state !== 'running' && courtKey(entry.court) !== entry.resultCourtKey,
     background: entry.background, setBackground, analyse, restart, cancel, discard,
+    courtPending: readable && entry.pendingStart !== null, confirmCourt, cancelCourt,
   };
 }

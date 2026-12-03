@@ -72,6 +72,7 @@ import { buildDetectedActionList, type RecordedPause, type ScoutedServe } from '
 import { getMatchTeamSnapshot } from '@src/domain/match/helpers';
 import { buildDataVolleyTouchCode } from '../../model/datavolley-code';
 import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
+import { CourtCheck } from '@src/features/analysis/video/auto-sync/CourtCheck';
 import { useSceneCandidates } from '@src/features/analysis/video/auto-sync/useSceneCandidates';
 import { ACTION_JUMP_LEAD_SECONDS, adjacentActionSeconds } from '@src/features/analysis/video/auto-sync/scene-motion';
 import './live-scouting-video-panel.css';
@@ -1068,6 +1069,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                         </div>
                       ) : playerView}
                       {analysisBanner}
+                      <CourtCheck candidates={sceneCandidates} />
                       {transportBar}
                     </div>,
                     pipWindow.document.body,
@@ -1123,6 +1125,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                   screen every row taken here is taken from the picture. */}
               <div className="live-video-panel__footer">
               {!pipWindow && analysisBanner}
+              {!pipWindow && <CourtCheck candidates={sceneCandidates} />}
               {!pipWindow && transportBar}
               {isWebcamSource && source.mode === 'recorded' && (
                 recordingActive ? (

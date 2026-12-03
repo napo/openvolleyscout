@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from 'react';
-import { CourtPicker } from './CourtPicker';
+import { CourtCheck } from './CourtCheck';
 import { useTranslation } from '@src/i18n';
 import { formatBytes } from '@src/features/sync/cloud/video-sync';
 import { codecDisplayName, type VideoCodecReport } from '../probe-video-codecs';
@@ -80,7 +80,6 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
 }) {
   const { t } = useTranslation();
   const [result, setResult] = useState<SyncCheckResult | null | undefined>(undefined);
-  const [courtOpen, setCourtOpen] = useState(false);
   const { state, progress, times, complete, reliableUntil } = candidates;
   const firstMiss = result && result.unconfirmed.length > 0 ? describeServe(result.unconfirmed[0]) : null;
   // Ticks every second while the analysis runs, so the elapsed time and the time left move on their own.
@@ -124,9 +123,6 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
         </p>
       ) : null}
       <div className="video-analysis__missing-actions">
-        {state !== 'unavailable' && state !== 'running' ? (
-          <button type="button" className="btn-secondary" onClick={() => setCourtOpen(true)}>{candidates.court ? t('courtEdit') : t('courtButton')}</button>
-        ) : null}
         {state === 'idle' || state === 'failed' ? (
           <button type="button" className="btn-primary" onClick={candidates.analyse}>{t('videoAutoSyncAnalyze')}</button>
         ) : null}
@@ -149,7 +145,7 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
           {firstMiss ? ` ${t('videoAutoSyncCheckFirstMiss', { serve: firstMiss })}` : ''}
         </p>
       ) : null}
-      {courtOpen ? <CourtPicker initial={candidates.court} grabFrame={candidates.grabFrame} onSave={candidates.setCourt} onClose={() => setCourtOpen(false)} /> : null}
+      <CourtCheck candidates={candidates} />
     </section>
   );
 }

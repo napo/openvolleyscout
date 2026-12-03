@@ -6,7 +6,7 @@ import type { MatchVideoSource } from '@src/domain/video/types';
 import { analysisSecondsLeft, formatClock } from '@src/features/analysis/video/auto-sync/SceneAnalysisControls';
 import { useSceneCandidates, type SceneCandidates } from '@src/features/analysis/video/auto-sync/useSceneCandidates';
 import type { SetupVideoFile } from './SetupVideoField';
-import { CourtPicker } from '@src/features/analysis/video/auto-sync/CourtPicker';
+import { CourtCheck } from '@src/features/analysis/video/auto-sync/CourtCheck';
 
 /**
  * Experimental: the search for the actions of the match video, started while the match is being
@@ -37,7 +37,6 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
   const { t } = useTranslation();
   const { state, progress, times, complete } = candidates;
   const [now, setNow] = useState(() => Date.now());
-  const [courtOpen, setCourtOpen] = useState(false);
   useEffect(() => {
     if (state !== 'running') return undefined;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -69,9 +68,6 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
         <p className="quick-start__video-hint" role="status">{candidates.court ? t('courtSetNote') : ''}{candidates.outdatedCourt ? ` ${t('courtOutdated')}` : ''}</p>
       ) : null}
       <div className="quick-start__scene-search-actions">
-        {state !== 'running' ? (
-          <button type="button" className="btn-secondary btn-small" onClick={() => setCourtOpen(true)}>{candidates.court ? t('courtEdit') : t('courtButton')}</button>
-        ) : null}
         {canStart ? (
           <>
             <button type="button" className="btn-primary btn-small" onClick={() => { candidates.setBackground(false); candidates.analyse(); }}>
@@ -92,7 +88,7 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
         ) : null}
         {state === 'running' ? <button type="button" className="btn-secondary btn-small" onClick={candidates.cancel}>{t('videoAutoSyncStop')}</button> : null}
       </div>
-      {courtOpen ? <CourtPicker initial={candidates.court} grabFrame={candidates.grabFrame} onSave={candidates.setCourt} onClose={() => setCourtOpen(false)} /> : null}
+      <CourtCheck candidates={candidates} />
     </div>
   );
 }

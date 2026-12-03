@@ -17,6 +17,7 @@
 
 .court-picker__stage {
   position: relative;
+  overflow: hidden;
   width: 100%;
   background: #111;
   min-height: 8rem;
@@ -78,4 +79,35 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.court-picker--large {
+  width: 98vw;
+  max-height: 98vh;
+}
+
+.court-picker--large .court-picker__stage {
+  max-height: 80vh;
+  margin: 0 auto;
+}
+
+.court-picker__view {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+}
+
+.court-picker__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+}
+
+.court-picker__net {
+  stroke: #facc15;
+  stroke-width: 0.004;
+  stroke-dasharray: 0.02 0.012;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }

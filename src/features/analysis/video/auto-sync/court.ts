@@ -81,3 +81,34 @@ export function meanDifference(current: Uint8Array, previous: Uint8Array, mask?:
 export function courtKey(court: CourtCorners | null | undefined): string {
   return court ? court.map(([x, y]) => `${Math.round(x * 1000)},${Math.round(y * 1000)}`).join(';') : '';
 }
+
+type Line = { point: CourtPoint; dx: number; dy: number };
+
+const lineThrough = (a: CourtPoint, b: CourtPoint): Line => ({ point: a, dx: b[0] - a[0], dy: b[1] - a[1] });
+
+/** Where two lines cross, or null when they are parallel (or nearly). */
+function crossing(first: Line, second: Line): CourtPoint | null {
+  const det = first.dx * second.dy - first.dy * second.dx;
+  if (Math.abs(det) < 1e-9) return null;
+  const t = ((second.point[0] - first.point[0]) * second.dy - (second.point[1] - first.point[1]) * second.dx) / det;
+  return [first.point[0] + t * first.dx, first.point[1] + t * first.dy];
+}
+
+/**
+ * Where the net falls on the picture. The court is a rectangle with the net across its middle, so seen
+ * in perspective the net goes through the crossing of the two diagonals and meets the two sides it is
+ * not parallel to. `across` = the net is parallel to the first and third side of the drawing (a camera
+ * behind one end line sees it that way); otherwise to the second and fourth. Null for a drawing that is not a usable quadrilateral.
+ */
+export function netLine(court: CourtCorners, across = true): readonly [CourtPoint, CourtPoint] | null {
+  const [c0, c1, c2, c3] = across ? court : ([court[1], court[2], court[3], court[0]] as const);
+  const middle = crossing(lineThrough(c0, c2), lineThrough(c1, c3));
+  if (!middle) return null;
+  const vanishing = crossing(lineThrough(c0, c1), lineThrough(c3, c2));
+  const direction: Line = vanishing
+    ? { point: middle, dx: vanishing[0] - middle[0], dy: vanishing[1] - middle[1] }
+    : { point: middle, dx: c1[0] - c0[0], dy: c1[1] - c0[1] };
+  const start = crossing(direction, lineThrough(c3, c0));
+  const end = crossing(direction, lineThrough(c1, c2));
+  return start && end ? [start, end] : null;
+}

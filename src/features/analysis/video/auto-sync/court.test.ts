@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { courtKey, courtMask, DEFAULT_COURT, meanDifference, normalizeCourt, polygonArea } from './court';
+import { courtKey, courtMask, DEFAULT_COURT, meanDifference, netLine, normalizeCourt, polygonArea } from './court';
 import { MOTION_FRAME_BYTES, MOTION_FRAME_HEIGHT, MOTION_FRAME_WIDTH } from './scene-motion';
 
 describe('court', () => {
@@ -37,5 +37,25 @@ describe('court', () => {
     expect(courtKey(DEFAULT_COURT)).not.toBe('');
     expect(courtKey(null)).toBe('');
     expect(courtKey(DEFAULT_COURT)).toBe(courtKey(DEFAULT_COURT));
+  });
+});
+
+describe('net line', () => {
+  it('is the horizontal middle of a rectangle seen from above', () => {
+    const net = netLine([[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]);
+    expect(net?.[0][0]).toBeCloseTo(0.2);
+    expect(net?.[0][1]).toBeCloseTo(0.5);
+    expect(net?.[1][0]).toBeCloseTo(0.8);
+    expect(net?.[1][1]).toBeCloseTo(0.5);
+  });
+  it('falls nearer the far end line in perspective', () => {
+    const net = netLine([[0.3, 0.4], [0.7, 0.4], [1, 0.9], [0, 0.9]]);
+    expect(net?.[0][1]).toBeGreaterThan(0.4);
+    expect(net?.[0][1]).toBeLessThan(0.65);
+  });
+  it('can run the other way', () => {
+    const net = netLine([[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]], false);
+    expect(net?.[0][0]).toBeCloseTo(0.5);
+    expect(net?.[1][0]).toBeCloseTo(0.5);
   });
 });
