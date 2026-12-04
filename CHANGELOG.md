@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.62.0 - 2026-12-04
 
 ### Added
 - Scoresheet analysis (experimental), new "Lineups and double changes" section: the sixes that played with how many rallies they won, who was really on court with the libero and the server, and every stretch played with an athlete who came in through a double change.
