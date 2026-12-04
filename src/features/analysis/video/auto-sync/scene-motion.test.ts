@@ -22,6 +22,13 @@ function seriesWithPauses(seconds: number, pauses: Array<{ at: number; pause: nu
 }
 
 describe('scene motion', () => {
+  it('does not take a stop shorter than two seconds for a pause between rallies (a hug, a ball fetched)', () => {
+    const short = seriesWithPauses(400, [{ at: 100, pause: 1.5 }, { at: 200, pause: 3 }]);
+    const found = findSceneCandidates(motionRatio(short));
+    expect(found).toHaveLength(1);
+    expect(found[0].seconds).toBeGreaterThan(200);
+  });
+
   it('measures how much each picture differs from the next', () => {
     const still = new Uint8Array(4).fill(10);
     const moved = new Uint8Array([10, 10, 20, 30]);

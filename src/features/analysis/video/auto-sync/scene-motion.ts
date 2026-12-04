@@ -21,7 +21,7 @@ export const MOTION_FRAME_BYTES = MOTION_FRAME_WIDTH * MOTION_FRAME_HEIGHT;
 /** Movement below this share of the usual level counts as "standing still". */
 const QUIET_RATIO = 0.7;
 /** Standing still for less than this many seconds is not a pause between rallies. */
-const MIN_QUIET_SECONDS = 1.5;
+const MIN_QUIET_SECONDS = 2;
 /** Movement back to this share of the usual level ends the pause. */
 const RISE_RATIO = 0.9;
 /** The usual level is the median over this many seconds around each moment. */
