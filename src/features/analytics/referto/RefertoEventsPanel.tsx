@@ -4,15 +4,17 @@ import type { TeamSide } from '@src/domain/common/enums';
 import type { MatchProject } from '@src/domain/match/types';
 import { useTranslation } from '@src/i18n';
 import {
-  MIN_CROSSING, bestAndWorst, emptyEndings, findRuns, rotationBalances, rotationMatrix, setClosings, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
+  emptyEndings, findRuns, setClosings, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
   type ClosingSet, type Run, type Stretch, type SubstitutionEffect, type TimeoutEffect,
 } from './referto-events-analysis';
 import { POINT_ENDINGS } from './referto-point-endings';
-import { BalanceBar, Chip, Delta, DivergingCell, EndingsBar, EndingsLegend, ENDING_LABEL, HeatCell, PercentBar, share } from './referto-visual';
+import { Chip, Delta, EndingsBar, EndingsLegend, ENDING_LABEL, HeatCell, PercentBar, share } from './referto-visual';
 import { RefertoFlowChart } from './RefertoFlowChart';
+import { refertoFormations } from './referto-formations';
+import type { CourtSlot } from '@src/vendor/referto/court-stats.js';
 import { buildTimelines, type SetTimeline, type Team } from './referto-timeline';
 
-export type RefertoEventsView = 'flow' | 'rotations' | 'timeouts' | 'runs' | 'closing';
+export type RefertoEventsView = 'flow' | 'timeouts' | 'runs' | 'closing' | 'formations';
 
 const percent = (part: number, total: number): string => (total > 0 ? `${Math.round((part / total) * 100)}%` : '-');
 const stretchBar = (stretch: Stretch) => <PercentBar part={stretch.won} total={stretch.rallies} tone="good" />;
@@ -41,7 +43,6 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
   const many = matches.length > 1;
   const [flowMatch, setFlowMatch] = useState(0);
   const [flowSet, setFlowSet] = useState(1);
-  const [measure, setMeasure] = useState<'all' | 'serve' | 'receive'>('all');
   const label = (match: MatchTimelines): string => `${match.project.homeTeam.name} - ${match.project.awayTeam.name}`;
 
   const timeouts = useMemo(() => matches.map((match) => timeoutEffects(match.timelines)), [matches]);
@@ -52,6 +53,8 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
   }), [matches]);
   const runs = useMemo(() => matches.map((match) => findRuns(match.timelines)), [matches]);
   const closings = useMemo(() => matches.map((match) => setClosings(match.timelines)), [matches]);
+
+  const formationData = useMemo(() => matches.map((match) => refertoFormations(match.project, match.side)), [matches]);
 
   if (matches.length === 0) return <p className="referto-analysis__note">{t('refertoNoData')}</p>;
 
@@ -83,73 +86,81 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
     );
   }
 
-  if (view === 'rotations') {
-    const all = matches.flatMap((match) => match.timelines);
-    const matrix = rotationMatrix(all);
-    const grid = matrix[measure];
-    const total = grid.flat().reduce((acc, cell) => ({ rallies: acc.rallies + cell.rallies, won: acc.won + cell.won }), { rallies: 0, won: 0 });
-    const overall = total.rallies ? total.won / total.rallies : 0.5;
-    const valueOf = (cell: { rallies: number; won: number }): number => (measure === 'all' ? 2 * cell.won - cell.rallies : cell.rallies ? cell.won / cell.rallies - overall : 0);
-    const max = Math.max(measure === 'all' ? 1 : 0.1, ...grid.flat().filter((cell) => cell.rallies >= MIN_CROSSING).map((cell) => Math.abs(valueOf(cell))));
-    const balances = { own: rotationBalances(all, 'own'), other: rotationBalances(all, 'other') };
-    const balanceMax = Math.max(1, ...balances.own.concat(balances.other).map((entry) => Math.abs(entry.balance)));
-    const reading = (['own', 'other'] as const).map((team) => {
-      const { best, worst } = bestAndWorst(balances[team]);
-      if (!best) return null;
-      const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
-      return worst
-        ? t('refertoRotBest', { team: teamName(team), best: best.rotation, bestBalance: signed(best.balance), worst: worst.rotation, worstBalance: signed(worst.balance) })
-        : t('refertoRotBestOnly', { team: teamName(team), best: best.rotation, bestBalance: signed(best.balance) });
-    }).filter(Boolean);
+  if (view === 'formations') {
+    const slot = (entry: CourtSlot): string => (entry.libero ? `L${entry.number ?? '?'}${entry.replaced ? ` / ${entry.replaced}` : ''}` : entry.number ? String(entry.number) : '-');
     return (
       <div className="referto-analysis__block">
-        <h3>{t('refertoRotTitle')}</h3>
-        <p className="referto-analysis__note">{t('refertoRotHint')}</p>
-        {matrix.used === 0 ? <p className="referto-analysis__note">{t('refertoRotExcluded', { count: matrix.excluded })}</p> : (
-          <>
-            <div className="referto-chooser" role="group">
-              {([['all', 'refertoRotMeasureAll'], ['serve', 'refertoRotMeasureServe'], ['receive', 'refertoRotMeasureReceive']] as const).map(([id, key]) => (
-                <button key={id} type="button" aria-pressed={measure === id} onClick={() => setMeasure(id)}>{t(key)}</button>
-              ))}
+        {matches.map((match, index) => {
+          const data = formationData[index];
+          return (
+            <div key={match.project.metadata.id}>
+              {many ? <h3>{label(match)}</h3> : null}
+              {!data ? <p className="referto-analysis__note">{t('refertoFormNone')}</p> : (
+                <>
+                  <h3>{t('refertoFormTitle')}</h3>
+                  <p className="referto-analysis__note">{t('refertoFormHint')}</p>
+                  <table className="referto-analysis__table">
+                    <thead><tr>
+                      {[1, 2, 3, 4, 5, 6].map((position) => <th key={position}>P{position}</th>)}
+                      <th>{t('refertoFormSetter')}</th><th>{t('refertoFormRallies')}</th><th>{t('refertoFormWon')}</th>
+                    </tr></thead>
+                    <tbody>
+                      {data.formations.map((group) => (
+                        <tr key={group.key}>
+                          {group.positions.map((number, position) => <td key={position}>{number ?? '-'}</td>)}
+                          <td>{group.setter ?? '-'}</td>
+                          <td>{group.rallies}</td>
+                          <td><PercentBar part={group.won} total={group.rallies} tone="good" /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <h3>{t('refertoFormCourtTitle')}</h3>
+                  <p className="referto-analysis__note">{t('refertoFormCourtHint')}</p>
+                  <table className="referto-analysis__table">
+                    <thead><tr>
+                      {[1, 2, 3, 4, 5, 6].map((position) => <th key={position}>P{position}</th>)}
+                      <th>{t('refertoFormServer')}</th><th>{t('refertoFormRallies')}</th><th>{t('refertoFormWon')}</th>
+                    </tr></thead>
+                    <tbody>
+                      {data.courts.map((group) => (
+                        <tr key={group.key}>
+                          {group.positions.map((entry, position) => <td key={position}>{slot(entry)}{entry.libero && !entry.certain ? '?' : ''}</td>)}
+                          <td>{group.server ?? '-'}</td>
+                          <td>{group.rallies}</td>
+                          <td><PercentBar part={group.won} total={group.rallies} tone="good" /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <h3>{t('refertoDcTitle')}</h3>
+                  <p className="referto-analysis__note">{t('refertoDcHint')}</p>
+                  {data.doubleChanges.length === 0 ? <p className="referto-analysis__note">{t('refertoDcNone')}</p> : (
+                    <table className="referto-analysis__table">
+                      <thead><tr>
+                        <th>{t('refertoColSet')}</th><th /><th>{t('refertoDcPlayers')}</th><th>{t('refertoDcFrom')}</th><th>{t('refertoDcTo')}</th>
+                        <th>{t('refertoFormRallies')}</th><th>{t('refertoFormWon')}</th>
+                      </tr></thead>
+                      <tbody>
+                        {data.doubleChanges.map((stretch, row) => (
+                          <tr key={row}>
+                            <td>{stretch.set}</td>
+                            <td><Chip tone={stretch.team === 'own' ? 'good' : 'neutral'}>{teamName(stretch.team)}</Chip></td>
+                            <td>{stretch.players.join(', ')}</td>
+                            <td>{score(stretch.from)}</td>
+                            <td>{score(stretch.to)}</td>
+                            <td>{stretch.rallies}</td>
+                            <td><PercentBar part={stretch.won} total={stretch.rallies} tone="good" /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </>
+              )}
             </div>
-            <table className="referto-analysis__table referto-matrix">
-              <thead>
-                <tr><th>{t('refertoRotOurs')} \ {t('refertoRotTheirs')}</th>{[1, 2, 3, 4, 5, 6].map((q) => <th key={q} style={{ textAlign: 'center' }}>P{q}</th>)}</tr>
-              </thead>
-              <tbody>
-                {grid.map((row, index) => (
-                  <tr key={index}>
-                    <th scope="row"><Chip tone="own">P{index + 1}</Chip></th>
-                    {row.map((cell, column) => (cell.rallies === 0
-                      ? <td key={column} className="referto-matrix__cell referto-muted">-</td>
-                      : (
-                        <DivergingCell key={column} value={valueOf(cell)} max={max} faded={cell.rallies < MIN_CROSSING}>
-                          {measure === 'all' ? (2 * cell.won - cell.rallies > 0 ? `+${2 * cell.won - cell.rallies}` : 2 * cell.won - cell.rallies) : `${Math.round((cell.won / cell.rallies) * 100)}%`}
-                          <small>{cell.won}/{cell.rallies}</small>
-                        </DivergingCell>
-                      )))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {matrix.excluded > 0 ? <p className="referto-analysis__note">{t('refertoRotExcluded', { count: matrix.excluded })}</p> : null}
-
-            <h4>{t('refertoRotBalanceTitle')}</h4>
-            <table className="referto-analysis__table">
-              <thead><tr><th /><th><Chip tone="own">{teamName('own')}</Chip></th><th><Chip tone="other">{teamName('other')}</Chip></th></tr></thead>
-              <tbody>
-                {[0, 1, 2, 3, 4, 5].map((index) => (
-                  <tr key={index}>
-                    <th scope="row">P{index + 1}</th>
-                    <td><BalanceBar value={balances.own[index].balance} max={balanceMax} /></td>
-                    <td><BalanceBar value={balances.other[index].balance} max={balanceMax} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {reading.map((line) => <p key={line} className="referto-analysis__note">{line}</p>)}
-          </>
-        )}
+          );
+        })}
       </div>
     );
   }

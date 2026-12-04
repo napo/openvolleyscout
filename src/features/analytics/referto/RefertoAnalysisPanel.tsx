@@ -39,7 +39,7 @@ export function RefertoAnalysisPanel({ projects, sideOf }: { projects: readonly 
       <p className="referto-analysis__note">{t('refertoAnalysisMatches', { used: withReferto.length, total: projects.length })}</p>
 
       <div className="stats-view-tabs" role="tablist" aria-label={t('refertoAnalysis')}>
-        {([['overview', 'refertoTabOverview'], ['flow', 'refertoTabFlow'], ['rotations', 'refertoTabRotations'], ['timeouts', 'refertoTabTimeouts'], ['runs', 'refertoTabRuns'], ['closing', 'refertoTabClosing']] as const).map(([id, label]) => (
+        {([['overview', 'refertoTabOverview'], ['flow', 'refertoTabFlow'], ['timeouts', 'refertoTabTimeouts'], ['runs', 'refertoTabRuns'], ['closing', 'refertoTabClosing'], ['formations', 'refertoTabFormations']] as const).map(([id, label]) => (
           <button
             key={id}
             type="button"

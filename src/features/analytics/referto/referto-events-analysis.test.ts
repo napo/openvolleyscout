@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { buildReferto, scouted, withReferto } from './referto-from-dvw.test-utils';
 import {
-  EFFECT_WINDOW, closingFrom, emptyEndings, bestAndWorst, findRuns, rotationBalances, rotationMatrix, setClosings, setIndicators, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
+  EFFECT_WINDOW, closingFrom, emptyEndings, findRuns, setClosings, setIndicators, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
 } from './referto-events-analysis';
 import { buildTimelines, type SetTimeline } from './referto-timeline';
 
@@ -139,32 +139,5 @@ describe('flow indicators of a set', () => {
     expect(result.leadChanges).toBe(2);
     expect(result.longestOwnRun).toBe(4);
     expect(result.longestOtherRun).toBe(3);
-  });
-});
-
-describe('rotations against each other', () => {
-  const { timelines } = withEvents();
-  const total = timelines.flatMap((timeline) => timeline.rallies).length;
-  const sum = (grid: Array<Array<{ rallies: number; won: number }>>, key: 'rallies' | 'won') => grid.flat().reduce((acc, cell) => acc + cell[key], 0);
-
-  it('counts every rally once, split by who served', () => {
-    const matrix = rotationMatrix(timelines);
-    expect(matrix.used + matrix.excluded).toBe(total);
-    expect(sum(matrix.all, 'rallies')).toBe(matrix.used);
-    expect(sum(matrix.serve, 'rallies') + sum(matrix.receive, 'rallies')).toBe(matrix.used);
-    expect(sum(matrix.serve, 'won') + sum(matrix.receive, 'won')).toBe(sum(matrix.all, 'won'));
-    expect(matrix.used).toBeGreaterThan(0);
-  });
-
-  it('gives each team a balance by rotation that adds up to its points minus the other team points', () => {
-    for (const team of ['own', 'other'] as const) {
-      const balances = rotationBalances(timelines, team);
-      const known = balances.reduce((acc, entry) => acc + entry.rallies, 0);
-      expect(known).toBeGreaterThan(0);
-      expect(balances.reduce((acc, entry) => acc + entry.balance, 0)).toBe(2 * balances.reduce((acc, entry) => acc + entry.won, 0) - known);
-    }
-    const { best, worst } = bestAndWorst(rotationBalances(timelines, 'own'));
-    expect(best).not.toBeNull();
-    if (worst) expect(worst.balance).toBeLessThanOrEqual((best as { balance: number }).balance);
   });
 });

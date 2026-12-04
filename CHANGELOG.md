@@ -3,7 +3,8 @@
 ## Unreleased
 
 ### Added
-- Scoresheet analysis (experimental), new "Rotations compared" section: a table of your rotation against each opponent rotation, shaded green where you do well and red where you struggle, with three views (balance, your serve, your reception), the balance of each rotation for both teams as bars, and the best and worst rotation. Rallies are used only when the scouting says who the setter of both teams is.
+- Scoresheet analysis (experimental), new "Lineups and double changes" section: the sixes that played with how many rallies they won, who was really on court with the libero and the server, and every stretch played with an athlete who came in through a double change.
+- Analysis, Cross rotation analysis: when a match has a scoresheet you can switch the data between your scouting and the scoresheet (they look the same), with a note saying whether the two counts agree. Rotations with very few rallies are faded, and a new table shows the balance of each rotation with the best and worst one.
 
 ### Changed
 - Scoresheet analysis (experimental): the tables are now easier to read at a glance. Values are shaded in green or red by how good or bad they are, percentages are bars, before-and-after changes have a green or red arrow, and how the points ended is one coloured bar with a legend (ace, attack, block, serve, reception and attack errors).

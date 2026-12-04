@@ -12,6 +12,7 @@ import {
 } from './cross-rotation-format';
 import type { CrossRotationActiveCell } from './CrossRotationTooltip';
 import { rotationLabel } from '@src/i18n/rotation-label';
+import { MIN_ROTATION_SAMPLE } from './rotation-balance';
 
 interface CrossRotationTableProps {
   title: string;
@@ -66,7 +67,7 @@ export function CrossRotationTable({
     return (
       <td
         key={key}
-        className={`cross-rotation-analysis__cell${toneClass}${isEmpty ? ' cross-rotation-analysis__cell--empty' : ''}`}
+        className={`cross-rotation-analysis__cell${toneClass}${isEmpty ? ' cross-rotation-analysis__cell--empty' : ''}${!isEmpty && aggregate.attempts < MIN_ROTATION_SAMPLE ? ' cross-rotation-analysis__cell--faded' : ''}`}
         tabIndex={isEmpty ? undefined : 0}
         onMouseEnter={isEmpty ? undefined : (e) => onCellHover(makeActiveCell(servingRotation, receivingRotation, aggregate, e.currentTarget.getBoundingClientRect()))}
         onMouseLeave={isEmpty ? undefined : () => onCellHover(null)}

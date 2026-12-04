@@ -1,6 +1,7 @@
 import type { RefertoMatch } from './parser-api';
 
 export interface RefertoRallyState {
+  matchId?: string | null;
   set: number;
   /** 1-based number of the rally in the set. */
   rally: number;
@@ -17,6 +18,9 @@ export interface RefertoRallyState {
     P: number | null;
     /** Jersey number of the team's server (the one in position 1). */
     server: number | string | null;
+    setter?: { number: number | null } | null;
+    doubleChange?: boolean;
+    doubleChangePlayers?: number[];
   }>;
 }
 

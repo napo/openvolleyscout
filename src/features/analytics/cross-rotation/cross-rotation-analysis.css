@@ -193,3 +193,6 @@
     display: none;
   }
 }
+
+.cross-rotation-analysis__cell--faded { opacity: 0.55; }
+.cross-rotation-analysis__source { margin-bottom: 0.5rem; }

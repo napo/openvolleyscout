@@ -51,6 +51,7 @@ import { filterMatchesForTeam } from '@src/features/teams/model/team-match-filte
 import { VideoAnalysisPanel } from '../video/VideoAnalysisPanel';
 import { PointNotesPanel } from '../video/PointNotesPanel';
 import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
+import { refertoCrossRotationRallies } from '@src/features/analytics/referto/referto-cross-rotation';
 import { RefertoAnalysisPanel } from '@src/features/analytics/referto/RefertoAnalysisPanel';
 import { refertoOwnSide } from '@src/features/analytics/referto/referto-analysis';
 import { formatDisplayDate } from '@src/lib/utils/local-date';
@@ -72,6 +73,7 @@ export function AnalysisPage() {
   const trendsEnabled = useIsAnyTrendsFeatureEnabled();
   // Experimental, Italy only: the scoresheet analysis tab, for a match that has a scoresheet.
   const hasReferto = useIsRefertoEnabled() && Boolean(activeProject?.referto);
+  const refertoRallies = useMemo(() => (hasReferto && activeProject ? refertoCrossRotationRallies(activeProject) : null), [hasReferto, activeProject]);
   const hasPointNotes = (activeProject?.videoAnalysis?.notes?.length ?? 0) > 0;
   const location = useLocation();
   // The home page can open a specific view directly (e.g. the video analysis).
@@ -535,7 +537,7 @@ export function AnalysisPage() {
                 </div>
               ) : statsView === 'cross-rotation' ? (
                 <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
-                  <CrossRotationAnalysisPanel stats={matchStats} />
+                  <CrossRotationAnalysisPanel stats={matchStats} refertoRallies={refertoRallies} />
                 </div>
               ) : statsView === 'referto-analysis' && hasReferto ? (
                 <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
