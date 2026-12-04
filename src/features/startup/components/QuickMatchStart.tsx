@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAppStore } from '@src/app/store/app-store';
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import type { CourtPosition, TeamSide } from '@src/domain/common/enums';
@@ -46,6 +46,8 @@ interface QuickMatchStartProps {
   /** Match details, all optional (defaults: friendly, today, now). */
   details?: { competitionName: string; matchDate: string; startTime: string; venue: string; videoUrl: string; videoUrlError?: string; videoFile: SetupVideoFile | null };
   onVideoFileChange?: (file: SetupVideoFile | null) => void;
+  /** Experimental: the scoresheet field, shown below the video. */
+  refertoSlot?: ReactNode;
   onDetailChange?: (field: 'competitionName' | 'matchDate' | 'startTime' | 'venue' | 'videoUrl', value: string) => void;
   /** Tutorial: show only this step (1-5, or 6 for the start buttons), filled with `initial`, not interactive. */
   previewStep?: number;
@@ -84,6 +86,7 @@ export function QuickMatchStart({
   details,
   onDetailChange,
   onVideoFileChange,
+  refertoSlot,
 }: QuickMatchStartProps) {
   const { t } = useTranslation();
   const sceneSearch = useSetupSceneSearch(details?.videoFile ?? null);
@@ -271,6 +274,7 @@ export function QuickMatchStart({
         {shown === 1 && <section className="quick-start__step">
           <h2><span className="quick-start__index">1</span>{t('quickStartTeamQuestion')}</h2>
           <MatchTeamSelection {...homeTeamProps} />
+          {refertoSlot}
           {details && onDetailChange ? (
             <div className="quick-start__video">
               <h3>{t('matchVideoLink')}</h3>

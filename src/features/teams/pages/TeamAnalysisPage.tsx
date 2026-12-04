@@ -9,7 +9,7 @@ import { buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-
 import { buildSharedTrendsSnapshot } from '@src/features/analytics/export/shared-trends';
 import { useFilterStore } from '@src/features/analytics/stores/filter-store';
 import { TeamPlayByPlayPanel } from './TeamPlayByPlayPanel';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation, type TranslationKey } from '@src/i18n';
 import { getMatchCodeTables, getMatchTeamSnapshot } from '@src/domain/match';
@@ -42,7 +42,8 @@ import { formatProjectMatchResult } from '@src/features/scouting/model/match-res
 import { buildAggregatedTeamMatchStats, type MatchEntry } from '../model/aggregated-stats';
 import { getFocusTeamSide, filterMatchesForTeam } from '../model/team-match-filter';
 import { TrendsPanel } from '@src/features/analytics/trends/TrendsPanel';
-import { useIsAnyTrendsFeatureEnabled } from '@src/app/store/experimental-features-store';
+import { useIsAnyTrendsFeatureEnabled, useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
+import { RefertoAnalysisPanel } from '@src/features/analytics/referto/RefertoAnalysisPanel';
 import '@src/features/scouting/scouting-screen.css';
 import './team-analysis-page.css';
 import { formatDisplayDate } from '@src/lib/utils/local-date';
@@ -58,6 +59,7 @@ const teamTabTitles: Record<AnalysisTab, TranslationKey> = {
   'sideout-study': 'sideOutStudy',
   'zone-analysis': 'zoneAnalysis',
   'cross-rotation': 'crossRotationAnalysis',
+  'referto-analysis': 'refertoAnalysis',
   trends: 'trendsTitle',
   notes: 'pointNoteTab',
   'video-analysis': 'videoAnalysis',
@@ -67,15 +69,21 @@ const teamTabTitles: Record<AnalysisTab, TranslationKey> = {
 interface TeamNavState {
   teamId?: string;
   teamName?: string;
+  /** Opens the study already on this match (and tab), as after adding a scoresheet to it. */
+  matchId?: string;
+  tab?: AnalysisTab;
 }
 
 export function TeamAnalysisPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { teamId, teamName } = (location.state ?? {}) as TeamNavState;
+  const { teamId, teamName, matchId: openMatchId, tab: openTab } = (location.state ?? {}) as TeamNavState;
+  const autoOpen = useRef(Boolean(openMatchId));
 
   const trendsEnabled = useIsAnyTrendsFeatureEnabled();
+  // Experimental, Italy only: the scoresheet analysis tab, shown when a selected match has a scoresheet.
+  const refertoEnabled = useIsRefertoEnabled();
   const [phase, setPhase] = useState<'select' | 'analyze'>('select');
   const [allMatches, setAllMatches] = useState<MatchProject[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -99,6 +107,8 @@ export function TeamAnalysisPage() {
   const [selectedMatches, setSelectedMatches] = useState<MatchProject[]>([]);
   const [aggregatedStats, setAggregatedStats] = useState<MatchStats | null>(null);
 
+  const hasReferto = refertoEnabled && selectedMatches.some((match) => match.referto);
+  const refertoSideOf = useCallback((project: MatchProject) => getFocusTeamSide(project, teamId, teamName), [teamId, teamName]);
   const singleMatch = selectedMatches.length === 1 ? selectedMatches[0] : null;
   const singleHomeTeam = useMemo(
     () => (singleMatch ? getMatchTeamSnapshot(singleMatch, 'home') : null),
@@ -135,6 +145,12 @@ export function TeamAnalysisPage() {
   }, [singleMatch, activeTab]);
 
   useEffect(() => {
+    if (!hasReferto && activeTab === 'referto-analysis') {
+      setActiveTab('team-performance');
+    }
+  }, [hasReferto, activeTab]);
+
+  useEffect(() => {
     if (!teamId && !teamName) {
       navigate('/teams');
       return;
@@ -151,7 +167,9 @@ export function TeamAnalysisPage() {
         setAllMatches(filtered);
         // Matches without any played set would only dilute the figures: not preselected,
         // unless it is the only match (then there is nothing else to choose).
-        setSelectedIds(new Set(filtered
+        if (openMatchId && filtered.some((p) => p.metadata.id === openMatchId)) {
+          setSelectedIds(new Set([openMatchId]));
+        } else setSelectedIds(new Set(filtered
           .filter((p) => filtered.length === 1 || formatProjectMatchResult(p, { goldenSetLabel: '' }).hasResult)
           .map((p) => p.metadata.id)));
       } finally {
@@ -163,7 +181,7 @@ export function TeamAnalysisPage() {
 
   const [analyzeProgress, setAnalyzeProgress] = useState<LoadProgressState | null>(null);
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = async (initialTab: AnalysisTab = 'team-performance') => {
     const selected = allMatches.filter((p) => selectedIds.has(p.metadata.id));
     if (selected.length === 0 || analyzeProgress) return;
 
@@ -194,12 +212,19 @@ export function TeamAnalysisPage() {
       const agg = buildAggregatedTeamMatchStats(entries, teamName ?? '?', opponentLabel);
       setAggregatedStats(agg);
       setSelectedMatches(selected);
-      setActiveTab('team-performance');
+      setActiveTab(initialTab);
       setPhase('analyze');
     } finally {
       setAnalyzeProgress(null);
     }
   };
+
+  useEffect(() => {
+    if (!autoOpen.current || isLoading || !openMatchId || !allMatches.some((p) => p.metadata.id === openMatchId)) return;
+    autoOpen.current = false;
+    void handleAnalyze(openTab ?? 'team-performance');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, allMatches]);
 
   const handleBack = () => {
     setPhase('select');
@@ -353,13 +378,14 @@ export function TeamAnalysisPage() {
           ...(hasSideOutStudy ? [{ id: 'sideout-study' as const, label: t('sideOutStudy') }] : []),
           ...(hasZoneAnalysis ? [{ id: 'zone-analysis' as const, label: t('zoneAnalysis') }] : []),
           { id: 'cross-rotation', label: t('crossRotationAnalysis') },
+          ...(hasReferto ? [{ id: 'referto-analysis' as const, label: t('refertoAnalysis') }] : []),
           ...(trendsEnabled ? [{ id: 'trends' as const, label: t('trendsTitle') }] : []),
           { id: 'video-analysis', label: t('videoAnalysis') },
           { id: 'review', label: t('teamReviewTab') },
         ]}
       />
 
-      {activeTab !== 'video-analysis' && activeTab !== 'review' ? (
+      {activeTab !== 'video-analysis' && activeTab !== 'review' && activeTab !== 'referto-analysis' ? (
         <TabExportControl
           panelRef={exportPanelRef}
           tabId={activeTab}
@@ -472,6 +498,10 @@ export function TeamAnalysisPage() {
       ) : activeTab === 'cross-rotation' ? (
         <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
           <CrossRotationAnalysisPanel stats={aggregatedStats} />
+        </div>
+      ) : activeTab === 'referto-analysis' && hasReferto ? (
+        <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
+          <RefertoAnalysisPanel projects={selectedMatches} sideOf={refertoSideOf} />
         </div>
       ) : activeTab === 'trends' && trendsEnabled ? (
         <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Scoresheet (experimental, Italy only): in Settings, Experiments, you can turn on "Scoresheet (Italy)". It is off by default, so nothing changes for you unless you turn it on. It can change or be removed, and it works only with Italian FIPAV scoresheets (NEWBIT, SNUG and TieBreakTech).
+- Scoresheet, new match: while you prepare a match you can choose the PDF of its scoresheet (made at the end of the match, so the scouting is done offline with the video). The app reads it on your device, nothing is sent anywhere, and fills in both teams with their athletes and liberos, plus the competition, date and venue when they are empty. You still choose the setters, because the scoresheet does not say who they are. The scoresheet stays on the match.
+- Data page, scoresheet import: for matches you already have, choose the PDF of a scoresheet and add it to the match. Team data study then opens on the Scoresheet analysis of that match.
+- Data page: it is now in tabs (Matches, Import match, Import from scoresheet when the experiment is on, Backup and sync) like the data study, instead of one long page.
+- Data page, Import match: with the experiment on, you can choose the PDF of a scoresheet together with one match file. A note says the scoresheet will be added after you confirm, and while it is read the page says what is happening (a TieBreakTech scoresheet is read by recognising the text, which can take a minute or two). Teams, Import also accepts the PDF of a scoresheet and takes both teams with their athletes and liberos from it.
+- Data page buttons: the secondary buttons everywhere in the app now have a visible fill and border, so they no longer look like links.
+- Match statistics: with the experiment on, a match that has a scoresheet shows the "Scoresheet analysis" tab here too, not only in the team data study. The header now shows the match: teams, date and time, competition, match number and venue.
+- Data page: when an import message or an error appears, the page scrolls up to it, so you see what is happening after pressing Import.
+- Scoresheet analysis, new "Flow" section: a chart of each set point by point. The line is the lead of your team after every rally, runs of three or more points are shaded, and the time-outs and substitutions of the scoresheet sit on the rally where they happened. Hover a point to see its score, phase, rotation, server and, where the scouting matches the scoresheet, how it ended. Below the chart: largest lead and deficit, lead changes, ties and longest runs.
+- Scoresheet analysis, three new sections next to the rotations: "Time-outs and changes" (the five rallies before and after each time-out and substitution, whether the time-out stopped a run, and for our team what the player who came on did while on court), "Runs" (every run of three or more points with its rotation, who served, what ended the rallies and any time-out) and "Set closings" (the rallies played from 20 points, 10 in the fifth set, with how they ended and the last point). The scoresheet's time-outs and substitutions are joined with the scouting wherever the scouting of the set matches the scoresheet.
+- Team data study, new "Scoresheet analysis" tab, shown only when a selected match has a scoresheet. It shows the rotations P1 to P6 as the scoresheet counts them (serving turns, points, points per turn, share of break points, receiving turns, points conceded), a check of your scouting against the scoresheet set by set, and how the points ended by rotation and phase (ace, attack, block, errors), with the winning attacks by arrival zone and by attack combination. The check only reports differences: it never changes your data.
+- Scoresheet analysis: the rotations use the setter of the match. When you prepare the match you choose the setters, and rallies where the setter was not on court are left out and counted.
+
 ## 0.60.0 - 2026-12-03
 
 ### Added

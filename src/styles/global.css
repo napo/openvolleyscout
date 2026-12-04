@@ -1119,10 +1119,12 @@ input {
     box-shadow: var(--shadow-md);
 }
 
+/* A visible fill and border: a transparent secondary button read as a link. */
 .btn-secondary {
-    background: transparent;
-    color: var(--color-text-secondary);
-    border-color: var(--color-surface);
+    background: var(--slate-100);
+    color: var(--slate-700);
+    border-color: var(--slate-300);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -4263,6 +4265,11 @@ input {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
+}
+
+.analysis-page__match-info {
+    margin: var(--space-xs) 0 0;
+    color: var(--color-text-secondary);
 }
 
 .analysis-page__summary {

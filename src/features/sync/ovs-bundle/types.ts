@@ -6,6 +6,7 @@ import type {
 import type { DataVolleyCodeTables } from '@src/domain/match/code-tables';
 import type { ScoutingMatchConfig } from '@src/domain/scouting/types';
 import type { MatchVideoAnalysis } from '@src/domain/video/types';
+import type { MatchReferto } from '@src/domain/match/referto';
 import type {
   AttackSubtype,
   BallTouch,
@@ -44,6 +45,7 @@ export interface OvsMetaJson {
   linkedSetterCallIds?: string[];
   dataVolleyCodeTables?: DataVolleyCodeTables;
   videoAnalysis?: MatchVideoAnalysis;
+  referto?: MatchReferto;
   createdAt: number;
   updatedAt: number;
 }

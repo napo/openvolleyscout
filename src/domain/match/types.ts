@@ -5,6 +5,7 @@ import type { Team, TeamStaff, Player } from '../roster/types';
 import type { ScoutingMatchConfig, ScoutingSession } from '../scouting/types';
 import type { MatchVideoAnalysis } from '../video/types';
 import type { DataVolleyCodeTables } from './code-tables';
+import type { MatchReferto } from './referto';
 
 /** Schema version written by this build; older projects are normalized up to it. */
 export const CURRENT_MATCH_SCHEMA_VERSION = 5;
@@ -98,6 +99,8 @@ export interface MatchProject {
    * OVS stores only the reference to the video, never the video itself.
    */
   videoAnalysis?: MatchVideoAnalysis;
+  /** The FIPAV scoresheet of this match, when one was added (Italy). */
+  referto?: MatchReferto;
   createdAt: number;
   updatedAt: number;
 }

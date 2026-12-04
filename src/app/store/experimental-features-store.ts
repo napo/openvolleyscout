@@ -28,11 +28,13 @@ function writeStoredFlag(id: TrendsFeatureId, value: boolean) {
 
 /**
  * Experimental aids for scouting and for video (not part of the Trends tab): 'video-auto-sync' finds
- * the actions of a match video by themselves and lines the serve taps of the rapid synchronization up to them.
+ * the actions of a match video by themselves and lines the serve taps of the rapid synchronization up to them;
+ * 'referto' (Italy only, FIPAV scoresheet) adds the scoresheet to a match and its analysis to the data study.
+ * Off until the user turns it on: nothing of it shows otherwise.
  */
-export type ScoutingFeatureId = 'predict-attacker' | 'video-auto-sync';
+export type ScoutingFeatureId = 'predict-attacker' | 'video-auto-sync' | 'referto';
 
-export const SCOUTING_FEATURE_IDS: ScoutingFeatureId[] = ['predict-attacker', 'video-auto-sync'];
+export const SCOUTING_FEATURE_IDS: ScoutingFeatureId[] = ['predict-attacker', 'video-auto-sync', 'referto'];
 
 const SCOUTING_STORAGE_PREFIX = 'openvolleyscout.experimentalFeatures.scouting.';
 
@@ -79,4 +81,9 @@ export const useExperimentalFeaturesStore = create<ExperimentalFeaturesState>((s
 export function useIsAnyTrendsFeatureEnabled(): boolean {
   // Priorities and Season Trend are official (always enabled).
   return true;
+}
+
+/** The scoresheet (referto) feature: experimental, off by default, valid for Italy only. */
+export function useIsRefertoEnabled(): boolean {
+  return useExperimentalFeaturesStore((state) => state.scoutingFeatures.referto);
 }

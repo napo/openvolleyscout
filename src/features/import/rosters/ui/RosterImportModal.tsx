@@ -1,7 +1,9 @@
 import { Modal } from '@src/components/Modal';
 import { useRef, useState } from 'react';
+import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
 import { useTranslation } from '@src/i18n';
 import type { RosterImportFormat, RosterImportPayload } from '../types';
+import { refertoToRosterPayload } from '../referto-roster';
 import { detectRosterImportFormat, downloadRosterCsvTemplate, parseRosterFile } from '../roster-importer';
 
 type RosterImportModalProps = {
@@ -11,6 +13,8 @@ type RosterImportModalProps = {
 
 export function RosterImportModal({ onClose, onImport }: RosterImportModalProps) {
   const { t } = useTranslation();
+  // Experimental, Italy only: the PDF of a FIPAV scoresheet gives the two teams.
+  const refertoEnabled = useIsRefertoEnabled();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -18,6 +22,7 @@ export function RosterImportModal({ onClose, onImport }: RosterImportModalProps)
   const [preview, setPreview] = useState<RosterImportPayload | null>(null);
   const [isReading, setIsReading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [workingNote, setWorkingNote] = useState('');
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
@@ -31,12 +36,28 @@ export function RosterImportModal({ onClose, onImport }: RosterImportModalProps)
     const format = detectRosterImportFormat(file.name);
     setDetectedFormat(format);
 
-    if (!format) {
+    if (!format || (format === 'referto-pdf' && !refertoEnabled)) {
       setFileError(t('importRosterInvalidFile'));
       return;
     }
 
     setIsReading(true);
+    if (format === 'referto-pdf') {
+      void (async () => {
+        try {
+          const { importPdf } = await import('@src/vendor/referto/pdf.js');
+          setWorkingNote(t('refertoImportWorking'));
+          const data = await importPdf(file, { onProgress: (step: string) => setWorkingNote(`${t('refertoImportWorking')} ${step}`), onNotice: () => undefined });
+          setPreview(refertoToRosterPayload(data));
+        } catch {
+          setFileError(t('refertoImportNotFipav'));
+        } finally {
+          setIsReading(false);
+          setWorkingNote('');
+        }
+      })();
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target?.result as string;
@@ -65,7 +86,9 @@ export function RosterImportModal({ onClose, onImport }: RosterImportModalProps)
     ? t('importRosterFormatOvsJson')
     : detectedFormat === 'csv'
       ? t('importRosterFormatCsv')
-      : t('importRosterFormatUnknown');
+      : detectedFormat === 'referto-pdf'
+        ? t('importRosterFormatReferto')
+        : t('importRosterFormatUnknown');
 
   const hasErrors = preview?.diagnostics.some((d) => d.severity === 'error') ?? false;
   const hasTeams = (preview?.teams.length ?? 0) > 0;
@@ -99,7 +122,7 @@ export function RosterImportModal({ onClose, onImport }: RosterImportModalProps)
             <input
               ref={fileInputRef}
               type="file"
-              accept=".json,.csv"
+              accept={refertoEnabled ? '.json,.csv,.pdf' : '.json,.csv'}
               className="roster-modal__file-input"
               onChange={handleFileChange}
               aria-label={t('importRosterSelectFile')}
@@ -118,7 +141,7 @@ export function RosterImportModal({ onClose, onImport }: RosterImportModalProps)
           )}
 
           {isReading && (
-            <p className="roster-modal__reading">{t('loading')}</p>
+            <p className="roster-modal__reading" role="status">{workingNote || t('loading')}</p>
           )}
 
           {preview && !isReading && (

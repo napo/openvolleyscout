@@ -1,4 +1,4 @@
-export type RosterImportFormat = 'ovs-json' | 'csv';
+export type RosterImportFormat = 'ovs-json' | 'csv' | 'referto-pdf';
 
 export type RosterImportDiagnosticSeverity = 'info' | 'warning' | 'error';
 

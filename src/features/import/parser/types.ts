@@ -1,5 +1,6 @@
 import type { CourtPosition, SkillEvaluation, SkillType, TeamSide } from '@src/domain/common/enums';
 import type { ParsedImportWarning } from '../diagnostics';
+import type { MatchReferto } from '@src/domain/match/referto';
 
 export type DataVolleyTeamMarker = '*' | 'a';
 export type ParsedDataVolleySkillCode = 'S' | 'R' | 'E' | 'A' | 'B' | 'D' | 'F';
@@ -74,6 +75,11 @@ export interface ParsedDataVolleySet {
     away: number;
   };
   duration?: number;
+  /**
+   * Who serves first, for sources that carry no touches (a scoresheet). With touches the first serve
+   * decides; without either the home team is assumed.
+   */
+  firstServingSide?: TeamSide;
   checkpoints: Array<{ home: number; away: number } | null>;
   rawFields: string[];
   line: number;
@@ -223,6 +229,8 @@ export interface ParsedDataVolleyMatch {
   scoutRows: ParsedDataVolleyScoutRow[];
   actions: ParsedDataVolleyAction[];
   warnings: ParsedImportWarning[];
+  /** The FIPAV scoresheet the match was made from (Italy): kept on the match for its analysis. */
+  referto?: MatchReferto;
 }
 
 export interface ParseDataVolleyOptions {

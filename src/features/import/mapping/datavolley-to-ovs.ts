@@ -455,11 +455,11 @@ function findSetSummary(parsed: ParsedDataVolleyMatch, setNumber: number): Parse
   return parsed.sets.find((set) => set.setNumber === setNumber);
 }
 
-function findServingTeam(rows: readonly ParsedDataVolleyScoutRow[]): TeamSide {
+function findServingTeam(rows: readonly ParsedDataVolleyScoutRow[], setSummary?: ParsedDataVolleySet): TeamSide {
   const firstServe = rows.find((row): row is ParsedDataVolleyAction & { type: 'touch' } => (
     row.type === 'touch' && row.skill === 'serve'
   ));
-  return firstServe?.teamSide ?? 'home';
+  return firstServe?.teamSide ?? setSummary?.firstServingSide ?? 'home';
 }
 
 function hasExplicitNextBlock(actions: readonly ParsedDataVolleyAction[], index: number, teamSide: TeamSide): boolean {
@@ -907,7 +907,7 @@ function appendSetEvents(input: {
   warnings: ParsedImportWarning[];
   includeSubstitutions: boolean;
 }): void {
-  const servingTeam = findServingTeam(input.rows);
+  const servingTeam = findServingTeam(input.rows, findSetSummary(input.parsed, input.setNumber));
   const homeLineup = createStartingLineup({
     parsed: input.parsed,
     rows: input.rows,
@@ -1019,7 +1019,8 @@ function appendSetEvents(input: {
         });
       }
 
-      if (pendingActions.length === 0) {
+      // A match made from a scoresheet has points and no actions by nature: not worth a warning per point.
+      if (pendingActions.length === 0 && !input.parsed.referto) {
         pushMappingWarning(input.warnings, {
           line: row.line,
           code: row.rawCode,
@@ -1256,6 +1257,7 @@ export function mapDataVolleyMatchToOvsProject(
     linkedAttackCombinationIds: [],
     linkedSetterCallIds: [],
     dataVolleyCodeTables: mapCodeTables(parsed),
+    ...(parsed.referto ? { referto: parsed.referto } : {}),
     ...(resolvedVideo?.ok
       ? {
           videoAnalysis: {

@@ -50,6 +50,10 @@ import { useIsAnyTrendsFeatureEnabled } from '@src/app/store/experimental-featur
 import { filterMatchesForTeam } from '@src/features/teams/model/team-match-filter';
 import { VideoAnalysisPanel } from '../video/VideoAnalysisPanel';
 import { PointNotesPanel } from '../video/PointNotesPanel';
+import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
+import { RefertoAnalysisPanel } from '@src/features/analytics/referto/RefertoAnalysisPanel';
+import { refertoOwnSide } from '@src/features/analytics/referto/referto-analysis';
+import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { StatsTabBar, type StatsTabId } from '@src/features/analytics/stats-tabs/StatsTabBar';
 import '@src/features/scouting/scouting-screen.css';
 
@@ -57,7 +61,7 @@ const statsViewTitles: Record<StatsView, TranslationKey> = {
   'play-by-play': 'pbpTitle', report: 'matchReport', 'team-performance': 'performanceTeams',
   'player-performance': 'performancePlayer', 'sideout-study': 'sideOutStudy',
   'zone-analysis': 'zoneAnalysis', 'cross-rotation': 'crossRotationAnalysis', trends: 'trendsTitle', 'video-analysis': 'videoAnalysis',
-  notes: 'pointNoteTab',
+  notes: 'pointNoteTab', 'referto-analysis': 'refertoAnalysis',
 };
 
 type StatsView = Exclude<StatsTabId, 'review'>;
@@ -66,6 +70,8 @@ export function AnalysisPage() {
   const { t } = useTranslation();
   const activeProject = useAppStore((state) => state.activeProject);
   const trendsEnabled = useIsAnyTrendsFeatureEnabled();
+  // Experimental, Italy only: the scoresheet analysis tab, for a match that has a scoresheet.
+  const hasReferto = useIsRefertoEnabled() && Boolean(activeProject?.referto);
   const hasPointNotes = (activeProject?.videoAnalysis?.notes?.length ?? 0) > 0;
   const location = useLocation();
   // The home page can open a specific view directly (e.g. the video analysis).
@@ -102,6 +108,9 @@ export function AnalysisPage() {
     if (!trendsEnabled && statsView === 'trends') {
       setStatsView('report');
     }
+    if (!hasReferto && statsView === 'referto-analysis') {
+      setStatsView('report');
+    }
     if (!hasPointNotes && statsView === 'notes') {
       setStatsView('report');
     }
@@ -109,7 +118,7 @@ export function AnalysisPage() {
     if (matchStats && !hasZoneAnalysis && statsView === 'zone-analysis') {
       setStatsView('report');
     }
-  }, [trendsEnabled, hasPointNotes, statsView, matchStats, hasZoneAnalysis]);
+  }, [trendsEnabled, hasReferto, hasPointNotes, statsView, matchStats, hasZoneAnalysis]);
 
   useEffect(() => {
     let cancelled = false;
@@ -340,6 +349,17 @@ export function AnalysisPage() {
             <div className="app-page-card__header-copy">
               <h1 className="app-page-card__title">{t('matchStatistics')}</h1>
               <p className="app-page-card__description">{activeProject ? t('analysisDescription') : t('noActiveProject')}</p>
+              {activeProject && homeTeam && awayTeam ? (
+                <p className="analysis-page__match-info">
+                  <strong>{homeTeam.name} - {awayTeam.name}</strong>
+                  {[
+                    formatDisplayDate(activeProject.metadata.playedAt, { withTime: true }),
+                    activeProject.metadata.competition,
+                    activeProject.metadata.matchNumber ? `${t('matchNumberShort')} ${activeProject.metadata.matchNumber}` : '',
+                    activeProject.metadata.venue,
+                  ].filter(Boolean).map((part) => ` · ${part}`).join('')}
+                </p>
+              ) : null}
             </div>
           )}
         >
@@ -420,6 +440,7 @@ export function AnalysisPage() {
                   ...(hasSideOutStudy ? [{ id: 'sideout-study' as const, label: t('sideOutStudy') }] : []),
                   ...(hasZoneAnalysis ? [{ id: 'zone-analysis' as const, label: t('zoneAnalysis') }] : []),
                   { id: 'cross-rotation', label: t('crossRotationAnalysis') },
+                  ...(hasReferto ? [{ id: 'referto-analysis' as const, label: t('refertoAnalysis') }] : []),
                   ...(trendsEnabled ? [{ id: 'trends' as const, label: t('trendsTitle') }] : []),
                   {
                     id: 'video-analysis',
@@ -433,7 +454,7 @@ export function AnalysisPage() {
                 ]}
               />
 
-              {statsView !== 'video-analysis' ? <TabExportControl
+              {statsView !== 'video-analysis' && statsView !== 'referto-analysis' ? <TabExportControl
                 panelRef={exportPanelRef}
                 tabId={statsView}
                 title={t(statsViewTitles[statsView])}
@@ -515,6 +536,10 @@ export function AnalysisPage() {
               ) : statsView === 'cross-rotation' ? (
                 <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
                   <CrossRotationAnalysisPanel stats={matchStats} />
+                </div>
+              ) : statsView === 'referto-analysis' && hasReferto ? (
+                <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
+                  <RefertoAnalysisPanel projects={[activeProject]} sideOf={(project) => refertoOwnSide(project) ?? 'home'} />
                 </div>
               ) : statsView === 'trends' && trendsEnabled ? (
                 <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">

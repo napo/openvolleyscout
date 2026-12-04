@@ -7,6 +7,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "sync:referto": "node scripts/sync-referto.mjs",
         "preview": "vite preview",
         "lint": "tsc --noEmit -p . --noUnusedLocals --noUnusedParameters",
         "validate:match-stats": "node scripts/validate-match-stats.mjs",
@@ -28,11 +29,14 @@
         "@tauri-apps/plugin-os": "~2.3.0",
         "@tauri-apps/plugin-process": "^2.3.1",
         "@tauri-apps/plugin-updater": "^2.10.1",
+        "@tesseract.js-data/eng": "^1.0.0",
+        "@tesseract.js-data/ita": "^1.0.0",
         "apache-arrow": "^21.1.0",
         "dexie": "^3.2.3",
         "fflate": "^0.8.3",
         "html-to-image": "^1.11.13",
         "mediabunny": "^1.61.1",
+        "pdfjs-dist": "^6.5.438",
         "pdfmake": "^0.3.11",
         "qrcode": "^1.5.4",
         "react": "^18.3.1",
@@ -41,6 +45,8 @@
         "recharts": "^3.8.1",
         "simpleheat": "^0.4.0",
         "sql.js": "^1.14.1",
+        "tesseract.js": "^6.0.1",
+        "tesseract.js-core": "^6.1.2",
         "zustand": "^4.5.0"
     },
     "devDependencies": {

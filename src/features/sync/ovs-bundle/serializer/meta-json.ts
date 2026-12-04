@@ -14,6 +14,7 @@ export function buildMetaJson(project: MatchProject): OvsMetaJson {
     linkedSetterCallIds: project.linkedSetterCallIds,
     dataVolleyCodeTables: project.dataVolleyCodeTables,
     videoAnalysis: project.videoAnalysis,
+    referto: project.referto,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   });
@@ -38,6 +39,7 @@ export function applyMetaJson(
     linkedSetterCallIds: meta.linkedSetterCallIds,
     dataVolleyCodeTables: meta.dataVolleyCodeTables,
     videoAnalysis: meta.videoAnalysis,
+    referto: meta.referto,
     createdAt: meta.createdAt,
     updatedAt: meta.updatedAt,
   });

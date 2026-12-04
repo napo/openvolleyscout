@@ -7,6 +7,7 @@ export function detectRosterImportFormat(fileName: string): RosterImportFormat |
   const lower = fileName.toLowerCase();
   if (lower.endsWith('.json')) return 'ovs-json';
   if (lower.endsWith('.csv')) return 'csv';
+  if (lower.endsWith('.pdf')) return 'referto-pdf';
   return null;
 }
 
@@ -14,6 +15,7 @@ export function parseRosterFile(text: string, format: RosterImportFormat): Roste
   if (format === 'ovs-json') {
     return parseRosterJsonImport(text);
   }
+  if (format === 'referto-pdf') throw new Error('A scoresheet PDF is read as a PDF, not as text.');
   return parseRosterCsvImport(text);
 }
 

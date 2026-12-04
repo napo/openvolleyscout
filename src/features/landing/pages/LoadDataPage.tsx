@@ -4,6 +4,10 @@ import { useTranslation } from '@src/i18n';
 import { useAppStore } from '@src/app/store/app-store';
 import { getMatchTeamSnapshot } from '@src/domain/match';
 import { matchRepository, teamRepository, type MatchSummaryRecord } from '@src/infrastructure/repositories';
+import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
+import { RefertoImportPanel } from '@src/features/import/referto/RefertoImportPanel';
+import { refertoStudyState, toMatchReferto } from '@src/features/import/referto/referto-record';
+import { refertoOwnSide } from '@src/features/analytics/referto/referto-analysis';
 import { pruneSetSetupDrafts } from '@src/features/scouting/model/set-setup-draft';
 import type { MatchProject } from '@src/domain/match/types';
 import { ActionIcon } from '@src/components/ActionIcon';
@@ -107,6 +111,8 @@ export function describeImportError(error: unknown): string {
 }
 
 export function LoadDataPage() {
+  // Experimental, Italy only: the FIPAV scoresheet (referto) import.
+  const refertoEnabled = useIsRefertoEnabled();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const setActiveProject = useAppStore((state) => state.setActiveProject);
@@ -115,6 +121,15 @@ export function LoadDataPage() {
   const hideImportWarnings = useAppStore((state) => state.hideImportWarnings);
   const [dataVolleyDateOrder, setDataVolleyDateOrder] = useState<'auto' | 'day-first' | 'month-first'>('auto');
   const [isImportMode, setIsImportMode] = useState(false);
+  const pendingRefertoFileRef = useRef<File | null>(null);
+  // Its name, to say on screen that the scoresheet will be added after the confirmation.
+  const [pendingRefertoName, setPendingRefertoName] = useState('');
+  // What the app is doing while it reads the scoresheet (a TieBreakTech one can take minutes).
+  const [refertoStep, setRefertoStep] = useState('');
+  // The messages sit at the top while the Import button is far down: bring them into view when they change.
+  const messagesRef = useRef<HTMLDivElement>(null);
+  // The page is in tabs, like the data study: the matches, the import, the backup and sync.
+  const [pageTab, setPageTab] = useState<'matches' | 'import' | 'referto' | 'backup'>('matches');
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [currentImportFile, setCurrentImportFile] = useState<File | null>(null);
   const [importFileCount, setImportFileCount] = useState(0);
@@ -446,6 +461,8 @@ export function LoadDataPage() {
   };
 
   const leaveImportMode = () => {
+    pendingRefertoFileRef.current = null;
+    setPendingRefertoName('');
     resetImportPreviews();
     bulkInspectingRowIdRef.current = null;
     setBulkPassResult(null);
@@ -457,8 +474,24 @@ export function LoadDataPage() {
   };
 
   const handleImportFileSelected = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
+    let files = Array.from(event.target.files ?? []);
     if (files.length === 0) return;
+    // Experimental: a scoresheet PDF chosen together with ONE match file is added to that match once it is imported.
+    pendingRefertoFileRef.current = null;
+    setPendingRefertoName('');
+    const pdfs = files.filter((file) => /\.pdf$/i.test(file.name));
+    if (pdfs.length > 0) {
+      const others = files.filter((file) => !/\.pdf$/i.test(file.name));
+      if (pdfs.length === 1 && others.length === 1) {
+        pendingRefertoFileRef.current = pdfs[0];
+        setPendingRefertoName(pdfs[0].name);
+        files = others;
+      } else {
+        setErrorMessage(t('refertoImportWithOneFile'));
+        setFileInputKey((key) => key + 1);
+        return;
+      }
+    }
     setIsImportMode(true);
     setImportFileCount(files.length);
     importTallyRef.current = { total: files.length, imported: 0, withWarnings: 0 };
@@ -771,6 +804,34 @@ export function LoadDataPage() {
       reportCodeTableConflicts((await applyImportedCodeTablesSafely(persistedProject, teamRepository)).conflictTeams);
       setActiveProject(persistedProject);
       await loadProjects();
+      const refertoFile = pendingRefertoFileRef.current;
+      pendingRefertoFileRef.current = null;
+      setPendingRefertoName('');
+      if (refertoFile) {
+        // The scoresheet chosen together with the match file: added to it, then the study opens on it.
+        try {
+          const working = t('refertoImportWorkingAfterMatch');
+          setRefertoStep(working);
+          const { importPdf } = await import('@src/vendor/referto/pdf.js');
+          const data = await importPdf(refertoFile, { onProgress: (progress: string) => setRefertoStep(`${working} ${progress}`), onNotice: () => undefined });
+          const withReferto = { ...persistedProject, referto: toMatchReferto(data) };
+          if (refertoOwnSide(withReferto) === null) {
+            setRefertoStep('');
+            setErrorMessage(t('refertoImportNotThisMatch'));
+          } else {
+            const saved = await matchRepository.update(withReferto);
+            setActiveProject(saved);
+            resetDataVolleyImport();
+            countImported();
+            setRefertoStep('');
+            navigate('/team-analysis', { state: refertoStudyState(saved) });
+            return;
+          }
+        } catch (refertoError) {
+          setRefertoStep('');
+          setErrorMessage(`${t('refertoImportNotFipav')} ${refertoError instanceof Error ? refertoError.message : ''}`.trim());
+        }
+      }
       const successWarnings = [
         ...parsedDataVolleyMatch.warnings,
         ...validationDiagnostics,
@@ -992,6 +1053,14 @@ export function LoadDataPage() {
     return map;
   }, [projects, t]);
 
+  useEffect(() => {
+    if (isImportMode || importSuccessWarnings.length > 0) setPageTab('import');
+  }, [isImportMode, importSuccessWarnings.length]);
+
+  useEffect(() => {
+    if (statusMessage || errorMessage || refertoStep) messagesRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [statusMessage, errorMessage, refertoStep]);
+
   const importBusy = isReadingImport || isImportingDataVolley || isImportingOvs || isImportingOvsBackup || isResolvingBulk;
   const hasImportPreview = Boolean(dataVolleyPreview || ovsPreview || ovsBackupPreview || tiebreakGames.length || importSuccessWarnings.length);
 
@@ -1033,7 +1102,26 @@ export function LoadDataPage() {
           )}
         >
 
-        {!isImportMode ? <CloudSyncCard id="cloud-sync" /> : null}
+        {!isImportMode ? (
+          <div className="stats-view-tabs" role="tablist" aria-label={t('loadData')}>
+            {([['matches', t('matches')], ['import', t('importMatchTitle')], ...(refertoEnabled ? [['referto', t('loadDataTabReferto')] as const] : []), ['backup', t('loadDataTabBackup')]] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={pageTab === id}
+                className={`stats-view-tabs__tab${pageTab === id ? ' stats-view-tabs__tab--active' : ''}`}
+                onClick={() => setPageTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {!isImportMode && pageTab === 'backup' ? <CloudSyncCard id="cloud-sync" /> : null}
+
+        <div ref={messagesRef} />
 
         {!bulkPassResult && errorMessage ? (
           <div className="app-page-message app-page-message--error">
@@ -1049,6 +1137,7 @@ export function LoadDataPage() {
           </div>
         ) : null}
 
+        {isImportMode || pageTab === 'import' ? (
         <section className="datavolley-import-panel">
           <div className="datavolley-import-panel__copy">
             <h2><ActionIcon name="import" />{t('importMatchTitle')}</h2>
@@ -1061,13 +1150,26 @@ export function LoadDataPage() {
               type="file"
               multiple
               disabled={importBusy}
-              accept=".dvw,.db,.sqlite,.ovs"
+              accept={refertoEnabled ? '.dvw,.db,.sqlite,.ovs,.pdf' : '.dvw,.db,.sqlite,.ovs'}
               onChange={(event) => {
                 void handleImportFileSelected(event);
               }}
             />
           </label> : null}
+          {refertoEnabled && !currentImportFile && !importBusy ? <p className="form-hint">{t('refertoImportAlsoHint')}</p> : null}
         </section>
+        ) : null}
+
+        {pageTab === 'referto' && refertoEnabled && !importBusy && !dataVolleyPreview ? (
+          <RefertoImportPanel matches={projects} onChanged={loadProjects} />
+        ) : null}
+
+        {refertoStep ? (
+          <section className="datavolley-import-panel" role="status" aria-live="polite">
+            <LoadingProgressBanner progress={null} prefix={refertoStep} label={pendingRefertoName} indeterminate />
+          </section>
+        ) : null}
+        {pendingRefertoName && isImportMode && !refertoStep ? <p className="app-page-message" role="status">{t('refertoImportPendingNote', { name: pendingRefertoName })}</p> : null}
 
         {isImportMode && currentImportFile ? (
           <section className="datavolley-import-panel" aria-live="polite">
@@ -1118,7 +1220,7 @@ export function LoadDataPage() {
           </section>
         ) : null}
 
-        {!isImportMode ? (
+        {!isImportMode && pageTab === 'backup' ? (
           <>
             <section className="datavolley-import-panel">
               <div className="datavolley-import-panel__copy">
@@ -1396,7 +1498,7 @@ export function LoadDataPage() {
           </section>
         ) : null}
 
-        {!isImportMode ? (
+        {!isImportMode && pageTab === 'matches' ? (
           <>
             {isLoading ? (
               <LoadingProgressBanner progress={loadProgress} />

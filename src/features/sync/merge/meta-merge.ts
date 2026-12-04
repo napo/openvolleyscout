@@ -243,6 +243,7 @@ export function mergeMetaJson(base: OvsMetaJson, local: OvsMetaJson, remote: Ovs
           ...newerPlaybackPosition,
         }
       : undefined,
+    referto: mergeScalar('referto', base.referto, local.referto, remote.referto, conflicts),
     createdAt: base.createdAt,
     updatedAt: Date.now(),
   };

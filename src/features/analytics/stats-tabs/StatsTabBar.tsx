@@ -14,6 +14,7 @@ export const STATS_TAB_ORDER = [
   'sideout-study',
   'zone-analysis',
   'cross-rotation',
+  'referto-analysis',
   'trends',
   'video-analysis',
   'notes',

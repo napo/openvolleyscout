@@ -536,6 +536,15 @@ export function SettingsPage() {
                 {t('experimentalVideoAutoSync')}
               </label>
               <p className="settings-page__text">{t('experimentalVideoAutoSyncDescription')}</p>
+              <label className="settings-page__checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={scoutingFeatures.referto}
+                  onChange={(e) => setScoutingFeatureEnabled('referto', e.target.checked)}
+                />
+                {t('experimentalReferto')}
+              </label>
+              <p className="settings-page__text">{t('experimentalRefertoDescription')}</p>
               <p className="settings-page__text">{t('experimentalTrendsDescription')}</p>
               {TRENDS_FEATURE_IDS.map((id) => (
                 <label key={id} className="settings-page__checkbox-label">

@@ -6,7 +6,7 @@ import { SetupVideoField, type SetupVideoFile } from '../components/SetupVideoFi
 import { SetupSceneSearch, useSetupSceneSearch } from '../components/SetupSceneSearch';
 import { useExperimentalFeaturesStore } from '@src/app/store/experimental-features-store';
 import { remoteVideoUrlErrorKey, resolveRemoteVideoSource } from '@src/features/analysis/video/remote-video-url';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@src/i18n';
 import { useAppStore } from '../../../app/store/app-store';
 import { createEmptyMatchProject } from '@src/domain/match/factories';
@@ -45,6 +45,11 @@ import type { QuickEntryPlayer } from '@src/domain/roster/quick-entry';
 import type { QuickStartRequest } from '@src/features/scouting/model/quick-start';
 import { QuickMatchStart } from '../components/QuickMatchStart';
 import { findReceptionSystemForTeam, useReceptionSystemStore } from '@src/features/systems/model';
+
+import type { MatchReferto } from '@src/domain/match/referto';
+import type { RefertoMatch } from '@src/vendor/referto/parser-api';
+import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
+import { SetupRefertoField } from '@src/features/import/referto/SetupRefertoField';
 
 type MatchWizardStep = 'match_info' | 'home_team' | 'away_team';
 
@@ -225,6 +230,9 @@ export function MatchSetupPage() {
   const [formData, setFormData] = useState<MatchSetupData>(() => createEmptyMatchSetupData());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [videoFile, setVideoFile] = useState<SetupVideoFile | null>(null);
+  // Experimental, Italy only: the scoresheet of this match, kept on it and used for the athletes.
+  const refertoEnabled = useIsRefertoEnabled();
+  const [referto, setReferto] = useState<MatchReferto | null>(null);
   // Experimental: the search for the actions of the video, started here and kept through the steps.
   const sceneSearch = useSetupSceneSearch(videoFile);
   const autoSearchEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
@@ -245,6 +253,7 @@ export function MatchSetupPage() {
     }
 
     setFormData(createFormDataFromProject(activeProject));
+    setReferto(activeProject.referto ?? null);
     const linked = activeProject.videoAnalysis?.source;
     setVideoFile(linked?.kind === 'file' ? { path: linked.path, fileName: linked.fileName || linked.path.split(/[\\/]/).pop() || linked.path } : null);
     setErrors({});
@@ -457,6 +466,69 @@ export function MatchSetupPage() {
       staff: createdTeamRecord.team.staff,
     }));
   };
+
+  /** The scoresheet names both teams, the match details and the athletes (numbers, names, liberos). */
+  const applyReferto = (loaded: MatchReferto) => {
+    const squash = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const data = loaded.data as RefertoMatch;
+    setReferto(loaded);
+    setFormData((current) => {
+      // The own team of the scoresheet is the home team unless the away team already has its name.
+      const swapped = squash(current.awayTeam.teamName) === squash(data.team) && squash(current.homeTeam.teamName) !== squash(data.team);
+      const fill = (team: TeamSelectionState, name: string, roster: typeof data.roster): TeamSelectionState => {
+        const players = [...team.players];
+        for (const entry of roster) {
+          const isLibero = /\s*-\s*L[12]?\s*$/i.test(entry.name);
+          const fullName = entry.name.replace(/\s*-\s*L[12]?\s*$/i, '').trim();
+          const index = players.findIndex((player) => player.jerseyNumber === entry.number);
+          if (index >= 0) {
+            const known = players[index];
+            players[index] = {
+              ...known,
+              isSelectedForMatch: true,
+              isLibero: known.isLibero || isLibero,
+              lastName: known.lastName || fullName,
+            };
+            continue;
+          }
+          players.push(createMatchRosterSelectionPlayer({
+            id: crypto.randomUUID(),
+            jerseyNumber: entry.number,
+            firstName: '',
+            lastName: fullName,
+            shortName: fullName,
+            playerCode: `#${entry.number}`,
+            isLibero,
+            isCaptain: false,
+          }, { isSelectedForMatch: true }));
+        }
+        return { ...team, teamName: team.teamName || name, players };
+      };
+      const ownRoster = data.roster;
+      const otherRoster = data.opponentRoster;
+      return {
+        ...current,
+        competitionName: current.competitionName || String(data.championship ?? ''),
+        matchNumber: current.matchNumber || (data.number ? String(data.number) : ''),
+        venue: current.venue || [data.venue, data.location].filter(Boolean).map(String).join(', '),
+        matchDate: /^\d{4}-\d{2}-\d{2}$/.test(String(data.date ?? '')) ? String(data.date) : current.matchDate,
+        homeTeam: swapped ? fill(current.homeTeam, data.opponent, otherRoster) : fill(current.homeTeam, data.team, ownRoster),
+        awayTeam: swapped ? fill(current.awayTeam, data.team, ownRoster) : fill(current.awayTeam, data.opponent, otherRoster),
+      };
+    });
+  };
+
+  // A scoresheet read on the Data page that matches no saved match starts this one, already filled.
+  const location = useLocation();
+  useEffect(() => {
+    const incoming = (location.state as { referto?: MatchReferto } | null)?.referto;
+    if (incoming && !activeProject) applyReferto(incoming);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const refertoSlot = refertoEnabled
+    ? <SetupRefertoField referto={referto} onLoaded={applyReferto} onClear={() => setReferto(null)} />
+    : null;
 
   const handleAddPlayer = (teamType: 'home' | 'away') => {
     updateTeamState(teamType, (team) => ({
@@ -695,6 +767,8 @@ export function MatchSetupPage() {
       project.metadata.venue = formData.venue.trim() || undefined;
       project.metadata.playedAt = playedAt;
       applySetupVideo(project, formData.videoUrl, videoFile);
+      if (referto) project.referto = referto;
+      else delete project.referto;
       if (videoFile?.handle) void saveVideoFileHandle(project.metadata.id, videoFile.handle).catch(() => undefined);
       if (videoFile?.file) rememberSessionVideoFile(project.metadata.id, videoFile.file);
       const replacedVideo = videoFile ? { size: videoFile.size ?? null, path: videoFile.path } : null;
@@ -868,6 +942,7 @@ export function MatchSetupPage() {
       <QuickMatchStart
         details={{ competitionName: formData.competitionName, matchDate: formData.matchDate, startTime: formData.startTime, venue: formData.venue, videoUrl: formData.videoUrl, videoUrlError: errors.videoUrl, videoFile }}
         onVideoFileChange={(file) => { setVideoFile(file); if (file) handleInputChange('videoUrl', ''); }}
+        refertoSlot={refertoSlot}
         // Date and time cannot be emptied here: the match needs them (today and now by default).
         onDetailChange={(field, value) => {
           if ((field === 'matchDate' || field === 'startTime') && !value) return;
@@ -1070,6 +1145,7 @@ export function MatchSetupPage() {
                 {sceneSearch && explainsSearch ? <SetupSceneSearch candidates={sceneSearch} /> : null}
                 {!sceneSearch && explainsSearch ? <span className="form-hint">{t('setupSceneSearchHint')}</span> : null}
               </div>
+              {refertoSlot ? <div className="form-group match-setup-form-grid__full">{refertoSlot}</div> : null}
             </div>
           )}
 

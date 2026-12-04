@@ -1,0 +1,27 @@
+.referto-analysis { display: flex; flex-direction: column; gap: 1rem; padding: 0.5rem 0; }
+.referto-analysis__block { overflow-x: auto; }
+.referto-analysis__note { margin: 0; color: var(--text-muted, #666); font-size: 0.9rem; }
+.referto-analysis__issue { margin: 0.25rem 0 0; color: var(--warning, #a15c00); font-size: 0.9rem; }
+.referto-analysis__table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 0.5rem 0; }
+.referto-analysis__table caption { text-align: left; font-weight: 600; padding: 0.25rem 0; }
+.referto-analysis__table th, .referto-analysis__table td { border-bottom: 1px solid var(--border, #ddd); padding: 0.3rem 0.5rem; text-align: right; white-space: nowrap; }
+.referto-analysis__table th:first-child, .referto-analysis__table td:first-child { text-align: left; }
+.referto-analysis__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.referto-analysis__status--consistent { color: var(--success, #1b7a3a); }
+.referto-analysis__status--missing-in-scouting, .referto-analysis__status--extra-in-scouting, .referto-analysis__status--different-winner { color: var(--danger, #b3261e); }
+.referto-analysis__kills p { margin: 0.2rem 0; font-size: 0.9rem; }
+.referto-analysis__wrap { white-space: normal !important; text-align: left !important; min-width: 12rem; }
+.referto-flow__svg { width: 100%; height: auto; max-height: 24rem; }
+.referto-flow__zero { stroke: var(--border, #bbb); stroke-width: 1; }
+.referto-flow__line { fill: none; stroke: var(--color-primary, #4455cc); stroke-width: 1.6; }
+.referto-flow__tick { font-size: 10px; fill: var(--text-muted, #666); }
+.referto-flow__run--own { fill: rgba(27, 122, 58, 0.16); }
+.referto-flow__run--other { fill: rgba(179, 38, 30, 0.14); }
+.referto-flow__point--own { fill: #1b7a3a; }
+.referto-flow__point--other { fill: #b3261e; }
+.referto-flow__point.is-hover { stroke: currentColor; stroke-width: 2; r: 5; }
+.referto-flow__event line { stroke-width: 1; stroke-dasharray: 3 3; }
+.referto-flow__event text { font-size: 11px; font-weight: 700; }
+.referto-flow__event--own line { stroke: #1d4ed8; } .referto-flow__event--own text { fill: #1d4ed8; }
+.referto-flow__event--other line { stroke: #c2410c; } .referto-flow__event--other text { fill: #c2410c; }
+.referto-analysis__chooser { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.5rem 0; }
