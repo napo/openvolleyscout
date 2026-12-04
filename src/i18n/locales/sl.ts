@@ -1643,6 +1643,7 @@ export const sl = {
   liveVideoActionsSummary: "{{scouted}} od {{total}} ima zabeležen servis. Dotaknite se akcije, da skočite nanjo.",
   liveVideoActionsMaybeStart: "Možen začetek akcije",
   liveVideoActionsQuiet: "premor {{seconds}} s",
+  liveVideoActionsEmpty: "igrišče prazno {{seconds}} s",
   liveVideoActionsClose: "Zapri",
   liveVideoActionsDrag: "Povleci za premik",
   liveVideoActionsUndo: "Razveljavi",

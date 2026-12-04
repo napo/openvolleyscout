@@ -1645,6 +1645,7 @@ export const es = {
   liveVideoActionsSummary: "{{scouted}} de {{total}} ya tienen el saque registrado. Toca una para ir allí.",
   liveVideoActionsMaybeStart: "Posible inicio de jugada",
   liveVideoActionsQuiet: "pausa de {{seconds}} s",
+  liveVideoActionsEmpty: "pista vacía {{seconds}} s",
   liveVideoActionsClose: "Cerrar",
   liveVideoActionsDrag: "Arrastra para mover",
   liveVideoActionsUndo: "Deshacer",

@@ -1645,6 +1645,7 @@ export const ar = {
   liveVideoActionsSummary: "{{scouted}} من {{total}} لديها إرسال مسجّل. اضغط على إجراء للانتقال إليه.",
   liveVideoActionsMaybeStart: "بداية محتملة للعب",
   liveVideoActionsQuiet: "توقف {{seconds}} ث",
+  liveVideoActionsEmpty: "الملعب فارغ {{seconds}} ث",
   liveVideoActionsClose: "إغلاق",
   liveVideoActionsDrag: "اسحب للتحريك",
   liveVideoActionsUndo: "تراجع",

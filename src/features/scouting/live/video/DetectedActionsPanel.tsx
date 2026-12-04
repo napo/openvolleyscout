@@ -190,7 +190,9 @@ export function DetectedActionsPanel({ entries, getCurrentSeconds, onJump, onClo
                 {pauseLabel(entry, t)}
                 {entry.serve ? `${entry.serve.setNumber}.${entry.serve.rallyNumber}  ${t('liveVideoActionsServe')} ${entry.serve.code}` : entry.pause ? '' : t('liveVideoActionsMaybeStart')}
               </span>
-              {entry.quietSeconds !== undefined && entry.quietSeconds >= 1 ? (
+              {entry.emptySeconds !== undefined ? (
+                <span className="live-video-actions__quiet">{t('liveVideoActionsEmpty', { seconds: String(Math.round(entry.emptySeconds)) })}</span>
+              ) : entry.quietSeconds !== undefined && entry.quietSeconds >= 1 ? (
                 <span className="live-video-actions__quiet">{t('liveVideoActionsQuiet', { seconds: String(Math.round(entry.quietSeconds)) })}</span>
               ) : null}
             </button>

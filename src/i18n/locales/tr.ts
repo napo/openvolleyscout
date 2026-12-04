@@ -1639,6 +1639,7 @@ export const tr = {
   liveVideoActionsSummary: "{{total}} aksiyonun {{scouted}} tanesinin servisi kaydedildi. Gitmek için birine dokunun.",
   liveVideoActionsMaybeStart: "Olası aksiyon başlangıcı",
   liveVideoActionsQuiet: "{{seconds}} sn ara",
+  liveVideoActionsEmpty: "saha {{seconds}} sn boş",
   liveVideoActionsClose: "Kapat",
   liveVideoActionsDrag: "Taşımak için sürükle",
   liveVideoActionsUndo: "Geri al",

@@ -952,8 +952,8 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
           recorded.push({ kind: event.type === 'timeout_called' ? 'timeout' : 'setBreak', after, before });
         }
       });
-      return buildDetectedActionList(detectedActions, serves, sceneCandidates.quiet, recorded);
-    }, [actionListOpen, detectedActions, sceneCandidates.quiet]);
+      return buildDetectedActionList(detectedActions, serves, sceneCandidates.quiet, recorded, sceneCandidates.empty);
+    }, [actionListOpen, detectedActions, sceneCandidates.quiet, sceneCandidates.empty]);
     const jumpToAction = (direction: 'next' | 'previous') => {
       const target = adjacentActionSeconds(detectedActions, playerRef.current?.getCurrentTime() ?? 0, direction);
       if (target !== null) playerRef.current?.seekTo(target, isPlaying);

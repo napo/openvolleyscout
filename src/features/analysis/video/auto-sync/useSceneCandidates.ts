@@ -18,7 +18,7 @@ import {
   type SceneAnalysis,
 } from './scene-analysis';
 import { isUserBusy } from './user-activity';
-import { mergeSceneCandidates, resumeStartSeconds } from './scene-motion';
+import { mergeSceneCandidates, resumeStartSeconds, type SceneCandidate } from './scene-motion';
 
 export type SceneCandidatesState = 'off' | 'unavailable' | 'idle' | 'running' | 'ready' | 'failed';
 
@@ -40,6 +40,8 @@ export interface SceneCandidates {
   times: number[];
   /** How long the picture stood still before each of the `times`, in seconds (empty when not known: a result saved by an earlier version). */
   quiet: number[];
+  /** How long the court stood empty before each action (time-out, break between sets); -1 for none, and empty when the people on the court were not counted. */
+  empty: number[];
   /** Up to where the video was looked at and the candidates can be trusted. */
   reliableUntil: number;
   durationSeconds: number;
@@ -93,6 +95,8 @@ interface Entry {
   fileInfo: VideoCodecReport | null;
   times: number[];
   quiet: number[];
+  /** How long the court stood empty before each candidate (-1 for none); empty when the people on the court were not counted. */
+  empty: number[];
   reliableUntil: number;
   durationSeconds: number;
   background: boolean;
@@ -107,7 +111,7 @@ interface Entry {
   controller: AbortController | null;
 }
 
-const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, pendingStart: null, removed: emptyHistory(), resultCourtKey: '', controller: null };
+const EMPTY: Entry = { state: 'idle', progress: 0, startProgress: 0, startedAt: null, fileInfo: null, times: [], quiet: [], empty: [], reliableUntil: 0, durationSeconds: 0, background: false, ranHere: false, court: null, pendingStart: null, removed: emptyHistory(), resultCourtKey: '', controller: null };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 
@@ -127,7 +131,7 @@ function ensureLoaded(matchId: string, key: string): void {
   const stored = loadSceneCandidates(matchId, key);
   const court = loadCourt(key);
   const removed = emptyHistory(loadDismissed(key));
-  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds, court, resultCourtKey: stored.courtKey ?? '', removed });
+  if (stored) update(key, { state: 'ready', times: stored.times, quiet: stored.quiet ?? [], empty: stored.empty ?? [], reliableUntil: stored.reliableUntil, durationSeconds: stored.durationSeconds, court, resultCourtKey: stored.courtKey ?? '', removed });
   else update(key, { ...(court ? { court } : {}), removed });
 }
 
@@ -137,25 +141,33 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
   const controller = new AbortController();
   const complete = before.durationSeconds > 0 && before.reliableUntil >= before.durationSeconds - 1;
   const sameCourt = courtKey(before.court) === before.resultCourtKey;
-  const startSeconds = !fromBeginning && sameCourt && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
+  // A result made before the people on the court were counted is not continued: it starts again from the beginning.
+  const hasPauses = before.empty.length === before.times.length;
+  const startSeconds = !fromBeginning && sameCourt && hasPauses && before.reliableUntil > 0 && !complete ? resumeStartSeconds(before.reliableUntil) : 0;
   // A search continued with another court than the one that made the earlier part starts again from the beginning.
   const usedCourtKey = courtKey(before.court);
-  const earlier = startSeconds > 0 ? before.times.map((seconds, index) => ({ seconds, quietSeconds: before.quiet[index] ?? -1 })) : [];
+  // The people on the court are counted when the court is known (it always is: the search waits for it).
+  const counted = before.court !== null;
+  const earlier = startSeconds > 0 ? before.times.map((seconds, index) => ({ seconds, quietSeconds: before.quiet[index] ?? -1, emptySeconds: before.empty[index] ?? -1 })) : [];
   const latest = () => entries.get(key) ?? EMPTY;
-  const merge = (candidates: Array<{ seconds: number; quietSeconds: number }>) => {
-    const merged = mergeSceneCandidates(earlier, candidates, startSeconds);
-    return { times: merged.map((entry) => entry.seconds), quiet: merged.map((entry) => entry.quietSeconds) };
+  const merge = (candidates: SceneCandidate[]) => {
+    const merged = mergeSceneCandidates(earlier, candidates.map((entry) => ({ ...entry, emptySeconds: entry.emptySeconds ?? -1 })), startSeconds);
+    return {
+      times: merged.map((entry) => entry.seconds),
+      quiet: merged.map((entry) => entry.quietSeconds),
+      empty: counted ? merged.map((entry) => entry.emptySeconds ?? -1) : [],
+    };
   };
-  const keep = (candidates: Array<{ seconds: number; quietSeconds: number }>, until: number, duration: number) => {
-    const { times, quiet } = merge(candidates);
-    update(key, { times, quiet, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
-    saveSceneCandidates({ sourceKey: key, times, quiet, courtKey: usedCourtKey, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
+  const keep = (candidates: SceneCandidate[], until: number, duration: number) => {
+    const { times, quiet, empty } = merge(candidates);
+    update(key, { times, quiet, empty, reliableUntil: until, ...(duration > 0 ? { durationSeconds: duration } : {}) });
+    saveSceneCandidates({ sourceKey: key, times, quiet, ...(counted ? { empty } : {}), courtKey: usedCourtKey, durationSeconds: duration || before.durationSeconds, reliableUntil: until, analysedAt: Date.now() });
   };
   // A pass that continues an earlier one shows the progress of the whole video, from where that one arrived.
   const startProgress = before.durationSeconds > 0 ? Math.min(1, startSeconds / before.durationSeconds) : 0;
   update(key, {
     state: 'running', ranHere: true, resultCourtKey: usedCourtKey, progress: startProgress, startProgress, startedAt: Date.now(), fileInfo: null, controller,
-    ...(startSeconds ? {} : { times: [], quiet: [], reliableUntil: 0 }),
+    ...(startSeconds ? {} : { times: [], quiet: [], empty: [], reliableUntil: 0 }),
   });
   void (async () => {
     try {
@@ -164,9 +176,9 @@ function startAnalysis(key: string, source: Extract<MatchVideoSource, { kind: 'f
         startSeconds,
         onProgress: (fraction: number) => update(key, { progress: startProgress + fraction * (1 - startProgress) }),
         yieldWhile: () => latest().background && isUserBusy(),
-        ...(before.court ? { courtMask: courtMask(before.court) } : {}),
+        ...(before.court ? { courtMask: courtMask(before.court), court: before.court } : {}),
         // What is found so far already helps the rapid synchronization, before the end.
-        onPartial: (partial: { candidates: Array<{ seconds: number; quietSeconds: number }>; reliableUntil: number }) => {
+        onPartial: (partial: { candidates: SceneCandidate[]; reliableUntil: number }) => {
           update(key, { ...merge(partial.candidates), reliableUntil: partial.reliableUntil });
         },
       };
@@ -264,17 +276,17 @@ export function useSceneCandidates(options: {
   const discard = useCallback(() => {
     entries.get(sourceKey)?.controller?.abort();
     clearSceneCandidates(matchId, sourceKey);
-    update(sourceKey, { state: 'idle', times: [], quiet: [], reliableUntil: 0, durationSeconds: 0, progress: 0 });
+    update(sourceKey, { state: 'idle', times: [], quiet: [], empty: [], reliableUntil: 0, durationSeconds: 0, progress: 0 });
   }, [matchId, sourceKey]);
 
   const state: SceneCandidatesState = !enabled ? 'off' : !readable ? 'unavailable' : entry.state;
   const complete = entry.durationSeconds > 0 && entry.reliableUntil >= entry.durationSeconds - 1;
-  const shown = withoutDismissed(entry.times, entry.quiet, entry.removed.current);
+  const shown = withoutDismissed(entry.times, entry.quiet, entry.removed.current, entry.empty);
   return {
     state, progress: entry.progress, startProgress: entry.startProgress, startedAt: entry.startedAt, fileInfo: entry.fileInfo,
     fileName: fileSource ? (fileSource.fileName ?? fileSource.path.split(/[\\/]/).pop() ?? fileSource.path) : '',
     method: readable ? sceneAnalysisMethod() : null,
-    times: readable ? shown.times : [], quiet: readable ? shown.quiet : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
+    times: readable ? shown.times : [], quiet: readable ? shown.quiet : [], empty: readable ? (shown.empty ?? []) : [], reliableUntil: entry.reliableUntil, durationSeconds: entry.durationSeconds, complete, ranHere: entry.ranHere,
     court: readable ? entry.court : null, setCourt, grabFrame,
     videoUrl: readable && fileSource ? resolveLocalVideoUrl(fileSource.path, fileObjectUrl) : null,
     outdatedCourt: readable && entry.times.length > 0 && entry.state !== 'running' && courtKey(entry.court) !== entry.resultCourtKey,

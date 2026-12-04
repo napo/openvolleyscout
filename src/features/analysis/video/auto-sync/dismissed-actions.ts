@@ -48,12 +48,18 @@ export function isDismissed(removed: readonly number[], seconds: number): boolea
 }
 
 /** The found times (and how long the picture stood still before each) without the ones that were removed. */
-export function withoutDismissed(times: readonly number[], quiet: readonly number[], removed: readonly number[]): { times: number[]; quiet: number[] } {
-  if (removed.length === 0) return { times: [...times], quiet: [...quiet] };
+export function withoutDismissed(
+  times: readonly number[],
+  quiet: readonly number[],
+  removed: readonly number[],
+  empty?: readonly number[],
+): { times: number[]; quiet: number[]; empty?: number[] } {
+  if (removed.length === 0) return { times: [...times], quiet: [...quiet], ...(empty ? { empty: [...empty] } : {}) };
   const keep = times.map((seconds) => !isDismissed(removed, seconds));
   return {
     times: times.filter((_, index) => keep[index]),
     // `quiet` is empty in a result saved by an earlier version: the same order otherwise.
     quiet: quiet.length === times.length ? quiet.filter((_, index) => keep[index]) : [],
+    ...(empty ? { empty: empty.length === times.length ? empty.filter((_, index) => keep[index]) : [] } : {}),
   };
 }

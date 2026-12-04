@@ -1643,6 +1643,7 @@ export const zh = {
   liveVideoActionsSummary: "{{total}} 个中有 {{scouted}} 个已记录发球。点按即可跳转。",
   liveVideoActionsMaybeStart: "可能的回合开始",
   liveVideoActionsQuiet: "停顿 {{seconds}} 秒",
+  liveVideoActionsEmpty: "场地无人 {{seconds}} 秒",
   liveVideoActionsClose: "关闭",
   liveVideoActionsDrag: "拖动以移动",
   liveVideoActionsUndo: "撤销",

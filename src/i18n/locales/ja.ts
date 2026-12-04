@@ -1641,6 +1641,7 @@ export const ja = {
   liveVideoActionsSummary: "{{total}}件中{{scouted}}件はサーブが記録済みです。タップするとその位置へ移動します。",
   liveVideoActionsMaybeStart: "プレー開始の可能性",
   liveVideoActionsQuiet: "{{seconds}}秒の停止",
+  liveVideoActionsEmpty: "コートに人なし {{seconds}}秒",
   liveVideoActionsClose: "閉じる",
   liveVideoActionsDrag: "ドラッグして移動",
   liveVideoActionsUndo: "元に戻す",

@@ -74,6 +74,24 @@ describe('scene motion', () => {
     expect(built.analysedUntil()).toBe(500);
   });
 
+  it('says how long the court stood empty before a candidate when the people on it were counted', () => {
+    const series = seriesWithPauses(500, [{ at: 60, pause: 8 }, { at: 220, pause: 6 }, { at: 400, pause: 7 }]);
+    const built = createSceneAccumulator(0);
+    // Eleven people on the court, except between 180 and 224 seconds (a time-out: the movement comes back just after).
+    series.forEach((value, index) => built.push(value, index >= 180 * MOTION_SAMPLE_RATE && index < 224 * MOTION_SAMPLE_RATE ? 2 : 11));
+    const found = built.candidates();
+    const near = found.find((entry) => entry.seconds > 205 && entry.seconds < 235);
+    expect(near?.emptySeconds).toBeGreaterThan(40);
+    expect(near?.emptySeconds).toBeLessThan(46);
+    expect(found.filter((entry) => (entry.emptySeconds ?? -1) > 0)).toHaveLength(1);
+  });
+
+  it('leaves the pauses out when the people on the court were not counted', () => {
+    const built = createSceneAccumulator(0);
+    seriesWithPauses(300, [{ at: 60, pause: 8 }]).forEach((value) => built.push(value));
+    expect(built.candidates().every((entry) => entry.emptySeconds === undefined)).toBe(true);
+  });
+
   it('only trusts the candidates that are far enough from where the pass stopped', () => {
     const series = seriesWithPauses(500, [{ at: 60, pause: 8 }, { at: 220, pause: 6 }, { at: 400, pause: 7 }]);
     const partial = createSceneAccumulator(0);

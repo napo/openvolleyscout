@@ -1645,6 +1645,7 @@ export const ro = {
   liveVideoActionsSummary: "{{scouted}} din {{total}} au serviciul înregistrat. Atingeți una pentru a ajunge acolo.",
   liveVideoActionsMaybeStart: "Posibil început de fază",
   liveVideoActionsQuiet: "pauză de {{seconds}} s",
+  liveVideoActionsEmpty: "teren gol {{seconds}} s",
   liveVideoActionsClose: "Închide",
   liveVideoActionsDrag: "Trage pentru a muta",
   liveVideoActionsUndo: "Anulează",

@@ -39,6 +39,8 @@ describe('removed detected actions', () => {
   it('lists the found times without the removed ones, with their pauses in step', () => {
     expect(withoutDismissed([10, 70, 120], [5, 40, 9], [70])).toEqual({ times: [10, 120], quiet: [5, 9] });
     expect(withoutDismissed([10, 70], [], [70])).toEqual({ times: [10], quiet: [] });
+    expect(withoutDismissed([10, 70, 120], [5, 40, 9], [70], [-1, 41, -1])).toEqual({ times: [10, 120], quiet: [5, 9], empty: [-1, -1] });
+    expect(withoutDismissed([10, 70], [5, 40], [], [-1, 41])).toEqual({ times: [10, 70], quiet: [5, 40], empty: [-1, 41] });
     expect(withoutDismissed([10, 70], [1, 2], [])).toEqual({ times: [10, 70], quiet: [1, 2] });
   });
 });

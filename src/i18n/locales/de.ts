@@ -1643,6 +1643,7 @@ export const de = {
   liveVideoActionsSummary: "Bei {{scouted}} von {{total}} ist der Aufschlag erfasst. Tippen, um dorthin zu springen.",
   liveVideoActionsMaybeStart: "Möglicher Beginn einer Aktion",
   liveVideoActionsQuiet: "{{seconds}} s Pause",
+  liveVideoActionsEmpty: "Feld {{seconds}} s leer",
   liveVideoActionsClose: "Schließen",
   liveVideoActionsDrag: "Zum Verschieben ziehen",
   liveVideoActionsUndo: "Rückgängig",

@@ -1684,6 +1684,7 @@ export const en = {
   liveVideoActionsSummary: "{{scouted}} of {{total}} have a serve scouted. Tap one to go there.",
   liveVideoActionsMaybeStart: "Possible start of action",
   liveVideoActionsQuiet: "{{seconds}} s pause",
+  liveVideoActionsEmpty: "court empty {{seconds}} s",
   liveVideoActionsClose: "Close",
   liveVideoActionsDrag: "Drag to move",
   liveVideoActionsUndo: "Undo",

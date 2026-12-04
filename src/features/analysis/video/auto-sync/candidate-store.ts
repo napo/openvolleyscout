@@ -18,6 +18,8 @@ export interface StoredSceneCandidates {
   times: number[];
   /** How long the picture stood still before each candidate, in seconds (same order as `times`); absent in results saved by earlier versions. */
   quiet?: number[];
+  /** How long the court stood empty just before each candidate (time-out, break between sets), -1 for none (same order as `times`); absent when the people on the court were not counted. */
+  empty?: number[];
   durationSeconds: number;
   /** The court (see `court.ts`) the search was made with: empty when it looked at the whole picture. */
   courtKey?: string;
@@ -38,10 +40,14 @@ function readStored(key: string, sourceKey: string): StoredSceneCandidates | nul
     const quiet = Array.isArray(value.quiet) && value.quiet.length === times.length && value.quiet.every((entry) => typeof entry === 'number' && Number.isFinite(entry))
       ? value.quiet
       : undefined;
+    const empty = Array.isArray(value.empty) && value.empty.length === times.length && value.empty.every((entry) => typeof entry === 'number' && Number.isFinite(entry))
+      ? value.empty
+      : undefined;
     return {
       sourceKey,
       times,
       ...(quiet ? { quiet } : {}),
+      ...(empty ? { empty } : {}),
       durationSeconds: typeof value.durationSeconds === 'number' ? value.durationSeconds : 0,
       courtKey: typeof value.courtKey === 'string' ? value.courtKey : '',
       reliableUntil: typeof value.reliableUntil === 'number' ? value.reliableUntil : (typeof value.durationSeconds === 'number' ? value.durationSeconds : 0),
@@ -63,7 +69,8 @@ export function saveSceneCandidates(stored: StoredSceneCandidates): void {
     if (typeof window === 'undefined') return;
     const times = stored.times.map((entry) => Math.round(entry * 100) / 100);
     const quiet = stored.quiet?.map((entry) => Math.round(entry * 10) / 10);
-    window.localStorage.setItem(SOURCE_PREFIX + stored.sourceKey, JSON.stringify({ v: VERSION, ...stored, times, ...(quiet ? { quiet } : {}) }));
+    const empty = stored.empty?.map((entry) => Math.round(entry * 10) / 10);
+    window.localStorage.setItem(SOURCE_PREFIX + stored.sourceKey, JSON.stringify({ v: VERSION, ...stored, times, ...(quiet ? { quiet } : {}), ...(empty ? { empty } : {}) }));
   } catch {
     // Storage unavailable or full: the result lasts until the page is closed.
   }

@@ -8,7 +8,8 @@
  * is opened differs (`openLocalVideoSource`).
  */
 import type { Source } from 'mediabunny';
-import { meanDifference } from './court';
+import { meanDifference, type CourtCorners } from './court';
+import { PEOPLE_FRAME_BYTES, PEOPLE_FRAME_HEIGHT, PEOPLE_FRAME_WIDTH, createPeopleMeter } from './court-people';
 import {
   MOTION_FRAME_BYTES,
   MOTION_FRAME_HEIGHT,
@@ -38,6 +39,8 @@ export interface SceneAnalysisOptions {
   yieldWhile?: () => boolean;
   /** Only the pixels marked 1 count in the movement (the court, see `court.ts`); absent = the whole picture. */
   courtMask?: Uint8Array;
+  /** The court the mask was made from: with it the people on the court are counted too, to find the time-outs and the breaks between sets. */
+  court?: CourtCorners;
 }
 
 /** Resolves when `busy` turns false (checked every few hundred milliseconds) or the signal aborts. */
@@ -79,10 +82,25 @@ export function sceneAnalysisMethod(): 'webcodecs' | 'playback' | null {
 function grey(canvas: HTMLCanvasElement | OffscreenCanvas, into: Uint8Array): void {
   const context = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!context) throw new SceneAnalysisUnsupportedError('No 2D canvas');
-  const { data } = context.getImageData(0, 0, MOTION_FRAME_WIDTH, MOTION_FRAME_HEIGHT);
-  for (let pixel = 0; pixel < MOTION_FRAME_BYTES; pixel += 1) {
+  const { data } = context.getImageData(0, 0, PEOPLE_FRAME_WIDTH, PEOPLE_FRAME_HEIGHT);
+  for (let pixel = 0; pixel < PEOPLE_FRAME_BYTES; pixel += 1) {
     const at = pixel * 4;
     into[pixel] = (data[at] * 77 + data[at + 1] * 150 + data[at + 2] * 29) >> 8;
+  }
+}
+
+/** The movement picture (64x36) from the people picture (320x180): the mean of each block of 5x5 pixels. */
+const SHRINK = PEOPLE_FRAME_WIDTH / MOTION_FRAME_WIDTH;
+function shrink(big: Uint8Array, small: Uint8Array): void {
+  for (let y = 0; y < MOTION_FRAME_HEIGHT; y += 1) {
+    for (let x = 0; x < MOTION_FRAME_WIDTH; x += 1) {
+      let sum = 0;
+      for (let dy = 0; dy < SHRINK; dy += 1) {
+        const row = (y * SHRINK + dy) * PEOPLE_FRAME_WIDTH + x * SHRINK;
+        for (let dx = 0; dx < SHRINK; dx += 1) sum += big[row + dx];
+      }
+      small[y * MOTION_FRAME_WIDTH + x] = Math.round(sum / (SHRINK * SHRINK));
+    }
   }
 }
 
@@ -101,14 +119,16 @@ export async function analyseVideoScenes(source: Source, options: SceneAnalysisO
     if (!(await track.canDecode())) throw new SceneAnalysisUnsupportedError('This browser cannot decode the video');
     const durationSeconds = await track.computeDuration();
     const startSeconds = Math.min(Math.max(0, options.startSeconds ?? 0), Math.max(0, durationSeconds - 1));
-    const sink = new CanvasSink(track, { width: MOTION_FRAME_WIDTH, height: MOTION_FRAME_HEIGHT, fit: 'fill', poolSize: 2 });
+    const sink = new CanvasSink(track, { width: PEOPLE_FRAME_WIDTH, height: PEOPLE_FRAME_HEIGHT, fit: 'fill', poolSize: 2 });
     const timestamps = (function* () {
       for (let step = 0; startSeconds + step / MOTION_SAMPLE_RATE < durationSeconds; step += 1) yield startSeconds + step / MOTION_SAMPLE_RATE;
     })();
 
     const found = createSceneAccumulator(startSeconds);
     let lastPartial = startSeconds;
+    const big = new Uint8Array(PEOPLE_FRAME_BYTES);
     const buffers = [new Uint8Array(MOTION_FRAME_BYTES), new Uint8Array(MOTION_FRAME_BYTES)];
+    const meter = options.court ? createPeopleMeter(options.court) : null;
     let turn = 0;
     let hasPrevious = false;
     let lastReport = 0;
@@ -118,9 +138,11 @@ export async function analyseVideoScenes(source: Source, options: SceneAnalysisO
       if (!wrapped) { hasPrevious = false; continue; }
       const current = buffers[turn];
       const previous = buffers[1 - turn];
-      grey(wrapped.canvas, current);
+      grey(wrapped.canvas, big);
+      shrink(big, current);
+      const people = meter ? meter.measure(big, wrapped.timestamp) : undefined;
       if (hasPrevious) {
-        found.push(meanDifference(current, previous, options.courtMask));
+        found.push(meanDifference(current, previous, options.courtMask), people);
       } else {
         found.repeatLast();
       }
@@ -160,8 +182,8 @@ export async function analyseVideoScenesByPlayback(videoUrl: string, options: Sc
   video.preload = 'auto';
   video.src = videoUrl;
   const canvas = document.createElement('canvas');
-  canvas.width = MOTION_FRAME_WIDTH;
-  canvas.height = MOTION_FRAME_HEIGHT;
+  canvas.width = PEOPLE_FRAME_WIDTH;
+  canvas.height = PEOPLE_FRAME_HEIGHT;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new SceneAnalysisUnsupportedError('No 2D canvas');
   const cleanup = () => { video.pause(); video.removeAttribute('src'); video.load(); };
@@ -177,7 +199,9 @@ export async function analyseVideoScenesByPlayback(videoUrl: string, options: Sc
       await new Promise<void>((resolve) => { video.onseeked = () => resolve(); video.currentTime = startSeconds; });
     }
     const found = createSceneAccumulator(startSeconds);
+    const big = new Uint8Array(PEOPLE_FRAME_BYTES);
     const buffers = [new Uint8Array(MOTION_FRAME_BYTES), new Uint8Array(MOTION_FRAME_BYTES)];
+    const meter = options.court ? createPeopleMeter(options.court) : null;
     let turn = 0;
     let lastSlot = -1;
     let lastReport = 0;
@@ -185,13 +209,15 @@ export async function analyseVideoScenesByPlayback(videoUrl: string, options: Sc
     const sample = (mediaTime: number) => {
       const slot = Math.floor(mediaTime * MOTION_SAMPLE_RATE);
       if (slot <= lastSlot) return;
-      context.drawImage(video, 0, 0, MOTION_FRAME_WIDTH, MOTION_FRAME_HEIGHT);
-      grey(canvas, buffers[turn]);
+      context.drawImage(video, 0, 0, PEOPLE_FRAME_WIDTH, PEOPLE_FRAME_HEIGHT);
+      grey(canvas, big);
+      shrink(big, buffers[turn]);
+      const people = meter ? meter.measure(big, mediaTime) : undefined;
       if (lastSlot >= 0) {
         const change = meanDifference(buffers[turn], buffers[1 - turn], options.courtMask);
         // Frames the player skipped: the change is spread over the slots in between.
         const covered = slot - lastSlot;
-        for (let k = 0; k < covered; k += 1) found.push(change / covered);
+        for (let k = 0; k < covered; k += 1) found.push(change / covered, people);
       }
       lastSlot = slot;
       turn = 1 - turn;

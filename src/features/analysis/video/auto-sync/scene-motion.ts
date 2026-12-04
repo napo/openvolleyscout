@@ -9,6 +9,7 @@
  *
  * Works on small grey pictures (see `frame-sampler.ts`), the same on the web and on the desktop.
  */
+import { emptySecondsForCandidates, findEmptyPauses } from './empty-pauses';
 
 /** Pictures per second the series is built from. */
 export const MOTION_SAMPLE_RATE = 4;
@@ -89,6 +90,8 @@ export interface SceneCandidate {
   seconds: number;
   /** How long the picture stood still before, in seconds. */
   quietSeconds: number;
+  /** How long the court stood empty just before (a time-out, the break between sets); absent when the people on the court were not counted. */
+  emptySeconds?: number;
 }
 
 /** The pauses of the picture and where each one ends, in time order. */
@@ -165,12 +168,26 @@ export function mergeSceneCandidates<T extends number | { seconds: number }>(ear
  */
 export function createSceneAccumulator(startSeconds = 0, rate = MOTION_SAMPLE_RATE) {
   const steps: number[] = [];
-  const all = () => findSceneCandidates(motionRatio(Float32Array.from(steps), rate), rate)
-    .map((entry) => ({ ...entry, seconds: entry.seconds + startSeconds }));
+  /** People counted on the court at each step (empty, or as long as `steps`, when the court is known). */
+  const people: number[] = [];
+  const all = (): SceneCandidate[] => {
+    const found = findSceneCandidates(motionRatio(Float32Array.from(steps), rate), rate)
+      .map((entry) => ({ ...entry, seconds: entry.seconds + startSeconds }));
+    if (people.length === 0 || people.length !== steps.length) return found;
+    const empty = emptySecondsForCandidates(found.map((entry) => entry.seconds), findEmptyPauses(Float32Array.from(people), startSeconds, rate));
+    return found.map((entry, index) => ({ ...entry, emptySeconds: empty[index] }));
+  };
   return {
-    push(step: number) { steps.push(step); },
+    push(step: number, peopleOnCourt?: number) {
+      steps.push(step);
+      if (peopleOnCourt !== undefined) people.push(peopleOnCourt);
+    },
     /** A picture the decoder did not give: the last movement stands in for it. */
-    repeatLast() { if (steps.length > 0) steps.push(steps[steps.length - 1]); },
+    repeatLast() {
+      if (steps.length === 0) return;
+      steps.push(steps[steps.length - 1]);
+      if (people.length > 0) people.push(people[people.length - 1]);
+    },
     get length() { return steps.length; },
     /** Up to where the video has been looked at. */
     analysedUntil: () => startSeconds + steps.length / rate,

@@ -1684,6 +1684,7 @@ export const it = {
   liveVideoActionsSummary: "{{scouted}} su {{total}} hanno già il servizio rilevato. Tocca un'azione per andarci.",
   liveVideoActionsMaybeStart: "Possibile avvio di azione",
   liveVideoActionsQuiet: "pausa di {{seconds}} s",
+  liveVideoActionsEmpty: "campo vuoto per {{seconds}} s",
   liveVideoActionsClose: "Chiudi",
   liveVideoActionsDrag: "Trascina per spostare",
   liveVideoActionsUndo: "Annulla",
