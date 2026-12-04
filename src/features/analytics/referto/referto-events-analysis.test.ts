@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { buildReferto, scouted, withReferto } from './referto-from-dvw.test-utils';
 import {
-  EFFECT_WINDOW, closingFrom, emptyEndings, findRuns, setClosings, setIndicators, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
+  EFFECT_WINDOW, closingFrom, emptyEndings, bestAndWorst, findRuns, rotationBalances, rotationMatrix, setClosings, setIndicators, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
 } from './referto-events-analysis';
 import { buildTimelines, type SetTimeline } from './referto-timeline';
 
@@ -93,7 +93,7 @@ describe('runs, closings', () => {
 
   it('a run is found on a hand-made sequence and notes the time-out that came with it', () => {
     const rally = (index: number, winner: 'own' | 'other') => ({
-      index, own: 0, other: 0, winner, phase: 'BP' as const, rotation: 1, serverNumber: 5, servingTeam: winner, ending: null, errorBy: null, touches: [],
+      index, own: 0, other: 0, winner, phase: 'BP' as const, rotation: 1, opponentRotation: 1, serverNumber: 5, servingTeam: winner, ending: null, errorBy: null, touches: [],
     });
     const winners: Array<'own' | 'other'> = ['own', 'other', 'other', 'other', 'other', 'own'];
     const rallies = winners.map((winner, index) => rally(index + 1, winner));
@@ -125,7 +125,7 @@ describe('flow indicators of a set', () => {
     let other = 0;
     const rallies = winners.map((winner, index) => {
       if (winner === 'own') own += 1; else other += 1;
-      return { index: index + 1, own, other, winner, phase: 'BP' as const, rotation: 1, serverNumber: 1, servingTeam: winner, ending: null, errorBy: null, touches: [] };
+      return { index: index + 1, own, other, winner, phase: 'BP' as const, rotation: 1, opponentRotation: 1, serverNumber: 1, servingTeam: winner, ending: null, errorBy: null, touches: [] };
     });
     return { setNumber: 1, scouted: false, rallies, events: [] };
   };
@@ -139,5 +139,32 @@ describe('flow indicators of a set', () => {
     expect(result.leadChanges).toBe(2);
     expect(result.longestOwnRun).toBe(4);
     expect(result.longestOtherRun).toBe(3);
+  });
+});
+
+describe('rotations against each other', () => {
+  const { timelines } = withEvents();
+  const total = timelines.flatMap((timeline) => timeline.rallies).length;
+  const sum = (grid: Array<Array<{ rallies: number; won: number }>>, key: 'rallies' | 'won') => grid.flat().reduce((acc, cell) => acc + cell[key], 0);
+
+  it('counts every rally once, split by who served', () => {
+    const matrix = rotationMatrix(timelines);
+    expect(matrix.used + matrix.excluded).toBe(total);
+    expect(sum(matrix.all, 'rallies')).toBe(matrix.used);
+    expect(sum(matrix.serve, 'rallies') + sum(matrix.receive, 'rallies')).toBe(matrix.used);
+    expect(sum(matrix.serve, 'won') + sum(matrix.receive, 'won')).toBe(sum(matrix.all, 'won'));
+    expect(matrix.used).toBeGreaterThan(0);
+  });
+
+  it('gives each team a balance by rotation that adds up to its points minus the other team points', () => {
+    for (const team of ['own', 'other'] as const) {
+      const balances = rotationBalances(timelines, team);
+      const known = balances.reduce((acc, entry) => acc + entry.rallies, 0);
+      expect(known).toBeGreaterThan(0);
+      expect(balances.reduce((acc, entry) => acc + entry.balance, 0)).toBe(2 * balances.reduce((acc, entry) => acc + entry.won, 0) - known);
+    }
+    const { best, worst } = bestAndWorst(rotationBalances(timelines, 'own'));
+    expect(best).not.toBeNull();
+    if (worst) expect(worst.balance).toBeLessThanOrEqual((best as { balance: number }).balance);
   });
 });

@@ -48,3 +48,16 @@
 .referto-split__own { background: #16a34a; display: inline-flex; align-items: center; justify-content: center; }
 .referto-split__other { background: #dc2626; display: inline-flex; align-items: center; justify-content: center; }
 .referto-analysis__table tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.08); }
+
+.referto-matrix__cell { text-align: center !important; min-width: 3.6rem; font-weight: 700; }
+.referto-matrix__cell small { display: block; font-weight: 400; font-size: 0.7rem; opacity: 0.8; }
+.referto-chooser { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.referto-chooser button { padding: 0.25rem 0.8rem; border-radius: 999px; border: 1px solid var(--slate-300, #cbd5e1); background: var(--slate-100, #f1f5f9); cursor: pointer; font-size: 0.85rem; }
+.referto-chooser button[aria-pressed="true"] { background: var(--color-primary, #4455cc); color: #fff; border-color: var(--color-primary, #4455cc); }
+.referto-balance { position: relative; display: inline-block; width: 11rem; height: 1.4rem; background: rgba(148, 163, 184, 0.16); border-radius: 0.3rem; vertical-align: middle; }
+.referto-balance__axis { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #94a3b8; }
+.referto-balance__bar { position: absolute; top: 0.2rem; bottom: 0.2rem; border-radius: 0.2rem; }
+.referto-balance__bar--good { background: #16a34a; } .referto-balance__bar--bad { background: #dc2626; }
+.referto-balance-row { display: inline-flex; align-items: center; gap: 0.5rem; }
+.referto-balance__value { min-width: 2rem; text-align: left; font-size: 0.85rem; }
+.referto-balance__value--good { color: #15803d; } .referto-balance__value--bad { color: #b91c1c; } .referto-balance__value--same { color: var(--text-muted, #777); }

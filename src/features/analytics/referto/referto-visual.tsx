@@ -91,3 +91,26 @@ export function EndingsLegend() {
 export function Chip({ tone, children }: { tone: 'good' | 'bad' | 'own' | 'other' | 'neutral'; children: ReactNode }) {
   return <span className={`referto-chip referto-chip--${tone}`}>{children}</span>;
 }
+
+/** A cell coloured green above zero and red below, as strong as |value| / max; `faded` for a figure built on few rallies. */
+export function DivergingCell({ value, max, faded = false, children }: { value: number; max: number; faded?: boolean; children: ReactNode }) {
+  const strength = max > 0 ? clamp(Math.abs(value) / max) : 0;
+  const rgb = value >= 0 ? '22, 163, 74' : '220, 38, 38';
+  return (
+    <td className="referto-heat referto-matrix__cell" style={{ background: `rgba(${rgb}, ${(strength * 0.6).toFixed(2)})`, opacity: faded ? 0.5 : 1 }}>{children}</td>
+  );
+}
+
+/** A balance as a bar from the middle: green to the right when positive, red to the left when negative. */
+export function BalanceBar({ value, max }: { value: number; max: number }) {
+  const width = max > 0 ? (Math.abs(value) / max) * 50 : 0;
+  return (
+    <span className="referto-balance-row" role="img" aria-label={String(value)}>
+      <span className="referto-balance">
+        <span className="referto-balance__axis" />
+        <span className={`referto-balance__bar referto-balance__bar--${value >= 0 ? 'good' : 'bad'}`} style={value >= 0 ? { left: '50%', width: `${width}%` } : { right: '50%', width: `${width}%` }} />
+      </span>
+      <strong className={`referto-balance__value referto-balance__value--${value > 0 ? 'good' : value < 0 ? 'bad' : 'same'}`}>{value > 0 ? `+${value}` : value}</strong>
+    </span>
+  );
+}

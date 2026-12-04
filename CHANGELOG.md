@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Scoresheet analysis (experimental), new "Rotations compared" section: a table of your rotation against each opponent rotation, shaded green where you do well and red where you struggle, with three views (balance, your serve, your reception), the balance of each rotation for both teams as bars, and the best and worst rotation. Rallies are used only when the scouting says who the setter of both teams is.
+
 ### Changed
 - Scoresheet analysis (experimental): the tables are now easier to read at a glance. Values are shaded in green or red by how good or bad they are, percentages are bars, before-and-after changes have a green or red arrow, and how the points ended is one coloured bar with a legend (ace, attack, block, serve, reception and attack errors).
 

@@ -86,12 +86,15 @@ export function refertoForTeam(project: MatchProject, side: TeamSide): RefertoFo
   }
 
   const setters = setterJerseys(project, side);
+  const otherSetters = setterJerseys(project, side === 'home' ? 'away' : 'home');
   if (setters.size === 0) {
     issues.push({ code: 'setter-unknown', message: 'The scouting does not say who the setter is: rotations cannot be told apart.' });
   }
   const referto: RefertoMatch = {
     ...oriented,
     roster: oriented.roster.map((entry) => ({ ...entry, isSetter: setters.has(Number(entry.number)), setterRole: '' })),
+    // The other team's setters too (the scouting of a match says them), for the rotations against each other.
+    opponentRoster: oriented.opponentRoster.map((entry) => ({ ...entry, isSetter: otherSetters.has(Number(entry.number)), setterRole: '' })),
   };
   return { referto, issues };
 }

@@ -378,3 +378,76 @@ export function setIndicators(timeline: SetTimeline): SetIndicators {
   const longest = (team: Team) => runs.filter((run) => run.team === team).reduce((best, run) => Math.max(best, run.length), 0);
   return { rallies: timeline.rallies.length, maxLead, maxDeficit, ties, leadChanges, longestOwnRun: longest('own'), longestOtherRun: longest('other') };
 }
+
+// ---- Rotations against each other ------------------------------------------------------------------
+
+/** Fewest rallies for a rotation or a crossing to be named best or worst. */
+export const MIN_CROSSING = 4;
+
+export interface MatrixCell {
+  rallies: number;
+  won: number;
+}
+
+export interface RotationMatrix {
+  /** [our P - 1][their P - 1]: all rallies, those we served (break point), those we received (side-out). */
+  all: MatrixCell[][];
+  serve: MatrixCell[][];
+  receive: MatrixCell[][];
+  /** Rallies used, and left out because a rotation is not known. */
+  used: number;
+  excluded: number;
+}
+
+const grid = (): MatrixCell[][] => Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => ({ rallies: 0, won: 0 })));
+
+export function rotationMatrix(timelines: readonly SetTimeline[]): RotationMatrix {
+  const matrix: RotationMatrix = { all: grid(), serve: grid(), receive: grid(), used: 0, excluded: 0 };
+  for (const timeline of timelines) {
+    for (const rally of timeline.rallies) {
+      if (!rally.rotation || !rally.opponentRotation) { matrix.excluded += 1; continue; }
+      matrix.used += 1;
+      const won = rally.winner === 'own' ? 1 : 0;
+      const targets = [matrix.all, rally.phase === 'BP' ? matrix.serve : matrix.receive];
+      for (const target of targets) {
+        const cell = target[rally.rotation - 1][rally.opponentRotation - 1];
+        cell.rallies += 1;
+        cell.won += won;
+      }
+    }
+  }
+  return matrix;
+}
+
+export interface RotationBalance {
+  rotation: number;
+  rallies: number;
+  won: number;
+  /** Rallies won minus rallies lost while the team was in this rotation. */
+  balance: number;
+}
+
+/** Balance of each rotation of a team over every rally (both phases). */
+export function rotationBalances(timelines: readonly SetTimeline[], team: Team): RotationBalance[] {
+  return [1, 2, 3, 4, 5, 6].map((rotation) => {
+    let rallies = 0;
+    let won = 0;
+    for (const timeline of timelines) {
+      for (const rally of timeline.rallies) {
+        if ((team === 'own' ? rally.rotation : rally.opponentRotation) !== rotation) continue;
+        rallies += 1;
+        if (rally.winner === team) won += 1;
+      }
+    }
+    return { rotation, rallies, won, balance: 2 * won - rallies };
+  });
+}
+
+/** Best and worst rotation among those with enough rallies; null when fewer than two (nothing to compare). */
+export function bestAndWorst(balances: readonly RotationBalance[]): { best: RotationBalance | null; worst: RotationBalance | null } {
+  const eligible = balances.filter((entry) => entry.rallies >= MIN_CROSSING);
+  if (eligible.length === 0) return { best: null, worst: null };
+  const best = eligible.reduce((a, b) => (b.balance > a.balance ? b : a));
+  const worst = eligible.reduce((a, b) => (b.balance < a.balance ? b : a));
+  return { best, worst: worst.rotation === best.rotation ? null : worst };
+}

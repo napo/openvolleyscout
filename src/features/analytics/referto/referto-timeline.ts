@@ -26,6 +26,8 @@ export interface TimelineRally {
   winner: Team;
   phase: 'BP' | 'CP';
   rotation: number | null;
+  /** Rotation of the other team (setter position), null when not known. */
+  opponentRotation: number | null;
   serverNumber: number | null;
   servingTeam: Team;
   /** What ended it; null when this set was not scouted or does not line up with the scoresheet. */
@@ -134,6 +136,7 @@ export function buildTimelines(project: MatchProject, side: TeamSide): SetTimeli
         winner: state.winner,
         phase: state.phase,
         rotation: state.teams.own.P,
+        opponentRotation: state.teams.other.P,
         serverNumber: toNumber(state.teams[state.servingTeam].server),
         servingTeam: state.servingTeam,
         ending,
