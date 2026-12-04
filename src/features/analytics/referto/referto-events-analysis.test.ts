@@ -103,6 +103,21 @@ describe('runs, closings', () => {
     expect(run.servers).toEqual([{ number: 5, rallies: 4 }]);
   });
 
+  it('the last point of a run names the athlete who scored or erred, or none when the scouting does not say', () => {
+    const touch = (teamSide: 'home' | 'away', skill: string, evaluation: string) => ({ teamSide, skill, evaluation, playerId: 'p', sequenceNumber: 1, createdAt: 1 }) as never;
+    const rally = (index: number, winner: 'own' | 'other', ending: 'attack' | 'serve_error' | null, touches: unknown[]) => ({
+      index, own: 0, other: 0, winner, phase: 'BP' as const, rotation: 1, opponentRotation: 1, serverNumber: 5, servingTeam: winner, ending, errorBy: null, touches,
+    }) as never;
+    const jerseyOf = () => 9;
+    const kill = (ending: 'attack' | 'serve_error' | null, touches: unknown[]) => ({
+      setNumber: 1, scouted: true, events: [],
+      rallies: [rally(1, 'own', null, []), rally(2, 'own', null, []), rally(3, 'own', ending, touches)],
+    }) as SetTimeline;
+    expect(findRuns([kill('attack', [touch('home', 'attack', '#')])], 3, jerseyOf)[0].last).toEqual({ ending: 'attack', player: 9, team: 'own' });
+    expect(findRuns([kill('serve_error', [touch('away', 'serve', '=')])], 3, jerseyOf)[0].last).toEqual({ ending: 'serve_error', player: 9, team: 'other' });
+    expect(findRuns([kill(null, [])], 3, jerseyOf)[0].last).toEqual({ ending: null, player: null, team: null });
+  });
+
   it('closing counts the rallies played from 20 (10 in the fifth set)', () => {
     expect(closingFrom(1)).toBe(20);
     expect(closingFrom(5)).toBe(10);

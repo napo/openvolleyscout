@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Scoresheet analysis (experimental), Runs: a new "Last point" column says who made the last point of each run, or who made the error, with the jersey number and the team. The athlete is found by matching your scouting with the scoresheet; when the set cannot be matched, it shows the team with a generic error.
+
 ## 0.62.0 - 2026-12-04
 
 ### Added

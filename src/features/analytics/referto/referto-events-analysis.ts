@@ -215,9 +215,28 @@ export interface Run {
   /** A time-out of the team that was losing the run, called while it lasted or right after it. */
   timeoutDuring: boolean;
   timeoutAfter: boolean;
+  /**
+   * The last point of the run: how it ended and who made it. `player` is the jersey number of the athlete who
+   * scored it or who made the error, and `team` is that athlete's team; both are null when the scouting does not say
+   * (then the run ended on a generic error of the losing team).
+   */
+  last: { ending: PointEnding | null; player: number | null; team: Team | null };
 }
 
-export function findRuns(timelines: readonly SetTimeline[], minLength = MIN_RUN): Run[] {
+/** The athlete behind the last point of a run: the winner's last touch if it scored, the loser's if it erred. */
+function lastPointOf(rally: TimelineRally, jerseyOf: ((touch: BallTouch) => number | undefined) | undefined): Run['last'] {
+  const none = { ending: rally.ending, player: null, team: null };
+  if (!jerseyOf || !rally.ending || rally.touches.length === 0) return none;
+  const winner = rally.winner;
+  const scored = rally.ending === 'ace' || rally.ending === 'attack' || rally.ending === 'block';
+  const team = scored ? winner : opponentOf(winner);
+  const last = rally.touches.slice().sort((a, b) => a.sequenceNumber - b.sequenceNumber || a.createdAt - b.createdAt).at(-1);
+  const player = last ? jerseyOf(last) : undefined;
+  return player === undefined ? { ending: rally.ending, player: null, team } : { ending: rally.ending, player, team };
+}
+
+/** `jerseyOf` gives the jersey number of the player of a scouted touch, whichever team it belongs to. */
+export function findRuns(timelines: readonly SetTimeline[], minLength = MIN_RUN, jerseyOf?: (touch: BallTouch) => number | undefined): Run[] {
   const runs: Run[] = [];
   for (const timeline of timelines) {
     const { rallies } = timeline;
@@ -252,6 +271,7 @@ export function findRuns(timelines: readonly SetTimeline[], minLength = MIN_RUN)
           scouted: slice.every((rally) => rally.ending !== null),
           timeoutDuring: timeouts.some((event) => event.after >= start + 1 && event.after < index),
           timeoutAfter: timeouts.some((event) => event.after === index),
+          last: lastPointOf(slice[slice.length - 1], jerseyOf),
         });
       }
       start = index;

@@ -51,7 +51,10 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
     const jerseys = new Map(selection.roster.map((player) => [player.id, player.jerseyNumber]));
     return substitutionEffects(match.timelines, (touch) => (touch.playerId ? jerseys.get(touch.playerId) : undefined));
   }), [matches]);
-  const runs = useMemo(() => matches.map((match) => findRuns(match.timelines)), [matches]);
+  const runs = useMemo(() => matches.map((match) => {
+    const jerseys = new Map([...match.project.homeSelection.roster, ...match.project.awaySelection.roster].map((player) => [player.id, player.jerseyNumber]));
+    return findRuns(match.timelines, undefined, (touch) => (touch.playerId ? jerseys.get(touch.playerId) : undefined));
+  }), [matches]);
   const closings = useMemo(() => matches.map((match) => setClosings(match.timelines)), [matches]);
 
   const formationData = useMemo(() => matches.map((match) => refertoFormations(match.project, match.side)), [matches]);
@@ -59,6 +62,14 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
   if (matches.length === 0) return <p className="referto-analysis__note">{t('refertoNoData')}</p>;
 
   const teamName = (team: Team) => t(team === 'own' ? 'refertoOurs' : 'refertoTheirs');
+
+  const lastPoint = (run: Run): string => {
+    const { ending, player, team } = run.last;
+    if (!ending) return '-';
+    const how = t(ENDING_LABEL[ending]).toLowerCase();
+    if (player !== null && team) return t('refertoLastPlayer', { number: player, team: teamName(team), how });
+    return t('refertoLastGeneric', { team: teamName(team ?? (run.team === 'own' ? 'other' : 'own')) });
+  };
 
   if (view === 'flow') {
     const match = matches[Math.min(flowMatch, matches.length - 1)];
@@ -290,7 +301,7 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
               <tr>
                 {many ? <th>{t('match')}</th> : null}
                 <th>{t('refertoColSet')}</th><th>{t('refertoColRunTeam')}</th><th>{t('refertoColLength')}</th><th>{t('refertoColFromTo')}</th>
-                <th>{t('refertoColPhase')}</th><th>{t('refertoColRotations')}</th><th>{t('refertoColServers')}</th><th>{t('refertoColHowEnded')}</th>
+                <th>{t('refertoColPhase')}</th><th>{t('refertoColRotations')}</th><th>{t('refertoColServers')}</th><th>{t('refertoColLastPoint')}</th><th>{t('refertoColHowEnded')}</th>
               </tr>
             </thead>
             <tbody>
@@ -303,6 +314,7 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
                   <td>{run.phases.BP > 0 ? `${t('refertoPhaseBp')} ${run.phases.BP}` : ''}{run.phases.BP > 0 && run.phases.CP > 0 ? ', ' : ''}{run.phases.CP > 0 ? `${t('refertoPhaseCp')} ${run.phases.CP}` : ''}</td>
                   <td>{Object.entries(run.rotations).map(([rotation, count]) => `P${rotation}×${count}`).join(' ') || '-'}</td>
                   <td>{run.servers.map((server) => `#${server.number}×${server.rallies}`).join(' ') || '-'}</td>
+                  <td>{lastPoint(run)}</td>
                   <td className="referto-analysis__wrap">
                     {run.scouted ? <EndingsBar counts={run.endings} /> : <span className="referto-muted">{t('refertoRunNoScout')}</span>}
                     {run.timeoutDuring ? <> <Chip tone="neutral">{t('refertoRunTimeoutDuring')}</Chip></> : null}{run.timeoutAfter ? <> <Chip tone="neutral">{t('refertoRunTimeoutAfter')}</Chip></> : null}
