@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Scoresheet analysis (experimental): the tables are now easier to read at a glance. Values are shaded in green or red by how good or bad they are, percentages are bars, before-and-after changes have a green or red arrow, and how the points ended is one coloured bar with a legend (ace, attack, block, serve, reception and attack errors).
+
 ## 0.61.0 - 2026-12-04
 
 ### Added

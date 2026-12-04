@@ -2,30 +2,21 @@
 import { useMemo, useState } from 'react';
 import type { TeamSide } from '@src/domain/common/enums';
 import type { MatchProject } from '@src/domain/match/types';
-import { useTranslation, type TranslationKey } from '@src/i18n';
+import { useTranslation } from '@src/i18n';
 import {
   emptyEndings, findRuns, setClosings, substitutionEffects, summarizeRuns, summarizeTimeouts, timeoutEffects,
-  type ClosingSet, type EndingCounts, type Run, type Stretch, type SubstitutionEffect, type TimeoutEffect,
+  type ClosingSet, type Run, type Stretch, type SubstitutionEffect, type TimeoutEffect,
 } from './referto-events-analysis';
-import { POINT_ENDINGS, type PointEnding } from './referto-point-endings';
+import { POINT_ENDINGS } from './referto-point-endings';
+import { Chip, Delta, EndingsBar, EndingsLegend, ENDING_LABEL, HeatCell, PercentBar, share } from './referto-visual';
 import { RefertoFlowChart } from './RefertoFlowChart';
 import { buildTimelines, type SetTimeline, type Team } from './referto-timeline';
-
-const ENDING_LABEL: Record<PointEnding, TranslationKey> = {
-  ace: 'refertoEndingAce',
-  attack: 'refertoEndingAttack',
-  block: 'refertoEndingBlock',
-  serve_error: 'refertoEndingServeError',
-  receive_error: 'refertoEndingReceiveError',
-  attack_error: 'refertoEndingAttackError',
-  other_error: 'refertoEndingOther',
-  unknown: 'refertoEndingUnknown',
-};
 
 export type RefertoEventsView = 'flow' | 'timeouts' | 'runs' | 'closing';
 
 const percent = (part: number, total: number): string => (total > 0 ? `${Math.round((part / total) * 100)}%` : '-');
-const stretchText = (stretch: Stretch): string => (stretch.rallies > 0 ? `${stretch.won}/${stretch.rallies} (${percent(stretch.won, stretch.rallies)})` : '-');
+const stretchBar = (stretch: Stretch) => <PercentBar part={stretch.won} total={stretch.rallies} tone="good" />;
+const stretchShare = (stretch: Stretch): number | null => share(stretch.won, stretch.rallies);
 const errorsText = (stretch: Stretch): string => (stretch.rallies > 0 ? `${stretch.ownErrors}/${stretch.rallies}` : '-');
 const score = (value: { own: number; other: number }): string => `${value.own}-${value.other}`;
 
@@ -64,7 +55,6 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
   if (matches.length === 0) return <p className="referto-analysis__note">{t('refertoNoData')}</p>;
 
   const teamName = (team: Team) => t(team === 'own' ? 'refertoOurs' : 'refertoTheirs');
-  const endingsText = (endings: EndingCounts): string => POINT_ENDINGS.filter((ending) => endings[ending] > 0).map((ending) => `${endings[ending]} ${t(ENDING_LABEL[ending]).toLowerCase()}`).join(', ');
 
   if (view === 'flow') {
     const match = matches[Math.min(flowMatch, matches.length - 1)];
@@ -113,11 +103,11 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
                 <th scope="row">{teamName(team)}</th>
                 <td>{summary[team].calls}</td>
                 <td>{summary[team].stoppingARun}</td>
-                <td>{summary[team].stoppingARun ? `${summary[team].runStopped}/${summary[team].stoppingARun}` : '-'}</td>
-                <td>{stretchText(summary[team].before)}</td>
-                <td>{stretchText(summary[team].next)}</td>
+                <td>{summary[team].stoppingARun ? <PercentBar part={summary[team].runStopped} total={summary[team].stoppingARun} tone="good" /> : '-'}</td>
+                <td>{stretchBar(summary[team].before)}</td>
+                <td>{stretchBar(summary[team].next)} <Delta before={stretchShare(summary[team].before)} after={stretchShare(summary[team].next)} unit=" pt" /></td>
                 <td>{errorsText(summary[team].scoutedBefore)}</td>
-                <td>{errorsText(summary[team].scoutedNext)}</td>
+                <td>{errorsText(summary[team].scoutedNext)} <Delta before={share(summary[team].scoutedBefore.ownErrors, summary[team].scoutedBefore.rallies)} after={share(summary[team].scoutedNext.ownErrors, summary[team].scoutedNext.rallies)} better="lower" unit=" pt" /></td>
               </tr>
             ))}
           </tbody>
@@ -136,10 +126,12 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
               {matches.flatMap((match, matchIndex) => timeouts[matchIndex].map((effect: TimeoutEffect) => (
                 <tr key={`${match.project.metadata.id}-${effect.setNumber}-${effect.team}-${effect.after}`}>
                   {many ? <td>{label(match)}</td> : null}
-                  <td>{effect.setNumber}</td><td>{teamName(effect.team)}</td><td>{score(effect.score)}</td>
-                  <td>{effect.behindBy}</td><td>{effect.opponentRun || '-'}</td>
-                  <td>{stretchText(effect.before)}</td><td>{stretchText(effect.next)}</td>
-                  <td>{effect.wonNext === null ? '-' : effect.wonNext ? '✓' : '✗'}</td>
+                  <td>{effect.setNumber}</td><td><Chip tone={effect.team}>{teamName(effect.team)}</Chip></td><td>{score(effect.score)}</td>
+                  <HeatCell value={Math.max(effect.behindBy, 0)} max={8} tone="bad">{effect.behindBy}</HeatCell>
+                  <HeatCell value={effect.opponentRun} max={6} tone="bad">{effect.opponentRun || '-'}</HeatCell>
+                  <td>{stretchBar(effect.before)}</td>
+                  <td>{stretchBar(effect.next)} <Delta before={stretchShare(effect.before)} after={stretchShare(effect.next)} unit=" pt" /></td>
+                  <td>{effect.wonNext === null ? '-' : <Chip tone={effect.wonNext ? 'good' : 'bad'}>{effect.wonNext ? '✓' : '✗'}</Chip>}</td>
                 </tr>
               )))}
             </tbody>
@@ -161,9 +153,10 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
               {matches.flatMap((match, matchIndex) => substitutions[matchIndex].map((effect: SubstitutionEffect) => (
                 <tr key={`${match.project.metadata.id}-${effect.setNumber}-${effect.team}-${effect.after}-${effect.playerIn}`}>
                   {many ? <td>{label(match)}</td> : null}
-                  <td>{effect.setNumber}</td><td>{teamName(effect.team)}</td><td>{score(effect.score)}</td>
+                  <td>{effect.setNumber}</td><td><Chip tone={effect.team}>{teamName(effect.team)}</Chip></td><td>{score(effect.score)}</td>
                   <td>{t('refertoChangeText', { playerIn: effect.playerIn, playerOut: effect.playerOut })}{effect.returning ? ` (${t('refertoReturning')})` : ''}</td>
-                  <td>{stretchText(effect.before)}</td><td>{stretchText(effect.next)}</td>
+                  <td>{stretchBar(effect.before)}</td>
+                  <td>{stretchBar(effect.next)} <Delta before={stretchShare(effect.before)} after={stretchShare(effect.next)} unit=" pt" /></td>
                   <td>{effect.stint
                     ? t('refertoStintText', {
                       rallies: effect.stint.rallies, kills: effect.stint.kills, errors: effect.stint.attackErrors, attacks: effect.stint.attacks,
@@ -187,6 +180,7 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
       <div className="referto-analysis__block">
         <h3>{t('refertoRunsTitle')}</h3>
         <p className="referto-analysis__note">{t('refertoRunsHint')}</p>
+        <EndingsLegend />
         <table className="referto-analysis__table">
           <thead>
             <tr>
@@ -197,10 +191,12 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
           <tbody>
             {(['own', 'other'] as const).map((team) => (
               <tr key={team}>
-                <th scope="row">{teamName(team)}</th>
-                <td>{summary[team].count}</td><td>{summary[team].longest || '-'}</td><td>{summary[team].points}</td>
+                <th scope="row"><Chip tone={team}>{teamName(team)}</Chip></th>
+                <HeatCell value={summary[team].count} max={Math.max(summary.own.count, summary.other.count, 1)} tone={team === 'own' ? 'good' : 'bad'} />
+                <HeatCell value={summary[team].longest} max={Math.max(summary.own.longest, summary.other.longest, 1)} tone={team === 'own' ? 'good' : 'bad'}>{summary[team].longest || '-'}</HeatCell>
+                <HeatCell value={summary[team].points} max={Math.max(summary.own.points, summary.other.points, 1)} tone={team === 'own' ? 'good' : 'bad'} />
                 <td>{summary[team].stoppedByTimeout}</td>
-                <td className="referto-analysis__wrap">{summary[team].scoutedRuns > 0 ? endingsText(summary[team].endings) : t('refertoRunNoScout')}</td>
+                <td className="referto-analysis__wrap">{summary[team].scoutedRuns > 0 ? <EndingsBar counts={summary[team].endings} /> : t('refertoRunNoScout')}</td>
               </tr>
             ))}
           </tbody>
@@ -218,14 +214,15 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
               {matches.flatMap((match, matchIndex) => runs[matchIndex].map((run: Run) => (
                 <tr key={`${match.project.metadata.id}-${run.setNumber}-${run.start}`}>
                   {many ? <td>{label(match)}</td> : null}
-                  <td>{run.setNumber}</td><td>{teamName(run.team)}</td><td>{run.length}</td>
+                  <td>{run.setNumber}</td><td><Chip tone={run.team}>{teamName(run.team)}</Chip></td>
+                  <HeatCell value={run.length} max={8} tone={run.team === 'own' ? 'good' : 'bad'} />
                   <td>{score(run.from)} → {score(run.to)}</td>
                   <td>{run.phases.BP > 0 ? `${t('refertoPhaseBp')} ${run.phases.BP}` : ''}{run.phases.BP > 0 && run.phases.CP > 0 ? ', ' : ''}{run.phases.CP > 0 ? `${t('refertoPhaseCp')} ${run.phases.CP}` : ''}</td>
                   <td>{Object.entries(run.rotations).map(([rotation, count]) => `P${rotation}×${count}`).join(' ') || '-'}</td>
                   <td>{run.servers.map((server) => `#${server.number}×${server.rallies}`).join(' ') || '-'}</td>
                   <td className="referto-analysis__wrap">
-                    {run.scouted ? endingsText(run.endings) : t('refertoRunNoScout')}
-                    {run.timeoutDuring ? ` · ${t('refertoRunTimeoutDuring')}` : ''}{run.timeoutAfter ? ` · ${t('refertoRunTimeoutAfter')}` : ''}
+                    {run.scouted ? <EndingsBar counts={run.endings} /> : <span className="referto-muted">{t('refertoRunNoScout')}</span>}
+                    {run.timeoutDuring ? <> <Chip tone="neutral">{t('refertoRunTimeoutDuring')}</Chip></> : null}{run.timeoutAfter ? <> <Chip tone="neutral">{t('refertoRunTimeoutAfter')}</Chip></> : null}
                   </td>
                 </tr>
               )))}
@@ -257,11 +254,17 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
           {rows.map(({ match, closing }) => (
             <tr key={`${match.project.metadata.id}-${closing.setNumber}`}>
               {many ? <td>{label(match)}</td> : null}
-              <td>{closing.setNumber}</td><td>{closing.from}</td><td>{closing.rallies}</td><td>{closing.ownWon} - {closing.otherWon}</td>
-              <td>{closing.bp.rallies ? `${closing.bp.won}/${closing.bp.rallies}` : '-'}</td>
-              <td>{closing.cp.rallies ? `${closing.cp.won}/${closing.cp.rallies}` : '-'}</td>
+              <td>{closing.setNumber}</td><td>{closing.from}</td><td>{closing.rallies}</td>
+              <td>
+                <span className="referto-split" title={`${closing.ownWon} - ${closing.otherWon}`}>
+                  {closing.ownWon > 0 ? <span className="referto-split__own" style={{ flexGrow: closing.ownWon }}>{closing.ownWon}</span> : null}
+                  {closing.otherWon > 0 ? <span className="referto-split__other" style={{ flexGrow: closing.otherWon }}>{closing.otherWon}</span> : null}
+                </span>
+              </td>
+              <td><PercentBar part={closing.bp.won} total={closing.bp.rallies} tone="good" /></td>
+              <td><PercentBar part={closing.cp.won} total={closing.cp.rallies} tone="good" /></td>
               <td>{closing.scouted
-                ? `${percent(closing.ownErrors, closing.rallies)} / ${percent(closing.earlier.ownErrors, closing.earlier.rallies)}`
+                ? <>{percent(closing.ownErrors, closing.rallies)} / {percent(closing.earlier.ownErrors, closing.earlier.rallies)} <Delta before={share(closing.earlier.ownErrors, closing.earlier.rallies)} after={share(closing.ownErrors, closing.rallies)} better="lower" unit=" pt" /></>
                 : '-'}</td>
               <td>{closing.lastPoint
                 ? t('refertoLastText', {
@@ -274,17 +277,17 @@ export function RefertoEventsPanel({ projects, sideOf, view }: {
         </tbody>
       </table>
       {scoutedRows.length > 0 ? (
+        <>
+        <h4>{t('refertoClosingEndings')}</h4>
+        <EndingsLegend />
         <table className="referto-analysis__table">
-          <caption>{t('refertoClosingEndings')}</caption>
-          <thead>
-            <tr><th />{POINT_ENDINGS.map((ending) => <th key={ending}>{t(ENDING_LABEL[ending])}</th>)}</tr>
-          </thead>
           <tbody>
             {([['refertoWon', totalWon], ['refertoLost', totalLost]] as const).map(([key, counts]) => (
-              <tr key={key}><th scope="row">{t(key)}</th>{POINT_ENDINGS.map((ending) => <td key={ending}>{counts[ending]}</td>)}</tr>
+              <tr key={key}><th scope="row">{t(key)}</th><td className="referto-analysis__wrap" style={{ width: '100%' }}><EndingsBar counts={counts} /></td></tr>
             ))}
           </tbody>
         </table>
+        </>
       ) : <p className="referto-analysis__note">{t('refertoNotAllScouted')}</p>}
     </div>
   );

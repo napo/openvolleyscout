@@ -3,22 +3,12 @@ import { useMemo, useState } from 'react';
 import type { TeamSide } from '@src/domain/common/enums';
 import type { MatchProject } from '@src/domain/match/types';
 import { useTranslation, type TranslationKey } from '@src/i18n';
+import { Chip, EndingsBar, EndingsLegend, ENDING_LABEL, HeatCell, PercentBar } from './referto-visual';
 import { analyzeRefertoRotations } from './referto-analysis';
-import { POINT_ENDINGS, summarizePointEndings, type EndingCounts, type PointEnding } from './referto-point-endings';
+import { POINT_ENDINGS, summarizePointEndings } from './referto-point-endings';
 import { reconcileWithReferto, type SetReconciliationStatus } from './referto-reconciliation';
 import { RefertoEventsPanel, type RefertoEventsView } from './RefertoEventsPanel';
 import './referto-analysis.css';
-
-const ENDING_LABEL: Record<PointEnding, TranslationKey> = {
-  ace: 'refertoEndingAce',
-  attack: 'refertoEndingAttack',
-  block: 'refertoEndingBlock',
-  serve_error: 'refertoEndingServeError',
-  receive_error: 'refertoEndingReceiveError',
-  attack_error: 'refertoEndingAttackError',
-  other_error: 'refertoEndingOther',
-  unknown: 'refertoEndingUnknown',
-};
 
 const STATUS_LABEL: Record<SetReconciliationStatus, TranslationKey> = {
   consistent: 'refertoStatusConsistent',
@@ -29,7 +19,6 @@ const STATUS_LABEL: Record<SetReconciliationStatus, TranslationKey> = {
 };
 
 const format = (value: number, digits = 2): string => (Number.isFinite(value) ? value.toFixed(digits) : '-');
-const sum = (counts: EndingCounts): number => POINT_ENDINGS.reduce((total, ending) => total + counts[ending], 0);
 
 /**
  * "Analisi referto gara" of the data study (experimental, Italian FIPAV scoresheets): the rotations as
@@ -83,18 +72,23 @@ export function RefertoAnalysisPanel({ projects, sideOf }: { projects: readonly 
               </tr>
             </thead>
             <tbody>
-              {rotations.analysis.rows.map((row) => (
-                <tr key={row.rotation}>
-                  <th scope="row">P{row.rotation}</th>
-                  <td>{row.turns}</td>
-                  <td>{row.points}</td>
-                  <td>{format(row.mean)}</td>
-                  <td>{format(row.share, 1)}%</td>
-                  <td>{row.concededTurns}</td>
-                  <td>{row.conceded}</td>
-                  <td>{format(row.concededMean)}</td>
-                </tr>
-              ))}
+              {rotations.analysis.rows.map((row) => {
+                const rows = rotations.analysis.rows;
+                const best = Math.max(...rows.map((entry) => entry.mean), 0.01);
+                const worst = Math.max(...rows.map((entry) => entry.concededMean), 0.01);
+                return (
+                  <tr key={row.rotation}>
+                    <th scope="row"><Chip tone="neutral">P{row.rotation}</Chip></th>
+                    <td>{row.turns}</td>
+                    <td>{row.points}</td>
+                    <HeatCell value={row.mean} max={best} tone="good">{format(row.mean)}</HeatCell>
+                    <td><PercentBar part={Math.round(row.share * 10)} total={1000} tone="good" plain /></td>
+                    <td>{row.concededTurns}</td>
+                    <td>{row.conceded}</td>
+                    <HeatCell value={row.concededMean} max={worst} tone="bad">{format(row.concededMean)}</HeatCell>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {rotations.analysis.excludedRallies > 0 ? (
@@ -116,7 +110,7 @@ export function RefertoAnalysisPanel({ projects, sideOf }: { projects: readonly 
             {reconciliations.flatMap(({ project, result }) => (result?.sets ?? []).map((set) => (
               <li key={`${project.metadata.id}-${set.setNumber}`} className={`referto-analysis__status referto-analysis__status--${set.status}`}>
                 <strong>{project.homeTeam.name} - {project.awayTeam.name}</strong>
-                {' · '}{t('refertoSet', { number: set.setNumber })}: {t(STATUS_LABEL[set.status])}
+                {' · '}{t('refertoSet', { number: set.setNumber })}: <Chip tone={set.status === 'consistent' ? 'good' : set.status === 'not-scouted' ? 'neutral' : 'bad'}>{t(STATUS_LABEL[set.status])}</Chip>
                 {set.firstDifference
                   ? ` (${t('refertoFirstDifference', { rally: set.firstDifference.rally, home: set.firstDifference.scoreBefore.home, away: set.firstDifference.scoreBefore.away })})`
                   : ''}
@@ -129,6 +123,7 @@ export function RefertoAnalysisPanel({ projects, sideOf }: { projects: readonly 
       {view === 'overview' && endings ? (
         <div className="referto-analysis__block">
           <h3>{t('refertoEndingsTitle')}</h3>
+          {endings.rows.length > 0 ? <EndingsLegend /> : null}
           {endings.rows.length > 0 ? (['won', 'lost'] as const).map((kind) => (
             <table key={kind} className="referto-analysis__table">
               <caption>{t(kind === 'won' ? 'refertoWon' : 'refertoLost')}</caption>
@@ -143,10 +138,10 @@ export function RefertoAnalysisPanel({ projects, sideOf }: { projects: readonly 
               <tbody>
                 {endings.rows.map((row) => (
                   <tr key={`${row.rotation}-${row.phase}`}>
-                    <th scope="row">P{row.rotation}</th>
+                    <th scope="row"><Chip tone="neutral">P{row.rotation}</Chip></th>
                     <td>{t(row.phase === 'BP' ? 'refertoPhaseBp' : 'refertoPhaseCp')}</td>
-                    {POINT_ENDINGS.map((ending) => <td key={ending}>{row[kind][ending]}</td>)}
-                    <td>{sum(row[kind])}</td>
+                    {POINT_ENDINGS.map((ending) => <HeatCell key={ending} value={row[kind][ending]} max={Math.max(...endings.rows.map((entry) => entry[kind][ending]), 1)} tone={kind === 'won' ? 'good' : 'bad'}>{row[kind][ending] || ''}</HeatCell>)}
+                    <td><EndingsBar counts={row[kind]} /></td>
                   </tr>
                 ))}
               </tbody>
