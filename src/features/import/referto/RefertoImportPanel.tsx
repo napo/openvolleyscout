@@ -2,12 +2,10 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '@src/app/store/app-store';
-import type { MatchReferto } from '@src/domain/match/referto';
 import { refertoOwnSide } from '@src/features/analytics/referto/referto-analysis';
 import { useTranslation } from '@src/i18n';
 import { matchRepository, type MatchSummaryRecord } from '@src/infrastructure/repositories';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
-import sourceInfo from '@src/vendor/referto/SOURCE.json';
 import { refertoStudyState, toMatchReferto } from './referto-record';
 
 const squash = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9]/g, '');

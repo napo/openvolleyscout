@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.61.0 - 2026-12-04
 
 ### Added
 - Scoresheet (experimental, Italy only): in Settings, Experiments, you can turn on "Scoresheet (Italy)". It is off by default, so nothing changes for you unless you turn it on. It can change or be removed, and it works only with Italian FIPAV scoresheets (NEWBIT, SNUG and TieBreakTech).
