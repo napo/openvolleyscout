@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.64.0 - 2026-12-05
+
+### Added
+- Video analysis (experimental), time-outs and breaks between sets: the search now also looks at how many people are on the court, so it notices when the teams leave it. The list of detected actions shows "court empty for N s", and suggests a time-out (about 30 seconds) or a break between sets (about 3 minutes) from that. The times are only a guide: a time-out or end of set you scouted still confirms it.
+
+### Changed
+- Video analysis (experimental): a stop shorter than 2 seconds (a hug after a point, a ball being fetched) is no longer taken for the pause before a serve, so the list of possible serves has fewer wrong entries. Results saved by earlier versions keep working with the old suggestion; to get the empty-court times, run the search again from the beginning. The search takes a few minutes longer on a two-hour video.
+
 ## 0.63.0 - 2026-12-04
 
 ### Added
