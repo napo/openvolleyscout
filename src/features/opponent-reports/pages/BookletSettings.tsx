@@ -34,10 +34,14 @@ export function BookletSettings({ report, plan, attackers, update }: { report: O
       <label><input type="checkbox" checked={settings.includeBoardExtras} onChange={(event) => change({ includeBoardExtras: event.target.checked })} />{t('bookletBoardExtras')}</label>
     </> : null}
     <label><input type="checkbox" checked={settings.includeTeam ?? false} onChange={(event) => change({ includeTeam: event.target.checked })} />{t('bookletTeam')}</label>
-    <label><input type="checkbox" checked={settings.includeAttackers !== false} onChange={(event) => change({ includeAttackers: event.target.checked })} />{t('bookletAttackers')}</label>
-    <label className="tactical-booklet-settings__defense"><input type="checkbox" role="switch" checked={settings.includeDefenseDrawing === true} onChange={(event) => change({ includeDefenseDrawing: event.target.checked })} />{t('bookletDefenseDrawing')}
-      <span className="tactical-booklet-settings__help" tabIndex={0} role="img" aria-label={t('bookletDefenseDrawingHelp')} title={t('bookletDefenseDrawingHelp')}>?</span>
-    </label>
+    <div className="tactical-booklet-settings__row">
+      <label><input type="checkbox" checked={settings.includeAttackers !== false} onChange={(event) => change({ includeAttackers: event.target.checked })} />{t('bookletAttackers')}</label>
+      <label className="tactical-booklet-settings__switch">
+        <span>{t('bookletDefenseDrawing')}</span>
+        <input type="checkbox" role="switch" disabled={settings.includeAttackers === false} checked={settings.includeDefenseDrawing === true} onChange={(event) => change({ includeDefenseDrawing: event.target.checked })} />
+        <span className="tactical-booklet-settings__help" tabIndex={0} role="img" aria-label={t('bookletDefenseDrawingHelp')} title={t('bookletDefenseDrawingHelp')}>?</span>
+      </label>
+    </div>
     <label><input type="checkbox" checked={settings.includeServe} onChange={(event) => change({ includeServe: event.target.checked })} />{t('bookletServe')}</label>
     <label><input type="checkbox" checked={settings.includeZones ?? false} onChange={(event) => change({ includeZones: event.target.checked })} />{t('bookletZones')}</label>
     {attackers.length ? <details><summary>{t('bookletAttackTextOnly')}</summary>
