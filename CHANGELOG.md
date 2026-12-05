@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.65.0 - 2026-12-05
+
+### Added
+- Opponent report, report settings: a new "Draw defence" switch next to "Attack directions" (off by default). When you turn it on, every attacker gets one sheet for each attack zone, each with the direction of attack and our default defence positions already drawn, ready to move with the "Edit" button. Turning it on replaces any other way you had split the attack views, for example by ball type. Sheets where you already drew a defence keep it.
+
+### Changed
+- Opponent report: the "Block and defence" sheet is now called "Attack directions" everywhere, in the report settings, the report and the printed booklet. The "Draw our defence positions" button now shows up only when "Draw defence" is on and "Attack directions" is on.
+
 ## 0.64.0 - 2026-12-05
 
 ### Added
