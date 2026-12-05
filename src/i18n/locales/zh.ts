@@ -568,6 +568,7 @@ export const zh = {
   saveTeam: '保存团队',
   teamSaved: '团队已保存',
   editTeam: '编辑团队',
+  opponentReportEdit: "编辑报告",
   teamLibrary: '团队库',
   noArchivedTeams: '未找到已存档的团队',
   archivedRoster: '存档名册',

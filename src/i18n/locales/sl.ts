@@ -568,6 +568,7 @@ export const sl = {
   saveTeam: 'Shrani ekipo',
   teamSaved: 'Ekipa rešena',
   editTeam: 'Uredi ekipo',
+  opponentReportEdit: "Uredi poročilo",
   teamLibrary: 'Ekipna knjižnica',
   noArchivedTeams: 'Ni najdenih arhiviranih ekip',
   archivedRoster: 'Arhiviran seznam',

@@ -619,6 +619,7 @@ export const it = {
   saveTeam: 'Salva squadra',
   teamSaved: 'Squadra salvata',
   editTeam: 'Modifica squadra',
+  opponentReportEdit: "Modifica report",
   teamLibrary: 'Archivio squadre',
   noArchivedTeams: 'Nessuna squadra archiviata trovata',
   archivedRoster: 'Rosa archiviata',

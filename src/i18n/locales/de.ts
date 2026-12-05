@@ -568,6 +568,7 @@ export const de = {
   saveTeam: 'Team speichern',
   teamSaved: 'Team gespeichert',
   editTeam: 'Team bearbeiten',
+  opponentReportEdit: "Bericht bearbeiten",
   teamLibrary: 'Teambibliothek',
   noArchivedTeams: 'Keine archivierten Teams gefunden',
   archivedRoster: 'Archivierter Dienstplan',

@@ -568,6 +568,7 @@ export const tr = {
   saveTeam: 'Takımı kaydet',
   teamSaved: 'Takım kaydedildi',
   editTeam: 'Takımı düzenle',
+  opponentReportEdit: "Raporu düzenle",
   teamLibrary: 'Takım kütüphanesi',
   noArchivedTeams: 'Arşivlenen takım bulunamadı',
   archivedRoster: 'Arşivlenen kadro',

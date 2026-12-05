@@ -599,6 +599,7 @@ export const en = {
   saveTeam: 'Save team',
   teamSaved: 'Team saved',
   editTeam: 'Edit team',
+  opponentReportEdit: "Edit report",
   teamLibrary: 'Team library',
   noArchivedTeams: 'No archived teams found',
   archivedRoster: 'Archived roster',

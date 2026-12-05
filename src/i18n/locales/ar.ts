@@ -568,6 +568,7 @@ export const ar = {
   saveTeam: 'حفظ الفريق',
   teamSaved: 'تم حفظ الفريق',
   editTeam: 'تعديل الفريق',
+  opponentReportEdit: "تعديل التقرير",
   teamLibrary: 'أرشيف الفرق',
   noArchivedTeams: 'لم يتم العثور على فرق مؤرشفة',
   archivedRoster: 'القائمة المؤرشفة',

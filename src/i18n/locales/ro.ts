@@ -568,6 +568,7 @@ export const ro = {
   saveTeam: 'Salvează echipa',
   teamSaved: 'Echipă salvată',
   editTeam: 'Editează echipa',
+  opponentReportEdit: "Editează raportul",
   teamLibrary: 'Bibliotecă echipe',
   noArchivedTeams: 'Nu s-au găsit echipe arhivate',
   archivedRoster: 'Lot arhivat',

@@ -168,7 +168,7 @@ export function OpponentReportsPage() {
           renderActions={(report) => (
             <>
               <button type="button" className="btn-primary btn-small" onClick={() => navigate(`/opponent-reports/${report.id}`)}>
-                {t('opponentReportTitle') ? t('editTeam') : 'Open'}
+                {t('opponentReportEdit')}
               </button>
               <button type="button" className="btn-secondary btn-small" onClick={() => void duplicate(report)}>
                 <ActionIcon name="copy" />{t('opponentReportDuplicate')}

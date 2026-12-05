@@ -569,6 +569,7 @@ export const ja = {
   saveTeam: "チームを保存",
   teamSaved: "チームを保存しました。",
   editTeam: "チームを編集",
+  opponentReportEdit: "レポートを編集",
   teamLibrary: "チーム一覧",
   noArchivedTeams: "登録済みのチームはありません",
   archivedRoster: "選手名簿",

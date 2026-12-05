@@ -588,6 +588,7 @@ export const es = {
   saveTeam: 'Guardar equipo',
   teamSaved: 'Equipo guardado',
   editTeam: 'Editar equipo',
+  opponentReportEdit: "Editar informe",
   teamLibrary: 'Archivo de equipos',
   noArchivedTeams: 'No se ha encontrado ningún equipo archivado',
   archivedRoster: 'Plantilla archivada',
