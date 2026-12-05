@@ -2138,7 +2138,7 @@ export const en = {
   opponentReportSheet_keys: "Tactical priorities",
   opponentReportSheet_overview: "Overview",
   opponentReportSheet_reception: "Reception / first ball",
-  opponentReportSheet_attackers: "Block and defence",
+  opponentReportSheet_attackers: "Attack directions",
   opponentReportSheet_setter: "Setting distribution",
   opponentReportSheet_zones: "Zone analysis",
   opponentReportSheet_team: "Team",

@@ -2095,7 +2095,7 @@ export const ja = {
   opponentReportSheet_keys: "戦術の優先事項",
   opponentReportSheet_overview: "概要",
   opponentReportSheet_reception: "レセプション／ファーストボール",
-  opponentReportSheet_attackers: "ブロックと守備",
+  opponentReportSheet_attackers: "攻撃方向",
   opponentReportSheet_setter: "トス配分",
   opponentReportSheet_zones: "ゾーン分析",
   opponentReportSheet_team: "チーム",

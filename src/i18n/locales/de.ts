@@ -2097,7 +2097,7 @@ export const de = {
   opponentReportSheet_keys: "Taktische Prioritäten",
   opponentReportSheet_overview: "Überblick",
   opponentReportSheet_reception: "Annahme / erster Ball",
-  opponentReportSheet_attackers: "Block und Abwehr",
+  opponentReportSheet_attackers: "Angriffsrichtungen",
   opponentReportSheet_setter: "Zuspielverteilung",
   opponentReportSheet_zones: "Zonenanalyse",
   opponentReportSheet_team: "Mannschaft",

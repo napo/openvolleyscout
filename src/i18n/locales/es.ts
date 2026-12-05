@@ -2099,7 +2099,7 @@ export const es = {
   opponentReportSheet_keys: "Prioridades tácticas",
   opponentReportSheet_overview: "Resumen",
   opponentReportSheet_reception: "Recepción / primera bola",
-  opponentReportSheet_attackers: "Bloqueo y defensa",
+  opponentReportSheet_attackers: "Direcciones de ataque",
   opponentReportSheet_setter: "Distribución de colocación",
   opponentReportSheet_zones: "Análisis de zonas",
   opponentReportSheet_team: "Equipo",

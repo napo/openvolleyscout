@@ -2099,7 +2099,7 @@ export const ar = {
   opponentReportSheet_keys: "الأولويات التكتيكية",
   opponentReportSheet_overview: "نظرة عامة",
   opponentReportSheet_reception: "الاستقبال / الكرة الأولى",
-  opponentReportSheet_attackers: "الصد والدفاع",
+  opponentReportSheet_attackers: "اتجاهات الهجوم",
   opponentReportSheet_setter: "توزيع الإعداد",
   opponentReportSheet_zones: "تحليل المناطق",
   opponentReportSheet_team: "الفريق",

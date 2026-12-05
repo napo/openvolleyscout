@@ -11,7 +11,7 @@ import { moveReportComponent, reportComponentOrder } from '../model/report-compo
 import { ReportPriorities } from './ReportPriorities';
 import { reportPriorities } from '../model/report-priorities';
 import type { KeySuggestion } from '../model/report-keys';
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { NoteStyleToolbar } from './NoteStyleToolbar';
 import { normalizeNoteStyle } from '../model/note-style';
 import { paragraphAlignOf, setParagraphsAlign, shiftParagraphAlign } from '../model/note-style';
@@ -268,6 +268,33 @@ export function TacticalBoardSheet({
   const [draggedComponent, setDraggedComponent] = useState<OpponentReportComponentId | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const navigatorRef = useRef<HTMLDetailsElement>(null);
+  // Defence drawing on: every attack sheet with one start zone shows the default defence dots at once.
+  const defenseSeedWanted = report.booklet?.includeDefenseDrawing === true && report.booklet?.includeAttackers !== false;
+  useEffect(() => {
+    if (!defenseSeedWanted) return;
+    const targets = activePieces.flatMap((piece) => {
+      if (piece.table || !piece.court) return [];
+      const group = defenseSchemeGroupForCourt(piece.id, piece.court.key, report.attackerViews);
+      return group && !(piece.court.drawing && hasDefenseScheme(piece.court.drawing)) ? [{ piece, court: piece.court, group }] : [];
+    });
+    if (targets.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const defaults = new Map<string, Awaited<ReturnType<typeof loadDefenseSchemeDefault>>>();
+      for (const { group } of targets) {
+        if (!defaults.has(group)) defaults.set(group, await loadDefenseSchemeDefault(group).catch(() => ({ slots: [], objects: [] })));
+      }
+      if (cancelled) return;
+      update((current) => targets.reduce((acc, { piece, court, group }) => {
+        const base = openPieceCourtForEditing(piece, court.key);
+        if (!base) return acc;
+        const next = withDefaultDefenseScheme(base, group, defaults.get(group)!, newDrawingId());
+        return updateBoardPieceEdit(acc, piece.id, (prev) => ({ ...prev, courtDrawings: { ...(prev.courtDrawings ?? {}), [court.key]: next } }));
+      }, current));
+    })();
+    return () => { cancelled = true; };
+  }, [defenseSeedWanted, activePieces, report.attackerViews]);
+
   const components = reportComponentOrder(report).filter(id => id === 'notes' || activePieces.some(piece => piece.sheetId === id));
   const selected = selectedComponent === 'format' || components.includes(selectedComponent) ? selectedComponent : components[0] ?? 'format';
   // "As printed" preview of the sheet notes printed in a box beside the court (Block and defence).

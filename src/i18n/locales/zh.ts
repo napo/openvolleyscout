@@ -2097,7 +2097,7 @@ export const zh = {
   opponentReportSheet_keys: "战术重点",
   opponentReportSheet_overview: "概览",
   opponentReportSheet_reception: "接发球 / 第一攻",
-  opponentReportSheet_attackers: "拦网与防守",
+  opponentReportSheet_attackers: "进攻方向",
   opponentReportSheet_setter: "传球分配",
   opponentReportSheet_zones: "区域分析",
   opponentReportSheet_team: "球队",

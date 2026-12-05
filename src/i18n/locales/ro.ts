@@ -2099,7 +2099,7 @@ export const ro = {
   opponentReportSheet_keys: "Priorități tactice",
   opponentReportSheet_overview: "Privire de ansamblu",
   opponentReportSheet_reception: "Preluare / prima minge",
-  opponentReportSheet_attackers: "Blocaj și apărare",
+  opponentReportSheet_attackers: "Direcții de atac",
   opponentReportSheet_setter: "Distribuția paselor",
   opponentReportSheet_zones: "Analiza zonelor",
   opponentReportSheet_team: "Echipa",

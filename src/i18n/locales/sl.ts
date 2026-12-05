@@ -2097,7 +2097,7 @@ export const sl = {
   opponentReportSheet_keys: "Taktične prednostne naloge",
   opponentReportSheet_overview: "Pregled",
   opponentReportSheet_reception: "Sprejem / prva žoga",
-  opponentReportSheet_attackers: "Blok in obramba",
+  opponentReportSheet_attackers: "Smeri napada",
   opponentReportSheet_setter: "Porazdelitev podaj",
   opponentReportSheet_zones: "Analiza con",
   opponentReportSheet_team: "Ekipa",

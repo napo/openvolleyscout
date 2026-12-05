@@ -2093,7 +2093,7 @@ export const tr = {
   opponentReportSheet_keys: "Taktik öncelikler",
   opponentReportSheet_overview: "Genel bakış",
   opponentReportSheet_reception: "Karşılama / ilk top",
-  opponentReportSheet_attackers: "Blok ve savunma",
+  opponentReportSheet_attackers: "Hücum yönleri",
   opponentReportSheet_setter: "Pas dağılımı",
   opponentReportSheet_zones: "Bölge analizi",
   opponentReportSheet_team: "Takım",

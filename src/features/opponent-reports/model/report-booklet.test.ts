@@ -742,10 +742,10 @@ describe('persistent multilingual priorities',()=>{
   });
   it('makes the block and defence sheet optional',()=>{
     const {report,view}=fixture();
-    expect(buildReportBooklet(report,view,t).pages.some(page=>page.includes('>Block and defence</text>'))).toBe(true);
+    expect(buildReportBooklet(report,view,t).pages.some(page=>page.includes('>Attack directions</text>'))).toBe(true);
     report.booklet={...report.booklet!,includeAttackers:false};
-    expect(buildReportBooklet(report,view,t).pages.some(page=>page.includes('>Block and defence</text>'))).toBe(false);
-    expect(buildReportBooklet(report,view,t,'',{a4:true}).pages.some(page=>page.includes('>Block and defence</text>'))).toBe(false);
+    expect(buildReportBooklet(report,view,t).pages.some(page=>page.includes('>Attack directions</text>'))).toBe(false);
+    expect(buildReportBooklet(report,view,t,'',{a4:true}).pages.some(page=>page.includes('>Attack directions</text>'))).toBe(false);
   });
   it('prints the reaction after a conceded break under the priorities',()=>{
     const {report,view}=fixture();

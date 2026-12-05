@@ -38,7 +38,14 @@ export function BookletSettings({ report, plan, attackers, update }: { report: O
       <label><input type="checkbox" checked={settings.includeAttackers !== false} onChange={(event) => change({ includeAttackers: event.target.checked })} />{t('bookletAttackers')}</label>
       <label className="tactical-booklet-settings__switch">
         <span>{t('bookletDefenseDrawing')}</span>
-        <input type="checkbox" role="switch" disabled={settings.includeAttackers === false} checked={settings.includeDefenseDrawing === true} onChange={(event) => change({ includeDefenseDrawing: event.target.checked })} />
+        <input type="checkbox" role="switch" disabled={settings.includeAttackers === false} checked={settings.includeDefenseDrawing === true} onChange={(event) => update((current) => {
+          const on = event.target.checked;
+          const booklet = { ...DEFAULT_BOOKLET, ...current.booklet, includeDefenseDrawing: on };
+          if (!on) return { ...current, booklet };
+          // Player by player, one card per attack start zone, so each card can hold a defence.
+          const views = current.attackerViews?.length ? current.attackerViews : [{ id: 'all', label: t('opponentReportAttackAll') }];
+          return { ...current, booklet, attackerViews: views.map((entry) => ({ ...entry, splitBy: 'attackZones' as const })) };
+        })} />
         <span className="tactical-booklet-settings__help" tabIndex={0} role="img" aria-label={t('bookletDefenseDrawingHelp')} title={t('bookletDefenseDrawingHelp')}>?</span>
       </label>
     </div>
