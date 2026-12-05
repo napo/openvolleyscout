@@ -1538,9 +1538,9 @@
 
 .tactical-booklet-settings__help { display: inline-flex; align-items: center; justify-content: center; inline-size: 1.25rem; block-size: 1.25rem; border: 1px solid currentColor; border-radius: 50%; font-size: .8rem; font-weight: 700; cursor: help; }
 
-.tactical-booklet-settings__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.tactical-booklet-settings__row { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: .5rem 1.5rem; }
 .tactical-booklet-settings__row > label { margin-block: .6rem; }
-.tactical-booklet-settings__switch { margin-inline-start: auto; }
+.tactical-booklet-settings__switch { margin-inline-start: 0; }
 .tactical-booklet-settings__switch input[role="switch"] { appearance: none; -webkit-appearance: none; inline-size: 2.4rem; block-size: 1.3rem; margin: 0; border-radius: 999px; background: var(--slate-300, #cbd5e1); position: relative; cursor: pointer; transition: background .15s; }
 .tactical-booklet-settings__switch input[role="switch"]::after { content: ''; position: absolute; inset-block-start: .15rem; inset-inline-start: .15rem; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: #fff; transition: transform .15s; }
 .tactical-booklet-settings__switch input[role="switch"]:checked { background: var(--primary-color, #0f766e); }
