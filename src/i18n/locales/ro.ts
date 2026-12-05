@@ -2959,6 +2959,8 @@ export const ro = {
   bookletBase: "Format de bază",
   bookletServe: "Cum servesc (servanții principali pe o pagină)",
   bookletZones: "Analiza zonelor (după preluare și în tranziție)",
+  bookletDefenseDrawing: "Activează desenarea poziționării noastre în apărare",
+  bookletDefenseDrawingHelp: "Pentru a o activa mai târziu, mergi la \"Configurează vederi direcții de atac\" și alege desene separate pe zonă.",
   bookletAttackTextOnly: "Atacanți: doar descriere, fără desen",
   bookletAttackTextOnlyHelp: "Șase grafice de atac pe pagină, pe două coloane și trei rânduri, cu descriere sub fiecare teren. Selectează jucătorii prezentați doar în text, ordonați de la cele mai puține atacuri. Statisticile și direcțiile disponibile rămân în descriere.",
   bookletBoardExtras: "Extra: fișe adăugate raportului",

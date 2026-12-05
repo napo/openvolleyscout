@@ -2998,6 +2998,8 @@ export const it = {
   bookletBase: "Formato di base",
   bookletServe: "Come battono (battitori principali in una pagina)",
   bookletZones: "Analisi zone (dopo ricezione e in transizione)",
+  bookletDefenseDrawing: "Abilita il disegno della nostra disposizione in difesa",
+  bookletDefenseDrawingHelp: "Se vuoi abilitarlo più tardi vai su \"Configura viste direzioni di attacco\" e scegli disegni separati per zona.",
   bookletAttackTextOnly: "Attaccanti: solo descrizione, senza disegno",
   bookletAttackTextOnlyHelp: "Sei grafici di attacco per pagina, su due colonne e tre righe, con descrizione sotto ogni campo. Seleziona chi riportare solo nel testo: l'elenco è ordinato dal minor numero di attacchi. Le statistiche e le direzioni disponibili restano nella descrizione.",
   bookletBoardExtras: "Extra: schede aggiunte al report",

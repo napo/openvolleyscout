@@ -364,6 +364,7 @@ export function TacticalBoardSheet({
     const group = defenseSchemeGroupForCourt(piece.id, court.key, report.attackerViews);
     if (!group) return null;
     const exists = Boolean(court.drawing && hasDefenseScheme(court.drawing));
+    if (!exists && report.booklet?.includeDefenseDrawing !== true) return null;
     const label = t(exists ? 'opponentReportBoardDefenseEdit' : 'opponentReportBoardDefenseDraw');
     const draw = async () => {
       if (!exists) {

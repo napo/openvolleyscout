@@ -280,6 +280,8 @@ export interface OpponentReportBooklet {
   printTheme?: { id: 'ovs' | 'ovs-blue' | 'club' | 'black-white' | 'high-contrast'; club?: { primary: string; accent: string } };
   /** "Block and defence" attack-direction sheet; included unless false. */
   includeAttackers?: boolean;
+  /** Offers the "draw our defence positions" button on the sheets of the report; off unless true. */
+  includeDefenseDrawing?: boolean;
   /** Legacy switch: charts for every setter. Read only while setterChartKeys is absent. */
   includeSecondSetter: boolean;
   /** Setters (ReportPlayer.key) printed with charts; the others as text. Absent = the setter with most touches. */

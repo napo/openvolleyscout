@@ -2957,6 +2957,8 @@ export const sl = {
   bookletBase: "Osnovna oblika",
   bookletServe: "Kako servirajo (glavni serverji na eni strani)",
   bookletZones: "Analiza con (po sprejemu in v tranziciji)",
+  bookletDefenseDrawing: "Omogoči risanje naše postavitve v obrambi",
+  bookletDefenseDrawingHelp: "Če jo želiš omogočiti pozneje, odpri \"Nastavi poglede smeri napada\" in izberi ločene risbe po coni.",
   bookletAttackTextOnly: "Napadalci: samo opis, brez risbe",
   bookletAttackTextOnlyHelp: "Šest napadalnih prikazov na stran v dveh stolpcih in treh vrsticah, z opisom pod vsakim igriščem. Izberi igralce samo za besedilni opis, razvrščene od najmanjšega števila napadov. Razpoložljiva statistika in smeri ostanejo v opisu.",
   bookletBoardExtras: "Dodatno: dodani listi poročila",

@@ -2998,6 +2998,8 @@ export const en = {
   bookletBase: "Base format",
   bookletServe: "How they serve (main servers on one page)",
   bookletZones: "Zone analysis (after reception and in transition)",
+  bookletDefenseDrawing: "Enable drawing of our defence positions",
+  bookletDefenseDrawingHelp: "To enable it later, go to \"Configure attack direction views\" and choose separate drawings per zone.",
   bookletAttackTextOnly: "Attackers: text only, without charts",
   bookletAttackTextOnlyHelp: "Six attack charts per page in two columns and three rows, with a description below each court. Select players to describe in text only, ordered from the fewest attacks. Available statistics and directions remain in the description.",
   bookletBoardExtras: "Extra: added report sheets",

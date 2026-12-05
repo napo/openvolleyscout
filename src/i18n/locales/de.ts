@@ -2957,6 +2957,8 @@ export const de = {
   bookletBase: "Basisformat",
   bookletServe: "So schlagen sie auf (Hauptaufschläger auf einer Seite)",
   bookletZones: "Zonenanalyse (nach Annahme und in Transition)",
+  bookletDefenseDrawing: "Zeichnen unserer Abwehraufstellung aktivieren",
+  bookletDefenseDrawingHelp: "Zum späteren Aktivieren öffnen Sie \"Angriffsrichtungs-Ansichten konfigurieren\" und wählen getrennte Zeichnungen pro Zone.",
   bookletAttackTextOnly: "Angreifer: nur Beschreibung, ohne Grafik",
   bookletAttackTextOnlyHelp: "Sechs Angriffsgrafiken pro Seite in zwei Spalten und drei Zeilen, mit Beschreibung unter jedem Feld. Wähle Spieler für eine reine Textbeschreibung, nach aufsteigender Angriffszahl geordnet. Vorhandene Statistiken und Richtungen bleiben im Text.",
   bookletBoardExtras: "Extra: hinzugefügte Berichtsblätter",

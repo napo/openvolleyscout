@@ -2957,6 +2957,8 @@ export const zh = {
   bookletBase: "基础格式",
   bookletServe: "发球特点（主要发球员一页）",
   bookletZones: "区域分析（接发球后与防守反击）",
+  bookletDefenseDrawing: "启用绘制我方防守站位",
+  bookletDefenseDrawingHelp: "以后如需启用，请前往“配置进攻方向视图”，并选择按区域分别绘制。",
   bookletAttackTextOnly: "攻手：仅文字说明，不显示图示",
   bookletAttackTextOnlyHelp: "每页以两列三行显示六名球员的进攻图，每个场地下方附说明。列表按进攻次数从少到多排序，请选择仅用文字说明的球员。已有统计和进攻方向仍保留在说明中。",
   bookletBoardExtras: "附加：报告中添加的页面",

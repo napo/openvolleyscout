@@ -2959,6 +2959,8 @@ export const es = {
   bookletBase: "Formato base",
   bookletServe: "Cómo sacan (sacadores principales en una página)",
   bookletZones: "Análisis de zonas (tras recepción y en transición)",
+  bookletDefenseDrawing: "Activar el dibujo de nuestra posición en defensa",
+  bookletDefenseDrawingHelp: "Para activarlo más tarde, ve a \"Configurar vistas de dirección de ataque\" y elige dibujos separados por zona.",
   bookletAttackTextOnly: "Atacantes: solo descripción, sin gráfico",
   bookletAttackTextOnlyHelp: "Seis gráficos de ataque por página, en dos columnas y tres filas, con descripción debajo de cada campo. Elige jugadores para describir solo con texto, ordenados de menor a mayor número de ataques. Las estadísticas y direcciones disponibles se conservan en la descripción.",
   bookletBoardExtras: "Extra: fichas añadidas al informe",

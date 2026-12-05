@@ -2938,6 +2938,8 @@ export const ja = {
   bookletBase: "基本形式",
   bookletServe: "サーブの傾向(主なサーバーを1ページに)",
   bookletZones: "ゾーン分析（レセプション後とトランジション）",
+  bookletDefenseDrawing: "自チームのディフェンス配置の描画を有効にする",
+  bookletDefenseDrawingHelp: "後で有効にするには、「攻撃方向ビューを設定」を開き、ゾーンごとに別の図を選んでください。",
   bookletAttackTextOnly: "アタッカー：図なし、説明のみ",
   bookletAttackTextOnlyHelp: "1ページに攻撃図を2列3行で6人分表示し、各コートの下に説明を配置します。攻撃数の少ない順に並ぶ一覧から、文章のみで記載する選手を選んでください。記録済みの統計と攻撃方向は説明に残ります。",
   bookletBoardExtras: "追加：レポートに追加したページ",

@@ -1535,3 +1535,5 @@
 .opponent-report__team-box {
   margin-bottom: 0;
 }
+
+.tactical-booklet-settings__help { display: inline-flex; align-items: center; justify-content: center; inline-size: 1.25rem; block-size: 1.25rem; border: 1px solid currentColor; border-radius: 50%; font-size: .8rem; font-weight: 700; cursor: help; }

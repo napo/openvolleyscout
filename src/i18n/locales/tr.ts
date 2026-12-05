@@ -2953,6 +2953,8 @@ export const tr = {
   bookletBase: "Temel biçim",
   bookletServe: "Nasıl servis atıyorlar (ana servisçiler tek sayfada)",
   bookletZones: "Bölge analizi (manşetten sonra ve geçişte)",
+  bookletDefenseDrawing: "Savunma dizilişimizi çizmeyi etkinleştir",
+  bookletDefenseDrawingHelp: "Daha sonra etkinleştirmek için \"Hücum yönü görünümlerini yapılandır\" bölümüne gidip bölge başına ayrı çizimler seçin.",
   bookletAttackTextOnly: "Hücumcular: çizim olmadan yalnızca açıklama",
   bookletAttackTextOnlyHelp: "Sayfa başına iki sütun ve üç satırda altı hücum grafiği, her sahanın altında açıklama. Yalnızca metinle açıklanacak oyuncuları seçin; liste en az hücumdan başlayarak sıralanır. Mevcut istatistikler ve yönler açıklamada kalır.",
   bookletBoardExtras: "Ek: rapora eklenen sayfalar",
