@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.65.1 - 2026-12-05
+
+### Fixed
+- Opponent reports: in the list of reports the button now says "Edit report" instead of "Edit team", because it opens the report and not the team.
+
 ## 0.65.0 - 2026-12-05
 
 ### Added
