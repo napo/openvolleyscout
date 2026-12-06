@@ -778,6 +778,97 @@ describe('buildRecommendation: a clear best start', () => {
     expect(keysOf(result.alternative?.reasons ?? [])).toEqual(['matchup.diagnosis.reason.winProbability', 'matchup.diagnosis.reason.phaseBalance']);
   });
 
+  it('among several phases that gain, names the one with the largest gain in expected rallies, wherever it comes in the set', () => {
+    // Two average teams, start P1 against start P6. Four reception phases of A change in the first start (baseline 60):
+    //   P6 (index 1):  2 rallies at 80 -> 2 x 0.20 = 0.40      P5 (index 2): 12 rallies at 67 -> 12 x 0.07 = 0.84
+    //   P3 (index 4):  1 rally at 95  -> 1 x 0.35 = 0.35       P2 (index 5): 20 rallies at 63 -> 20 x 0.03 = 0.60
+    // P5 gains most: it is neither the first nor the last of the four in the set, has neither the highest success
+    // value (P3) nor the most rallies (P2).
+    const evenA = team({ prefix: 'a' }, exact);
+    const evenB = team({ prefix: 'b' }, exact);
+    const evaluations = starts(evenA, evenB);
+    expect([evaluations[0].ra0, evaluations[1].ra0]).toEqual([0, 1]);
+    const visits: Partial<Record<RotationIndex, number>> = { 1: 2, 2: 12, 4: 1, 5: 20 };
+    const success: Partial<Record<RotationIndex, number>> = { 1: 80, 2: 67, 4: 95, 5: 63 };
+    const subject = crafted(withPhases(evaluations[0], (phase) => (phase.aServes || visits[phase.ra] === undefined
+      ? {}
+      : { visits: visits[phase.ra], successA: success[phase.ra] })), { winProbA: 0.56 });
+    const other = crafted(withPhases(evaluations[1], (phase) => (phase.aServes || visits[phase.ra] === undefined
+      ? {}
+      : { visits: visits[phase.ra] })), { winProbA: 0.5 });
+    // The reception phases of A come in rotation order from the start: P1, P6, P5, P4, P3, P2.
+    expect(subject.analysis.phases.filter((phase) => !phase.aServes).map((phase) => phase.ra)).toEqual([0, 1, 2, 3, 4, 5]);
+    const result = buildRecommendation({ evaluations: [subject, other], params: exact, profileA: evenA, profileB: evenB });
+    expect(result.recommended?.ra0).toBe(0);
+    expect(result.recommended?.reasons.map((reason) => reason.key)).toEqual([
+      'matchup.diagnosis.reason.winProbability',
+      'matchup.diagnosis.reason.phaseGain',
+    ]);
+    // Starting from P1, P5 of A receives from P5 of B (two side-outs later for both); starting from P6, from P6 of B.
+    expect(result.recommended?.reasons[1]).toEqual({
+      key: 'matchup.diagnosis.reason.phaseGain',
+      tone: 'pro',
+      params: {
+        start: 1, otherStart: 6, setterPosition: 5, side: 'cp',
+        opponentSetterPosition: 5, success: 67, n: 12,
+        otherOpponentSetterPosition: 6, otherSuccess: 60, otherN: 12,
+      },
+    });
+  });
+
+  it('says that the weak reception rotation of A is played less often, and only when it costs at least a quarter of a rally less', () => {
+    // A (rates only, no players) sides out 30% in P5 (index 2) and 60% elsewhere; B is an average team, so P5 of A
+    // receives at 30 from any rotation of B (baseline 60). In the first start that phase is played 2 times, in the
+    // other 8 times: it costs 2 x 0.30 = 0.6 rallies instead of 8 x 0.30 = 2.4. Every other phase is the same in both.
+    const weakA = team({ prefix: 'a', cp: [0.6, 0.6, 0.3, 0.6, 0.6, 0.6], byPlayer: false }, exact);
+    const evenB = team({ prefix: 'b' }, exact);
+    const evaluations = starts(weakA, evenB);
+    expect([evaluations[0].ra0, evaluations[1].ra0]).toEqual([0, 1]);
+    const isWeakPhase = (phase: MatchupPhase): boolean => phase.ra === 2 && !phase.aServes;
+    const withWeakVisits = (evaluation: StartEvaluation, weakVisits: number, winProbA: number): StartEvaluation =>
+      crafted(withPhases(evaluation, (phase) => ({ visits: isWeakPhase(phase) ? weakVisits : 5 })), { winProbA });
+    const subject = withWeakVisits(evaluations[0], 2, 0.56);
+    const other = withWeakVisits(evaluations[1], 8, 0.5);
+    expect(subject.analysis.phases.find(isWeakPhase)).toMatchObject({ successA: 30, baseline: 60 });
+    expect(other.analysis.phases.find(isWeakPhase)).toMatchObject({ successA: 30, baseline: 60 });
+
+    const result = buildRecommendation({ evaluations: [subject, other], params: exact, profileA: weakA, profileB: evenB });
+    expect(result.recommended?.ra0).toBe(0);
+    expect(result.recommended?.reasons.map((reason) => reason.key)).toEqual([
+      'matchup.diagnosis.reason.winProbability',
+      'matchup.diagnosis.reason.weakRotationPhase',
+    ]);
+    expect(result.recommended?.reasons[1]).toEqual({
+      key: 'matchup.diagnosis.reason.weakRotationPhase',
+      tone: 'pro',
+      params: {
+        start: 1, otherStart: 6, setterPosition: 5, cp: 30,
+        opponentSetterPosition: 5, success: 30, n: 2,
+        otherOpponentSetterPosition: 6, otherSuccess: 30, otherN: 8,
+      },
+    });
+    // The other start plays the weak rotation more: it cannot give that reason, nor any phase that gains.
+    expect(keysOf(result.alternative?.reasons ?? [])).toEqual(['matchup.diagnosis.reason.winProbability', 'matchup.diagnosis.reason.phaseBalance']);
+
+    // 2 rallies against 2.6: 0.6 x 0.30 = 0.18 rallies less, under a quarter of a rally. Nothing is said.
+    const nearly = buildRecommendation({
+      evaluations: [subject, withWeakVisits(evaluations[1], 2.6, 0.5)], params: exact, profileA: weakA, profileB: evenB,
+    });
+    expect(keysOf(nearly.recommended?.reasons ?? [])).toEqual(['matchup.diagnosis.reason.winProbability', 'matchup.diagnosis.reason.phaseBalance']);
+    // 2 rallies against 3: 1 x 0.30 = 0.30 rallies less. Said.
+    const enough = buildRecommendation({
+      evaluations: [subject, withWeakVisits(evaluations[1], 3, 0.5)], params: exact, profileA: weakA, profileB: evenB,
+    });
+    expect(find(enough.recommended?.reasons ?? [], 'matchup.diagnosis.reason.weakRotationPhase')?.params).toMatchObject({ n: 2, otherN: 3 });
+
+    // The same number of rallies, but against a rotation of B it handles better (45 instead of 30): 8 x 0.15 = 1.2 rallies less.
+    const easier = withPhases(withWeakVisits(evaluations[0], 8, 0.56), (phase) => (isWeakPhase(phase) ? { successA: 45 } : {}));
+    const byMatchup = buildRecommendation({ evaluations: [easier, other], params: exact, profileA: weakA, profileB: evenB });
+    expect(find(byMatchup.recommended?.reasons ?? [], 'matchup.diagnosis.reason.weakRotationPhase')?.params).toMatchObject({
+      setterPosition: 5, cp: 30, success: 45, n: 8, otherSuccess: 30, otherN: 8,
+    });
+  });
+
   it('does not depend on the order of the evaluations and is deterministic', () => {
     const { evaluations, result } = recommend(A, B);
     const reversed = buildRecommendation({ evaluations: [...evaluations].reverse(), params: exact, profileA: A, profileB: B });

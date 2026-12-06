@@ -342,6 +342,24 @@ describe('analyzeMatchup: probability, visits, phases', () => {
     expect(goodReceiver.phases[1]).toMatchObject({ aServes: false, successA: 70, baseline: 60, outcome: 'positive' });
   });
 
+  it('the baseline of a serving phase is 1 - m also when the opponent sides out above m', () => {
+    // B sides out 70% in every rotation, A is an average team. When A serves B wins 70% of the rallies, A 30%:
+    // 10 points under what an average team does on serve (40%), not level with "1 - side-out average of B" (30%).
+    const goodReceiverB = team({ prefix: 'b', cp: 0.7 });
+    expect(goodReceiverB.cpAverage).toBeCloseTo(0.7, 12);
+    const analysis = analyze(evenA, goodReceiverB, 0, 0, true);
+    for (const phase of analysis.phases) {
+      expect(phase.baseline).toBe(phase.aServes ? 40 : 60);
+      expect(phase.successA).toBe(phase.aServes ? 30 : 60);
+      expect(phase.outcome).toBe(phase.aServes ? 'negative' : 'neutral');
+    }
+    expect(find(analysis.phases[0].messages, 'matchup.phase.bp.below')).toMatchObject({ tone: 'con', params: { success: 30, baseline: 40, delta: -10 } });
+    // And when B serves well (wins 50% of its served rallies) A is judged against m where it receives.
+    const goodServerB = analyze(evenA, team({ prefix: 'b', bp: 0.5 }), 0, 0, true);
+    expect(goodServerB.phases[0]).toMatchObject({ aServes: true, successA: 40, baseline: 40, outcome: 'neutral' });
+    expect(goodServerB.phases[1]).toMatchObject({ aServes: false, successA: 50, baseline: 60, outcome: 'negative' });
+  });
+
   it('phases follow phaseSequence and carry the title data, with BP for the server and CP for the receiver', () => {
     const analysis = analyze(uneven, other, 3, 0, false, { names: { A: 'Home', B: 'Guests' } });
     const steps = phaseSequence(3, 0, false);
@@ -403,6 +421,28 @@ describe('analyzeMatchup: probability, visits, phases', () => {
     const mixed = analyze(receiver, evenB, 0, 0, true);
     expect(mixed.phases[0].reliability).toEqual({ level: 'low', rallies: 5 }); // A serves: 5 of A, 20 of B
     expect(mixed.phases[1].reliability).toEqual({ level: 'high', rallies: 20 }); // A receives: 30 of A, 20 of B
+  });
+
+  it('the reliability reads the received rallies of the opponent when A serves, its served rallies when A receives', () => {
+    // A: 30 received and 30 served rallies in each rotation. B: 5 received and 30 served.
+    const A = team({ prefix: 'a', rallies: 30 });
+    const fewReceived = team({ prefix: 'b', rallies: (_, serving) => (serving ? 30 : 5) });
+    expect(fewReceived.rotations[0]).toMatchObject({ cpRallies: 5, bpRallies: 30 });
+    for (const phase of analyze(A, fewReceived, 0, 0, true).phases) {
+      // A serves: 30 served of A against 5 received of B. A receives: 30 against 30.
+      expect(phase.reliability).toEqual(phase.aServes ? { level: 'low', rallies: 5 } : { level: 'high', rallies: 30 });
+    }
+    // The other way round: B has 30 received and 5 served.
+    const fewServed = team({ prefix: 'b', rallies: (_, serving) => (serving ? 5 : 30) });
+    for (const phase of analyze(A, fewServed, 0, 0, true).phases) {
+      expect(phase.reliability).toEqual(phase.aServes ? { level: 'high', rallies: 30 } : { level: 'low', rallies: 5 });
+    }
+    // And the same for A alone, against a B with 30 and 30.
+    const B = team({ prefix: 'b', rallies: 30 });
+    const aFewReceived = team({ prefix: 'a', rallies: (_, serving) => (serving ? 30 : 5) });
+    for (const phase of analyze(aFewReceived, B, 0, 0, true).phases) {
+      expect(phase.reliability).toEqual(phase.aServes ? { level: 'high', rallies: 30 } : { level: 'low', rallies: 5 });
+    }
   });
 
   it('the share of rallies on small samples is weighted with the visits of the phases', () => {
@@ -678,6 +718,39 @@ describe('positions after the exchange at the net', () => {
     }
   });
 
+  it('reads the net places from the most frequent front row also when its lineups have an unknown back-row player', () => {
+    // P1 of A (index 0), 40 rallies. Front row aOH1-aMB2-aOPP in 24 of them (60%), always with position 6
+    // unknown; front row aOH3-aMB2-aOPP in 16 (40%), six known: the only fully known lineup of the rotation.
+    const players: MatchupPlayers = { ...playersOf('a'), aOH3: { key: 'aOH3', jersey: '3', role: 'outside' } };
+    const usualFront = ['aS', 'aOH1', 'aMB2', 'aOPP', 'aOH2', null];
+    const otherFront = ['aS', 'aOH3', 'aMB2', 'aOPP', 'aOH2', 'aMB1'];
+    const variants = [otherFront, otherFront, usualFront, usualFront, usualFront];
+    let order = 0;
+    const rallies = teamRallies({ prefix: 'a' }).map((rally): TeamRally => {
+      if (rally.rotation !== 0) return rally;
+      order += 1;
+      return { ...rally, lineup: variants[order % variants.length] };
+    });
+    const A = buildTeamProfile(rallies, players, params);
+    expect(A.rotations[0].frontRows.map((frontRow) => [frontRow.playerKeys, frontRow.frequency, frontRow.rallies])).toEqual([
+      [['aMB2', 'aOH1', 'aOPP'], 60, 24],
+      [['aMB2', 'aOH3', 'aOPP'], 40, 16],
+    ]);
+    for (const aFirst of [true, false]) {
+      const analysis = analyze(A, evenB, 0, 0, aFirst);
+      const phases = analysis.phases.filter((entry) => entry.ra === 0);
+      expect(phases.length).toBeGreaterThan(0);
+      for (const phase of phases) {
+        expect(phase.sides.A.net[4]).toEqual({ playerKey: 'aOH1', role: 'outside' });
+        expect(phase.pairs.map((pair) => pair.aKey)).toEqual(['aOH1', 'aMB2', 'aOPP']);
+        expect(phase.sides.A.slots.map((slot) => slot.playerKey)).toEqual(['aS', 'aOH1', 'aMB2', 'aOPP', 'aOH2', null]);
+      }
+      const attackers = analysis.keyEncounters.flatMap((encounter) => (encounter.kind === 'attackerVsBlocker' ? [encounter.attackerKey, encounter.blockerKey] : []));
+      expect(attackers).toContain('aOH1');
+      expect(attackers).not.toContain('aOH3');
+    }
+  });
+
   it('each team reads its own system: role sequence and schemes are not shared', () => {
     // Two teams with lineups but no player roles. A plays the usual order (setter, outside, middle, opposite ...),
     // B the other one (setter, middle, outside, opposite, middle, outside): same players, other places at the net.
@@ -945,6 +1018,29 @@ describe('reception and serve sentences: who they are about and whether they are
     expect(find(messages, 'matchup.phase.serveDuel.ownEdge')).toMatchObject({
       tone: 'pro',
       params: { serverKey: 'aS', serverEfficiency: 75, teamServeEfficiency: 54.2, receptionEfficiency: 50, teamReceptionEfficiency: 91.7 },
+    });
+  });
+
+  it('the same when B serves: its server against the serve of B, the reception of A against the reception of A', () => {
+    // B: the server of P1 at 75%, the others at 50% (team 54.2%). A: every server at 100%, and a reception of 50%
+    // everywhere (level with its team). Next to the serve of A the server of B would be weak.
+    const strongServers = team({ prefix: 'a', serve: () => '#+' });
+    const oneGoodServer = team({ prefix: 'b', serve: (rotation) => (rotation === 0 ? '###-' : '#-') });
+    const served = phaseMessages(strongServers, oneGoodServer, 2, 0, false);
+    expect(serveAndReceptionKeys(served)).toEqual(['matchup.phase.serve.opponentStrong']);
+    expect(find(served, 'matchup.phase.serve.opponentStrong')).toMatchObject({
+      tone: 'con',
+      params: { serverKey: 'bS', efficiency: 75, teamEfficiency: 54.2 },
+    });
+    // A: receives at 100%, but in P5 (index 2) at 50% (team 91.7%). B receives nothing (0%), and its servers are
+    // all at 50% (level with their team). Next to the reception of B the 50% of A would be good.
+    const oneWeakReception = team({ prefix: 'a', reception: (rotation) => (rotation === 2 ? '#-' : '#+') });
+    const noReception = team({ prefix: 'b', reception: () => '-' });
+    const received = phaseMessages(oneWeakReception, noReception, 2, 0, false);
+    expect(serveAndReceptionKeys(received)).toEqual(['matchup.phase.reception.ownWeak']);
+    expect(find(received, 'matchup.phase.reception.ownWeak')).toMatchObject({
+      tone: 'con',
+      params: { aSetterPosition: 5, efficiency: 50, teamEfficiency: 91.7 },
     });
   });
 });

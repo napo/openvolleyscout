@@ -130,7 +130,8 @@ export interface RotationProfile extends SkillProfile {
   /**
    * The usual six of the rallies the team serves, and of those it receives: the back row is not
    * the same (the libero is off court while the middle serves and on court when the team
-   * receives). Each falls back to `usualLineup` when that side has no lineup with the usual front row.
+   * receives). Each falls back to `usualLineup` when that side has no fully known lineup with the usual
+   * front row.
    */
   usualLineupServing: UsualLineup | null;
   usualLineupReceiving: UsualLineup | null;
@@ -460,9 +461,10 @@ function frontRowsOf(tally: RotationTally): FrontRowFrequency[] {
 
 /**
  * The most frequent lineup of a tally (same count: the lower key). With `frontRowKey`, only the
- * lineups that have that front row are looked at. The frequency is always on every rally of the tally.
+ * lineups that have that front row are looked at. The frequency is on `rallies`: every rally of
+ * the tally, unless the caller counts on a wider set.
  */
-function mostFrequentLineup(tallies: LineupTallies, frontRowKey?: string): UsualLineup | null {
+function mostFrequentLineup(tallies: LineupTallies, frontRowKey?: string, rallies: number = tallies.rallies): UsualLineup | null {
   let best: LineupTally | null = null;
   let bestKey = '';
   for (const [key, entry] of tallies.lineups) {
@@ -472,7 +474,7 @@ function mostFrequentLineup(tallies: LineupTallies, frontRowKey?: string): Usual
       bestKey = key;
     }
   }
-  return best ? { slots: [...best.slots], frequency: percentOf(best.rallies, tallies.rallies), rallies: best.rallies } : null;
+  return best ? { slots: [...best.slots], frequency: percentOf(best.rallies, rallies), rallies: best.rallies } : null;
 }
 
 /**
@@ -480,6 +482,10 @@ function mostFrequentLineup(tallies: LineupTallies, frontRowKey?: string): Usual
  * (frontRows[0]), and the six are the most frequent lineup that has it. Counting whole lineups
  * alone would let a less frequent front row win whenever the back row of the usual one changes
  * (another libero, a back-row substitution, several matches).
+ *
+ * Front rows are counted on every lineup with positions 2, 3 and 4 known, so the most frequent
+ * one may be seen only in lineups with an unknown back-row player: the usual lineup is then the
+ * most frequent of those, unknown slot included, never a full six with another front row.
  */
 function usualLineupsOf(
   tally: RotationTally,
@@ -488,9 +494,12 @@ function usualLineupsOf(
   const topFrontRow = frontRows.length > 0 ? frontRowKeyOf(frontRows[0].playerKeys) : undefined;
   const withTopFrontRow = (tallies: LineupTallies): UsualLineup | null =>
     (topFrontRow === undefined ? null : mostFrequentLineup(tallies, topFrontRow));
+  // A partly known lineup is counted on every rally of the rotation that has a lineup.
+  const lineupRallies = tally.fullLineups.rallies + tally.partialLineups.rallies;
+  // Every lineup with a known front row has a place in `frontRows`, so the last step is reached
+  // only when no rally of the rotation has its front row known (then no lineup is full either).
   const usualLineup = withTopFrontRow(tally.fullLineups)
-    ?? mostFrequentLineup(tally.fullLineups)
-    ?? mostFrequentLineup(tally.partialLineups);
+    ?? mostFrequentLineup(tally.partialLineups, topFrontRow, lineupRallies);
   return {
     usualLineup,
     usualLineupServing: withTopFrontRow(tally.fullLineupsBySide.serving) ?? usualLineup,
@@ -554,9 +563,10 @@ function serverOf(tally: RotationTally, players: MatchupPlayers, params: Matchup
  *   row player are skipped, the frequency is on the others.
  * - Usual lineup: among the lineups with all six positions known, the most frequent one that has
  *   the most frequent front row (frequency on the rallies with six known positions); when no full
- *   lineup has that front row, the most frequent full lineup; only when the rotation has no full
- *   lineup at all, the most frequent partly known one. usualLineupServing / usualLineupReceiving
- *   are the same thing on the served / received rallies alone, and fall back to the usual lineup.
+ *   lineup has that front row, the most frequent partly known lineup that has it (frequency on
+ *   every rally with a lineup); when no front row is known at all, the most frequent partly
+ *   known lineup. usualLineupServing / usualLineupReceiving are the same thing on the full
+ *   lineups of the served / received rallies alone, and fall back to the usual lineup.
  * - Server: the most frequent zone-1 player when the team serves in the rotation; without lineups
  *   the player recorded serving most; last, zone 1 of any rally of the rotation (liberos excluded).
  * - Actions with no player key count for the team indicators, never for a player.

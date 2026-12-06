@@ -11,7 +11,8 @@
 //   a derived point for a rally closed by its terminal touch alone, the libero already on court
 //   at the start of a live-scouted set, red cards and manual corrections). Rotation, lineup,
 //   serving flag and score of a record therefore always tell the same story;
-// - side-out vs transition attacks: classifyAttackPrecedingContext, plus who serves the rally;
+// - side-out vs transition attacks: classifyAttackPrecedingContext, plus who serves the rally and
+//   what the team itself did earlier in it (see attackPhaseOf);
 // - player keys: toReportPlayer (same athlete in several matches = same key, like the reports);
 // - roles: the libero flag first, then roster role and lineupRoles of the starting lineups.
 //
@@ -152,29 +153,38 @@ function knownRotation(rally: RallyStats, side: TeamSide, court: RallyCourt | un
   return position ? rotationIndexFromSetterPosition(position) : null;
 }
 
+/** What is known about an attack of the team from the touches recorded before it in the rally. */
+interface AttackSituation {
+  /** The answer of the app's classifier, when it has one. */
+  context: 'receive' | 'dig' | undefined;
+  teamServes: boolean;
+  /** The touch of the team right before the attack (sets and covers skipped) is a freeball. */
+  afterFreeball: boolean;
+  /** The team has blocked earlier in the rally. */
+  afterOwnBlock: boolean;
+  /** The previous attack of the team in the rally, with the phase it was given; null for its first attack. */
+  previousAttack: { evaluation?: string; phase: AttackPhase | undefined } | null;
+}
+
 /**
  * Side-out or transition. The team that serves never plays a first ball, so all of its attacks
  * are in transition, whatever touches were recorded. For the team that receives the app's
- * classifier decides (attack after the reception = side-out, after a dig = transition), with two
- * additions for rallies where the touches in between were not recorded (one-team scouting
- * records no dig and no opponent play):
- * - a later attack of the team that the classifier still calls a first ball is in transition,
- *   unless the attack before it was blocked back for a new attack ("!"), which the app counts as
- *   the same possession;
- * - with no answer from the classifier, the attack is in transition when it follows a freeball
- *   of the team or when the team has already attacked in the rally.
+ * classifier decides (attack after the reception = side-out, after a dig = transition), with
+ * the additions needed when the touches in between were not recorded (one-team scouting records
+ * no dig and no opponent play, so the classifier sees one long possession):
+ * - an attack after a dig or after a freeball, and every attack once the team has blocked, is in
+ *   transition: each of the three says that the opponent has played the ball over;
+ * - an attack that follows one blocked back for a new attack ("!") is the same possession, as
+ *   the app counts it, and keeps the phase of that attack, whichever it was;
+ * - any other later attack of the team is in transition: the ball has been to the other side;
+ * - a first attack is a side-out only when the classifier says so, else it has no phase.
  */
-function attackPhaseOf(
-  context: 'receive' | 'dig' | undefined,
-  teamServes: boolean,
-  afterFreeball: boolean,
-  /** Evaluation of the previous attack of the team in the rally; null when this is its first attack. */
-  previousAttack: { evaluation?: string } | null,
-): AttackPhase | undefined {
+function attackPhaseOf(situation: AttackSituation): AttackPhase | undefined {
+  const { context, teamServes, afterFreeball, afterOwnBlock, previousAttack } = situation;
   if (teamServes) return 'transition';
-  if (context === 'dig') return 'transition';
-  if (context === 'receive') return previousAttack !== null && previousAttack.evaluation !== '!' ? 'transition' : 'side_out';
-  return afterFreeball || previousAttack !== null ? 'transition' : undefined;
+  if (context === 'dig' || afterFreeball || afterOwnBlock) return 'transition';
+  if (previousAttack !== null) return previousAttack.evaluation === '!' ? previousAttack.phase : 'transition';
+  return context === 'receive' ? 'side_out' : undefined;
 }
 
 function sortTouches(touches: readonly BallTouch[]): BallTouch[] {
@@ -265,17 +275,25 @@ export function teamRalliesOfMatch(
     const sorted = sortTouches(rally.touches);
     const contexts = classifyAttackPrecedingContext(rally);
     const actions: MatchupAction[] = [];
-    let previousAttack: { evaluation?: string } | null = null;
+    let previousAttack: AttackSituation['previousAttack'] = null;
+    let afterOwnBlock = false;
     sorted.forEach((touch, index) => {
       if (touch.teamSide !== side || !SKILLS.has(touch.skill)) return;
       const action: MatchupAction = { skill: touch.skill as MatchupSkill };
       const playerKey = scouted ? keyOf(touch.playerId) : undefined;
       if (playerKey) action.playerKey = playerKey;
       if (touch.evaluation && EVALUATIONS.has(touch.evaluation)) action.evaluation = touch.evaluation as EvaluationSymbol;
+      if (touch.skill === 'block') afterOwnBlock = true;
       if (touch.skill === 'attack') {
-        const phase = attackPhaseOf(contexts.get(touch.id), serving, followsFreeball(sorted, index), previousAttack);
+        const phase = attackPhaseOf({
+          context: contexts.get(touch.id),
+          teamServes: serving,
+          afterFreeball: followsFreeball(sorted, index),
+          afterOwnBlock,
+          previousAttack,
+        });
         if (phase) action.attackPhase = phase;
-        previousAttack = { evaluation: touch.evaluation };
+        previousAttack = { evaluation: touch.evaluation, phase };
       }
       actions.push(action);
     });

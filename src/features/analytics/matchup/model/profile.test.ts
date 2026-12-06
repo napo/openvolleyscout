@@ -434,6 +434,73 @@ describe('front rows and usual lineup', () => {
     expect(p1.usualLineupReceiving).toEqual({ slots: usualFront('5', 'L'), frequency: 50, rallies: 20 });
   });
 
+  it('the most frequent front row counts also when it is seen only in lineups with an unknown back-row player', () => {
+    // 100 rallies of P1. Front row 7-11-3 in 60, always with position 6 unknown; front row 8-11-3 in 40, six known.
+    const partlyKnown = ['1', '7', '11', '3', '5', null];
+    const otherFront = ['1', '8', '11', '3', '5', 'L'];
+    const p1 = buildTeamProfile(
+      [
+        ...rallies(0, false, 30, 15, { lineup: partlyKnown }),
+        ...rallies(0, true, 30, 15, { lineup: partlyKnown }),
+        ...rallies(0, false, 20, 10, { lineup: otherFront }),
+        ...rallies(0, true, 20, 10, { lineup: otherFront }),
+      ],
+      players,
+      params,
+    ).rotations[0];
+    expect(p1.frontRows).toEqual([
+      { playerKeys: ['11', '3', '7'], frequency: 60, rallies: 60 },
+      { playerKeys: ['11', '3', '8'], frequency: 40, rallies: 40 },
+    ]);
+    // The six with the usual front row, unknown place included: 60 of the 100 rallies with a lineup.
+    expect(p1.usualLineup).toEqual({ slots: partlyKnown, frequency: 60, rallies: 60 });
+    expect(p1.usualLineupServing).toEqual({ slots: partlyKnown, frequency: 60, rallies: 60 });
+    expect(p1.usualLineupReceiving).toEqual({ slots: partlyKnown, frequency: 60, rallies: 60 });
+  });
+
+  it('a fully known six with the usual front row is preferred to a more frequent partly known one', () => {
+    // Front row 7-11-3 in 60 rallies: 55 with position 6 unknown, 5 received with the second libero there.
+    const partlyKnown = ['1', '7', '11', '3', '5', null];
+    const fullyKnown = ['1', '7', '11', '3', '5', 'L2'];
+    const otherFront = ['1', '8', '11', '3', '5', 'L'];
+    const p1 = buildTeamProfile(
+      [
+        ...rallies(0, true, 55, 20, { lineup: partlyKnown }),
+        ...rallies(0, false, 5, 3, { lineup: fullyKnown }),
+        ...rallies(0, true, 40, 20, { lineup: otherFront }),
+      ],
+      players,
+      params,
+    ).rotations[0];
+    expect(p1.frontRows.map((frontRow) => [frontRow.playerKeys, frontRow.rallies])).toEqual([[['11', '3', '7'], 60], [['11', '3', '8'], 40]]);
+    // 5 of the 45 rallies with six known positions.
+    expect(p1.usualLineup).toEqual({ slots: fullyKnown, frequency: 11.1, rallies: 5 });
+    // The served rallies have no full six with the usual front row: the usual lineup of the rotation, not the other front row.
+    expect(p1.usualLineupServing).toEqual(p1.usualLineup);
+    expect(p1.usualLineupReceiving).toEqual({ slots: fullyKnown, frequency: 100, rallies: 5 });
+  });
+
+  it('among partly known lineups, the one with the usual front row wins over a more frequent one with no front row known', () => {
+    const frontKnown = ['1', '7', '11', '3', null, '6'];
+    const frontUnknown = ['1', null, '11', '3', 'L', '6'];
+    const p3 = buildTeamProfile(
+      [...rallies(4, false, 3, 2, { lineup: frontKnown }), ...rallies(4, true, 5, 2, { lineup: frontUnknown })],
+      players,
+      params,
+    ).rotations[4];
+    expect(p3.frontRows).toEqual([{ playerKeys: ['11', '3', '7'], frequency: 100, rallies: 3 }]);
+    // 3 of the 8 rallies with a lineup.
+    expect(p3.usualLineup).toEqual({ slots: frontKnown, frequency: 37.5, rallies: 3 });
+    // No front row known anywhere: the most frequent partly known lineup.
+    const none = buildTeamProfile(
+      [...rallies(4, false, 3, 2, { lineup: ['1', '7', null, '3', '5', '6'] }), ...rallies(4, true, 5, 2, { lineup: frontUnknown })],
+      players,
+      params,
+    ).rotations[4];
+    expect(none.frontRows).toEqual([]);
+    expect(none.usualLineup).toEqual({ slots: frontUnknown, frequency: 62.5, rallies: 5 });
+  });
+
   it('keeps a usual lineup for the served and for the received rallies: the libero is in only when the team receives', () => {
     // P5: the middle 6 serves, so the libero is off court in the 11 served rallies and in position 1 in the 9 received.
     const serving = ['6', '9', '7', '3', '1', '11'];

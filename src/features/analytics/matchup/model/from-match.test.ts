@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { TeamSide } from '@src/domain/common/enums';
 import type { MatchEvent } from '@src/domain/events/types';
 import type { StartingLineup } from '@src/domain/lineup/types';
-import { createMatchTeamSelectionFromTeam, normalizeMatchProject } from '@src/domain/match/helpers';
+import { createMatchTeamSelectionFromTeam, getMatchRoster, normalizeMatchProject } from '@src/domain/match/helpers';
 import type { MatchProject } from '@src/domain/match/types';
 import type { Player, Team } from '@src/domain/roster/types';
 import { PlayerRole } from '@src/domain/systems/types';
@@ -196,6 +196,41 @@ describe('teamRalliesOfMatch', () => {
     expect(profile.rotations.some((rotation) => rotation.topAttacker !== null)).toBe(true);
   });
 
+  it.each(SIDES)('credits every action to the athlete who made the touch, read from the jersey of the raw touch (%s)', (side) => {
+    const { rallies, players } = teamRalliesOfMatch(project, side);
+    const jerseyById = new Map(getMatchRoster(project, side).map((entry) => [entry.id, String(entry.jerseyNumber)]));
+    // No two athletes of a team share a jersey, so the jersey names the athlete.
+    expect(new Set(jerseyById.values()).size).toBe(jerseyById.size);
+    const byKey = new Map(rallies.map((rally) => [`${rally.setNumber}:${rally.rallyNumber}`, rally]));
+    const checked: Record<MatchupSkill, number> = { serve: 0, receive: 0, attack: 0, block: 0 };
+    const attackers = new Set<string>();
+    for (const rally of stats.rallyStats) {
+      const record = byKey.get(`${rally.setNumber}:${rally.rallyNumber}`);
+      if (!record) continue;
+      const touches = [...rally.touches]
+        .sort((a, b) => a.sequenceNumber - b.sequenceNumber || a.createdAt - b.createdAt)
+        .filter((touch) => touch.teamSide === side && ['serve', 'receive', 'attack', 'block'].includes(touch.skill));
+      expect(record.actions.map((action) => action.skill)).toEqual(touches.map((touch) => touch.skill));
+      touches.forEach((touch, order) => {
+        const action = record.actions[order];
+        const jersey = touch.playerId ? jerseyById.get(touch.playerId) : undefined;
+        if (jersey === undefined) {
+          expect(action.playerKey).toBeUndefined();
+          return;
+        }
+        expect(players[action.playerKey ?? '']?.jersey).toBe(jersey);
+        checked[action.skill] += 1;
+        if (action.skill === 'attack') attackers.add(jersey);
+      });
+    }
+    // Every skill is covered, and the attacks are spread over several athletes (not all on one key).
+    expect(checked.serve).toBeGreaterThan(90);
+    expect(checked.receive).toBeGreaterThan(70);
+    expect(checked.attack).toBeGreaterThan(150);
+    expect(checked.block).toBeGreaterThan(10);
+    expect(attackers.size).toBeGreaterThan(4);
+  });
+
   it.each(SIDES)('carries the rotation of the opponent and the score before the rally, each from its own side (%s)', (side) => {
     const mine = teamRalliesOfMatch(project, side).rallies;
     const theirs = new Map(teamRalliesOfMatch(project, otherSide(side)).rallies.map((rally) => [`${rally.setNumber}:${rally.rallyNumber}`, rally]));
@@ -248,15 +283,25 @@ describe('teamRalliesOfMatch', () => {
   });
 });
 
-// A short set scouted live for one team only: the home team by player, the opponent by name.
-//  - set start: away serves; the home libero #2 is on court for the middle #16 in position 6, with no event
-//    (the live court makes that exchange by itself);
-//  - rally 1: away serve, home reception, home attack error: 0-1;
-//  - a red card gives a point and the serve to home (1-1): home rotates to P6;
-//  - rally 2: home serve, home attack point (no dig recorded): 2-1;
-//  - rally 3: home serve error: 2-2;
-//  - rally 4: away serve, home reception, home attack kept in play, second home attack point: 3-2.
-function liveOneTeamProject(liberoRosterRole: Player['role'] = 'libero'): MatchProject {
+type ScriptTouch = (rallyNumber: number, teamSide: TeamSide, skill: BallTouch['skill'], evaluation: BallTouch['evaluation'], playerId?: string) => void;
+interface OneTeamScript {
+  touch: ScriptTouch;
+  point: (rallyNumber: number, teamSide: TeamSide) => void;
+  /** Any other event of the log, stamped with the next time of the clock. */
+  push: (event: (createdAt: number) => MatchEvent) => void;
+}
+
+/**
+ * A set scouted live for one team only: the home team by player, the opponent by name. The home
+ * libero #2 is on court for the middle #16 in position 6 from the start, with no event (the live
+ * court makes that exchange by itself). The script writes the touches and the points of the set.
+ */
+function oneTeamProject(
+  id: string,
+  firstServer: TeamSide,
+  script: (log: OneTeamScript) => void,
+  liberoRosterRole: Player['role'] = 'libero',
+): MatchProject {
   const player = (id: string, jerseyNumber: number, lastName: string, role: Player['role'], isLibero = false): Player => ({
     id, jerseyNumber, firstName: 'Test', lastName, shortName: lastName, playerCode: `T-${jerseyNumber}`, role, isCaptain: false, isLibero,
   });
@@ -299,9 +344,9 @@ function liveOneTeamProject(liberoRosterRole: Player['role'] = 'libero'): MatchP
   const tick = (): number => { clock += 100; return clock; };
   const events: MatchEvent[] = [
     { id: 'live-created', type: 'match_created', createdAt: tick() },
-    { id: 'live-set-1', type: 'set_started', setNumber: 1, createdAt: tick(), homeLineup, awayLineup, servingTeam: 'away' },
+    { id: 'live-set-1', type: 'set_started', setNumber: 1, createdAt: tick(), homeLineup, awayLineup, servingTeam: firstServer },
   ];
-  const touch = (rallyNumber: number, teamSide: TeamSide, skill: BallTouch['skill'], evaluation: BallTouch['evaluation'], playerId?: string): void => {
+  const touch: ScriptTouch = (rallyNumber, teamSide, skill, evaluation, playerId) => {
     sequence += 1;
     const createdAt = tick();
     const id = `live-touch-${sequence}`;
@@ -316,24 +361,10 @@ function liveOneTeamProject(liberoRosterRole: Player['role'] = 'libero'): MatchP
     events.push({ id: `live-point-${rallyNumber}`, type: 'point_awarded', setNumber: 1, rallyNumber, teamSide, createdAt: tick() });
   };
 
-  touch(1, 'away', 'serve', '+');
-  touch(1, 'home', 'receive', '#', 'hp-8');
-  touch(1, 'home', 'attack', '=', 'hp-4');
-  point(1, 'away');
-  events.push({ id: 'live-red-card', type: 'red_card_point', createdAt: tick(), setNumber: 1, rallyNumber: 2, teamSide: 'home', penalizedTeamSide: 'away', reason: 'red_card' });
-  touch(2, 'home', 'serve', '+', 'hp-2');
-  touch(2, 'home', 'attack', '#', 'hp-4');
-  point(2, 'home');
-  touch(3, 'home', 'serve', '=', 'hp-2');
-  point(3, 'away');
-  touch(4, 'away', 'serve', '+');
-  touch(4, 'home', 'receive', '+', 'hp-8');
-  touch(4, 'home', 'attack', '-', 'hp-5');
-  touch(4, 'home', 'attack', '#', 'hp-4');
-  point(4, 'home');
+  script({ touch, point, push: (event) => { events.push(event(tick())); } });
 
   return normalizeMatchProject({
-    metadata: { id: `live-one-team-${liberoRosterRole}`, title: 'Live one team', format: 'best_of_5', schemaVersion: 5, playedAt: '2026-04-12' },
+    metadata: { id, title: 'Live one team', format: 'best_of_5', schemaVersion: 5, playedAt: '2026-04-12' },
     homeTeam,
     awayTeam,
     homeSelection: createMatchTeamSelectionFromTeam(homeTeam),
@@ -343,6 +374,32 @@ function liveOneTeamProject(liberoRosterRole: Player['role'] = 'libero'): MatchP
     createdAt: t0,
     updatedAt: clock,
   });
+}
+
+// A short set, away serving first:
+//  - rally 1: away serve, home reception, home attack error: 0-1;
+//  - a red card gives a point and the serve to home (1-1): home rotates to P6;
+//  - rally 2: home serve, home attack point (no dig recorded): 2-1;
+//  - rally 3: home serve error: 2-2;
+//  - rally 4: away serve, home reception, home attack kept in play, second home attack point: 3-2.
+function liveOneTeamProject(liberoRosterRole: Player['role'] = 'libero'): MatchProject {
+  return oneTeamProject(`live-one-team-${liberoRosterRole}`, 'away', ({ touch, point, push }) => {
+    touch(1, 'away', 'serve', '+');
+    touch(1, 'home', 'receive', '#', 'hp-8');
+    touch(1, 'home', 'attack', '=', 'hp-4');
+    point(1, 'away');
+    push((createdAt) => ({ id: 'live-red-card', type: 'red_card_point', createdAt, setNumber: 1, rallyNumber: 2, teamSide: 'home', penalizedTeamSide: 'away', reason: 'red_card' }));
+    touch(2, 'home', 'serve', '+', 'hp-2');
+    touch(2, 'home', 'attack', '#', 'hp-4');
+    point(2, 'home');
+    touch(3, 'home', 'serve', '=', 'hp-2');
+    point(3, 'away');
+    touch(4, 'away', 'serve', '+');
+    touch(4, 'home', 'receive', '+', 'hp-8');
+    touch(4, 'home', 'attack', '-', 'hp-5');
+    touch(4, 'home', 'attack', '#', 'hp-4');
+    point(4, 'home');
+  }, liberoRosterRole);
 }
 
 describe('teamRalliesOfMatch: a set scouted live for one team', () => {
@@ -367,6 +424,15 @@ describe('teamRalliesOfMatch: a set scouted live for one team', () => {
     expect(home.rallies[0].lineup).toContain(home.rallies[0].actions[0].playerKey);
   });
 
+  it('credits each action to the athlete who made the touch', () => {
+    expect(home.rallies.map((rally) => rally.actions.map((action) => [action.skill, action.playerKey]))).toEqual([
+      [['receive', 'hp-8'], ['attack', 'hp-4']],
+      [['serve', 'hp-2'], ['attack', 'hp-4']],
+      [['serve', 'hp-2']],
+      [['receive', 'hp-8'], ['attack', 'hp-5'], ['attack', 'hp-4']],
+    ]);
+  });
+
   it('reads who serves and the score from the court: a red-card point moves both', () => {
     expect(home.rallies.map((rally) => [rally.rallyNumber, rally.serving, rally.won, rally.scoreBefore])).toEqual([
       [1, false, false, { own: 0, opponent: 0 }],
@@ -384,6 +450,44 @@ describe('teamRalliesOfMatch: a set scouted live for one team', () => {
       [],
       ['side_out', 'transition'], // the ball came back after the first attack: no dig recorded
     ]);
+  });
+
+  // One rally each, written as one-team scouting stores it: the touches of the home team, and at
+  // most the serve of the opponent. Expected phases written by hand, one per home attack.
+  type Step = [skill: BallTouch['skill'], evaluation: BallTouch['evaluation'], playerId: string];
+  const RECEPTION: Step = ['receive', '+', 'hp-8'];
+  const phaseCases: Array<[title: string, serving: boolean, steps: Step[], expected: Array<'side_out' | 'transition' | undefined>]> = [
+    ['serving: attack after its own block', true, [['serve', '+', 'hp-1'], ['block', '+', 'hp-3'], ['attack', '#', 'hp-4']], ['transition']],
+    ['serving: two attacks, the first blocked back', true, [['serve', '+', 'hp-1'], ['attack', '!', 'hp-2'], ['attack', '#', 'hp-4']], ['transition', 'transition']],
+    ['serving: an attack and no serve recorded', true, [['attack', '#', 'hp-4']], ['transition']],
+    ['receiving: first attack kept in play, then a second one', false, [RECEPTION, ['attack', '-', 'hp-2'], ['attack', '#', 'hp-4']], ['side_out', 'transition']],
+    // "!" = blocked back for a new attack: the same possession, so the phase of the attack before it.
+    ['receiving: first attack blocked back, then a second one', false, [RECEPTION, ['attack', '!', 'hp-2'], ['attack', '#', 'hp-4']], ['side_out', 'side_out']],
+    ['receiving: blocked back twice', false, [RECEPTION, ['attack', '!', 'hp-2'], ['attack', '!', 'hp-5'], ['attack', '#', 'hp-4']], ['side_out', 'side_out', 'side_out']],
+    ['receiving: a transition attack blocked back, then another', false, [RECEPTION, ['attack', '-', 'hp-2'], ['attack', '!', 'hp-5'], ['attack', '#', 'hp-4']], ['side_out', 'transition', 'transition']],
+    ['receiving: blocked back, a new attack kept in play, then another', false, [RECEPTION, ['attack', '!', 'hp-2'], ['attack', '-', 'hp-5'], ['attack', '#', 'hp-4']], ['side_out', 'side_out', 'transition']],
+    // A block of the team says that the opponent has attacked: what follows is not a first ball.
+    ['receiving: first attack after its own block', false, [['receive', '-', 'hp-8'], ['block', '+', 'hp-3'], ['attack', '#', 'hp-4']], ['transition']],
+    ['receiving: blocked back, then its own block, then an attack', false, [RECEPTION, ['attack', '!', 'hp-2'], ['block', '+', 'hp-3'], ['attack', '#', 'hp-4']], ['side_out', 'transition']],
+    ['receiving: its own block, an attack blocked back, then another', false, [['receive', '-', 'hp-8'], ['block', '+', 'hp-3'], ['attack', '!', 'hp-2'], ['attack', '#', 'hp-4']], ['transition', 'transition']],
+  ];
+  let phaseCaseCounter = 0;
+  describe.each([
+    ['with no touch of the opponent', false],
+    ['with the serve of the opponent recorded', true],
+  ])('attack phases of one rally, %s', (_title, opponentServeRecorded) => {
+    it.each(phaseCases)('%s', (_name, serving, steps, expected) => {
+      phaseCaseCounter += 1;
+      const rallyProject = oneTeamProject(`one-rally-${phaseCaseCounter}`, serving ? 'home' : 'away', ({ touch, point }) => {
+        if (!serving && opponentServeRecorded) touch(1, 'away', 'serve', '+');
+        for (const [skill, evaluation, playerId] of steps) touch(1, 'home', skill, evaluation, playerId);
+        point(1, 'home');
+      });
+      const { rallies } = teamRalliesOfMatch(rallyProject, 'home', byId);
+      expect(rallies).toHaveLength(1);
+      expect(rallies[0].serving).toBe(serving);
+      expect(rallies[0].actions.filter((action) => action.skill === 'attack').map((action) => action.attackPhase)).toEqual(expected);
+    });
   });
 
   it('the libero flag wins over another role of the team list', () => {
