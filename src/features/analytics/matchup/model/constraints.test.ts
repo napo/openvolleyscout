@@ -755,3 +755,27 @@ describe('rankStartsAgainstDistribution', () => {
       .toEqual({ aFirst: [], bFirst: [], bestAFirst: [], bestBFirst: [], commonBest: [], sameBest: false });
   });
 });
+
+describe('evaluateStarts: the start named as the best one', () => {
+  it('is always Pareto optimal, whatever the opponent start, the first serve and the requests', () => {
+    const sets: Constraint[][] = [[ATTACK], [AVOID], [ATTACK, AVOID]];
+    let checked = 0;
+    for (const constraints of sets) {
+      for (const aServesFirst of [true, false]) {
+        for (const rb0 of [0, 1, 2, 3, 4, 5] as RotationIndex[]) {
+          const starts = evaluateStarts({ A, B, rb0, aServesFirst, constraints, params, names: { A: 'Home', B: 'Guests' } });
+          for (const start of starts) {
+            for (const message of start.tradeoffs) {
+              const named = message.params.bestSetterPosition;
+              if (typeof named !== 'number') continue;
+              const best = starts.find((candidate) => candidate.setterPosition === named);
+              expect(best?.paretoOptimal, `rb0 ${rb0} first serve ${aServesFirst}: P${named} named best`).toBe(true);
+              checked += 1;
+            }
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});

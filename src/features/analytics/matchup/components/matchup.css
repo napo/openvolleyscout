@@ -1,0 +1,731 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/*
+ * Shared Matchup screens. Colours come from the theme tokens of the app, so the cards follow the
+ * light and the dark theme; the drawings (wheel, court, lineup sheet) keep their own colours on a
+ * white sheet in both themes, as the other courts and charts of the app do.
+ * Nothing here has a fixed width: at 360 px every card is as wide as the page and only the
+ * tables scroll inside their own box.
+ */
+.matchup {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+
+.matchup *,
+.matchup *::before,
+.matchup *::after {
+  box-sizing: border-box;
+}
+
+.matchup__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.matchup__intro {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.matchup__sample {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.matchup__settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.matchup__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.matchup__column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Cards */
+.matchup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--border-radius-sm, 8px);
+  background: var(--surface-0);
+}
+
+.matchup-card__title {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-card__subtitle {
+  margin: 0.35rem 0 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-card__help,
+.matchup-muted {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.matchup-notice {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-left: 4px solid #d97706;
+  border-radius: 4px;
+  background: var(--slate-100);
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.matchup-notice--strong {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium, 500);
+}
+
+.matchup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.matchup .btn-small {
+  min-width: 0;
+  padding: 0.35rem 0.7rem;
+  font-size: var(--font-size-sm);
+}
+
+.matchup-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.matchup-link-button:focus-visible,
+.matchup-court:focus-visible,
+.matchup-court__step:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.matchup-badge {
+  display: inline-block;
+  margin: 0 0 0 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--slate-300);
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium, 500);
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.matchup-badge--good {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+
+.matchup-badge--priority-1 {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+:root[data-theme='dark'] .matchup-badge--good {
+  border-color: #5eead4;
+  color: #5eead4;
+}
+
+/* Fields */
+.matchup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.matchup-field select {
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--surface-0);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.matchup-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--slate-200);
+  border-radius: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.matchup-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.75rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+/* Sentences */
+.matchup-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.matchup-messages__item {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.matchup-messages__sign {
+  flex: 0 0 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1.2rem;
+  text-align: center;
+  background: var(--slate-200);
+  color: var(--slate-700);
+}
+
+.matchup-messages__item--pro .matchup-messages__sign {
+  background: #0f766e;
+  color: #fff;
+}
+
+.matchup-messages__item--con .matchup-messages__sign {
+  background: #c2410c;
+  color: #fff;
+}
+
+/* Drawings: a white sheet in both themes */
+.matchup-drawing {
+  display: flex;
+  justify-content: center;
+  padding: 0.25rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.matchup-drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Wheel */
+.matchup-wheel__starts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.matchup-wheel__drawing svg {
+  max-width: 420px;
+  /*
+   * The wheel follows the finger. touch-action must be on the svg itself: on an inner <g> the
+   * browser ignores it, reads the drag as a page scroll and cancels the gesture.
+   */
+  touch-action: none;
+}
+
+.matchup-wheel__drawing [data-slice] {
+  cursor: pointer;
+}
+
+/* Only the inner hexagon turns under the finger or the mouse. */
+.matchup-wheel__drawing [data-ring='A'] {
+  cursor: grab;
+}
+
+.matchup-wheel__drawing [data-ring='A'] [data-slice] {
+  cursor: grab;
+}
+
+.matchup-wheel__drawing.is-dragging,
+.matchup-wheel__drawing.is-dragging [data-slice] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.matchup-wheel__turn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.matchup-wheel__summary {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.matchup-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.matchup-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.matchup-legend__swatch {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 3px;
+  font-weight: 700;
+  line-height: 1.1rem;
+  text-align: center;
+  color: #fff;
+}
+
+.matchup-legend__swatch--positive,
+.matchup-court__step--positive,
+.matchup-indicator--positive {
+  --matchup-outcome: #0f766e;
+}
+
+.matchup-legend__swatch--neutral,
+.matchup-court__step--neutral,
+.matchup-indicator--neutral {
+  --matchup-outcome: #64748b;
+}
+
+.matchup-legend__swatch--negative,
+.matchup-court__step--negative,
+.matchup-indicator--negative {
+  --matchup-outcome: #c2410c;
+}
+
+.matchup-legend__swatch {
+  background: var(--matchup-outcome);
+}
+
+/* Court */
+.matchup-court__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.matchup-court__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+.matchup-court__counter {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.matchup-court__title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+  overflow-wrap: anywhere;
+}
+
+.matchup-court__steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matchup-court__step {
+  min-width: 1.9rem;
+  min-height: 1.9rem;
+  padding: 0;
+  border: 2px solid var(--matchup-outcome);
+  border-radius: 6px;
+  background: var(--surface-0);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold, 600);
+  cursor: pointer;
+}
+
+.matchup-court__step.is-selected {
+  background: var(--matchup-outcome);
+  color: #fff;
+}
+
+.matchup-court__drawing svg {
+  max-width: 440px;
+}
+
+.matchup-indicator {
+  padding: 0.5rem 0.7rem;
+  border-left: 6px solid var(--matchup-outcome);
+  border-radius: 6px;
+  background: var(--slate-100);
+}
+
+.matchup-indicator p {
+  margin: 0;
+}
+
+.matchup-indicator__value {
+  font-size: var(--font-size-lg);
+}
+
+.matchup-indicator__value strong {
+  font-size: var(--font-size-xl);
+}
+
+.matchup-indicator__caption,
+.matchup-indicator__reliability {
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.matchup-indicator__reliability--low {
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text-primary);
+}
+
+/* Tables */
+.matchup-table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.matchup-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+}
+
+.matchup-table caption {
+  padding: 0.25rem 0;
+  font-weight: var(--font-weight-semibold, 600);
+  text-align: left;
+}
+
+.matchup-table th,
+.matchup-table td {
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--slate-200);
+  text-align: left;
+  vertical-align: top;
+}
+
+.matchup-table thead th {
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text-secondary);
+}
+
+.matchup-table thead th[title] {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
+.matchup-table tr.is-selected > * {
+  background: var(--color-primary-light);
+}
+
+/* A row that can be tapped: the whole row is the target, and the link in it is finger sized. */
+.matchup-table__row--tap {
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .matchup-table .matchup-link-button {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    text-align: start;
+  }
+}
+
+.matchup-starts__row {
+  cursor: pointer;
+}
+
+.matchup-starts__best {
+  font-weight: 700;
+}
+
+/* Diagnosis */
+.matchup-diagnosis__recommendation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.matchup-diagnosis__starts,
+.matchup-diagnosis__teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.matchup-diagnosis__start,
+.matchup-diagnosis__team,
+.matchup-diagnosis__proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--slate-200);
+  border-radius: 6px;
+}
+
+.matchup-diagnosis__start--recommended {
+  border-color: var(--color-primary);
+}
+
+.matchup-diagnosis__start-label {
+  color: var(--color-primary);
+}
+
+.matchup-diagnosis__line,
+.matchup-diagnosis__proposal-what {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.matchup-diagnosis__proposal-what {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-diagnosis__proposals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.matchup-diagnosis__proposal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matchup-diagnosis__team-name {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.matchup-diagnosis__group {
+  width: 100%;
+}
+
+.matchup-diagnosis__group-title {
+  margin: 0 0 0.25rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold, 600);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+}
+
+/* Requests */
+.matchup-requests__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matchup-requests__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--slate-200);
+  border-radius: 6px;
+}
+
+.matchup-requests__text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.matchup-requests__what,
+.matchup-requests__measure {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.matchup-requests__what {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-requests__measure {
+  color: var(--color-text-secondary);
+}
+
+.matchup-request-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+}
+
+.matchup-request-form__rotations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+/* Lineup */
+/* The lineup sheet keeps its size also when it is drawn alone, outside the two-column body. */
+.matchup-lineup__drawing svg {
+  max-width: 340px;
+}
+
+.matchup-lineup__body {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.matchup-lineup__liberos {
+  margin: 0.4rem 0 0;
+  font-size: var(--font-size-sm);
+}
+
+.matchup-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.matchup-ranking__note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+/* Phones and narrow panels: one column. */
+@media (max-width: 900px) {
+  .matchup__columns,
+  .matchup-lineup__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  /* The wheel does not scroll the page under the finger: a free strip stays on its sides to scroll. */
+  .matchup-wheel__drawing svg {
+    max-width: min(420px, 88%);
+  }
+
+  .matchup-diagnosis__starts,
+  .matchup-diagnosis__teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .matchup-card {
+    padding: 0.6rem;
+  }
+}
+
+/* A phone held sideways: short screen, keep the drawings inside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .matchup-wheel__drawing svg,
+  .matchup-court__drawing svg {
+    max-width: min(100%, 85vh);
+  }
+}
+
+@media print {
+  .matchup-card {
+    break-inside: avoid;
+  }
+
+  .matchup-actions,
+  .matchup-wheel__turn,
+  .matchup-court__nav button {
+    display: none;
+  }
+}

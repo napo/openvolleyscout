@@ -21,6 +21,7 @@ const settingsPage = lazyPage(() => import('../../features/landing/pages/Setting
 const teamAnalysisPage = lazyPage(() => import('../../features/teams/pages/TeamAnalysisPage'), 'TeamAnalysisPage');
 const opponentReportsPage = lazyPage(() => import('../../features/opponent-reports/pages/OpponentReportsPage'), 'OpponentReportsPage');
 const opponentReportEditorPage = lazyPage(() => import('../../features/opponent-reports/pages/OpponentReportEditorPage'), 'OpponentReportEditorPage');
+const reportMatchupPage = lazyPage(() => import('../../features/opponent-reports/pages/ReportMatchupPage'), 'ReportMatchupPage');
 const systemsPage = lazyPage(() => import('../../features/systems'), 'SystemsPage');
 const analysisPage = lazyPage(() => import('../../features/analysis/pages/AnalysisPage'), 'AnalysisPage');
 const metricsGlossaryPage = lazyPage(() => import('../../features/analytics/glossary/MetricsGlossaryPage'), 'MetricsGlossaryPage');
@@ -53,6 +54,7 @@ export function AppRouter() {
           <Route path="/team-analysis" element={teamAnalysisPage} />
           <Route path="/opponent-reports" element={opponentReportsPage} />
           <Route path="/opponent-reports/:id" element={opponentReportEditorPage} />
+          <Route path="/opponent-reports/:id/matchup" element={reportMatchupPage} />
           <Route path="/match" element={<MatchSetupPage />} />
           <Route path="/systems" element={systemsPage} />
           <Route path="/analysis" element={analysisPage} />

@@ -1,4 +1,9 @@
+import { matchupUiEn } from './matchup-ui-en';
+import { matchupReportEn } from './matchup-report-en';
+
 export const en = {
+  ...matchupUiEn,
+  ...matchupReportEn,
   settingsTabDisplay: "Display",
   settingsTabPrint: "Reports and exports",
   efficiencySettingsTitle: 'Efficiency rules',

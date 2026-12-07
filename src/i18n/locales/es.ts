@@ -1,4 +1,9 @@
+import { matchupUiEs } from "./matchup-ui-es";
+import { matchupReportEs } from "./matchup-report-es";
+
 export const es = {
+  ...matchupUiEs,
+  ...matchupReportEs,
   videoPlaylistLocalInstructions: 'Envía el archivo .ovsp y asegúrate de que el destinatario también tenga el vídeo original del partido. Para ver las acciones: abre {{url}}, carga la lista y elige o arrastra el vídeo necesario.',
   videoPlaylistLocalTitle: 'Selecciona el vídeo del partido',
   videoPlaylistLocalPrompt: 'Esta lista también necesita el archivo de vídeo original del partido. Si lo tienes, arrástralo aquí o selecciónalo en tu dispositivo para ver las acciones.',

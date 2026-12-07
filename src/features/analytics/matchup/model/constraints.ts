@@ -450,9 +450,6 @@ export function evaluateStarts(input: EvaluateStartsInput): StartEvaluation[] {
   // Win probability, compared in tenths of a point.
   const winTenths = analyses.map((analysis) => percentTenths(analysis.winProbA));
   const bestWinTenths = Math.max(...winTenths);
-  // The start named as "the best" in a sentence: the highest exact probability, the first in rotation order when equal.
-  const bestWinStart = analyses.reduce((best, analysis, index) => (analysis.winProbA > analyses[best].winProbA ? index : best), 0);
-
   const summaries = constraints.map((_, column) => {
     const ofStarts = measures.map((row) => row[column]);
     const compared = ofStarts.every((measure) => measure.resolved);
@@ -483,6 +480,14 @@ export function evaluateStarts(input: EvaluateStartsInput): StartEvaluation[] {
   ]);
   const dominates = (other: readonly number[], own: readonly number[]): boolean =>
     other.every((value, index) => value >= own[index]) && other.some((value, index) => value > own[index]);
+
+  // The start named as "the best" in a sentence: among the starts tied on the shown tenths of the
+  // win probability, one that no other start beats on every criterion (the rule of the
+  // recommendation); then the highest exact probability, the first in rotation order when equal.
+  const isPareto = (row: number): boolean => !criteria.some((other, index) => index !== row && dominates(other, criteria[row]));
+  const topRows = analyses.map((_, row) => row).filter((row) => winTenths[row] === bestWinTenths);
+  const candidates = topRows.some(isPareto) ? topRows.filter(isPareto) : topRows;
+  const bestWinStart = candidates.reduce((best, row) => (analyses[row].winProbA > analyses[best].winProbA ? row : best), candidates[0]);
 
   return analyses.map((analysis, row): StartEvaluation => {
     const setterPosition = setterPositionOfRotation(analysis.ra0);

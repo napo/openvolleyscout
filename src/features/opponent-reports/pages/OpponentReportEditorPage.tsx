@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { buildReportZoneView, collectReportZoneOptions } from '../model/report-zones';
 import { opponentReportTitle } from '../model/report-title';
+import { trackReportSave, whenReportSavesSettle } from '../model/report-save-order';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { zipSync, strToU8 } from 'fflate';
 import { useTranslation, type TranslationKey } from '@src/i18n';
@@ -98,13 +99,16 @@ export function OpponentReportEditorPage() {
                     setSaveState('error');
             }
         });
+        // The Matchup page reads the report only after this save has ended.
+        trackReportSave(next.id, queueRef.current);
     }, []);
     useEffect(() => {
         let cancelled = false;
-        void Promise.all([
+        // A save the Matchup page handed over while leaving comes first: the report is read after it.
+        void whenReportSavesSettle(id).then(() => Promise.all([
             opponentReportRepository.getById(id),
             matchRepository.listWithProgress((p) => { if (!cancelled) setLoadProgress(p); }),
-        ]).then(([loaded, all]) => {
+        ])).then(([loaded, all]) => {
             if (cancelled)
                 return;
             if (!loaded) {
@@ -352,6 +356,11 @@ export function OpponentReportEditorPage() {
         setPreparing(false);
         navigate(location.pathname, { replace: true, state: null });
     };
+    // Leaving this page saves what is still waiting; the Matchup page waits for that save before it reads the report.
+    const openMatchup = () => {
+        flushDraftFields();
+        navigate(`/opponent-reports/${id}/matchup`);
+    };
     const visibleMatches = opponentMatches.filter(({ project }) => showOthers || matchScopeKey(project) === scopeKey || selectedIds.has(project.metadata.id));
     return <CodeTableScopeProvider matches={codeTableScope}><AppPageLayout dir={locale === 'ar' ? 'rtl' : 'ltr'} className="app-page-card opponent-report" headerClassName="app-page-card__header" contentClassName="app-page-card__content" header={<div className="app-page-card__header-copy">
     <button type="button" className="btn-secondary btn-small" onClick={() => { flushDraftFields(); navigate('/opponent-reports'); }}>← {t('opponentReports')}</button>
@@ -367,6 +376,7 @@ export function OpponentReportEditorPage() {
         <ReportShareControl resetKey={revision} getContent={shareContent}/>
       </details>
       <button type="button" className="btn-secondary" onClick={() => { flushDraftFields(); setPreparing(true); }}><ActionIcon name="edit" />{t('reportSources')}</button>
+      <button type="button" className="btn-secondary" title={t('matchupReportOpenHelp')} onClick={openMatchup}>{t('matchupReportOpen')}</button>
     </div> : null}
     {exportProgress ? <LoadingProgressBanner progress={exportProgress} marginBottom="0.5rem" /> : null}
     {exportState === 'error' ? <p role="alert">{t('tacticalExportError')}{exportError ? ` ${exportError}` : ''}</p> : null}
@@ -401,7 +411,10 @@ export function OpponentReportEditorPage() {
       <p>{t('opponentReportSampleText', sample)}</p>
       {sample.matches === 0 ? <p>{t('opponentReportNoMatchesSelected')}</p> : null}
       {report.draftCreatedAt || report.boardPieceIds ? <p>{t('tacticalSourcesHelp')}</p> : null}
-      <button type="button" className="btn-primary" disabled={!sample.matches} onClick={createDraft}>{t(report.draftStatus !== 'preparing' || report.boardPieceIds ? 'tacticalBackReport' : 'tacticalCreateDraft')}</button>
+      <div className="opponent-report__actions">
+        <button type="button" className="btn-primary" disabled={!sample.matches} onClick={createDraft}>{t(report.draftStatus !== 'preparing' || report.boardPieceIds ? 'tacticalBackReport' : 'tacticalCreateDraft')}</button>
+        <button type="button" className="btn-secondary" disabled={!sample.matches} title={t('matchupReportOpenHelp')} onClick={openMatchup}>{t('matchupReportOpen')}</button>
+      </div>
     </> : <>
       <p>{t('opponentReportSampleText', sample)}</p>
       {sample.actions < thresholds.minSample ? <p className="opponent-report__warning">{t('opponentReportLowSampleWarning', { n: thresholds.minSample })}</p> : null}

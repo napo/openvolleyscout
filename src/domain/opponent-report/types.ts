@@ -470,6 +470,8 @@ export interface OpponentReport {
   draftCreatedAt?: number;
   draftStatus?: 'preparing' | 'editing';
   sourceScopeKey?: string;
+  /** The Matchup of the report (own team against the opponent); absent until the coach opens it. */
+  matchup?: OpponentReportMatchup;
   /** "The 5 keys" kept by the user, in print order. Absent in reports saved before keys existed. */
   keys?: OpponentReportKey[];
   /** Absent on legacy reports; the original A4 export remains available. */
@@ -480,6 +482,47 @@ export interface OpponentReport {
   sheets: OpponentReportSheetState[];
   createdAt: number;
   updatedAt: number;
+}
+
+/**
+ * A request of the coach in the Matchup of a report, as plain data (the Constraint of the matchup
+ * module). Kept loose here: the report model reads it through its own sanitize function.
+ */
+export interface OpponentReportMatchupRequest {
+  id: string;
+  kind: 'attack' | 'avoidServer' | 'seekServer';
+  priority: 1 | 2 | 3;
+  label?: string;
+  myPlayerKey?: string;
+  theirPlayerKey?: string;
+  role?: 'attacker' | 'blocker';
+  theirServerKey?: string;
+  against?: { rotations: number[] } | { weakestN: number };
+}
+
+/**
+ * What the coach chose in the Matchup page of a report. Every field is optional and a synced
+ * report can hold anything here: always read it through `sanitizeReportMatchup` (report model).
+ */
+export interface OpponentReportMatchup {
+  /** Matches of the own team; absent = its matches of the competition and season of the report. */
+  ownMatchIds?: string[];
+  /** Start of the own team, as the setter position 1..6; absent = the recommended one. */
+  aStart?: number;
+  /** Start of the opponent as the setter position 1..6, or 'auto' = its most usual one. */
+  bStart?: number | 'auto';
+  /** Who serves first: 'A' is the own team, 'B' the opponent. */
+  firstServe?: 'A' | 'B';
+  /** 25 for a normal set, 15 for the tie-break. */
+  target?: 25 | 15;
+  /** Which set is prepared: the first one or a later one (the opponent may start differently). */
+  setStage?: 'first' | 'later';
+  /** For a later set or the tie-break: how the opponent started the set before, as the setter position 1..6. */
+  previousStart?: number;
+  /** Whether the opponent won that set; absent = not known. Read only with `previousStart`. */
+  previousWon?: boolean;
+  constraints?: OpponentReportMatchupRequest[];
+  savedAt?: number;
 }
 
 /** A report whose attacker views are read through `normalizeAttackerDirectionView`; the same object when nothing changes. */
