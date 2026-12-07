@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.67.0 - 2026-12-07
+
+### Added
+- Tactical study: the "Tactical reports" menu entry becomes "Tactical study". You choose the team to prepare for and its matches once, then work in three tabs that all use that choice: Tactical reports, Matchup and Data study. The Data study tab keeps only the views that help to prepare a match (team and athlete performance, side-out study, zone analysis, trends and video analysis). The Matchup of a team is saved in the list of reports as "Matchup only" and can be turned into a full report with "Turn into full report". Existing reports and links keep working.
+
+### Changed
+- Matchup, redesigned: the hexagon now has 12 blocks, each showing the rotation of your team and of the opponent ("P6 against P1") and whether you serve or receive. A yellow outline marks the starting block and moves with "Show the suggested start". The first view shows the hexagons, the court, why the start is suggested and the line-up to write down; everything else is in closed sections.
+- Matchup colours now follow the evaluation scale used for the skills (greens for the best phases, orange and red for the worst, light grey for even ones) and change with the colour choice of the accessibility button. Even phases are a light grey so the strong and weak ones stand out.
+- Matchup: the phase buttons are now six columns (P1, P6, P5, P4, P3, P2 from the chosen start) with serve and receive under each, and the court next to the hexagon is larger and easier to read.
+
+### Fixed
+- Matchup: the summary no longer says "suggested" and "equivalent" at the same time. When the starts are equivalent, or the data is thin, it says so and offers no suggested start.
+- Tactical report preview: a server unticked in the list of sheets no longer leaves his serve charts in the preview.
+
 ## 0.66.0 - 2026-12-07
 
 ### Added
