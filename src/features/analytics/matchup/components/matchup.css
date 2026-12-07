@@ -919,7 +919,20 @@
  * base rule). No height limit: the wheel card beside it is already taller than a laptop window.
  */
 @media (min-width: 901px) {
+  /*
+   * The wheel and the court have the same height, and that height fits the window: the card has the
+   * switch above the wheel and the phase bar and the indicator around the court, about 21rem in all,
+   * so both are whole on screen without scrolling when the window is tall enough.
+   */
+  .matchup__stage {
+    --matchup-draw-size: clamp(320px, calc(100vh - 21rem), 600px);
+  }
+
+  .matchup__stage .matchup-wheel__drawing svg,
   .matchup__stage .matchup-court__drawing svg {
+    width: auto;
+    height: var(--matchup-draw-size);
+    max-width: 100%;
     margin: 0 auto;
   }
 }
@@ -1276,10 +1289,6 @@
     align-items: stretch;
   }
 
-  .matchup__stage .matchup-wheel__drawing svg {
-    max-width: min(100%, 560px);
-    margin: 0 auto;
-  }
 }
 
 /* Detail sections: one under the other, closed at first, each with one line that says what is inside. */

@@ -40,6 +40,15 @@ const inputOf = (fixture: typeof plain, phaseIndex: number, extra: Partial<Court
 /** y of the net in a drawing with a one-row title. */
 const NET_Y = COURT_LAYOUT.titleHeight + COURT_LAYOUT.headerHeight + COURT_LAYOUT.serviceDepth + COURT_LAYOUT.halfHeight;
 
+/** Where a dot is drawn: the place of the scheme, kept whole inside the half court of its team (and clear of the net tags). */
+function drawnPoint(team: 'A' | 'B', x: number, y: number) {
+  const { left, courtWidth, dotRadius, halfHeight } = COURT_LAYOUT;
+  const raw = courtPoint(team, x, y, NET_Y);
+  const minY = team === 'A' ? NET_Y + dotRadius + 2 : NET_Y - halfHeight + dotRadius;
+  const maxY = team === 'A' ? NET_Y + halfHeight - dotRadius : NET_Y - dotRadius - 2;
+  return { x: Math.min(left + courtWidth - dotRadius, Math.max(left + dotRadius, raw.x)), y: Math.min(maxY, Math.max(minY, raw.y)) };
+}
+
 const circleOf = (player: Element): Element => all(player, 'circle').find((circle) => numberAttr(circle, 'r') === COURT_LAYOUT.dotRadius)!;
 const centreOf = (player: Element) => ({ x: numberAttr(circleOf(player), 'cx'), y: numberAttr(circleOf(player), 'cy') });
 const playerAt = (document: Document, team: TeamId, position: CourtPos): Element =>
@@ -118,7 +127,7 @@ describe('renderCourtSvg', () => {
       for (const position of [1, 2, 3, 4, 5, 6] as CourtPos[]) {
         const player = playerAt(document, team, position);
         if (player.getAttribute('data-server') === 'true') continue;
-        const expected = courtPoint(team, ROTATION_GRID[position].x, ROTATION_GRID[position].y, NET_Y);
+        const expected = drawnPoint(team, ROTATION_GRID[position].x, ROTATION_GRID[position].y);
         expect(centreOf(player).x).toBeCloseTo(expected.x, 1);
         expect(centreOf(player).y).toBeCloseTo(expected.y, 1);
       }
@@ -142,7 +151,7 @@ describe('renderCourtSvg', () => {
           const player = playerAt(document, team, position);
           if (player.getAttribute('data-server') === 'true') continue;
           const dot = FIXTURE_SCHEME_POINTS[kind][position];
-          const expected = courtPoint(team, dot.x, dot.y, NET_Y);
+          const expected = drawnPoint(team, dot.x, dot.y);
           expect(centreOf(player).x).toBeCloseTo(expected.x, 1);
           expect(centreOf(player).y).toBeCloseTo(expected.y, 1);
           // The label of the scheme (as the Systems page shows it), except for a libero.

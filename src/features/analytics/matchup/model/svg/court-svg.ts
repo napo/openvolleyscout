@@ -65,7 +65,7 @@ export const COURT_LAYOUT = {
   headerHeight: 30,
   serviceDepth: 44,
   titleHeight: 24,
-  dotRadius: 13,
+  dotRadius: 15.5,
 } as const;
 
 export interface CourtPoint {
@@ -199,7 +199,7 @@ function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted:
   }
   parts.push(`<circle cx="${num(point.x)}" cy="${num(point.y)}" r="${dotRadius}" fill="${filled ? theme.ink : theme.paper}" stroke="${theme.ink}" stroke-width="${filled ? 1 : 2}"/>`);
   if (player.jersey) {
-    const size = player.jersey.length > 2 ? 11 : 14;
+    const size = player.jersey.length > 2 ? 13 : 17;
     parts.push(textEl(point.x, point.y + size * 0.36, fitText(player.jersey, dotRadius * 2 - 2, size, true), {
       size, fill: filled ? theme.paper : theme.ink, anchor: 'middle', bold: true, attrs: 'data-jersey="true"',
     }));
@@ -207,15 +207,15 @@ function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted:
   if (player.roleLabel) {
     // Away from the net, so that the net tags and the arrows stay free.
     const ring = player.isSetter ? 4 : 0;
-    const labelY = team === 'A' ? point.y + dotRadius + 12 + ring : point.y - dotRadius - 4 - ring;
+    const labelY = team === 'A' ? point.y + dotRadius + 14 + ring : point.y - dotRadius - 4 - ring;
     if (player.isServer) {
       // Beside the server, on the side away from the ball: the header of the team is right there.
       const side = team === 'A' ? 1 : -1;
-      parts.push(textEl(point.x + side * (dotRadius + 7 + ring), point.y + 3, fitText(player.roleLabel, 30, 10.5), {
-        size: 10.5, fill: theme.text, anchor: team === 'A' ? 'start' : 'end', attrs: 'data-role-label="true"',
+      parts.push(textEl(point.x + side * (dotRadius + 7 + ring), point.y + 3, fitText(player.roleLabel, 30, 12.5), {
+        size: 12.5, fill: theme.text, anchor: team === 'A' ? 'start' : 'end', attrs: 'data-role-label="true"',
       }));
     } else {
-      parts.push(textEl(point.x, labelY, fitText(player.roleLabel, 54, 10.5), { size: 10.5, fill: theme.text, anchor: 'middle', attrs: 'data-role-label="true"' }));
+      parts.push(textEl(point.x, labelY, fitText(player.roleLabel, 54, 12.5), { size: 12.5, fill: theme.text, anchor: 'middle', attrs: 'data-role-label="true"' }));
     }
   }
   if (player.isServer) {
@@ -251,8 +251,8 @@ function pairMarkup(
   const tagOf = (player: PlacedPlayer | undefined, role: RoleGroup) => player?.jersey || labels.roles?.[role] || '';
   parts.push(`<rect x="${num(netX - 14)}" y="${num(netY - PAIR_TAG_HALF_HEIGHT)}" width="28" height="${PAIR_TAG_HALF_HEIGHT * 2}" rx="5" fill="${theme.paper}" stroke="${theme.accent}" stroke-width="2"/>`);
   parts.push(`<line x1="${num(netX - 14)}" y1="${num(netY)}" x2="${num(netX + 14)}" y2="${num(netY)}" stroke="${theme.ink}" stroke-width="1.5"/>`);
-  parts.push(textEl(netX, netY - 4, fitText(tagOf(b, pair.bRole), 24, 9.5, true), { size: 9.5, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-pair-tag="B"' }));
-  parts.push(textEl(netX, netY + 11.5, fitText(tagOf(a, pair.aRole), 24, 9.5, true), { size: 9.5, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-pair-tag="A"' }));
+  parts.push(textEl(netX, netY - 4, fitText(tagOf(b, pair.bRole), 24, 11, true), { size: 11, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-pair-tag="B"' }));
+  parts.push(textEl(netX, netY + 11.5, fitText(tagOf(a, pair.aRole), 24, 11, true), { size: 11, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-pair-tag="A"' }));
   return `<g data-pair="A${pair.aPos}:B${pair.bPos}">${parts.join('')}</g>`;
 }
 
@@ -266,19 +266,19 @@ function headerMarkup(
 ): string {
   const { left, courtWidth } = COURT_LAYOUT;
   const action = labels.actions?.[side.action] ?? '';
-  const actionWidth = action ? Math.min(courtWidth * 0.45, estimateTextWidth(action, 10) + 4) : 0;
+  const actionWidth = action ? Math.min(courtWidth * 0.45, estimateTextWidth(action, 12) + 4) : 0;
   const parts: string[] = [
-    textEl(left, top + 12, fitText(name, courtWidth - actionWidth - 8, 12, true), { size: 12, fill: theme.ink, bold: true, attrs: `data-team-name="${side.team}"` }),
+    textEl(left, top + 12, fitText(name, courtWidth - actionWidth - 8, 14, true), { size: 14, fill: theme.ink, bold: true, attrs: `data-team-name="${side.team}"` }),
   ];
   if (action) {
-    parts.push(textEl(left + courtWidth, top + 12, fitText(action, courtWidth * 0.45, 10), { size: 10, fill: theme.muted, anchor: 'end', attrs: `data-team-action="${side.team}"` }));
+    parts.push(textEl(left + courtWidth, top + 12, fitText(action, courtWidth * 0.45, 12), { size: 12, fill: theme.muted, anchor: 'end', attrs: `data-team-action="${side.team}"` }));
   }
   const notes: string[] = [];
   if (side.setterInFront && labels.setterFront) notes.push(labels.setterFront);
   const backRow = placed.filter((player) => player.isBackRowAttacker).map((player) => player.jersey).filter(Boolean);
   if (backRow.length > 0 && labels.backRowAttack) notes.push(labels.backRowAttack.replace('{{jerseys}}', backRow.join(', ')));
   if (notes.length > 0) {
-    parts.push(textEl(left, top + 25, fitText(notes.join(' · '), courtWidth, 9), { size: 9, fill: theme.text, attrs: `data-team-notes="${side.team}"` }));
+    parts.push(textEl(left, top + 25, fitText(notes.join(' · '), courtWidth, 11), { size: 11, fill: theme.text, attrs: `data-team-notes="${side.team}"` }));
   }
   return parts.join('');
 }
