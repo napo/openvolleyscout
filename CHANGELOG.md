@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.68.0 - 2026-12-07
+
+### Added
+- Matchup, "How to choose the lineup": one panel to choose your starting rotation. Tick what matters (best server, side-out, three front-row attackers, pairings at the net, delaying your weakest rotation, their weak spots), pick a strategy (fixed, depending on who serves, adaptive, statistical) or press "Suggest for me". You choose your server and the athletes who must face each other in attack or at the block from lists that show their efficiency. The suggested start changes with every choice and sets the start on the hexagon. Each criterion is shown separately for the six starts, never merged into one score.
+- Matchup: a button beside the court turns it horizontally, drawn again to use the width, and the choice is remembered. Under the hexagon and under the court two labelled readouts say what the number means: "Success over a set" and "Success in this phase".
+- A new tutorial about the Matchup, using two sample teams, and an updated tutorial for the tactical report. The Home page links to the Tactical study and to the Matchup tutorial.
+- Credits: Davide Mazzanti is thanked for the inspiration, ideas, data and the Matchup, and the Matchup page carries the same credit. Team lists now accept typing to search.
+
+### Changed
+- Matchup shows colour only: the +, = and - signs are gone, so they are no longer confused with scouting codes. Hovering or focusing a phase explains its level in words, the value out of 100 rallies and how reliable it is. The phase buttons are smaller, the rotation of each team ("P5") is written beside its name in the court, and the court says Serve and Reception, the words used at the toss.
+- Matchup: the wheel and the court have the same height and fit the window, with bigger players and texts. The old Requests panel is merged into the lineup panel; requests you had saved are kept.
+- Credits: role badges next to a name are now separated by a comma.
+
 ## 0.67.0 - 2026-12-07
 
 ### Added
