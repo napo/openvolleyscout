@@ -21,6 +21,8 @@ const EM_DASH = String.fromCharCode(0x2014);
 const one = (selector: string, root: ParentNode = document): HTMLElement => root.querySelector(selector) as HTMLElement;
 const all = (selector: string, root: ParentNode = document): HTMLElement[] => Array.from(root.querySelectorAll(selector));
 const chip = (group: HTMLElement, name: string): HTMLElement => within(group).getByRole('button', { name });
+/** The switch on the wheel card: "Serve" = the team of the user (A) serves first, "Receive" = the other team does. */
+const serveOption = (group: HTMLElement, team: 'A' | 'B'): HTMLElement => chip(group, team === 'A' ? 'Serve' : 'Receive');
 
 async function showTab(project: MatchProject, ready = '[data-matchup-basis]') {
   render(<I18nProvider><CurrentMatchMatchup project={project} /></I18nProvider>);
@@ -81,11 +83,12 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
     await showTab(afterThree);
     // Set 2: Stuttgart stuck in P2 from 5-5 to 5-10.
     // The runs have their own list with its own title, apart from the sentences of the rotations.
-    const runsBlock = one('[data-review-badly] [data-runs="against"]');
+    const runsBlock = one('[data-streaks] [data-runs="against"]');
     expect(within(runsBlock).getByRole('heading', { name: 'Points in a row on their serve' })).toBeTruthy();
     const runs = all('[data-message-key="matchup.streak.run"]', runsBlock).map((item) => item.textContent ?? '');
     expect(runs.some((sentence) => /Set 2: stuck in P2 on the serve of #1\b.*: 5 points in a row \(from 5-5 to 5-10\)\./.test(sentence))).toBe(true);
-    expect(all('[data-review] [data-message-key^="matchup.streak."]').every((item) => item.closest('[data-runs]') !== null)).toBe(true);
+    expect(all('[data-review] [data-message-key^="matchup.streak."]')).toEqual([]);
+    expect(one('[data-section="streaks"] [data-section-summary]').textContent).toMatch(/^Runs against you: \d+\. Runs you made: \d+\. The longest: \d+ points in a row\.$/);
     expect(all('[data-review-badly] [data-message-key^="matchup.retro.rotation."]').every((item) => item.closest('[data-runs]') === null)).toBe(true);
     // The request comes with the same three choices as in the tactical report.
     const proposal = one('[data-proposal^="avoid-server-"]');
@@ -119,7 +122,7 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
 
     const group = () => one('[data-first-serve-choice]');
     const byRule = group().getAttribute('data-first-serve-choice') as 'A' | 'B';
-    fireEvent.click(chip(group(), byRule === 'A' ? awayName : homeName));
+    fireEvent.click(serveOption(group(), byRule === 'A' ? 'B' : 'A'));
     // The panel follows the new first serve without starting again.
     expect(one('[data-matchup-panel]').getAttribute('data-first-serve')).toBe(byRule === 'A' ? 'B' : 'A');
     expect(proposal().getAttribute('data-proposal-status')).toBe('accepted');
@@ -136,7 +139,7 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
     await waitFor(() => expect(one('[data-next-set="3"]')).toBeTruthy(), { timeout: 20000 });
     const group = () => one('[data-first-serve-choice]');
     const ruleOfSet3 = group().getAttribute('data-first-serve-choice') as 'A' | 'B';
-    fireEvent.click(chip(group(), ruleOfSet3 === 'A' ? awayName : homeName));
+    fireEvent.click(serveOption(group(), ruleOfSet3 === 'A' ? 'B' : 'A'));
     expect(one('[data-message-key="matchup.nextSet.firstServe.chosen"]')).toBeTruthy();
 
     // Set 3 is completed while the tab is open: the rule of set 4 decides again.
@@ -171,9 +174,8 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
     await showTab(afterThree);
     const group = () => one('[data-first-serve-choice]');
     const byRule = group().getAttribute('data-first-serve-choice') as 'A' | 'B';
-    const otherName = byRule === 'A' ? awayName : homeName;
     expect(one('[data-back-to-rule]')).toBeNull();
-    fireEvent.click(chip(group(), otherName));
+    fireEvent.click(serveOption(group(), byRule === 'A' ? 'B' : 'A'));
     expect(group().getAttribute('data-first-serve-choice')).toBe(byRule === 'A' ? 'B' : 'A');
     expect(one('[data-message-key="matchup.nextSet.firstServe.chosen"]')).toBeTruthy();
     fireEvent.click(one('[data-back-to-rule]'));
@@ -194,11 +196,48 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
     expect(one('[data-choose-first-serve]')).toBeTruthy();
     expect(one('[data-matchup-panel]')).toBeNull();
 
-    fireEvent.click(chip(group, homeName));
+    fireEvent.click(serveOption(group, 'A'));
     expect(one('[data-first-serve-choice]').getAttribute('data-first-serve-choice')).toBe('A');
     expect(all('[data-first-serve-case]').length).toBe(0);
     expect(one('[data-choose-first-serve]')).toBeNull();
     expect(one('[data-matchup-panel]')).toBeTruthy();
+  }, 60000);
+
+  it('keeps the plan of the next set in a strip above the wheel and everything else in closed sections', async () => {
+    window.localStorage.removeItem('openvolleyscout.matchup.sections.analysis');
+    const tab = await showTab(afterThree);
+    const strip = one('[data-plan-strip]');
+    expect(strip.getAttribute('data-plan-strip')).toBe('4');
+    expect(strip.textContent).toContain('Next set: set 4');
+    // Who serves first, the guess about the start of the other team, the warning that it already changed.
+    expect(all('[data-plan-line]', strip).map((line) => line.getAttribute('data-plan-line')))
+      .toEqual(['matchup.nextSet.firstServe.byRule', 'matchup.nextSet.opponent.repeat', 'matchup.nextSet.opponent.changed']);
+    const stage = one('.matchup__stage');
+    expect(strip.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The switch of the wheel card is the only control of the first serve.
+    expect(all('[data-first-serve-choice]').length).toBe(1);
+    expect(one('[data-first-serve-choice]').closest('.matchup-wheel')).toBeTruthy();
+    expect(one('[data-matchup-summary] [data-summary-line]').textContent).toMatch(/you win the set about \d+ times out of 100/);
+
+    const sections = all('details[data-section]') as HTMLDetailsElement[];
+    expect(sections.map((item) => item.getAttribute('data-section')))
+      .toEqual(['next-set', 'diagnosis', 'encounters', 'requests', 'servers', 'data', 'last-set', 'review', 'set-starts', 'streaks']);
+    expect(sections.every((item) => !item.open)).toBe(true);
+    const line = (id: string) => one(`[data-section="${id}"] [data-section-summary]`).textContent ?? '';
+    expect(line('next-set')).toMatch(/your best start is P[1-6]|for now the starts are worth the same/);
+    expect(line('last-set')).toMatch(/^Set 3: played in P[1-6](, maybe better P[1-6]\.|\. )/);
+    expect(line('review')).toMatch(/^(Went well in P[1-6]|Went badly in P[1-6]|No rotation stands out)/);
+    expect(line('set-starts')).toMatch(/^Finished sets: 3\. /);
+    for (const item of sections) expect(line(item.getAttribute('data-section') as string).length).toBeGreaterThan(10);
+
+    // An opened section is still open at the next visit of the tab.
+    fireEvent.click(one('[data-section-header="review"]'));
+    expect((one('[data-section="review"]') as HTMLDetailsElement).open).toBe(true);
+    cleanup();
+    await showTab(afterThree);
+    expect((all('details[data-section]') as HTMLDetailsElement[]).filter((item) => item.open).map((item) => item.getAttribute('data-section'))).toEqual(['review']);
+    window.localStorage.removeItem('openvolleyscout.matchup.sections.analysis');
+    expect(tab).toBeTruthy();
   }, 60000);
 
   it('explains in plain words that a finished set is needed', async () => {

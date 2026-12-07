@@ -6,19 +6,26 @@
 // in two halves, clockwise: first the BP half (the team serves in that rotation), then the CP half
 // (it receives): a rotation first serves, then receives, so the 12 phases of the set run clockwise.
 //
-// The inner hexagon is turned so that the start slice of A lies under the start slice of B: slice
-// j of A is drawn where slice (j - aStart + bStart) of B is. In SVG terms (angles grow clockwise)
-// that is a turn of (bStart - aStart) * 60 degrees, the same as (aStart - bStart) * 60 degrees
-// counter-clockwise. The geometry is computed point by point, with no transform, so the labels
-// stay upright; the group of the inner hexagon carries the angle in data-rotation.
+// The two teams do not rotate together: the serving half of a rotation of A plays against the
+// receiving half of a rotation of B, and each rotation of a team meets two adjacent rotations of
+// the other. So the inner hexagon is turned by (bStart - aStart) * 60 degrees clockwise, which
+// brings the start of A near the start of B, plus half a slice (30 degrees) towards the first
+// serve: clockwise when A serves first, counter-clockwise when B does. Every half of A then lies
+// exactly under the half of B it plays against, and the 12 sectors of 30 degrees are the 12
+// phases of the set, clockwise from the first one (wheelPhaseSector). The geometry is computed
+// point by point, with no transform, so the labels stay upright; the group of the inner hexagon
+// carries the angle in data-rotation.
 //
 // Every half is coloured with the outcome of its phase in the current matchup, always from the
-// point of view of team A (also in the ring of B), and carries a sign (plus / equal / minus) so
-// that the meaning does not rest on colour alone.
+// point of view of team A (also in the ring of B): green or orange, darker the farther the phase
+// is from the reference (three steps on each side), pale with a dashed edge when the data is
+// thin. It also carries a sign (plus / equal / minus) so that the meaning does not rest on colour
+// alone. The selected phase is one polygon around its two halves (data-phase-polygon).
 //
 // For the React wrapper, each half is one <path> with:
 //   data-slice="A:<rotation index>" or "B:<rotation index>", data-half="bp" | "cp",
-//   data-phase="<phase index 0..11>", data-outcome, and data-selected="true" on the selected pair.
+//   data-phase="<phase index 0..11>", data-outcome, data-level="0..3", data-thin="true" when
+//   the data is thin, and data-selected="true" on the selected pair.
 // Click and drag are handled by event delegation on these attributes; the helpers below (angles,
 // steps, paths) share the centre and the geometry of the drawing.
 //
@@ -27,7 +34,7 @@
 import type { MatchupAnalysis, MatchupPhase, PhaseOutcome } from '../incastro';
 import { ROTATION_INDEXES, type RotationIndex, type TeamId } from '../types';
 import {
-  MATCHUP_OUTCOME_STYLES,
+  MATCHUP_LOW_DATA_EDGE,
   escapeXml,
   estimateTextWidth,
   fitText,
@@ -35,7 +42,9 @@ import {
   MATCHUP_START_COLOR,
   matchupSvgTheme,
   num,
+  outcomeLevelStyle,
   outcomeSymbol,
+  phaseOutlineStrokeAttrs,
   teamStrokeAttrs,
   textEl,
   wrapText,
@@ -120,9 +129,10 @@ export function wheelRotationSteps(aStart: RotationIndex, bStart: RotationIndex)
 
 export interface WheelAlignment {
   /**
-   * False (default): the slices of A lie exactly under those of B, in steps of 60 degrees.
    * True: the inner hexagon is shifted by half a slice (30 degrees) towards the first serve, so
    * that every half of A lies exactly under the half of B it plays against (12 sectors = 12 phases).
+   * False (default of this helper; the drawing aligns by default): the slices of A lie exactly
+   * under those of B, in steps of 60 degrees.
    */
   phaseAligned?: boolean;
   /** Needed only with phaseAligned: the side of the half-slice shift. */
@@ -133,6 +143,30 @@ export interface WheelAlignment {
 export function wheelRotationDegrees(aStart: RotationIndex, bStart: RotationIndex, alignment: WheelAlignment = {}): number {
   const shift = alignment.phaseAligned ? (alignment.aServesFirst === false ? -30 : 30) : 0;
   return normalizeDegrees(wheelRotationSteps(aStart, bStart) * WHEEL_STEP_DEGREES + shift);
+}
+
+/** The angle of the inner hexagon as the wheel is drawn: the halves of A under the halves of B they play against. */
+export function wheelAlignedDegrees(aStart: RotationIndex, bStart: RotationIndex, aServesFirst: boolean): number {
+  return wheelRotationDegrees(aStart, bStart, { phaseAligned: true, aServesFirst });
+}
+
+/**
+ * The sector of 30 degrees (0..11, clockwise) where the aligned wheel draws a phase, counted from
+ * the sector of the first phase of the set: phase k is in sector k, for every pair of starts and
+ * both first serves. Computed from the two halves of the phase; null when the two halves are not
+ * face to face (which would be a mistake of the geometry).
+ */
+export function wheelPhaseSector(
+  phase: Pick<MatchupPhase, 'ra' | 'rb' | 'aServes'>,
+  aStart: RotationIndex,
+  bStart: RotationIndex,
+  aServesFirst: boolean,
+): number | null {
+  const angleA = halfCenterAngle(phase.ra, phase.aServes ? 'bp' : 'cp', wheelAlignedDegrees(aStart, bStart, aServesFirst));
+  const angleB = halfCenterAngle(phase.rb, phase.aServes ? 'cp' : 'bp');
+  if (Math.abs(angleA - angleB) > 1e-6) return null;
+  const first = halfCenterAngle(bStart, aServesFirst ? 'cp' : 'bp');
+  return mod(Math.round((angleB - first) / 30), 12);
 }
 
 /** The start of A after the inner hexagon is turned by `clockwiseSteps` steps (negative = counter-clockwise), B unchanged. */
@@ -175,6 +209,32 @@ export function wheelHalfSlicePath(center: WheelPoint, outer: number, inner: num
   ]);
 }
 
+/** The two ends of a half on one hexagon: the vertex and the middle of the side, in clockwise order. */
+function halfEdge(center: WheelPoint, radius: number, centerAngle: number, half: WheelHalf): [WheelPoint, WheelPoint] {
+  const vertex = polarPoint(center, radius, centerAngle + (half === 'bp' ? -30 : 30));
+  const middle = polarPoint(center, radius * COS_30, centerAngle);
+  return half === 'bp' ? [vertex, middle] : [middle, vertex];
+}
+
+/**
+ * The polygon of a phase: one closed outline around the half of B (outer ring) and the half of A
+ * (inner ring) that play it, across the gap between the two rings. `aCenterAngle` and
+ * `bCenterAngle` are the angles of the middle of the two slices. With the halves aligned the two
+ * are on the same 30 degrees and the outline is the radial strip from the inner side of A to the
+ * outer side of B; while the inner hexagon is being dragged it leans to follow it.
+ */
+export function wheelPhasePolygonPath(
+  geometry: WheelGeometry,
+  a: { centerAngle: number; half: WheelHalf },
+  b: { centerAngle: number; half: WheelHalf },
+): string {
+  const [bOuterFrom, bOuterTo] = halfEdge(geometry.center, geometry.bOuter, b.centerAngle, b.half);
+  const [bInnerFrom, bInnerTo] = halfEdge(geometry.center, geometry.bInner, b.centerAngle, b.half);
+  const [aOuterFrom, aOuterTo] = halfEdge(geometry.center, geometry.aOuter, a.centerAngle, a.half);
+  const [aInnerFrom, aInnerTo] = halfEdge(geometry.center, geometry.aInner, a.centerAngle, a.half);
+  return pathOf([bOuterFrom, bOuterTo, bInnerTo, aOuterTo, aInnerTo, aInnerFrom, aOuterFrom, bInnerFrom]);
+}
+
 /**
  * The phase a half stands for: the one where the team is in that rotation and serves (BP half) or
  * receives (CP half). Undefined only when the analysis does not hold the 12 phases of a cycle.
@@ -215,7 +275,7 @@ export interface WheelSvgInput {
   labels: WheelLabels;
   /** Side of the square, in px and viewBox units. Default 360. */
   size?: number;
-  /** See WheelAlignment.phaseAligned. Default false. */
+  /** See WheelAlignment.phaseAligned. Default true: every half of A under the half of B it plays against. */
   phaseAligned?: boolean;
   /** Extra clockwise degrees of the inner hexagon, to follow a drag before it snaps. */
   dragDegrees?: number;
@@ -243,7 +303,7 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
   const bStart = input.bStart ?? analysis.rb0;
   const drag = Number.isFinite(input.dragDegrees) ? (input.dragDegrees as number) : 0;
   const aRotation = normalizeDegrees(
-    wheelRotationDegrees(aStart, bStart, { phaseAligned: input.phaseAligned, aServesFirst: analysis.aServesFirst }) + drag,
+    wheelRotationDegrees(aStart, bStart, { phaseAligned: input.phaseAligned !== false, aServesFirst: analysis.aServesFirst }) + drag,
   );
   const selected = typeof input.selectedPhase === 'number' ? input.selectedPhase : -1;
 
@@ -253,10 +313,11 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
   ];
 
   const nodes: string[] = [];
-  const outlines: string[] = [];
-  // Labels and signs are drawn last, above the outline of the selected phase.
+  // Dashed edges of the halves with little data, above the slices.
+  const lowDataEdges: string[] = [];
+  // Labels and signs are drawn last, above the polygon of the selected phase.
   const marks: string[] = [];
-  const selectedAnchors: Partial<Record<TeamId, WheelPoint>> = {};
+  const selectedHalves: Partial<Record<TeamId, { centerAngle: number; half: WheelHalf }>> = {};
   const contours: string[] = [];
   const startOutlines: string[] = [];
 
@@ -272,24 +333,24 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
       for (const half of HALVES) {
         const phase = phaseOfWheelHalf(analysis.phases, ring.team, rotation, half);
         const outcome: PhaseOutcome = phase?.outcome ?? 'neutral';
-        const style = MATCHUP_OUTCOME_STYLES[outcome];
+        const style = outcomeLevelStyle(phase?.level ?? { tone: outcome }, theme.paper);
         const isSelected = phase !== undefined && phase.index === selected;
         const d = wheelHalfSlicePath(center, ring.outer, ring.inner, centerAngle, half);
         parts.push(
-          `<path data-slice="${ring.team}:${rotation}" data-half="${half}" data-phase="${phase ? phase.index : ''}" data-outcome="${outcome}"`
-          + `${isSelected ? ' data-selected="true"' : ''} d="${d}" fill="${style.fill}" stroke="${theme.paper}" stroke-width="${num(1.2 * unit)}" stroke-linejoin="round"/>`,
+          `<path data-slice="${ring.team}:${rotation}" data-half="${half}" data-phase="${phase ? phase.index : ''}" data-outcome="${outcome}" data-level="${phase?.level?.level ?? (outcome === 'neutral' ? 0 : 1)}"`
+          + `${style.dashed ? ' data-thin="true"' : ''}${isSelected ? ' data-selected="true"' : ''} d="${d}" fill="${style.fill}" stroke="${theme.paper}" stroke-width="${num(1.2 * unit)}" stroke-linejoin="round"/>`,
         );
         const angle = halfCenterAngle(rotation, half, ring.rotation);
         const tagPoint = polarPoint(center, halfMiddle + 7 * unit, angle);
         const symbolPoint = polarPoint(center, halfMiddle - 8 * unit, angle);
         marks.push(textEl(tagPoint.x, tagPoint.y + ring.tagSize * 0.35, half === 'bp' ? labels.bp : labels.cp, {
-          size: ring.tagSize, fill: theme.text, anchor: 'middle',
+          size: ring.tagSize, fill: style.ink, anchor: 'middle',
         }));
-        marks.push(outcomeSymbol(outcome, symbolPoint.x, symbolPoint.y, 9 * unit));
-        if (isSelected) {
-          outlines.push(`<path data-selected-outline="${ring.team}" pointer-events="none" d="${d}" fill="none" stroke="${theme.ink}" stroke-width="${num(3 * unit)}" stroke-linejoin="round"/>`);
-          selectedAnchors[ring.team] = polarPoint(center, ring.team === 'A' ? halfOuter : halfInner, angle);
+        marks.push(outcomeSymbol(outcome, symbolPoint.x, symbolPoint.y, 9 * unit, style.sign));
+        if (style.dashed) {
+          lowDataEdges.push(`<path data-thin-edge="${ring.team}:${rotation}:${half}" pointer-events="none" d="${d}" fill="none" stroke="${MATCHUP_LOW_DATA_EDGE}" stroke-width="${num(1.3 * unit)}" stroke-dasharray="${num(3.2 * unit)} ${num(2.6 * unit)}" stroke-linejoin="round"/>`);
         }
+        if (isSelected) selectedHalves[ring.team] = { centerAngle, half };
       }
       const labelPoint = polarPoint(center, ring.outer * COS_30 - 14 * unit, centerAngle);
       const label = labels.rotations[rotation] ?? '';
@@ -321,11 +382,14 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
     nodes.push(`<g data-ring="${ring.team}"${rotationAttr}>${slices.join('')}</g>`);
   }
 
-  const anchorA = selectedAnchors.A;
-  const anchorB = selectedAnchors.B;
-  if (anchorA && anchorB) {
-    // Ties the two halves of the selected phase, which are not always one above the other.
-    outlines.push(`<line data-selected-link="true" pointer-events="none" x1="${num(anchorA.x)}" y1="${num(anchorA.y)}" x2="${num(anchorB.x)}" y2="${num(anchorB.y)}" stroke="${theme.ink}" stroke-width="${num(3 * unit)}" stroke-linecap="round"/>`);
+  const phasePolygon: string[] = [];
+  if (selectedHalves.A && selectedHalves.B) {
+    // One outline for the phase: dark green on a casing of the paper colour, so it shows on every fill and in print.
+    const polygon = wheelPhasePolygonPath(geometry, selectedHalves.A, selectedHalves.B);
+    phasePolygon.push(
+      `<path data-phase-polygon-casing="${selected}" pointer-events="none" d="${polygon}" fill="none" stroke="${theme.paper}" stroke-width="${num(6.6 * unit)}" stroke-linejoin="round"/>`
+      + `<path data-phase-polygon="${selected}" pointer-events="none" d="${polygon}" fill="none" ${phaseOutlineStrokeAttrs(3.4 * unit)} stroke-linejoin="round"/>`,
+    );
   }
 
   const hole = geometry.aInner * COS_30 * 2 - 8 * unit;
@@ -366,9 +430,10 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
     labels.title ? `<title>${escapeXml(labels.title)}</title>` : '',
     `<rect width="${num(size)}" height="${num(size)}" fill="${theme.paper}"/>`,
     ...nodes,
+    ...lowDataEdges,
     ...contours,
-    ...outlines,
     ...startOutlines,
+    ...phasePolygon,
     ...teamNameNodes,
     `<g data-wheel-marks="true" pointer-events="none">${marks.join('')}</g>`,
     ...centerNodes,

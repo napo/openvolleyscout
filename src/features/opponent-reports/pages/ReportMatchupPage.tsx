@@ -9,11 +9,12 @@ import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
 import type { MatchProject } from '@src/domain/match/types';
 import type { OpponentReport, OpponentReportTeamRef } from '@src/domain/opponent-report/types';
-import { MatchupPanel, StartRankingTable, useMatchupText, type MatchupSelection } from '@src/features/analytics/matchup/components';
+import { MatchupPanel, StartRankingTable, useMatchupText, type MatchupSection, type MatchupSelection } from '@src/features/analytics/matchup/components';
 import { normalizeRbDistribution } from '@src/features/analytics/matchup/model/constraints';
 import { buildMatchupDataset, matchupDatasetCacheKey, type BuildMatchupDatasetInput, type MatchupDataset } from '@src/features/analytics/matchup/model/dataset';
 import { opponentStartHabitsOfMatches, type OpponentStartHabits, type StartDistribution } from '@src/features/analytics/matchup/model/opponent-start-habits';
 import { matchupSchemesForTeam } from '@src/features/analytics/matchup/model/scheme-provider';
+import { habitsSectionSummary, opponentLineupSectionSummary, rankingSectionSummary } from '@src/features/analytics/matchup/model/summary';
 import { buildLineupSheetData, renderLineupSheetSvg } from '@src/features/analytics/matchup/model/svg';
 import { ROTATION_INDEXES, type RoleGroup, type RotationIndex, type TeamId } from '@src/features/analytics/matchup/model/types';
 import { formatProjectMatchResult } from '@src/features/scouting/model/match-result-format';
@@ -71,6 +72,8 @@ export function ReportMatchupPage() {
   const [showOthers, setShowOthers] = useState(false);
   const [built, setBuilt] = useState<BuiltDataset | null>(null);
   const [panelToken, setPanelToken] = useState(0);
+  // The choice of the teams and of the matches: open until it is done, then one line the coach can open again. Null = not touched yet.
+  const [setupOpen, setSetupOpen] = useState<boolean | null>(null);
   const latestRef = useRef<OpponentReport | null>(null);
   const pendingRef = useRef<OpponentReport | null>(null);
   const queueRef = useRef(Promise.resolve());
@@ -272,6 +275,8 @@ export function ReportMatchupPage() {
     });
     setShownAStart(null);
     setPanelToken((value) => value + 1);
+    // The matches of the new team are still to be checked: the choice stays open.
+    setSetupOpen(true);
   };
 
   const chooseSet = (choice: SetChoice) => {
@@ -351,9 +356,96 @@ export function ReportMatchupPage() {
     },
   }) : '';
 
+  // Open while something is still to choose (the own team, its matches), unless the coach closed or opened it.
+  const setupIsOpen = setupOpen ?? (!ownTeam || ownSelected.length === 0);
+
+  const habitsSection: MatchupSection & { first?: boolean } | null = habits ? {
+    id: 'habits',
+    first: true,
+    title: t('matchupReportHabitsTitle', { team: nameB }),
+    summary: text.text(habitsSectionSummary(habits, setChoice === 'first')),
+    hideCardTitle: true,
+    content: (
+      <section className="matchup-card" aria-label={t('matchupReportHabitsTitle', { team: nameB })} data-matchup-habits="true">
+        <h2 className="matchup-card__title">{t('matchupReportHabitsTitle', { team: nameB })}</h2>
+        {habits.sets === 0 ? <p className="matchup-notice">{t('matchupReportHabitsNone', { team: nameB })}</p> : (
+          <ul>
+            {habitLine('matchupReportHabitsFirstSet', habits.firstSet)}
+            {habitLine('matchupReportHabitsLaterSets', habits.laterSets)}
+            {habits.keepRate !== null && habits.keepSample > 0
+              ? <li>{t('matchupReportHabitsChange', { changed: habits.keepSample - changed(habits.keepRate, habits.keepSample), sets: text.count('sets', habits.keepSample) })}</li>
+              : null}
+            {habits.changeAfterLostSetRate !== null && habits.changeAfterLostSetSample > 0
+              ? <li>{t('matchupReportHabitsChangeAfterLost', { changed: changed(habits.changeAfterLostSetRate, habits.changeAfterLostSetSample), sets: text.count('sets', habits.changeAfterLostSetSample) })}</li>
+              : null}
+          </ul>
+        )}
+        {habits.sets > 0 && habits.lowSample ? <p className="matchup-notice">{t('matchupReportHabitsFew')}</p> : null}
+      </section>
+    ),
+  } : null;
+  const rankingSummary = ranking ? rankingSectionSummary(firstServe === 'A' ? ranking.both.aFirst : ranking.both.bFirst) : null;
+  const rankingSection: MatchupSection & { first?: boolean } | null = ranking ? {
+    id: 'ranking',
+    first: true,
+    title: t('matchupReportRankingTitle', { team: nameB }),
+    summary: rankingSummary ? text.text(rankingSummary) : null,
+    hideCardTitle: true,
+    content: (
+      <section className="matchup-card" aria-label={t('matchupReportRankingTitle', { team: nameB })} data-matchup-ranking="true">
+        <h2 className="matchup-card__title">{t('matchupReportRankingTitle', { team: nameB })}</h2>
+        <p className="matchup-card__help">{t('matchupReportRankingHelp', { team: nameB })}</p>
+        <p className="matchup-muted">{t('matchupReportFirstServeHint')}</p>
+        <StartRankingTable
+          both={ranking.both}
+          firstServe={firstServe}
+          text={text}
+          sets={ranking.sets}
+          lowSample={ranking.lowSample}
+          selectedStart={shownAStart ?? saved.aStart}
+          onSelectStart={showStart}
+        />
+      </section>
+    ),
+  } : null;
+  const opponentLineupSection: MatchupSection = {
+    id: 'opponent-lineup',
+    title: t('matchupReportOpponentLineupTitle', { team: nameB }),
+    summary: text.text(opponentLineupSectionSummary(bStart, opponentLineupKnown)),
+    hideCardTitle: true,
+    content: (
+      <section className="matchup-card" aria-label={t('matchupReportOpponentLineupTitle', { team: nameB })} data-matchup-opponent-lineup="true">
+        <h2 className="matchup-card__title">{t('matchupReportOpponentLineupTitle', { team: nameB })}</h2>
+        {opponentLineup && opponentLineupKnown ? <>
+          <p className="matchup-card__help">{t('matchupReportOpponentLineupHelp', { team: nameB, start: bStartLabel })}</p>
+          {/* The string comes from our own renderer, which escapes every text it is given. */}
+          <div className="matchup-lineup__drawing matchup-drawing" role="img" aria-label={t('matchupLineupSheetTitle', { team: nameB, start: bStartLabel })} dangerouslySetInnerHTML={{ __html: opponentLineupSvg }} />
+          {opponentLineup.frequency !== null
+            ? <p className="matchup-muted">{t('matchupLineupFrequency', { share: text.formatNumber(opponentLineup.frequency, 0), rallies: text.count('rallies', opponentLineup.rallies) })}</p>
+            : null}
+        </> : <p className="matchup-notice">{t('matchupReportOpponentLineupNone', { team: nameB })}</p>}
+      </section>
+    ),
+  };
+
   return layout(t('matchupReportTitle', { team: nameB }), true, <>
     <p>{t('matchupReportIntro', { team: nameB })}</p>
     <p className="matchup-muted">{opponentReportTitle(report)}</p>
+    <details
+      className="matchup-section matchup-setup"
+      open={setupIsOpen}
+      onToggle={(event) => { if (event.currentTarget.open !== setupIsOpen) setSetupOpen(event.currentTarget.open); }}
+      data-matchup-setup="true"
+    >
+      <summary className="matchup-section__header">
+        <span className="matchup-section__title">{t('matchupReportSetupTitle')}</span>
+        <span className="matchup-section__summary" data-matchup-setup-summary="true">
+          {ownTeam
+            ? t('matchupReportSetupSummary', { aName: nameA, ownMatches: text.count('matches', ownSelected.length), bName: nameB, opponentMatches: text.count('matches', opponentMatches.length) })
+            : t('matchupReportSetupSummaryNoTeam')}
+        </span>
+      </summary>
+      <div className="matchup-section__body">
     <section className="opponent-report__teams">
       <TeamSelectBox label={t('matchupReportOwnTeam')} controlId="report-matchup-own-team" className="opponent-report__team-box" hint={t('matchupReportOwnTeamHint')}>
         <select id="report-matchup-own-team" className="form-select" value={ownTeam ? teamRefKey(ownTeam) : ''} onChange={(event) => chooseOwnTeam(event.target.value)}>
@@ -391,6 +483,8 @@ export function ReportMatchupPage() {
       />
       {ownSelected.length === 0 ? <p className="opponent-report__warning">{t('matchupReportOwnMatchesNone', { team: nameA })}</p> : null}
     </>}
+      </div>
+    </details>
 
     {computing ? <p role="status" data-matchup-computing="true">{t('matchupReportComputing')}</p> : null}
     {ready?.failed ? <p role="alert">{t('matchupReportError')}</p> : null}
@@ -412,15 +506,6 @@ export function ReportMatchupPage() {
               ]}
               selected={[setChoice]}
               onChange={(next) => { if (next[0]) chooseSet(next[0]); }}
-            />
-          </div>
-          <div className="matchup-field" role="group" aria-label={t('matchupFirstServeLabel')}>
-            <span>{t('matchupFirstServeLabel')}</span>
-            <ChipSelect<TeamId>
-              single
-              options={[{ value: 'A', label: nameA }, { value: 'B', label: nameB }]}
-              selected={[firstServe]}
-              onChange={(next) => { if (next[0]) updateMatchup({ firstServe: next[0] }); }}
             />
           </div>
           <label className="matchup-field">
@@ -458,39 +543,7 @@ export function ReportMatchupPage() {
           </> : null}
         </div>
         {setChoice !== 'first' ? <p className="matchup-muted">{t('matchupReportPreviousHint', { team: nameB })}</p> : null}
-        <p className="matchup-muted">{t('matchupReportFirstServeHint')}</p>
         <p className="matchup-muted">{t('matchupReportOpponentStartHint')}</p>
-      </section>
-
-      <section className="matchup-card" aria-label={t('matchupReportHabitsTitle', { team: nameB })} data-matchup-habits="true">
-        <h2 className="matchup-card__title">{t('matchupReportHabitsTitle', { team: nameB })}</h2>
-        {habits.sets === 0 ? <p className="matchup-notice">{t('matchupReportHabitsNone', { team: nameB })}</p> : (
-          <ul>
-            {habitLine('matchupReportHabitsFirstSet', habits.firstSet)}
-            {habitLine('matchupReportHabitsLaterSets', habits.laterSets)}
-            {habits.keepRate !== null && habits.keepSample > 0
-              ? <li>{t('matchupReportHabitsChange', { changed: habits.keepSample - changed(habits.keepRate, habits.keepSample), sets: text.count('sets', habits.keepSample) })}</li>
-              : null}
-            {habits.changeAfterLostSetRate !== null && habits.changeAfterLostSetSample > 0
-              ? <li>{t('matchupReportHabitsChangeAfterLost', { changed: changed(habits.changeAfterLostSetRate, habits.changeAfterLostSetSample), sets: text.count('sets', habits.changeAfterLostSetSample) })}</li>
-              : null}
-          </ul>
-        )}
-        {habits.sets > 0 && habits.lowSample ? <p className="matchup-notice">{t('matchupReportHabitsFew')}</p> : null}
-      </section>
-
-      <section className="matchup-card" aria-label={t('matchupReportRankingTitle', { team: nameB })} data-matchup-ranking="true">
-        <h2 className="matchup-card__title">{t('matchupReportRankingTitle', { team: nameB })}</h2>
-        <p className="matchup-card__help">{t('matchupReportRankingHelp', { team: nameB })}</p>
-        <StartRankingTable
-          both={ranking.both}
-          firstServe={firstServe}
-          text={text}
-          sets={ranking.sets}
-          lowSample={ranking.lowSample}
-          selectedStart={shownAStart ?? saved.aStart}
-          onSelectStart={showStart}
-        />
       </section>
 
       <h2>{t('matchupReportPanelTitle')}</h2>
@@ -498,6 +551,8 @@ export function ReportMatchupPage() {
         key={`${datasetKey}|${panelToken}`}
         dataset={dataset}
         firstServe={firstServe}
+        // The switch on the wheel card: "Serve" = the own team serves first.
+        onFirstServeChange={(next) => updateMatchup({ firstServe: next })}
         target={target}
         aStart={saved.aStart}
         bStart={bStart}
@@ -508,19 +563,10 @@ export function ReportMatchupPage() {
         teamAName={nameA}
         teamBName={nameB}
         onSelectionChange={handleSelection}
+        extraSections={[habitsSection, rankingSection, opponentLineupSection]}
+        sectionsScreen="report"
       />
 
-      <section className="matchup-card" aria-label={t('matchupReportOpponentLineupTitle', { team: nameB })} data-matchup-opponent-lineup="true">
-        <h2 className="matchup-card__title">{t('matchupReportOpponentLineupTitle', { team: nameB })}</h2>
-        {opponentLineup && opponentLineupKnown ? <>
-          <p className="matchup-card__help">{t('matchupReportOpponentLineupHelp', { team: nameB, start: bStartLabel })}</p>
-          {/* The string comes from our own renderer, which escapes every text it is given. */}
-          <div className="matchup-lineup__drawing matchup-drawing" role="img" aria-label={t('matchupLineupSheetTitle', { team: nameB, start: bStartLabel })} dangerouslySetInnerHTML={{ __html: opponentLineupSvg }} />
-          {opponentLineup.frequency !== null
-            ? <p className="matchup-muted">{t('matchupLineupFrequency', { share: text.formatNumber(opponentLineup.frequency, 0), rallies: text.count('rallies', opponentLineup.rallies) })}</p>
-            : null}
-        </> : <p className="matchup-notice">{t('matchupReportOpponentLineupNone', { team: nameB })}</p>}
-      </section>
     </> : null}
   </>);
 }

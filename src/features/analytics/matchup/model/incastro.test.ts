@@ -4,9 +4,11 @@ import { makeIndicators } from '../../../scouting/model/indicators';
 import type { SkillStats } from '../../../scouting/model/match-stats';
 import { pRally, setWinProb, simulateSet } from './engine';
 import {
+  OUTCOME_LEVEL_STEPS,
   analyzeMatchup,
   facingNetPosition,
   netPositionOfRole,
+  outcomeLevelOf,
   phaseSequence,
   type KeyEncounter,
   type MatchupAnalysis,
@@ -393,6 +395,48 @@ describe('analyzeMatchup: probability, visits, phases', () => {
     expect(strict.phases[0].outcome).toBe('neutral');
     // The serving phases of A are untouched by its CP.
     expect(loose.phases[1].outcome).toBe('neutral');
+  });
+
+  it('the intensity grows with the distance from the reference: three steps on each side', () => {
+    expect(OUTCOME_LEVEL_STEPS).toEqual([1, 2, 3.5]);
+    const at = (success: number, reliability?: 'low' | 'medium' | 'high') => outcomeLevelOf(success, 60, params, reliability);
+    // Default threshold 3: the steps are beyond 3, 6 and 10.5 rallies out of 100.
+    expect(at(60)).toEqual({ tone: 'neutral', level: 0, lowReliability: false });
+    expect(at(63)).toMatchObject({ tone: 'neutral', level: 0 });
+    expect(at(63.1)).toMatchObject({ tone: 'positive', level: 1 });
+    expect(at(66)).toMatchObject({ tone: 'positive', level: 1 });
+    expect(at(66.1)).toMatchObject({ tone: 'positive', level: 2 });
+    expect(at(70.5)).toMatchObject({ tone: 'positive', level: 2 });
+    expect(at(70.6)).toMatchObject({ tone: 'positive', level: 3 });
+    expect(at(100)).toMatchObject({ tone: 'positive', level: 3 });
+    expect(at(57)).toMatchObject({ tone: 'neutral', level: 0 });
+    expect(at(56.9)).toMatchObject({ tone: 'negative', level: 1 });
+    expect(at(53.9)).toMatchObject({ tone: 'negative', level: 2 });
+    expect(at(49.4)).toMatchObject({ tone: 'negative', level: 3 });
+    // Values are read to one decimal, as the phases are.
+    expect(at(63.04)).toMatchObject({ tone: 'neutral', level: 0 });
+    // The steps follow the threshold of the context.
+    expect(outcomeLevelOf(70, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 1 });
+    expect(outcomeLevelOf(70.1, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 2 });
+    // Thin data is carried along, whatever the tone.
+    expect(at(72, 'low')).toEqual({ tone: 'positive', level: 3, lowReliability: true });
+    expect(at(60, 'low').lowReliability).toBe(true);
+    expect(at(72, 'medium').lowReliability).toBe(false);
+    expect(at(Number.NaN)).toMatchObject({ tone: 'neutral', level: 0 });
+  });
+
+  it('every phase carries its level, which agrees with its outcome and its reliability', () => {
+    const uneven = team({ prefix: 'a', cp: [0.75, 0.6, 0.66, 0.4, 0.6, 0.55], rallies: 5 });
+    for (const aServesFirst of [true, false]) {
+      const analysis = analyze(uneven, evenB, 2, 4, aServesFirst);
+      for (const phase of analysis.phases) {
+        expect(phase.level).toEqual(outcomeLevelOf(phase.successA, phase.baseline, params, phase.reliability.level));
+        expect(phase.level.tone).toBe(phase.outcome);
+        expect(phase.level.level === 0).toBe(phase.outcome === 'neutral');
+        expect(phase.level.lowReliability).toBe(phase.reliability.level === 'low');
+      }
+      expect(analysis.phases.some((phase) => phase.level.lowReliability)).toBe(true);
+    }
   });
 
   it('the reliability of a phase is the smaller of the two samples behind it', () => {

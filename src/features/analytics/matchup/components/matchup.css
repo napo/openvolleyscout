@@ -54,6 +54,8 @@
   /* One colour for each team, in the wheel, the court and the key. The accessibility palette changes them. */
   --matchup-team-a: #1d4ed8;
   --matchup-team-b: #a21caf;
+  /* The outline of the phase shown on the court: on the wheel and on its numbered chip. */
+  --matchup-phase-outline: #14532d;
 }
 
 [data-a11y-color] .matchup {
@@ -64,11 +66,13 @@
 [data-a11y-color='achromatopsia'] .matchup {
   --matchup-team-a: #000;
   --matchup-team-b: #8a8a8a;
+  --matchup-phase-outline: #000;
 }
 
 [data-a11y-contrast] .matchup {
   --matchup-team-a: #0000cc;
   --matchup-team-b: #990099;
+  --matchup-phase-outline: #003b1c;
 }
 
 .matchup__stage {
@@ -369,6 +373,14 @@
 .matchup-teamkey__swatch--a { border-color: var(--matchup-team-a); }
 .matchup-teamkey__swatch--b { border-color: var(--matchup-team-b); }
 .matchup-teamkey__swatch--start { border-color: #facc15; box-shadow: 0 0 0 1.5px #1f2937; }
+.matchup-teamkey__swatch--phase { border-color: var(--matchup-phase-outline); box-shadow: 0 0 0 1.5px #fff; }
+
+.matchup-wheel__facing {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
 
 .matchup-wheel__summary {
   margin: 0;
@@ -378,52 +390,77 @@
 
 .matchup-legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  flex-direction: column;
+  gap: 0.35rem;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
-.matchup-legend li {
-  display: inline-flex;
+.matchup-legend p {
+  margin: 0;
+}
+
+.matchup-legend__scale {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.35rem 0.5rem;
 }
 
-.matchup-legend__swatch {
+.matchup-legend__steps {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matchup-legend__steps li {
+  display: inline-flex;
+}
+
+.matchup-legend__note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/*
+ * A square in the colour of a phase: the plain colours of the drawings (model/svg/svg-common.ts),
+ * given as variables by the component, with the text colour that reads on each of them. The same
+ * in the light and in the dark theme. The sign repeats the meaning without colour.
+ */
+.matchup-level-swatch {
   display: inline-block;
-  width: 1.1rem;
-  height: 1.1rem;
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--matchup-level-edge, #475569);
   border-radius: 3px;
+  background: var(--matchup-level-fill, #eceef1);
+  color: var(--matchup-level-ink, #111827);
   font-weight: 700;
-  line-height: 1.1rem;
+  line-height: calc(1.25rem - 3px);
   text-align: center;
-  color: #fff;
 }
 
-.matchup-legend__swatch--positive,
+.matchup-level-swatch--low {
+  border-style: dashed;
+}
+
 .matchup-court__step--positive,
 .matchup-indicator--positive {
   --matchup-outcome: #0f766e;
 }
 
-.matchup-legend__swatch--neutral,
 .matchup-court__step--neutral,
 .matchup-indicator--neutral {
   --matchup-outcome: #64748b;
 }
 
-.matchup-legend__swatch--negative,
 .matchup-court__step--negative,
 .matchup-indicator--negative {
   --matchup-outcome: #c2410c;
-}
-
-.matchup-legend__swatch {
-  background: var(--matchup-outcome);
 }
 
 /* Court */
@@ -466,18 +503,29 @@
   min-width: 1.9rem;
   min-height: 1.9rem;
   padding: 0;
-  border: 2px solid var(--matchup-outcome);
+  border: 2px solid var(--matchup-level-edge, var(--matchup-outcome));
   border-radius: 6px;
-  background: var(--surface-0);
-  color: var(--color-text-primary);
+  /* The colour of the phase, as on the wheel: darker the farther it is from the reference. */
+  background: var(--matchup-level-fill, var(--surface-0));
+  color: var(--matchup-level-ink, var(--color-text-primary));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold, 600);
   cursor: pointer;
 }
 
+.matchup-court__step--low {
+  border-style: dashed;
+}
+
+/* The phase on the court: the same dark green outline as its polygon on the wheel, on a light casing. */
 .matchup-court__step.is-selected {
-  background: var(--matchup-outcome);
-  color: #fff;
+  outline: 3px solid var(--matchup-phase-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.matchup-court__step.is-selected:focus-visible {
+  outline-width: 4px;
 }
 
 .matchup-court__drawing svg {
@@ -496,6 +544,10 @@
 }
 
 .matchup-indicator__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
   font-size: var(--font-size-lg);
 }
 
@@ -955,5 +1007,355 @@
 
   .matchup-memory__table .matchup-memory__set .matchup-memory__idea {
     padding-top: 0.3rem;
+  }
+}
+
+/*
+ * First view of the Matchup: who the two teams are, the wheel beside the court of the phase, the
+ * card "why this start" and the lineup to write down. Everything else is a detail section, closed
+ * at first.
+ */
+.matchup-teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.5rem;
+  font-size: var(--font-size-sm);
+}
+
+.matchup-teams__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.matchup-teams__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-secondary);
+}
+
+/* The switch "Serve / Receive": how the team starts the set. Two segments, the chosen one filled. */
+.matchup-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  font-size: var(--font-size-sm);
+}
+
+.matchup-switch__label {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-switch__options {
+  display: inline-flex;
+  border: 1px solid var(--slate-400);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-0);
+}
+
+.matchup-switch__option {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.95rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.matchup-switch__option + .matchup-switch__option {
+  border-left: 1px solid var(--slate-400);
+}
+
+/* Plain values: white on this blue reads in the light and in the dark theme. */
+.matchup-switch__option.is-selected {
+  background: var(--matchup-team-a);
+  color: #fff;
+}
+
+.matchup-switch__option:disabled {
+  cursor: default;
+}
+
+.matchup-switch__option:disabled:not(.is-selected) {
+  color: var(--color-text-secondary);
+}
+
+.matchup-switch__option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.matchup-switch__caption {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+/* The plan of the next set, in one or two lines above the wheel. */
+.matchup-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--matchup-team-a, #1d4ed8);
+  border-radius: 6px;
+  background: var(--slate-100);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.matchup-plan__title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-plan__lines {
+  flex: 1 1 20rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Wheel, court, summary and lineup: one column on a phone. */
+.matchup__stage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.matchup-summary__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.matchup-summary__line:first-child {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-summary .btn-small {
+  align-self: flex-start;
+}
+
+/* The short lineup of the first view: the drawing, and under it the table that opens on request. */
+.matchup-lineup--compact .matchup-lineup__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.matchup-lineup--compact .matchup-lineup__drawing svg {
+  max-width: 260px;
+  margin: 0 auto;
+}
+
+.matchup-wheel__legend,
+.matchup-court__remarks,
+.matchup-lineup__details {
+  font-size: var(--font-size-sm);
+}
+
+.matchup-lineup__details {
+  min-width: 0;
+}
+
+.matchup-wheel__legend > summary,
+.matchup-court__remarks > summary,
+.matchup-lineup__details > summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-primary);
+}
+
+.matchup-wheel__legend[open] > summary,
+.matchup-court__remarks[open] > summary,
+.matchup-lineup__details[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.matchup-wheel__legend > * + * {
+  margin-top: 0.5rem;
+}
+
+/* Two columns from a tablet up: wheel and court side by side, summary and lineup under them. */
+@media (min-width: 901px) {
+  .matchup__stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/*
+ * A desktop: wheel, court and a third column with the summary and the lineup, so the whole first
+ * view is on one screen. The drawings are kept inside the height of the window.
+ */
+@media (min-width: 1200px) {
+  .matchup__stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 0.95fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .matchup__stage > .matchup-wheel,
+  .matchup__stage > .matchup-court {
+    grid-row: 1 / span 2;
+  }
+
+  .matchup__stage > .matchup-summary {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .matchup__stage > .matchup-lineup {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .matchup__stage .matchup-wheel__drawing svg {
+    max-width: min(420px, calc(100vh - 33rem));
+    min-width: 280px;
+    margin: 0 auto;
+  }
+
+  .matchup__stage .matchup-court__drawing svg {
+    max-height: max(280px, calc(100vh - 33.5rem));
+  }
+}
+
+/* Detail sections: one under the other, closed at first, each with one line that says what is inside. */
+.matchup-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.matchup-section {
+  min-width: 0;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--border-radius-sm, 8px);
+  background: var(--surface-0);
+  color: var(--color-text-primary);
+}
+
+/* Named with its element: a page can have its own rule for every summary. */
+.matchup-section > summary.matchup-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.9rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.85rem 0.6rem 2rem;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+}
+
+.matchup-section__header::-webkit-details-marker {
+  display: none;
+}
+
+/* The arrow that says the section opens: it turns when it is open. */
+.matchup-section__header::before {
+  content: '';
+  position: absolute;
+  left: 0.85rem;
+  top: 1.05rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.matchup-section[open] > .matchup-section__header::before {
+  transform: rotate(45deg);
+  top: 0.9rem;
+}
+
+.matchup-section__header:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.matchup-section__title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.matchup-section__summary {
+  flex: 1 1 16rem;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.matchup-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0 0.85rem 0.85rem;
+}
+
+/* Inside a section the cards lose their frame: the section is the frame. */
+.matchup-section__body > .matchup-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.matchup-section__body > .matchup-card + .matchup-card {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--slate-200);
+  border-radius: 0;
+}
+
+/* A section named as its only card does not write the name twice. */
+.matchup-section--card-title-hidden > .matchup-section__body > .matchup-card:first-child > .matchup-card__title {
+  display: none;
+}
+
+@media print {
+  .matchup-switch__option:not(.is-selected) {
+    display: none;
+  }
+
+  /*
+   * On paper nothing can be opened: the detail sections and the table of the lineup are printed
+   * open, even when they are closed on the screen. Browsers without ::details-content get the
+   * same from the page itself, which opens them while it prints (use-printing.ts).
+   */
+  .matchup-section::details-content,
+  .matchup-lineup__details::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  .matchup-section__header::before {
+    display: none;
+  }
+
+  .matchup-section > summary.matchup-section__header {
+    padding-left: 0.85rem;
+  }
+
+  .matchup-section {
+    break-inside: auto;
   }
 }

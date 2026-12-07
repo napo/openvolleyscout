@@ -212,6 +212,51 @@ describe('report matchup page', () => {
     expect(report.ownTeam).toEqual({ name: homeName });
   }, 30000);
 
+  it('opens on the choice of the teams, then keeps it in one line and shows the first view with the details closed', async () => {
+    window.localStorage.removeItem('openvolleyscout.matchup.sections.report');
+    await seed();
+    const first = showPage();
+    const select = await ownTeamSelect();
+    const setup = () => document.querySelector('[data-matchup-setup]') as HTMLDetailsElement;
+    // Nothing chosen yet: the choice is open and says what to do.
+    expect(setup().open).toBe(true);
+    expect(document.querySelector('[data-matchup-setup-summary]')?.textContent).toBe('Choose your team and its matches.');
+    fireEvent.change(select, { target: { value: select.options[1].value } });
+    await waitFor(() => expect(panel()).not.toBeNull(), { timeout: 15000 });
+    // It stays open while the coach checks the matches of the team just chosen.
+    expect(setup().open).toBe(true);
+    expect(document.querySelector('[data-matchup-setup-summary]')?.textContent).toBe(`My team: ${homeName}, 1 match. Opponent: ${awayName}, 1 match.`);
+
+    // One control of the first serve, on the wheel card, and the first view of the shared panel.
+    const switches = screen.getAllByRole('group', { name: 'First serve' });
+    expect(switches).toHaveLength(1);
+    expect(switches[0].closest('.matchup-wheel')).not.toBeNull();
+    expect(document.querySelector('[data-team-name="A"]')?.textContent).toBe(homeName);
+    expect(document.querySelector('[data-team-name="B"]')?.textContent).toBe(awayName);
+    expect(document.querySelectorAll('[data-matchup-summary] [data-summary-line]').length).toBeGreaterThan(0);
+
+    // The cards of the page are detail sections of the panel, all closed, each with its line.
+    const sections = [...document.querySelectorAll('details[data-section]')] as HTMLDetailsElement[];
+    expect(sections.map((item) => item.getAttribute('data-section')))
+      .toEqual(['habits', 'ranking', 'diagnosis', 'encounters', 'requests', 'servers', 'data', 'opponent-lineup']);
+    expect(sections.every((item) => !item.open)).toBe(true);
+    const line = (id: string) => document.querySelector(`[data-section="${id}"] [data-section-summary]`)?.textContent ?? '';
+    expect(line('habits')).toMatch(new RegExp(`^${awayName} starts most often in P[1-6].* \\(sets seen: \\d+\\)\\.$`));
+    expect(line('ranking')).toMatch(/^On average the best start is P[1-6]: you win the set about \d+ times out of 100\.$/);
+    expect(line('opponent-lineup')).toContain(awayName);
+    expect(document.querySelector('[data-section="ranking"] [data-matchup-ranking]')).not.toBeNull();
+
+    // An opened section is remembered; with the teams already chosen the page opens with their choice closed.
+    fireEvent.click(document.querySelector('[data-section-header="ranking"]') as HTMLElement);
+    await waitFor(async () => expect((await saved()).ownTeam).toEqual({ name: homeName }), { timeout: 5000 });
+    first.unmount();
+    showPage();
+    await waitFor(() => expect(panel()).not.toBeNull(), { timeout: 15000 });
+    expect(setup().open).toBe(false);
+    expect(([...document.querySelectorAll('details[data-section]')] as HTMLDetailsElement[]).filter((item) => item.open).map((item) => item.getAttribute('data-section'))).toEqual(['ranking']);
+    window.localStorage.removeItem('openvolleyscout.matchup.sections.report');
+  }, 40000);
+
   it('the diagnosis recommends the start the ranking puts first, and that start is saved only when the coach picks it', async () => {
     await seed({ ownTeam: { name: homeName } });
     showPage();
@@ -225,7 +270,8 @@ describe('report matchup page', () => {
 
     // The other first serve: the page follows its recommended start, and saves the serve only.
     const serve = screen.getAllByRole('group', { name: 'First serve' })[0];
-    fireEvent.click(within(serve).getByRole('button', { name: awayName }));
+    // The switch on the wheel card: "Receive" = the opponent serves first.
+    fireEvent.click(within(serve).getByRole('button', { name: 'Receive' }));
     await waitFor(async () => expect((await saved()).matchup?.firstServe).toBe('B'), { timeout: 5000 });
     expect(recommended()).toBe(rankingFirst());
     expect(panel()!.getAttribute('data-a-start')).toBe(rankingFirst());

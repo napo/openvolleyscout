@@ -8,13 +8,19 @@ import type { MatchupDataset } from '../model/dataset';
 import { buildRecommendation, buildTeamDiagnosis, proposeAvoidConstraints } from '../model/diagnosis';
 import type { AvoidProposal } from '../model/diagnosis';
 import { evaluationsOnAverage } from '../model/expected-starts';
+import {
+  buildStartSummary, dataSectionSummary, diagnosisSectionSummary, encountersSectionSummary, requestsSectionSummary, serversSectionSummary,
+} from '../model/summary';
 import type { RotationIndex, TeamId } from '../model/types';
 import { ConstraintsPanel, type ConstraintEditRequest } from './ConstraintsPanel';
+import { FirstServeSwitch } from './FirstServeSwitch';
 import { KeyEncountersList } from './KeyEncountersList';
 import { LineupToTranscribe } from './LineupToTranscribe';
 import { MatchupCourt } from './MatchupCourt';
 import { MatchupDiagnosis, type ProposalStatus } from './MatchupDiagnosis';
 import { MatchupMessageList } from './MatchupMessageList';
+import { MatchupSections, matchupSectionsStorageKey, type MatchupSection } from './MatchupSections';
+import { MatchupSummaryCard } from './MatchupSummaryCard';
 import { MatchupWheel } from './MatchupWheel';
 import { ServerTable } from './ServerTable';
 import { useMatchupText } from './useMatchupText';
@@ -52,7 +58,10 @@ export interface MatchupPanelProps {
   firstServe: TeamId;
   /** Points the set is played to. Any length: a match can be set up with its own set and tie-break targets. */
   target: number;
-  /** When given, the panel shows the choice of who serves first. */
+  /**
+   * When given, the switch on the wheel card ("Serve" / "Receive": how the team starts the set)
+   * changes who serves first. Without it the switch only shows the first serve it was given.
+   */
   onFirstServeChange?: (firstServe: TeamId) => void;
   /** When given, the panel shows the choice between a set to 25 and a tie-break to 15. */
   onTargetChange?: (target: MatchupTarget) => void;
@@ -78,6 +87,15 @@ export interface MatchupPanelProps {
   extraDiagnosis?: ReactNode;
   /** Called after every choice of the coach (not when the panel opens). */
   onSelectionChange?: (selection: MatchupSelection) => void;
+  /** Drawn between the header and the wheel: the short plan of the screen that owns the panel (the next set of a match). */
+  beforeStage?: ReactNode;
+  /**
+   * Detail sections of the screen that owns the panel, shown with those of the panel: closed at
+   * first, each with its one-line summary. Those marked `first` come before the sections of the panel.
+   */
+  extraSections?: ReadonlyArray<(MatchupSection & { first?: boolean }) | null | false | undefined>;
+  /** The name of the screen ("analysis", "report"): its open sections are remembered under it. Without it nothing is remembered. */
+  sectionsScreen?: string;
 }
 
 function mostLikelyStart(distribution: ReadonlyArray<RbWeight> | undefined): RotationIndex {
@@ -89,14 +107,17 @@ function mostLikelyStart(distribution: ReadonlyArray<RbWeight> | undefined): Rot
 }
 
 /**
- * The matchup of two teams: diagnosis on top, then the wheel with the key encounters, the
- * requests and "who serves against whom" on one side and the court of the 12 phases on the other,
- * then the lineup to write down. It only reads the dataset it is given: a history of matches or
- * the match in progress make no difference here.
+ * The matchup of two teams. First view: who the two teams are and the set length, the wheel (with
+ * the switch that says whether the team starts serving or receiving) beside the court of the
+ * phase, the card "why this start" and the lineup to write down. Everything else (diagnosis, key
+ * encounters, requests and the six starts, who serves against whom, the data used) is a detail
+ * section, closed at first. It only reads the dataset it is given: a history of matches or the
+ * match in progress make no difference here.
  */
 export function MatchupPanel({
   dataset, aStart: initialAStart, bStart: initialBStart, initialConstraints, firstServe, target, onFirstServeChange, onTargetChange,
   opponentStartDistribution, expectedRanking, teamAName, teamBName, extraDiagnosis, onSelectionChange, proposals: givenProposals,
+  beforeStage, extraSections, sectionsScreen,
 }: MatchupPanelProps) {
   const nameA = teamAName ?? dataset.names.A;
   const nameB = teamBName ?? dataset.names.B;
@@ -202,106 +223,159 @@ export function MatchupPanel({
     rallies: text.count('rallies', sample[team].rallies),
   });
 
-  const settings = (
-    <div className="matchup__settings">
-      {onFirstServeChange && (
-        <div className="matchup-field" role="group" aria-label={t('matchupFirstServeLabel')}>
-          <span>{t('matchupFirstServeLabel')}</span>
-          <ChipSelect<TeamId>
-            single
-            options={[{ value: 'A', label: nameA }, { value: 'B', label: nameB }]}
-            selected={[firstServe]}
-            onChange={(next) => { if (next[0]) onFirstServeChange(next[0]); }}
-          />
-        </div>
-      )}
-      {onTargetChange && (
-        <div className="matchup-field" role="group" aria-label={t('matchupTargetLabel')}>
-          <span>{t('matchupTargetLabel')}</span>
-          <ChipSelect<MatchupTarget>
-            single
-            options={[{ value: 25, label: t('matchupTargetSet') }, { value: 15, label: t('matchupTargetTieBreak') }]}
-            selected={target === 25 || target === 15 ? [target] : []}
-            onChange={(next) => { if (next[0]) onTargetChange(next[0]); }}
-          />
-        </div>
-      )}
-    </div>
+  const summary = useMemo(
+    () => buildStartSummary({ recommendation, evaluations: judged, shownStart: aStart, onAverage }),
+    [recommendation, judged, aStart, onAverage],
   );
 
-  return (
-    <div className="matchup" data-matchup-panel="true" data-a-start={aStart} data-b-start={bStart} data-first-serve={firstServe} data-target={target}>
-      <header className="matchup__header">
-        <p className="matchup__intro">{t('matchupIntro', { aName: nameA, bName: nameB })}</p>
-        <ul className="matchup__sample">
-          <li>{sampleLine('A')}</li>
-          <li>{sampleLine('B')}</li>
-        </ul>
-        {(sample.A.matchesWithoutData > 0 || sample.B.matchesWithoutData > 0) && (
-          <p className="matchup-notice">{t('matchupSampleMissing', { matches: text.count('matches', sample.A.matchesWithoutData + sample.B.matchesWithoutData) })}</p>
-        )}
-        {(onFirstServeChange || onTargetChange) && settings}
-      </header>
+  const sampleBlock = (
+    <>
+      <ul className="matchup__sample">
+        <li>{sampleLine('A')}</li>
+        <li>{sampleLine('B')}</li>
+      </ul>
+      {(sample.A.matchesWithoutData > 0 || sample.B.matchesWithoutData > 0) && (
+        <p className="matchup-notice">{t('matchupSampleMissing', { matches: text.count('matches', sample.A.matchesWithoutData + sample.B.matchesWithoutData) })}</p>
+      )}
+    </>
+  );
 
-      {noData || !analysis ? (
-        <p className="matchup-notice matchup-notice--strong" data-matchup-empty="true">{t('matchupNoData')}</p>
-      ) : (
+  const pendingProposals = proposals.filter((proposal) => (proposalStatus[proposal.constraint.id] ?? 'proposed') === 'proposed').length;
+  const extras = (extraSections ?? []).filter((section): section is MatchupSection & { first?: boolean } => Boolean(section));
+  const ownSections: MatchupSection[] = noData || !analysis ? [] : [
+    {
+      id: 'diagnosis',
+      title: t('matchupSectionDiagnosis'),
+      summary: text.text(diagnosisSectionSummary(diagnosis)),
+      hideCardTitle: true,
+      content: (
         <>
           <MatchupDiagnosis
             diagnosis={diagnosis}
             recommendation={recommendation}
             proposals={proposals}
-            proposalStatus={proposalStatus}
-            onAcceptProposal={acceptProposal}
-            onEditProposal={editProposal}
-            onDropProposal={dropProposal}
-            onRestoreProposals={() => setDroppedProposals([])}
+            parts={['recommendation', 'teams']}
             selectedStart={aStart}
             onSelectStart={setAStart}
             text={text}
             onAverage={onAverage}
             extra={extraDiagnosis}
           />
-          {/* The wheel and the court of the phase are seen together; on a narrow screen the court goes under the wheel. */}
-          <div className="matchup__stage">
-            <MatchupWheel
-              analysis={analysis}
-              aStart={aStart}
-              bStart={bStart}
-              selectedPhase={phaseIndex}
-              text={text}
-              onAStartChange={setAStart}
-              onBStartChange={setBStart}
-              onSelectPhase={setPhaseIndex}
-              bStartHint={bStartHint}
-            />
-            <MatchupCourt analysis={analysis} phaseIndex={phaseIndex} onPhaseChange={setPhaseIndex} players={{ A: profiles.A.players, B: profiles.B.players }} text={text} />
-          </div>
-          <div className="matchup__columns">
-            <div className="matchup__column">
-              <KeyEncountersList encounters={analysis.keyEncounters} text={text} />
-              <ConstraintsPanel
-                constraints={constraints}
-                onChange={setConstraints}
-                evaluations={evaluations}
-                profiles={profiles}
-                selectedStart={aStart}
-                onSelectStart={setAStart}
-                text={text}
-                editRequest={editRequest}
-              />
-              <ServerTable analysis={analysis} text={text} selectedPhase={phaseIndex} onSelectPhase={setPhaseIndex} />
-            </div>
-            <div className="matchup__column">
-              <section className="matchup-card" aria-label={t('matchupSetTitle')}>
-                <h3 className="matchup-card__title">{t('matchupSetTitle')}</h3>
-                <MatchupMessageList messages={analysis.messages} text={text} />
-              </section>
-            </div>
-          </div>
-          <LineupToTranscribe profile={profiles.A} rotation={aStart} teamName={nameA} text={text} />
+          <section className="matchup-card" aria-label={t('matchupSetTitle')}>
+            <h3 className="matchup-card__title">{t('matchupSetTitle')}</h3>
+            <MatchupMessageList messages={analysis.messages} text={text} />
+          </section>
         </>
+      ),
+    },
+    {
+      id: 'encounters',
+      title: t('matchupEncountersTitle'),
+      summary: text.text(encountersSectionSummary(analysis)),
+      hideCardTitle: true,
+      content: <KeyEncountersList encounters={analysis.keyEncounters} text={text} />,
+    },
+    {
+      id: 'requests',
+      title: t('matchupSectionRequests'),
+      summary: text.text(requestsSectionSummary({ active: constraints.length, suggested: pendingProposals })),
+      content: (
+        <>
+          <MatchupDiagnosis
+            diagnosis={diagnosis}
+            recommendation={recommendation}
+            proposals={proposals}
+            parts={['proposals']}
+            proposalStatus={proposalStatus}
+            onAcceptProposal={acceptProposal}
+            onEditProposal={editProposal}
+            onDropProposal={dropProposal}
+            onRestoreProposals={() => setDroppedProposals([])}
+            text={text}
+          />
+          <ConstraintsPanel
+            constraints={constraints}
+            onChange={setConstraints}
+            evaluations={evaluations}
+            profiles={profiles}
+            selectedStart={aStart}
+            onSelectStart={setAStart}
+            text={text}
+            editRequest={editRequest}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'servers',
+      title: t('matchupServerTableTitle'),
+      summary: text.text(serversSectionSummary(analysis, { A: profiles.A.players, B: profiles.B.players })),
+      hideCardTitle: true,
+      content: <ServerTable analysis={analysis} text={text} selectedPhase={phaseIndex} onSelectPhase={setPhaseIndex} />,
+    },
+    {
+      id: 'data',
+      title: t('matchupSectionData'),
+      summary: text.text(dataSectionSummary(sample, { A: nameA, B: nameB })),
+      content: <><p className="matchup__intro">{t('matchupIntro', { aName: nameA, bName: nameB })}</p>{sampleBlock}</>,
+    },
+  ];
+  const sections = [...extras.filter((section) => section.first), ...ownSections, ...extras.filter((section) => !section.first)];
+
+  return (
+    <div className="matchup" data-matchup-panel="true" data-a-start={aStart} data-b-start={bStart} data-first-serve={firstServe} data-target={target}>
+      <header className="matchup__header">
+        {/* Who is who, always written: the colours are those of the two hexagons of the wheel. */}
+        <div className="matchup-teams" data-matchup-teams="true">
+          <p className="matchup-teams__item">
+            <span className="matchup-teams__label"><span className="matchup-teamkey__swatch matchup-teamkey__swatch--a" aria-hidden="true" />{t('matchupHeaderMine')}</span>
+            <strong data-team-name="A">{nameA}</strong>
+          </p>
+          <p className="matchup-teams__item">
+            <span className="matchup-teams__label"><span className="matchup-teamkey__swatch matchup-teamkey__swatch--b" aria-hidden="true" />{t('matchupHeaderOpponent')}</span>
+            <strong data-team-name="B">{nameB}</strong>
+          </p>
+          <div className="matchup-teams__item" role="group" aria-label={t('matchupTargetLabel')} data-set-length={target}>
+            <span className="matchup-teams__label">{t('matchupTargetLabel')}</span>
+            {onTargetChange ? (
+              <ChipSelect<MatchupTarget>
+                single
+                options={[{ value: 25, label: t('matchupTargetSet') }, { value: 15, label: t('matchupTargetTieBreak') }]}
+                selected={target === 25 || target === 15 ? [target] : []}
+                onChange={(next) => { if (next[0]) onTargetChange(next[0]); }}
+              />
+            ) : <strong>{t('matchupHeaderSetTo', { target })}</strong>}
+          </div>
+        </div>
+        {(noData || !analysis) && sampleBlock}
+      </header>
+
+      {beforeStage}
+
+      {noData || !analysis ? (
+        <p className="matchup-notice matchup-notice--strong" data-matchup-empty="true">{t('matchupNoData')}</p>
+      ) : (
+        // The wheel and the court of the phase are seen together, with the summary and the lineup; on a narrow screen one goes under the other.
+        <div className="matchup__stage">
+          <MatchupWheel
+            analysis={analysis}
+            aStart={aStart}
+            bStart={bStart}
+            selectedPhase={phaseIndex}
+            text={text}
+            onAStartChange={setAStart}
+            onBStartChange={setBStart}
+            onSelectPhase={setPhaseIndex}
+            bStartHint={bStartHint}
+            controls={<FirstServeSwitch value={firstServe} onChange={onFirstServeChange} text={text} />}
+          />
+          <MatchupCourt analysis={analysis} phaseIndex={phaseIndex} onPhaseChange={setPhaseIndex} players={{ A: profiles.A.players, B: profiles.B.players }} text={text} />
+          <MatchupSummaryCard summary={summary} text={text} onShowRecommended={setAStart} />
+          <LineupToTranscribe profile={profiles.A} rotation={aStart} teamName={nameA} text={text} compact />
+        </div>
       )}
+
+      <MatchupSections sections={sections} storageKey={sectionsScreen ? matchupSectionsStorageKey(sectionsScreen) : undefined} label={t('matchupSectionsLabel')} />
     </div>
   );
 }

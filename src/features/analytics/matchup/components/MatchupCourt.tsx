@@ -5,7 +5,8 @@ import type { MatchupAnalysis } from '../model/incastro';
 import { renderCourtSvg } from '../model/svg';
 import type { MatchupPlayers, RoleGroup } from '../model/types';
 import { MatchupMessageList } from './MatchupMessageList';
-import { OUTCOME_KEYS, phaseTitle } from './MatchupWheel';
+import { LEVEL_SIGNS, levelLabel, levelStyleVars } from './level-style';
+import { phaseTitle } from './MatchupWheel';
 import type { MatchupText } from './matchup-text';
 
 interface MatchupCourtProps {
@@ -83,10 +84,12 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
           <li key={entry.index}>
             <button
               type="button"
-              className={`matchup-court__step matchup-court__step--${entry.outcome}${entry.index === index ? ' is-selected' : ''}`}
+              className={`matchup-court__step matchup-court__step--${entry.outcome}${entry.level.lowReliability ? ' matchup-court__step--low' : ''}${entry.index === index ? ' is-selected' : ''}`}
+              style={levelStyleVars(entry.level)}
+              data-level={entry.level.level}
               onClick={() => onPhaseChange(entry.index)}
               aria-current={entry.index === index ? 'step' : undefined}
-              aria-label={`${entry.index + 1}. ${phaseTitle(entry.titleParams, text)} - ${t(OUTCOME_KEYS[entry.outcome])}`}
+              aria-label={`${entry.index + 1}. ${phaseTitle(entry.titleParams, text)} - ${levelLabel(entry.level, text, true)}`}
               title={phaseTitle(entry.titleParams, text)}
             >
               {entry.index + 1}
@@ -98,7 +101,8 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
       <div className="matchup-court__drawing matchup-drawing" dangerouslySetInnerHTML={{ __html: svg }} />
       <div className={`matchup-indicator matchup-indicator--${phase.outcome}`} data-indicator={phase.outcome}>
         <p className="matchup-indicator__value">
-          <strong>{text.formatNumber(phase.successA, 1)}</strong> - {t(OUTCOME_KEYS[phase.outcome])}
+          <span className={`matchup-level-swatch${phase.level.lowReliability ? ' matchup-level-swatch--low' : ''}`} style={levelStyleVars(phase.level)} data-indicator-level={phase.level.level} aria-hidden="true">{LEVEL_SIGNS[phase.outcome]}</span>
+          <strong>{text.formatNumber(phase.successA, 1)}</strong> - {levelLabel(phase.level, text)}
         </p>
         <p className="matchup-indicator__caption">
           {t('matchupIndicatorCaption', { team: analysis.names.A, wins: whole })}
@@ -107,8 +111,11 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
           {reliabilityText}
         </p>
       </div>
-      <h4 className="matchup-card__subtitle">{t('matchupPhaseRemarks')}</h4>
-      <MatchupMessageList messages={phase.messages} text={text} emptyText={t('matchupPhaseNoRemarks')} />
+      {/* The remarks of the phase open on request: the court and its value stay in one screen. */}
+      <details className="matchup-court__remarks" data-phase-remarks={phase.messages.length}>
+        <summary>{t('matchupCourtRemarksToggle', { count: phase.messages.length })}</summary>
+        <MatchupMessageList messages={phase.messages} text={text} emptyText={t('matchupPhaseNoRemarks')} />
+      </details>
     </section>
   );
 }

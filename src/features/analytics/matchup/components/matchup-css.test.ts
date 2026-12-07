@@ -43,4 +43,11 @@ describe('matchup.css: rules a test in jsdom cannot see', () => {
     expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.matchup-table \.matchup-link-button \{[^}]*min-width: 2\.75rem;[^}]*min-height: 2\.75rem;/);
     expect(rulesOf('.matchup-table__row--tap').some((rule) => /cursor:\s*pointer/.test(rule))).toBe(true);
   });
+
+  it('on paper the detail sections and the table of the lineup are printed open, even when closed on the screen', () => {
+    const print = css.slice(css.lastIndexOf('@media print'));
+    expect(print).toMatch(/\.matchup-section::details-content,\s*\.matchup-lineup__details::details-content \{\s*content-visibility: visible;/);
+    // The arrow that says "this opens" has no meaning on paper.
+    expect(print).toMatch(/\.matchup-section__header::before \{\s*display: none;/);
+  });
 });

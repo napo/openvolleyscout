@@ -26,16 +26,16 @@
 //
 // Pure module: strings in, a string out. No i18n: see the labels.
 
-import type { MatchupPhase, NetPair, NetPosition, PhaseOutcome, PhaseSide, PhaseSlot } from '../incastro';
+import type { MatchupPhase, NetPair, NetPosition, OutcomeLevel, PhaseOutcome, PhaseSide, PhaseSlot } from '../incastro';
 import type { CourtPos, MatchupPlayers, Reliability, RoleGroup, TeamId } from '../types';
 import {
-  MATCHUP_OUTCOME_STYLES,
   escapeXml,
   estimateTextWidth,
   fitText,
   fragmentToSvg,
   matchupSvgTheme,
   num,
+  outcomeLevelStyle,
   outcomeSymbol,
   teamStrokeAttrs,
   textEl,
@@ -352,6 +352,8 @@ export function renderCourtSvg(input: CourtSvgInput): string {
 
 export interface SuccessIndicatorInput {
   outcome: PhaseOutcome;
+  /** The intensity of the outcome (phase.level): the badge takes the same fill as the wheel. Default: the first step of the outcome. */
+  level?: OutcomeLevel;
   /** The success value, already formatted ("72,5"). */
   value: string;
   /** The word of the outcome ("Positive"). */
@@ -364,24 +366,24 @@ export interface SuccessIndicatorInput {
 
 const RELIABILITY_MARKS: Readonly<Record<Reliability, number>> = { low: 1, medium: 2, high: 3 };
 
-/** The success indicator as a fragment: a badge "72,5 - Positive" with the sign of the outcome and the reliability marks. */
+/** The success indicator as a fragment: a badge "72,5 - Positive" with the sign of the outcome and the reliability marks, filled as the half of the wheel. */
 export function buildSuccessIndicatorFragment(input: SuccessIndicatorInput): SvgFragment {
   const theme = matchupSvgTheme(input.theme);
-  const style = MATCHUP_OUTCOME_STYLES[input.outcome];
+  const style = outcomeLevelStyle(input.level && input.level.tone === input.outcome ? input.level : { tone: input.outcome }, theme.paper);
   const width = input.width && input.width > 80 ? input.width : 260;
   const height = input.reliability ? 52 : 36;
   const body: string[] = [
-    `<rect data-outcome="${input.outcome}" x="1" y="1" width="${num(width - 2)}" height="${num(height - 2)}" rx="8" fill="${style.fill}" stroke="${style.strong}" stroke-width="1.5"/>`,
-    outcomeSymbol(input.outcome, 20, 18, 13),
-    textEl(38, 23.5, fitText(`${input.value} - ${input.outcomeLabel}`, width - 46, 15, true), { size: 15, fill: theme.text, bold: true, attrs: 'data-indicator-value="true"' }),
+    `<rect data-outcome="${input.outcome}" x="1" y="1" width="${num(width - 2)}" height="${num(height - 2)}" rx="8" fill="${style.fill}" stroke="${style.edge}" stroke-width="1.5"${style.dashed ? ' stroke-dasharray="5 3"' : ''}/>`,
+    outcomeSymbol(input.outcome, 20, 18, 13, style.sign),
+    textEl(38, 23.5, fitText(`${input.value} - ${input.outcomeLabel}`, width - 46, 15, true), { size: 15, fill: style.ink, bold: true, attrs: 'data-indicator-value="true"' }),
   ];
   if (input.reliability) {
     const filled = RELIABILITY_MARKS[input.reliability.level] ?? 1;
     for (let index = 0; index < 3; index += 1) {
-      body.push(`<rect data-reliability-mark="${index < filled ? 'on' : 'off'}" x="${num(14 + index * 9)}" y="${num(42 - (index + 1) * 3)}" width="6" height="${(index + 1) * 3}" fill="${index < filled ? theme.text : 'none'}" stroke="${theme.text}" stroke-width="0.8"/>`);
+      body.push(`<rect data-reliability-mark="${index < filled ? 'on' : 'off'}" x="${num(14 + index * 9)}" y="${num(42 - (index + 1) * 3)}" width="6" height="${(index + 1) * 3}" fill="${index < filled ? style.ink : 'none'}" stroke="${style.ink}" stroke-width="0.8"/>`);
     }
     if (input.reliability.label) {
-      body.push(textEl(46, 42, fitText(input.reliability.label, width - 54, 10), { size: 10, fill: theme.text, attrs: `data-reliability="${input.reliability.level}"` }));
+      body.push(textEl(46, 42, fitText(input.reliability.label, width - 54, 10), { size: 10, fill: style.ink, attrs: `data-reliability="${input.reliability.level}"` }));
     }
   }
   return { width, height, body: body.join('') };

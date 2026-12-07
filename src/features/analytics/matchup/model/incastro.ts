@@ -96,6 +96,51 @@ export function phaseSequence(ra0: RotationIndex, rb0: RotationIndex, aServesFir
 
 export type PhaseOutcome = 'positive' | 'neutral' | 'negative';
 
+/**
+ * Steps of colour intensity on each side of the reference, as multiples of params.outcomeThreshold:
+ * a phase is level 1 (slightly good / slightly bad) beyond 1x the threshold, level 2 beyond 2x and
+ * level 3 (very good / very bad) beyond 3.5x. With the default threshold of 3 rallies out of 100
+ * the steps are at 3, 6 and 10.5 rallies out of 100 from the reference.
+ */
+export const OUTCOME_LEVEL_STEPS = [1, 2, 3.5] as const;
+
+/** 0 = neutral, 1..3 = how far from the reference (OUTCOME_LEVEL_STEPS). */
+export type OutcomeIntensity = 0 | 1 | 2 | 3;
+
+/** How a phase is painted: the side (tone), how strongly (level) and whether the data is thin. */
+export interface OutcomeLevel {
+  tone: PhaseOutcome;
+  /** 0 only with the neutral tone, 1..3 otherwise. */
+  level: OutcomeIntensity;
+  /** True when the value rests on few rallies: drawn pale, with a dashed edge. */
+  lowReliability: boolean;
+}
+
+/**
+ * The tone and the intensity of a success value (0..100) against its reference value, both read
+ * to one decimal as everywhere in the module. The tone is the outcome of the phase: positive or
+ * negative only beyond params.outcomeThreshold. `reliability` is the level of the data behind the
+ * value; left out, the value is taken as reliable.
+ */
+export function outcomeLevelOf(
+  successValue: number,
+  baseline: number,
+  params: Pick<MatchupParams, 'outcomeThreshold'>,
+  reliability?: Reliability,
+): OutcomeLevel {
+  const distanceTenths = toTenths(successValue) - toTenths(baseline);
+  const thresholdTenths = params.outcomeThreshold * 10;
+  const size = Math.abs(distanceTenths);
+  let level: OutcomeIntensity = 0;
+  if (Number.isFinite(size) && thresholdTenths >= 0) {
+    for (let index = 0; index < OUTCOME_LEVEL_STEPS.length; index += 1) {
+      if (size > thresholdTenths * OUTCOME_LEVEL_STEPS[index] + COMPARE_EPSILON) level = (index + 1) as OutcomeIntensity;
+    }
+  }
+  const tone: PhaseOutcome = level === 0 ? 'neutral' : distanceTenths > 0 ? 'positive' : 'negative';
+  return { tone, level, lowReliability: reliability === 'low' };
+}
+
 export type PhaseAction = 'receiving' | 'serving';
 
 /** Where the role of a slot comes from: the player's own role, the system's role sequence, or nowhere. */
@@ -192,6 +237,8 @@ export interface MatchupPhase extends PhaseStep {
   baseline: number;
   /** Positive / negative only when successA is farther from the baseline than params.outcomeThreshold. */
   outcome: PhaseOutcome;
+  /** The same outcome with its intensity (outcomeLevelOf): what the wheel, the court and the phase list paint. */
+  level: OutcomeLevel;
   reliability: PhaseReliability;
   /** Expected rallies played in the phase during the set. */
   visits: number;
@@ -853,7 +900,6 @@ export function analyzeMatchup(input: AnalyzeMatchupInput): MatchupAnalysis {
   const names = { A: input.names?.A ?? 'A', B: input.names?.B ?? 'B' };
   const m = params.referenceCp;
   const simulation = simulateSet(A, B, ra0, rb0, aServesFirst, m, target);
-  const thresholdTenths = params.outcomeThreshold * 10;
   const schemeA = input.schemes?.A ?? params.scheme;
   const schemeB = input.schemes?.B ?? params.scheme;
 
@@ -862,15 +908,14 @@ export function analyzeMatchup(input: AnalyzeMatchupInput): MatchupAnalysis {
     const sideB = buildSide('B', B, step.rb, step.aServes ? 'receiving' : 'serving', schemeB);
     const successTenths = toTenths(pRally(A, B, step.ra, step.rb, step.aServes, m) * 100);
     const baselineTenths = toTenths((step.aServes ? 1 - m : m) * 100);
-    const distanceTenths = successTenths - baselineTenths;
-    const outcome: PhaseOutcome = distanceTenths > thresholdTenths + COMPARE_EPSILON
-      ? 'positive'
-      : distanceTenths < -thresholdTenths - COMPARE_EPSILON ? 'negative' : 'neutral';
     const successA = successTenths / 10;
     const baseline = baselineTenths / 10;
     const rotA = A.rotations[step.ra];
     const rotB = B.rotations[step.rb];
     const rallies = step.aServes ? Math.min(rotA.bpRallies, rotB.cpRallies) : Math.min(rotA.cpRallies, rotB.bpRallies);
+    const reliability = reliabilityOf(rallies, params);
+    const level = outcomeLevelOf(successA, baseline, params, reliability);
+    const outcome = level.tone;
     return {
       ...step,
       titleParams: {
@@ -884,7 +929,8 @@ export function analyzeMatchup(input: AnalyzeMatchupInput): MatchupAnalysis {
       successA,
       baseline,
       outcome,
-      reliability: { level: reliabilityOf(rallies, params), rallies },
+      level,
+      reliability: { level: reliability, rallies },
       visits: simulation.visits[step.ra][step.rb][step.aServes ? 1 : 0],
       sides: { A: sideA, B: sideB },
       pairs: buildPairs(sideA, sideB),

@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@src/i18n';
 import { rankStartsBothServeCases } from '../model/constraints';
 import type { MatchupDataset } from '../model/dataset';
 import { buildTeamProfile } from '../model/profile';
 import { fixtureParams, fixturePlayers, fixtureRallies, type FixtureTeamSpec } from '../model/svg/svg-fixtures';
-import { aStartAfterTurn } from '../model/svg';
+import { aStartAfterTurn, wheelAlignedDegrees } from '../model/svg';
 import type { RotationIndex, TeamRally } from '../model/types';
 import { MatchupPanel, type MatchupPanelProps, type MatchupSelection } from './MatchupPanel';
+import { matchupSectionsStorageKey } from './MatchupSections';
 import { StartRankingTable } from './StartRankingTable';
 import { useMatchupText } from './useMatchupText';
 
@@ -83,7 +85,7 @@ describe('MatchupPanel', () => {
     // The wheel has a text alternative: the two starts and the phase shown with its value.
     const summary = document.querySelector('[data-wheel-summary]')?.textContent ?? '';
     expect(summary).toContain('Alfa starts in P1, Beta in P1');
-    expect(summary).toMatch(/Phase shown: P1 Alfa serves - P1 Beta receives\. Value \d+\.\d - (Positive|Even|Negative)\./);
+    expect(summary).toMatch(/Phase shown: P1 Alfa serves - P1 Beta receives\. Value \d+\.\d - (Even|Goes (a little |much )?(better|worse))\./);
     // No text is left untranslated and no technical abbreviation reaches the coach.
     const text = panel().textContent ?? '';
     expect(text).not.toMatch(/matchup[A-Z]\w+|matchupMsg_|{{/);
@@ -107,6 +109,73 @@ describe('MatchupPanel', () => {
     expect(document.querySelector('[data-reliability="low"]')?.textContent).toBe('Little data: the estimate is not very safe (based on 3 rallies).');
     expect(document.querySelector('[data-not-significant]')?.textContent).toMatch(/Little data|worth the same/i);
     expect(document.querySelector('[data-low-data="A"]')?.textContent).toBe('Little data on Alfa: take these remarks with care.');
+  });
+
+  it('the wheel puts the halves face to face, outlines the phase with one polygon and follows the first serve', () => {
+    const view = renderPanel();
+    const ring = () => document.querySelector('.matchup-wheel__drawing g[data-ring="A"]') as Element;
+    const polygon = () => document.querySelector('.matchup-wheel__drawing [data-phase-polygon]') as Element;
+    // Alfa serves first from P1 against P1: half a slice clockwise, so its serving half is under the receiving half of Beta.
+    expect(Number(ring().getAttribute('data-rotation'))).toBe(30);
+    expect(polygon().getAttribute('data-phase-polygon')).toBe('0');
+    expect(document.querySelector('.matchup-wheel__drawing [data-selected-link], .matchup-wheel__drawing [data-selected-outline]')).toBeNull();
+    // Another phase: the polygon moves to its sector.
+    const first = polygon().getAttribute('d');
+    fireEvent.click(screen.getByRole('button', { name: 'Next phase' }));
+    expect(polygon().getAttribute('data-phase-polygon')).toBe('1');
+    expect(polygon().getAttribute('d')).not.toBe(first);
+    // Beta serves first: the inner hexagon goes half a slice the other way, the outer one stays.
+    const outer = document.querySelector('.matchup-wheel__drawing path[data-slice="B:0"]')?.getAttribute('d');
+    view.rerender(
+      <I18nProvider>
+        <MatchupPanel dataset={dataset} firstServe="B" target={25} aStart={0} bStart={0} />
+      </I18nProvider>,
+    );
+    expect(document.querySelector('.matchup-wheel__drawing path[data-slice="B:0"]')?.getAttribute('d')).toBe(outer);
+    expect(document.querySelector('.matchup-wheel__drawing path[data-slice="A:0"][data-half="cp"]')?.getAttribute('data-phase')).toBe('0');
+  });
+
+  it('paints the phase chips, the indicator and the legend with the same intensity as the wheel', () => {
+    renderPanel();
+    const halves = Array.from(document.querySelectorAll('.matchup-wheel__drawing path[data-slice^="A:"]'));
+    const chips = Array.from(document.querySelectorAll('.matchup-court__step')) as HTMLElement[];
+    expect(chips).toHaveLength(12);
+    chips.forEach((chip, index) => {
+      const half = halves.find((entry) => entry.getAttribute('data-phase') === String(index)) as Element;
+      expect(chip.getAttribute('data-level')).toBe(half.getAttribute('data-level'));
+      expect(chip.style.getPropertyValue('--matchup-level-fill')).toBe(half.getAttribute('fill'));
+      expect(chip.style.getPropertyValue('--matchup-level-ink')).toMatch(/^#/);
+      // The words say the level too, not the colour alone.
+      expect(chip.getAttribute('aria-label')).toMatch(/ - (Even|Goes (a little |much )?(better|worse))$/);
+    });
+    // Alfa is far above the reference when it serves in P1 and far below when it receives in P4.
+    expect(new Set(chips.map((chip) => chip.getAttribute('data-level'))).size).toBeGreaterThan(1);
+    const selectedHalf = halves.find((entry) => entry.getAttribute('data-phase') === '0') as Element;
+    const indicatorSwatch = document.querySelector('[data-indicator-level]') as HTMLElement;
+    expect(indicatorSwatch.getAttribute('data-indicator-level')).toBe(selectedHalf.getAttribute('data-level'));
+    expect(indicatorSwatch.style.getPropertyValue('--matchup-level-fill')).toBe(selectedHalf.getAttribute('fill'));
+    // The legend: seven steps from much worse to much better, each with its sign, and the note on little data.
+    const legend = document.querySelector('[data-level-legend]') as HTMLElement;
+    const swatches = Array.from(legend.querySelectorAll('.matchup-legend__steps [data-level-swatch]')) as HTMLElement[];
+    expect(swatches.map((swatch) => swatch.textContent).join('')).toBe('---=+++');
+    expect(new Set(swatches.map((swatch) => swatch.style.getPropertyValue('--matchup-level-fill'))).size).toBe(7);
+    expect(legend.textContent).toContain('goes much worse');
+    expect(legend.textContent).toContain('goes much better');
+    expect(legend.textContent).toContain('Pale colour and dashed edge: little data');
+    expect(within(legend).getByText('Goes a little better')).toBeTruthy();
+    expect(screen.getByText('Dark green outline: the phase shown on the court.')).toBeTruthy();
+  });
+
+  it('with little data the chips and the halves of the wheel are marked as such', () => {
+    render(
+      <I18nProvider>
+        <MatchupPanel dataset={buildDataset({ rallies: 3 })} firstServe="A" target={25} aStart={0} bStart={0} />
+      </I18nProvider>,
+    );
+    expect(document.querySelectorAll('.matchup-court__step--low')).toHaveLength(12);
+    expect(document.querySelectorAll('.matchup-wheel__drawing path[data-slice][data-thin="true"]')).toHaveLength(24);
+    expect(document.querySelectorAll('.matchup-wheel__drawing [data-thin-edge]')).toHaveLength(24);
+    expect((document.querySelector('.matchup-court__step') as HTMLElement).getAttribute('aria-label')).toContain('(little data)');
   });
 
   it('moves through the 12 phases with the arrows, the keyboard and the numbered steps', async () => {
@@ -170,11 +239,13 @@ describe('MatchupPanel', () => {
     renderPanel();
     const drawing = document.querySelector('.matchup-wheel__drawing') as HTMLElement;
     // jsdom has no layout: the centre of the drawing is the origin, so (0,-100) is the top and (100,0) a quarter turn clockwise.
+    const ringAngle = () => Number(drawing.querySelector('g[data-ring="A"]')?.getAttribute('data-rotation'));
+    const atRest = ringAngle();
     pointer(slice('A:0'), 'pointerdown', 1, 0, -100);
     pointer(drawing, 'pointermove', 1, 87, -50);
     expect(drawing.className).toContain('is-dragging');
-    // While it turns, the drawing follows the finger: the inner ring carries the angle of the drag.
-    expect(Number(drawing.querySelector('g[data-ring="A"]')?.getAttribute('data-rotation'))).toBeCloseTo(60, 0);
+    // While it turns, the drawing follows the finger: the inner ring carries the angle of the drag on top of its own.
+    expect(ringAngle() - atRest).toBeCloseTo(60, 0);
     expect(aStart()).toBe(0);
     // Another finger does not end the drag.
     pointer(drawing, 'pointerup', 7, 87, -50);
@@ -297,7 +368,7 @@ describe('MatchupPanel', () => {
     const recommended = document.querySelector('[data-diagnosis-start="recommended"]') as HTMLElement;
     expect(aStart()).toBe(Number(recommended.getAttribute('data-start')));
     expect((document.querySelector('[data-start-select="B"] option[value="2"]') as HTMLOptionElement).textContent).toBe('P5 - 50 sets out of 100');
-    expect(within(screen.getByRole('group', { name: 'First serve' })).getByRole('button', { name: 'Beta' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(screen.getByRole('group', { name: 'First serve' })).getByRole('button', { name: 'Receive' }).getAttribute('aria-pressed')).toBe('true');
     expect(within(screen.getByRole('group', { name: 'Kind of set' })).getByRole('button', { name: 'Tie-break to 15' }).getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -496,5 +567,251 @@ describe('fixes seen in the running app', () => {
     await user.click(row.querySelectorAll('td')[0]);
     expect(phaseIndex()).toBe(phase);
     expect(row.getAttribute('aria-current')).toBe('true');
+  });
+});
+
+describe('first view and detail sections', () => {
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
+
+  const section = (id: string) => document.querySelector(`[data-section="${id}"]`) as HTMLDetailsElement;
+  const header = (id: string) => document.querySelector(`[data-section-header="${id}"]`) as HTMLElement;
+  const openSections = () => Array.from(document.querySelectorAll('details[data-section]')).filter((item) => (item as HTMLDetailsElement).open).map((item) => item.getAttribute('data-section'));
+  const normalized = (degrees: number) => ((degrees % 360) + 360) % 360;
+
+  it('the first view names the two teams, the set length, the wheel beside the court, the summary and the lineup', () => {
+    renderPanel({ aStart: undefined });
+    const teams = document.querySelector('[data-matchup-teams]') as HTMLElement;
+    expect(teams.textContent).toContain('My team');
+    expect(teams.querySelector('[data-team-name="A"]')?.textContent).toBe('Alfa');
+    expect(teams.textContent).toContain('Opponent');
+    expect(teams.querySelector('[data-team-name="B"]')?.textContent).toBe('Beta');
+    expect(teams.textContent).toContain('Played to 25 points');
+
+    // Wheel, court, summary and lineup, in this order, outside every detail section.
+    const stage = document.querySelector('.matchup__stage') as HTMLElement;
+    expect(Array.from(stage.children).map((child) => child.className.split(' ')[1])).toEqual(['matchup-wheel', 'matchup-court', 'matchup-summary', 'matchup-lineup']);
+    expect(stage.querySelector('details[data-section]')).toBeNull();
+    expect(stage.querySelector('.matchup-lineup--compact .matchup-lineup__drawing svg')).toBeTruthy();
+
+    // The summary: at most three short lines, the first one with the start and the chance to win the set.
+    const lines = Array.from(document.querySelectorAll('[data-matchup-summary] [data-summary-line]')).map((line) => line.textContent ?? '');
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(lines.length).toBeLessThanOrEqual(3);
+    expect(lines[0]).toMatch(/^(Start in|For now) P[1-6].* you win the set about \d+ times out of 100\.$/);
+    for (const line of lines) expect(line).not.toMatch(/matchupMsg_|{{|\d\.\d/);
+    // The start shown is the recommended one: there is nothing to go back to.
+    expect(document.querySelector('[data-summary-recommended]')).toBeNull();
+  });
+
+  it('the summary follows the start the coach looks at and brings back the suggested one', async () => {
+    const user = userEvent.setup();
+    renderPanel({ aStart: undefined });
+    const recommended = aStart();
+    await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+    await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+    await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+    expect(aStart()).not.toBe(recommended);
+    expect(document.querySelector('[data-summary-line]')?.textContent).toMatch(/^You are looking at P[1-6]: you win the set about \d+ times out of 100\. The suggested start is P[1-6], with about \d+\.$/);
+    await user.click(document.querySelector('[data-summary-recommended]') as HTMLElement);
+    expect(aStart()).toBe(recommended);
+    expect(document.querySelector('[data-summary-recommended]')).toBeNull();
+  });
+
+  it('everything else is a detail section, closed at first, with one line that says what is inside', () => {
+    renderPanel();
+    const ids = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
+    expect(ids).toEqual(['diagnosis', 'encounters', 'requests', 'servers', 'data']);
+    expect(openSections()).toEqual([]);
+    const summaryOf = (id: string) => section(id).querySelector('[data-section-summary]')?.textContent ?? '';
+    expect(summaryOf('diagnosis')).toMatch(/^Strong points: us \d+, them \d+\. Weak points: us \d+, them \d+\.$/);
+    expect(summaryOf('encounters')).toMatch(/^Meetings to watch: \d+\.$/);
+    expect(summaryOf('requests')).toBe('Active requests: 0. Suggested: 1.');
+    expect(summaryOf('servers')).toMatch(/^Alfa serves first with #\d+.*, from rotation P1\.$/);
+    expect(summaryOf('data')).toMatch(/^Alfa: \d+ rallies\. Beta: \d+ rallies\.$/);
+    // Each block is in its section: the suggested requests are beside the requests of the coach.
+    expect(section('diagnosis').querySelector('[data-diagnosis-team="A"]')).toBeTruthy();
+    expect(section('requests').querySelector('[data-proposal]')).toBeTruthy();
+    expect(section('requests').querySelector('[data-starts-table]')).toBeTruthy();
+    expect(section('servers').querySelector('[data-server-table="A"]')).toBeTruthy();
+    expect(section('encounters').querySelector('.matchup-encounters')).toBeTruthy();
+    expect(section('diagnosis').querySelector('[data-proposal]')).toBeNull();
+  });
+
+  it('the line of the requests counts the accepted ones and the suggestions still to answer', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(within(document.querySelector('[data-proposal="avoid-server-bS"]') as HTMLElement).getByRole('button', { name: 'Accept' }));
+    expect(section('requests').querySelector('[data-section-summary]')?.textContent).toBe('Active requests: 1. Suggested: 0.');
+  });
+
+  it('a section opens from its header, and the open ones are remembered for the screen', async () => {
+    const user = userEvent.setup();
+    const key = matchupSectionsStorageKey('test');
+    const first = renderPanel({ sectionsScreen: 'test' });
+    await user.click(header('requests'));
+    expect(openSections()).toEqual(['requests']);
+    // The header is a native summary: it takes the focus, and Enter or Space press it as a click does.
+    header('servers').focus();
+    expect(document.activeElement).toBe(header('servers'));
+    expect(header('servers').tagName).toBe('SUMMARY');
+    fireEvent.click(header('servers'));
+    expect(openSections()).toEqual(['requests', 'servers']);
+    expect(JSON.parse(window.localStorage.getItem(key) ?? '[]')).toEqual(['requests', 'servers']);
+    await user.click(header('requests'));
+    expect(openSections()).toEqual(['servers']);
+    first.unmount();
+
+    // The next visit of the same screen finds the section open; another screen does not.
+    const again = renderPanel({ sectionsScreen: 'test' });
+    expect(openSections()).toEqual(['servers']);
+    again.unmount();
+    const other = renderPanel({ sectionsScreen: 'other' });
+    expect(openSections()).toEqual([]);
+    other.unmount();
+
+    // A broken value in the storage is read as "nothing open", and no screen name means nothing is written.
+    window.localStorage.setItem(key, '{not json');
+    const broken = renderPanel({ sectionsScreen: 'test' });
+    expect(openSections()).toEqual([]);
+    broken.unmount();
+    window.localStorage.clear();
+    renderPanel();
+    await user.click(header('data'));
+    expect(openSections()).toEqual(['data']);
+    expect(Object.keys(window.localStorage).filter((name) => name.includes('matchup.sections'))).toEqual([]);
+  });
+
+  it('takes the sections of the screen that owns it, before or after its own, and what the screen puts above the wheel', () => {
+    renderPanel({
+      beforeStage: <p data-test-strip="true">Plan of the screen</p>,
+      extraSections: [
+        { id: 'after', title: 'Later', summary: 'One line', content: <p>After</p> },
+        null,
+        { id: 'before', first: true, title: 'Sooner', content: <p>Before</p>, attrs: { 'data-own-mark': 'yes' } },
+      ],
+    });
+    const ids = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
+    expect(ids).toEqual(['before', 'diagnosis', 'encounters', 'requests', 'servers', 'data', 'after']);
+    expect(section('before').getAttribute('data-own-mark')).toBe('yes');
+    expect(section('after').querySelector('[data-section-summary]')?.textContent).toBe('One line');
+    const strip = document.querySelector('[data-test-strip]') as HTMLElement;
+    const stage = document.querySelector('.matchup__stage') as HTMLElement;
+    expect(strip.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the switch on the wheel card changes who serves first and turns the inner hexagon half a slice', async () => {
+    const user = userEvent.setup();
+    const changes: string[] = [];
+    function Switched() {
+      const [firstServe, setFirstServe] = useState<'A' | 'B'>('A');
+      return (
+        <I18nProvider>
+          <MatchupPanel dataset={dataset} firstServe={firstServe} target={25} aStart={0} bStart={0} onFirstServeChange={(next) => { changes.push(next); setFirstServe(next); }} />
+        </I18nProvider>
+      );
+    }
+    render(<Switched />);
+    const ring = () => Number((document.querySelector('.matchup-wheel__drawing g[data-ring="A"]') as Element).getAttribute('data-rotation'));
+    const outer = () => document.querySelector('.matchup-wheel__drawing path[data-slice="B:0"]')?.getAttribute('d');
+    // One control only, on the wheel card.
+    const groups = screen.getAllByRole('group', { name: 'First serve' });
+    expect(groups).toHaveLength(1);
+    expect(groups[0].closest('.matchup-wheel')).toBeTruthy();
+    const serve = within(groups[0]).getByRole('button', { name: 'Serve' });
+    const receive = within(groups[0]).getByRole('button', { name: 'Receive' });
+    expect(serve.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[data-first-serve-caption]')?.textContent).toBe('We start serving: Alfa serves first.');
+    expect(normalized(ring())).toBe(normalized(wheelAlignedDegrees(0, 0, true)));
+    const outerBefore = outer();
+
+    await user.click(receive);
+    expect(changes).toEqual(['B']);
+    expect(panel().getAttribute('data-first-serve')).toBe('B');
+    expect(receive.getAttribute('aria-pressed')).toBe('true');
+    expect(serve.getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-first-serve-caption]')?.textContent).toBe('We start receiving: Beta serves first.');
+    // The inner hexagon settles half a slice the other way; the outer one does not move.
+    await waitFor(() => expect(normalized(ring())).toBe(normalized(wheelAlignedDegrees(0, 0, false))), { timeout: 3000 });
+    expect(normalized(wheelAlignedDegrees(0, 0, false))).not.toBe(normalized(wheelAlignedDegrees(0, 0, true)));
+    expect(outer()).toBe(outerBefore);
+    // Pressing the chosen side again asks for nothing.
+    await user.click(receive);
+    expect(changes).toEqual(['B']);
+  });
+
+  it('the short lineup keeps its table under the drawing: it opens on request', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const details = document.querySelector('.matchup-lineup--compact details[data-lineup-details]') as HTMLDetailsElement;
+    expect(details).toBeTruthy();
+    expect(details.open).toBe(false);
+    // The table is on the screen for everybody (not only for screen readers), with the full names and the roles.
+    const table = details.querySelector('table.matchup-lineup__table') as HTMLElement;
+    expect(table.closest('.visually-hidden')).toBeNull();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(6);
+    expect(table.textContent).toContain('Rossi');
+    expect(details.textContent).toMatch(/Lineup seen in/);
+    const summary = details.querySelector('summary') as HTMLElement;
+    expect(summary.textContent).toMatch(/Alfa.*P1/);
+    await user.click(summary);
+    expect(details.open).toBe(true);
+  });
+
+  it('on paper every detail section and the table of the lineup are open, and that is not remembered', async () => {
+    const user = userEvent.setup();
+    const key = matchupSectionsStorageKey('print');
+    renderPanel({ sectionsScreen: 'print' });
+    await user.click(header('servers'));
+    const all = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
+    expect(all.length).toBeGreaterThan(3);
+    const lineup = document.querySelector('details[data-lineup-details]') as HTMLDetailsElement;
+
+    fireEvent(window, new Event('beforeprint'));
+    // Open at once: the browser takes the picture of the page right after this event.
+    expect(openSections()).toEqual(all);
+    expect(lineup.open).toBe(true);
+    // The browser tells the page that the sections were opened: that is not a choice of the user.
+    for (const item of Array.from(document.querySelectorAll('details'))) fireEvent(item, new Event('toggle'));
+    expect(JSON.parse(window.localStorage.getItem(key) ?? '[]')).toEqual(['servers']);
+
+    fireEvent(window, new Event('afterprint'));
+    await waitFor(() => expect(openSections()).toEqual(['servers']));
+    expect(lineup.open).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem(key) ?? '[]')).toEqual(['servers']);
+  });
+
+  it('with a fixed first serve the switch only shows it', () => {
+    renderPanel({ firstServe: 'B' });
+    const group = screen.getByRole('group', { name: 'First serve' });
+    expect(group.getAttribute('data-read-only')).toBe('true');
+    expect(group.getAttribute('data-first-serve-choice')).toBe('B');
+    const buttons = within(group).getAllByRole('button') as HTMLButtonElement[];
+    expect(buttons.map((button) => button.disabled)).toEqual([true, true]);
+    expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(group.textContent).toContain('We start receiving: Beta serves first.');
+  });
+
+  it('with no usable data the header still says who is who and what is missing', () => {
+    const empty = { ...dataset, sample: { ...dataset.sample, B: { matches: 0, sets: 0, rallies: 0, matchesWithoutData: 2 } } };
+    render(<I18nProvider><MatchupPanel dataset={empty} firstServe="A" target={25} extraSections={[{ id: 'own', title: 'Own', content: <p>Own</p> }]} /></I18nProvider>);
+    expect(document.querySelector('[data-team-name="B"]')?.textContent).toBe('Beta');
+    expect(document.querySelector('.matchup__stage')).toBeNull();
+    expect(Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'))).toEqual(['own']);
+  });
+
+  it('speaks Italian in plain words', async () => {
+    window.localStorage.setItem('openvolleyscout.locale', 'it');
+    renderPanel({ aStart: undefined });
+    expect((await screen.findByRole('button', { name: 'Servizio' })).getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[data-first-serve-caption]')?.textContent).toBe('Cominciamo al servizio: batte per prima Alfa.');
+    expect(screen.getByRole('heading', { name: 'Perché questa partenza' })).toBeTruthy();
+    expect(document.querySelector('[data-summary-line]')?.textContent).toMatch(/vinci il set circa \d+ volte su 100\.$/);
+    expect(document.querySelector('[data-section="requests"] [data-section-summary]')?.textContent).toBe('Richieste attive: 0. Suggerite: 1.');
+    const text = panel().textContent ?? '';
+    expect(text).not.toMatch(/matchup[A-Z]\w+|matchupMsg_|{{/);
+    expect(text).not.toContain(String.fromCharCode(0x2014));
   });
 });

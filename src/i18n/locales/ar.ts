@@ -1,11 +1,13 @@
 import { matchupUiAr } from './matchup-ui-ar';
 import { matchupReportAr } from './matchup-report-ar';
 import { matchupHistoryAr } from './matchup-history-ar';
+import { matchupDesignAr } from './matchup-design-ar';
 
 export const ar = {
   ...matchupUiAr,
   ...matchupReportAr,
   ...matchupHistoryAr,
+  ...matchupDesignAr,
   videoPlaylistLocalInstructions: 'أرسل ملف .ovsp وتأكد من أن المستلم لديه أيضًا فيديو المباراة الأصلي. لمشاهدة اللقطات: انتقل إلى {{url}}، وحمّل قائمة التشغيل، ثم اختر الفيديو المطلوب أو اسحبه.',
   videoPlaylistLocalTitle: 'اختر فيديو المباراة',
   videoPlaylistLocalPrompt: 'تحتاج قائمة التشغيل هذه أيضًا إلى ملف فيديو المباراة الأصلي. إذا كان لديك، فاسحبه إلى هنا أو اختره من جهازك لمشاهدة اللقطات.',

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 export { MatchupPanel, type MatchupPanelProps, type MatchupSelection, type MatchupTarget } from './MatchupPanel';
-export { MatchupDiagnosis, type ProposalStatus } from './MatchupDiagnosis';
+export { MatchupDiagnosis, type DiagnosisPart, type ProposalStatus } from './MatchupDiagnosis';
+export { FirstServeSwitch } from './FirstServeSwitch';
+export { MatchupSections, matchupSectionsStorageKey, readOpenSections, type MatchupSection } from './MatchupSections';
+export { MatchupSummaryCard } from './MatchupSummaryCard';
 export { ConstraintsPanel, type ConstraintEditRequest } from './ConstraintsPanel';
 export { KeyEncountersList } from './KeyEncountersList';
 export { ServerTable } from './ServerTable';

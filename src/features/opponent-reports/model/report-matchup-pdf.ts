@@ -95,6 +95,7 @@ export function buildMatchupReportPages(selection: MatchupReportSelection, datas
       court: { phase, names, players, labels: { ...courtLabels, title, description: title }, theme: labels.theme },
       indicator: {
         outcome: phase.outcome,
+        level: phase.level,
         value: text.formatNumber(phase.successA, 1),
         outcomeLabel: t(OUTCOME_KEYS[phase.outcome]),
         reliability: { level: phase.reliability.level, label: t(RELIABILITY_KEYS[phase.reliability.level], { rallies: text.count('rallies', phase.reliability.rallies) }) },

@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from 'react';
 import type { AvoidProposal, Recommendation, RecommendedStart, TeamDiagnosis } from '../model/diagnosis';
+import { isRealStrength } from '../model/summary';
 import type { MatchupMessage, RotationIndex, TeamId } from '../model/types';
 import { MatchupMessageList } from './MatchupMessageList';
 import { describeConstraint } from './constraint-text';
 import type { MatchupText } from './matchup-text';
 
 export type ProposalStatus = 'proposed' | 'accepted' | 'dropped';
+
+/** The blocks of the diagnosis: the recommended start with its reasons, the suggested requests, the strong and weak points of the two teams. */
+export type DiagnosisPart = 'recommendation' | 'proposals' | 'teams';
+const ALL_PARTS: readonly DiagnosisPart[] = ['recommendation', 'proposals', 'teams'];
 
 interface MatchupDiagnosisProps {
   diagnosis: { A: TeamDiagnosis; B: TeamDiagnosis };
@@ -26,18 +31,13 @@ interface MatchupDiagnosisProps {
   onAverage?: boolean;
   /** Extra blocks of the caller, drawn at the end of the diagnosis (for example the opponent's usual starts). */
   extra?: ReactNode;
+  /** The blocks to draw, when a screen shows them in different places. Default: all of them. */
+  parts?: readonly DiagnosisPart[];
 }
 
 const STATEMENT_KEYS = new Set([
   'matchup.diagnosis.recommended', 'matchup.diagnosis.bestByAHair', 'matchup.diagnosis.bestSmallSample', 'matchup.diagnosis.alternative',
 ]);
-
-/**
- * The most used attacker of a rotation is listed among the strong points whatever he or she does
- * with the ball: with an efficiency of zero or below it is not a strong point, and it is left out.
- */
-const isRealStrength = (message: MatchupMessage): boolean =>
-  message.key !== 'matchup.diagnosis.topAttacker' || !(typeof message.params.efficiency === 'number' && message.params.efficiency <= 0);
 
 /**
  * The diagnosis on top of the matchup: the recommended start with its reasons (or the plain
@@ -46,7 +46,7 @@ const isRealStrength = (message: MatchupMessage): boolean =>
  */
 export function MatchupDiagnosis({
   diagnosis, recommendation, proposals, proposalStatus = {}, onAcceptProposal, onEditProposal, onDropProposal, onRestoreProposals,
-  selectedStart, onSelectStart, text, onAverage = false, extra,
+  selectedStart, onSelectStart, text, onAverage = false, extra, parts = ALL_PARTS,
 }: MatchupDiagnosisProps) {
   const { t } = text;
   const find = (key: string): MatchupMessage | undefined => recommendation.messages.find((message) => message.key === key);
@@ -101,11 +101,16 @@ export function MatchupDiagnosis({
     );
   };
 
-  return (
-    <section className="matchup-card matchup-diagnosis" aria-label={t('matchupDiagnosisTitle')}>
-      <h3 className="matchup-card__title">{t('matchupDiagnosisTitle')}</h3>
+  const shows = (part: DiagnosisPart): boolean => parts.includes(part);
+  // The suggested requests alone (beside the requests of the coach) are a block of their own, with their own name.
+  const proposalsOnly = shows('proposals') && !shows('recommendation') && !shows('teams');
+  if (proposalsOnly && proposals.length === 0) return null;
 
-      <div className="matchup-diagnosis__recommendation" data-recommendation={recommendation.kind}>
+  return (
+    <section className="matchup-card matchup-diagnosis" aria-label={proposalsOnly ? t('matchupProposalsTitle') : t('matchupDiagnosisTitle')}>
+      {!proposalsOnly && <h3 className="matchup-card__title">{t('matchupDiagnosisTitle')}</h3>}
+
+      {shows('recommendation') && <div className="matchup-diagnosis__recommendation" data-recommendation={recommendation.kind}>
         {doubt && <p className="matchup-notice matchup-notice--strong" role="status" data-not-significant="true">{text.text(doubt)}</p>}
         <div className="matchup-diagnosis__starts">
           {startBlock(recommendation.recommended, recommendation.kind === 'clear' ? t('matchupDiagnosisRecommended') : t('matchupDiagnosisBestSoFar'), headline, 'recommended')}
@@ -115,9 +120,9 @@ export function MatchupDiagnosis({
           <p className="matchup-muted" data-recommendation-average="true">{t('matchupDiagnosisOnAverage', { bName: text.teamName('B') })}</p>
         )}
         <MatchupMessageList messages={others} text={text} />
-      </div>
+      </div>}
 
-      {proposals.length > 0 && (
+      {shows('proposals') && proposals.length > 0 && (
         <div className="matchup-diagnosis__proposals">
           <h4 className="matchup-card__subtitle">{t('matchupProposalsTitle')}</h4>
           <p className="matchup-card__help">{t('matchupProposalsHelp')}</p>
@@ -150,10 +155,12 @@ export function MatchupDiagnosis({
         </div>
       )}
 
-      <div className="matchup-diagnosis__teams">
-        {teamBlock('A')}
-        {teamBlock('B')}
-      </div>
+      {shows('teams') && (
+        <div className="matchup-diagnosis__teams">
+          {teamBlock('A')}
+          {teamBlock('B')}
+        </div>
+      )}
       {extra}
     </section>
   );

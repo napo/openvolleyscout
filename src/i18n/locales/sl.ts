@@ -1,11 +1,13 @@
 import { matchupUiSl } from './matchup-ui-sl';
 import { matchupReportSl } from './matchup-report-sl';
 import { matchupHistorySl } from './matchup-history-sl';
+import { matchupDesignSl } from './matchup-design-sl';
 
 export const sl = {
   ...matchupUiSl,
   ...matchupReportSl,
   ...matchupHistorySl,
+  ...matchupDesignSl,
   videoPlaylistLocalInstructions: 'Pošlji datoteko .ovsp in preveri, da ima prejemnik tudi izvirni videoposnetek tekme. Za ogled akcij odpri {{url}}, naloži seznam predvajanja in izberi ali povleci zahtevani videoposnetek.',
   videoPlaylistLocalTitle: 'Izberi videoposnetek tekme',
   videoPlaylistLocalPrompt: 'Ta seznam predvajanja potrebuje tudi izvirno videodatoteko tekme. Če jo imaš, jo povleci sem ali izberi v napravi za ogled akcij.',

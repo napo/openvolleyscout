@@ -8,7 +8,7 @@
 // The sentence uses the names of the params of the catalogue; before they are put in the text
 // each param is made readable by its NAME:
 //  - a setter position or a start (3) becomes the rotation label of the app ("P3");
-//  - a list of setter positions ("3,6") becomes "P3, P6";
+//  - a list of setter positions ("3,6", param "setterPositions" or "xxxSetterPositions") becomes "P3, P6";
 //  - a team ("A" / "B") becomes the name of the team;
 //  - a shirt number becomes "#9 Surname" when the athlete is known;
 //  - a count of rallies, serves, receptions, attacks or points won becomes the number with its
@@ -91,6 +91,7 @@ const UNIT_KEYS: Record<MatchupCountUnit, { one: TranslationKey; other: Translat
 const RALLY_COUNT_PARAMS = new Set([
   'n', 'otherN', 'bestN', 'gap', 'rallies', 'minRallies',
   'positiveRallies', 'negativeRallies', 'otherPositiveRallies', 'otherNegativeRallies',
+  'ownRallies', 'opponentRallies',
 ]);
 // `won` counts the points won out of a number of rallies: "1 point", "6 points".
 const UNIT_OF_PARAM: Record<string, MatchupCountUnit> = { serves: 'serves', receptions: 'receptions', attacks: 'attacks', won: 'points' };
@@ -167,7 +168,7 @@ export function createMatchupText(t: MatchupTranslate, locale: string, context: 
     if (name === 'side') return value === 'bp' ? t('matchupSideServing') : t('matchupSideReceiving');
     if (name.endsWith('Role')) return isRole(value) ? roleName(value) : value;
     if (name.endsWith('Jersey')) return jerseyParam(String(value), params[`${name.slice(0, -'Jersey'.length)}Key`]);
-    if (name === 'setterPositions') return rotationList(String(value));
+    if (name === 'setterPositions' || name.endsWith('SetterPositions')) return rotationList(String(value));
     // "rotations" is a list of setter positions ("4,3") in the sentences about a request, and a plain count in a proposal.
     if (name === 'rotations') return typeof value === 'string' ? rotationList(value) : formatNumber(value, 0);
     if (typeof value !== 'number') return value;

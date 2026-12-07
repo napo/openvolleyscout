@@ -6,6 +6,8 @@ import { de } from '@src/i18n/locales/de';
 import { es } from '@src/i18n/locales/es';
 import { it as itLocale } from '@src/i18n/locales/it';
 import { ja } from '@src/i18n/locales/ja';
+import { matchupDesignEn } from '@src/i18n/locales/matchup-design-en';
+import { matchupDesignIt } from '@src/i18n/locales/matchup-design-it';
 import { matchupHistoryEn } from '@src/i18n/locales/matchup-history-en';
 import { matchupHistoryIt } from '@src/i18n/locales/matchup-history-it';
 import { matchupUiEn } from '@src/i18n/locales/matchup-ui-en';
@@ -18,14 +20,19 @@ import { MATCHUP_START_MESSAGES } from '../model/constraints';
 import { DIAGNOSIS_MESSAGE_KEYS } from '../model/diagnosis';
 import { MATCHUP_CURRENT_MATCH_MESSAGES } from '../model/history-messages';
 import { MATCHUP_ANALYSIS_MESSAGES } from '../model/messages';
+import { MATCHUP_SUMMARY_MESSAGES, dataSectionSummary } from '../model/summary';
 import type { MatchupMessage, MatchupPlayers } from '../model/types';
 import { createMatchupText, formatMatchupNumber, matchupMessageLocaleKey, type MatchupTranslate } from './matchup-text';
 
 const CATALOGUE: Record<string, readonly string[]> = {
   ...MATCHUP_ANALYSIS_MESSAGES, ...MATCHUP_START_MESSAGES, ...DIAGNOSIS_MESSAGE_KEYS, ...MATCHUP_CURRENT_MATCH_MESSAGES,
+  ...MATCHUP_SUMMARY_MESSAGES,
 };
 const LOCALES: Record<string, Record<string, string>> = { it: itLocale, en };
-const FRAGMENTS: Record<string, Record<string, string>> = { it: { ...matchupUiIt, ...matchupHistoryIt }, en: { ...matchupUiEn, ...matchupHistoryEn } };
+const FRAGMENTS: Record<string, Record<string, string>> = {
+  it: { ...matchupUiIt, ...matchupHistoryIt, ...matchupDesignIt },
+  en: { ...matchupUiEn, ...matchupHistoryEn, ...matchupDesignEn },
+};
 const EM_DASH = String.fromCharCode(0x2014);
 
 const placeholders = (value: string): string[] => [...value.matchAll(/{{\s*(\w+)\s*}}/g)].map((match) => match[1]);
@@ -82,6 +89,7 @@ describe('matchup message catalogue', () => {
   it('has the same keys and the same placeholders in Italian and in English', () => {
     expect(Object.keys(matchupUiIt).sort()).toEqual(Object.keys(matchupUiEn).sort());
     expect(Object.keys(matchupHistoryIt).sort()).toEqual(Object.keys(matchupHistoryEn).sort());
+    expect(Object.keys(matchupDesignIt).sort()).toEqual(Object.keys(matchupDesignEn).sort());
     const different = Object.keys(FRAGMENTS.en).filter((key) =>
       placeholders(FRAGMENTS.en[key]).sort().join() !== placeholders(FRAGMENTS.it[key] ?? '').sort().join());
     expect(different).toEqual([]);
@@ -194,6 +202,12 @@ describe('matchup text helper', () => {
   };
   const italian = createMatchupText(translator(itLocale), 'it', { names: { A: 'Alfa', B: 'Beta' }, players });
   const english = createMatchupText(translator(en), 'en', { names: { A: 'Alfa', B: 'Beta' }, players });
+
+  it('the header of the data used says what its two numbers count', () => {
+    const message = dataSectionSummary({ A: { rallies: 320 }, B: { rallies: 1 } }, { A: 'Alfa', B: 'Beta' });
+    expect(italian.text(message)).toBe('Alfa: 320 scambi. Beta: 1 scambio.');
+    expect(english.text(message)).toBe('Alfa: 320 rallies. Beta: 1 rally.');
+  });
 
   it('writes numbers with the decimal separator of the language', () => {
     expect(italian.formatNumber(72.5, 1)).toBe('72,5');

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { MatchupAnalysis } from '../model/incastro';
-import { aStartAfterTurn, angleToStep, phaseOfWheelHalf, pointAngle, renderWheelSvg, wheelRotationDegrees, type WheelHalf } from '../model/svg';
+import { MATCHUP_LEVEL_SCALE, aStartAfterTurn, angleToStep, phaseOfWheelHalf, pointAngle, renderWheelSvg, wheelAlignedDegrees, type WheelHalf } from '../model/svg';
 import { ROTATION_INDEXES, type RotationIndex, type TeamId } from '../model/types';
+import { LEVEL_SIGNS, levelLabel, levelStyleVars } from './level-style';
 import type { MatchupText } from './matchup-text';
 
 interface MatchupWheelProps {
@@ -17,6 +18,12 @@ interface MatchupWheelProps {
   onSelectPhase: (phaseIndex: number) => void;
   /** Written beside each start of the other team in its list (for example how often it was seen). */
   bStartHint?: (start: RotationIndex) => string | null;
+  /**
+   * Controls drawn on the card, above the drawing: the place of the switch that says whether the
+   * team starts the set serving or receiving. The wheel reads who serves first from the analysis
+   * (analysis.aServesFirst): when it changes, the inner hexagon turns to the new position.
+   */
+  controls?: ReactNode;
 }
 
 /** Below this turn (degrees) a press on the wheel is a tap, not a drag. */
@@ -61,20 +68,28 @@ function sliceOf(target: EventTarget | null): { team: TeamId; rotation: Rotation
 
 /**
  * The wheel of the matchup: the outer hexagon is the other team, the inner one is the team that
- * chooses its start. A tap on a slice makes that rotation the start of its team; the inner
+ * chooses its start. Every half slice of the inner hexagon lies under the half slice of the outer
+ * one it plays against (the 12 sectors are the 12 phases of the set). A tap on a slice makes that rotation the start of its team; the inner
  * hexagon can also be dragged (mouse or finger) and snaps every 60 degrees. The two lists and the
  * two turn buttons do the same from the keyboard.
  */
-export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, onAStartChange, onBStartChange, onSelectPhase, bStartHint }: MatchupWheelProps) {
+export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, onAStartChange, onBStartChange, onSelectPhase, bStartHint, controls }: MatchupWheelProps) {
   const { t } = text;
   const containerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
   const [dragDegrees, setDragDegrees] = useState(0);
   // Degrees still to turn while the hexagon settles on its new position (it starts at the old one and goes to 0).
-  const [settleDegrees, setSettleDegrees] = useState(0);
+  const [settleDegrees, setSettleDegreesState] = useState(0);
+  // The same value, readable at once: a second turn that comes while the first is still running starts from it.
+  const settleRef = useRef(0);
+  const setSettleDegrees = (degrees: number) => {
+    settleRef.current = degrees;
+    setSettleDegreesState(degrees);
+  };
   const releasedRef = useRef(0);
-  const previousAngleRef = useRef(wheelRotationDegrees(aStart, bStart));
+  const aServesFirst = analysis.aServesFirst;
+  const previousAngleRef = useRef(wheelAlignedDegrees(aStart, bStart, aServesFirst));
   const timerRef = useRef<number | null>(null);
   const aName = text.teamName('A');
   const bName = text.teamName('B');
@@ -116,15 +131,17 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
     }, 16);
   };
 
-  // A new start (a tap, a list, a button or the end of a drag) turns the hexagon smoothly to it.
+  // A new start (a tap, a list, a button or the end of a drag) or another first serve turns the hexagon smoothly to it.
+  // The turn starts from the angle drawn now: what is left of a turn still running is added, not thrown away
+  // (one tap on the switch can change the first serve and, right after, the recommended start).
   useEffect(() => {
-    const angle = wheelRotationDegrees(aStart, bStart);
+    const angle = wheelAlignedDegrees(aStart, bStart, aServesFirst);
     const turned = signedDelta(angle - previousAngleRef.current);
     previousAngleRef.current = angle;
     const released = releasedRef.current;
     releasedRef.current = 0;
-    if (turned !== 0 || released !== 0) settleFrom(released - turned);
-  }, [aStart, bStart]);
+    if (turned !== 0 || released !== 0) settleFrom(settleRef.current + released - turned);
+  }, [aStart, bStart, aServesFirst]);
 
   useEffect(() => stopSettling, []);
 
@@ -204,7 +221,6 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
   return (
     <section className="matchup-card matchup-wheel" aria-label={t('matchupWheelTitle')}>
       <h3 className="matchup-card__title">{t('matchupWheelTitle')}</h3>
-      <p className="matchup-card__help">{t('matchupWheelHelp', { aName, bName })}</p>
       <div className="matchup-wheel__starts">
         <label className="matchup-field">
           <span>{t('matchupStartOf', { team: aName })}</span>
@@ -219,6 +235,7 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
           </select>
         </label>
       </div>
+      {controls}
       {/* The string comes from our own renderer, which escapes every text it is given. */}
       <div
         ref={containerRef}
@@ -238,7 +255,8 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
           <TurnIcon direction="forward" />
         </button>
       </div>
-      <p className="matchup-wheel__summary" aria-live="polite" data-wheel-summary="true">
+      {/* The text alternative of the drawing: what it says is on the screen already (starts, centre of the wheel, court of the phase). */}
+      <p className="matchup-wheel__summary visually-hidden" aria-live="polite" data-wheel-summary="true">
         {t('matchupWheelSummary', {
           aName,
           bName,
@@ -249,19 +267,40 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
         {phase && ` ${t('matchupWheelSummaryPhase', {
           phase: phaseTitle(phase.titleParams, text),
           value: text.formatNumber(phase.successA, 1),
-          outcome: t(OUTCOME_KEYS[phase.outcome]),
+          outcome: levelLabel(phase.level, text, true),
         })}`}
       </p>
-      <ul className="matchup-teamkey" data-team-key-list="true">
-        <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--a" aria-hidden="true" />{t('matchupTeamKeyMine', { team: aName })}</li>
-        <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--b" aria-hidden="true" />{t('matchupTeamKeyOpponent', { team: bName })}</li>
-        <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--start" aria-hidden="true" />{t('matchupTeamKeyStart')}</li>
-      </ul>
-      <ul className="matchup-legend">
-        <li><span className="matchup-legend__swatch matchup-legend__swatch--positive" aria-hidden="true">+</span>{t('matchupLegendPositive', { aName })}</li>
-        <li><span className="matchup-legend__swatch matchup-legend__swatch--neutral" aria-hidden="true">=</span>{t('matchupLegendNeutral')}</li>
-        <li><span className="matchup-legend__swatch matchup-legend__swatch--negative" aria-hidden="true">-</span>{t('matchupLegendNegative', { aName })}</li>
-      </ul>
+      {/* How to read the wheel: closed at first, so the wheel and the court are seen together. */}
+      <details className="matchup-wheel__legend" data-wheel-legend="true">
+        <summary>{t('matchupWheelLegendToggle')}</summary>
+        <p className="matchup-card__help">{t('matchupWheelHelp', { aName, bName })}</p>
+        <ul className="matchup-teamkey" data-team-key-list="true">
+          <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--a" aria-hidden="true" />{t('matchupTeamKeyMine', { team: aName })}</li>
+          <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--b" aria-hidden="true" />{t('matchupTeamKeyOpponent', { team: bName })}</li>
+          <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--start" aria-hidden="true" />{t('matchupTeamKeyStart')}</li>
+          <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--phase" aria-hidden="true" />{t('matchupLegendPhase')}</li>
+        </ul>
+        <p className="matchup-wheel__facing">{t('matchupWheelFacingHelp', { aName, bName })}</p>
+        <div className="matchup-legend" data-level-legend="true">
+          <p className="matchup-legend__title">{t('matchupLegendScaleTitle', { aName })}</p>
+          <div className="matchup-legend__scale">
+            <span className="matchup-legend__end">{t('matchupLegendScaleWorst')}</span>
+            <ol className="matchup-legend__steps">
+              {MATCHUP_LEVEL_SCALE.map((level) => (
+                <li key={`${level.tone}${level.level}`} title={levelLabel(level, text)}>
+                  <span className="matchup-level-swatch" style={levelStyleVars(level)} data-level-swatch={`${level.tone}:${level.level}`} aria-hidden="true">{LEVEL_SIGNS[level.tone]}</span>
+                  <span className="visually-hidden">{levelLabel(level, text)}</span>
+                </li>
+              ))}
+            </ol>
+            <span className="matchup-legend__end">{t('matchupLegendScaleBest')}</span>
+          </div>
+          <p className="matchup-legend__note">
+            <span className="matchup-level-swatch matchup-level-swatch--low" style={levelStyleVars({ tone: 'positive', level: 2, lowReliability: true })} data-level-swatch="low" aria-hidden="true">+</span>
+            {t('matchupLegendLowData')}
+          </p>
+        </div>
+      </details>
     </section>
   );
 }

@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Textos en español del cruce de rotaciones rediseñado (rueda con las mitades cara a cara, escala de
+// colores de las fases, primera vista y secciones de detalle). El lector es un entrenador: palabras
+// sencillas, frases cortas, cada número dice qué cuenta.
+
+export const matchupDesignEs = {
+  // --- Rueda: mitades cara a cara, escala de colores ---------------------------------------------
+  matchupWheelFacingHelp: "Cada mitad de {{aName}} queda frente a la mitad de {{bName}} contra la que juega: cuando un equipo saca, el otro recibe.",
+  matchupLegendScaleTitle: "Color de cada fase, para {{aName}}:",
+  matchupLegendScaleWorst: "va mucho peor",
+  matchupLegendScaleBest: "va mucho mejor",
+  matchupLegendLowData: "Color pálido y borde discontinuo: pocos datos, la estimación no es muy segura.",
+  matchupLegendPhase: "Contorno verde oscuro: la fase que se ve en la pista.",
+  matchupLevelNegative3: "Va mucho peor",
+  matchupLevelNegative2: "Va peor",
+  matchupLevelNegative1: "Va un poco peor",
+  matchupLevelNeutral: "Igual",
+  matchupLevelPositive1: "Va un poco mejor",
+  matchupLevelPositive2: "Va mejor",
+  matchupLevelPositive3: "Va mucho mejor",
+  matchupLevelLowData: "{{level}} (pocos datos)",
+
+  // --- Primera vista: equipos, interruptor "saque / recepción", tarjeta resumen -------------------
+  matchupHeaderMine: "Mi equipo",
+  matchupHeaderOpponent: "Rival",
+  matchupHeaderSetTo: "Se juega a {{target}} puntos",
+  matchupSwitchLabel: "Cómo empezamos el set",
+  matchupSwitchServe: "Saque",
+  matchupSwitchReceive: "Recepción",
+  matchupSwitchCaptionServe: "Empezamos sacando: {{aName}} saca primero.",
+  matchupSwitchCaptionReceive: "Empezamos recibiendo: {{bName}} saca primero.",
+  matchupSwitchCaptionNone: "Elige si empiezas el set sacando o recibiendo.",
+  matchupSummaryTitle: "Por qué este inicio",
+  matchupSummaryBackToRecommended: "Mostrar el inicio aconsejado ({{start}})",
+  matchupWheelLegendToggle: "Cómo leer la rueda",
+  matchupCourtRemarksToggle: "Qué mirar en esta fase ({{count}})",
+  matchupMsg_summary_start_recommended: "Empieza en {{start}}: ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_start_recommended_onAverage: "Empieza en {{start}}: contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_start_bestSoFar: "Por ahora {{start}} tiene el número más alto: ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_start_bestSoFar_onAverage: "Por ahora {{start}} tiene el número más alto: contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_start_chosen: "Estás viendo {{start}}: ganas el set unas {{winProbability}} veces de cada 100. El inicio aconsejado es {{otherStart}}, con unas {{otherWinProbability}}.",
+  matchupMsg_summary_start_chosen_onAverage: "Estás viendo {{start}}: contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100. El inicio aconsejado es {{otherStart}}, con unas {{otherWinProbability}}.",
+  matchupMsg_summary_alternative: "Si no, {{start}}: ganas el set unas {{winProbability}} veces de cada 100, {{deltaPoints}} menos.",
+
+  // --- Secciones de detalle: títulos y la línea de cada cabecera ---------------------------------
+  matchupSectionsLabel: "Detalles",
+  matchupSectionDiagnosis: "Diagnóstico en detalle",
+  matchupSectionRequests: "Peticiones y comparación de los seis inicios",
+  matchupSectionData: "Los datos usados",
+  matchupSectionStreaks: "Puntos seguidos con el mismo saque",
+  matchupMsg_section_data: "{{aName}}: {{ownRallies}}. {{bName}}: {{opponentRallies}}.",
+  matchupMsg_section_diagnosis: "Puntos fuertes: nosotros {{ownStrengths}}, ellos {{opponentStrengths}}. Puntos débiles: nosotros {{ownWeaknesses}}, ellos {{opponentWeaknesses}}.",
+  matchupMsg_section_encounters_some: "Cruces a vigilar: {{encounters}}.",
+  matchupMsg_section_encounters_none: "Ningún cruce especial con estos inicios.",
+  matchupMsg_section_requests: "Peticiones activas: {{active}}. Sugeridas: {{suggested}}.",
+  matchupMsg_section_servers_first: "{{team}} saca primero con {{serverJersey}}, desde la rotación {{setterPosition}}.",
+  matchupMsg_section_servers_firstUnknown: "{{team}} saca primero, desde la rotación {{setterPosition}}.",
+  matchupMsg_section_lastSet_better: "Set {{setNumber}}: jugado en {{start}}, quizá mejor {{bestStart}}.",
+  matchupMsg_section_lastSet_same: "Set {{setNumber}}: jugado en {{start}}. Ningún inicio era claramente mejor.",
+  matchupMsg_section_lastSet_lowData: "Set {{setNumber}}: jugado en {{start}}. Hay pocos datos para decir si otro inicio era mejor.",
+  matchupMsg_section_lastSet_unknown: "Set {{setNumber}}: no se conocen los inicios.",
+  matchupMsg_section_lastSet_none: "No hay ningún set terminado que revisar.",
+  matchupMsg_section_review_both: "Fue bien en {{wellSetterPositions}}. Fue mal en {{badlySetterPositions}}.",
+  matchupMsg_section_review_well: "Fue bien en {{wellSetterPositions}}. Ninguna rotación fue mal.",
+  matchupMsg_section_review_badly: "Fue mal en {{badlySetterPositions}}. Ninguna rotación fue bien.",
+  matchupMsg_section_review_none: "Ninguna rotación destaca, ni para bien ni para mal.",
+  matchupMsg_section_sets_ideas: "Sets terminados: {{sets}}. Sets en los que quizá era mejor otro inicio: {{ideas}}.",
+  matchupMsg_section_sets_noIdeas: "Sets terminados: {{sets}}. Ningún inicio claramente mejor que los jugados.",
+  matchupMsg_section_streaks_some: "Rachas en contra: {{against}}. Rachas a favor: {{made}}. La más larga: {{points}} puntos seguidos.",
+  matchupMsg_section_streaks_none: "Ninguna racha larga de puntos con el mismo saque.",
+  matchupMsg_section_habits_some: "{{team}} empieza casi siempre en {{setterPositions}} (sets vistos: {{sets}}).",
+  matchupMsg_section_habits_none: "No se sabe cómo suele empezar {{team}}.",
+  matchupMsg_section_ranking: "De media el mejor inicio es {{start}}: ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_section_opponentLineup_known: "{{team}} empezando en {{setterPosition}}: quién está en cada posición.",
+  matchupMsg_section_opponentLineup_unknown: "No se conoce la alineación de {{team}}.",
+
+  // --- Informe táctico: elección de equipos y partidos, se cierra al terminar ---------------------
+  matchupReportSetupTitle: "Equipos y partidos",
+  matchupReportSetupSummary: "Mi equipo: {{aName}}, {{ownMatches}}. Rival: {{bName}}, {{opponentMatches}}.",
+  matchupReportSetupSummaryNoTeam: "Elige tu equipo y sus partidos.",
+};

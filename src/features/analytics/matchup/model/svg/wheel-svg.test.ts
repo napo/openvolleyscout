@@ -2,9 +2,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { ROTATION_INDEXES, type RotationIndex } from '../types';
-import { fixtureAnalysis } from './svg-fixtures';
+import { analyzeMatchup, phaseSequence } from '../incastro';
+import { fixtureAnalysis, fixtureParams, fixtureTeam } from './svg-fixtures';
 import { EM_DASH, NASTY, all, numberAttr, parseSvg } from './svg-test-utils';
-import { MATCHUP_OUTCOME_STYLES } from './svg-common';
+import { MATCHUP_LEVEL_FILLS, MATCHUP_LEVEL_SCALE, MATCHUP_OUTCOME_STYLES, MATCHUP_PHASE_OUTLINE_COLOR, hexContrast, mixHex, outcomeLevelStyle } from './svg-common';
 import {
   WHEEL_DEFAULT_SIZE,
   aStartAfterTurn,
@@ -15,8 +16,11 @@ import {
   polarPoint,
   renderWheelSvg,
   sliceCenterAngle,
+  wheelAlignedDegrees,
   wheelGeometry,
   wheelHalfSlicePath,
+  wheelPhasePolygonPath,
+  wheelPhaseSector,
   wheelRotationDegrees,
   wheelRotationSteps,
   wheelSlicePath,
@@ -219,7 +223,8 @@ describe('renderWheelSvg', () => {
           expect(team === 'A' ? phase.ra : phase.rb).toBe(rotation);
           expect(half.getAttribute('data-half')).toBe(teamServes ? 'bp' : 'cp');
           expect(half.getAttribute('data-outcome')).toBe(phase.outcome);
-          expect(half.getAttribute('fill')).toBe(MATCHUP_OUTCOME_STYLES[phase.outcome].fill);
+          expect(half.getAttribute('fill')).toBe(outcomeLevelStyle(phase.level).fill);
+          expect(numberAttr(half, 'data-level')).toBe(phase.level.level);
           expect(phaseOfWheelHalf(fixture.phases, team, rotation as RotationIndex, teamServes ? 'bp' : 'cp')).toBe(phase);
         }
       }
@@ -253,9 +258,11 @@ describe('renderWheelSvg', () => {
         const fixture = fixtureAnalysis({ ra0: aStart, rb0: bStart }).analysis;
         const document = parseSvg(renderWheelSvg({ analysis: fixture, labels }));
         const ringA = document.querySelector('[data-ring="A"]')!;
-        const expected = ((((bStart - aStart) % 6) + 6) % 6) * 60;
+        // The fixture has A serving first: the steps of 60 degrees, plus half a slice clockwise.
+        const steps = (((bStart - aStart) % 6) + 6) % 6;
+        const expected = (steps * 60 + 30) % 360;
         expect(numberAttr(ringA, 'data-rotation')).toBe(expected);
-        expect(numberAttr(ringA, 'data-rotation-steps')).toBe(expected / 60);
+        expect(numberAttr(ringA, 'data-rotation-steps')).toBe(steps);
         expect(document.querySelector('[data-ring="B"]')!.hasAttribute('data-rotation')).toBe(false);
         // No transform: the geometry itself is rotated, so the texts stay upright.
         expect(ringA.hasAttribute('transform')).toBe(false);
@@ -265,13 +272,13 @@ describe('renderWheelSvg', () => {
           const outer = document.querySelector(`path[data-slice="B:${rotation}"][data-half="bp"]`)!;
           expect(outer.getAttribute('d')).toBe(wheelHalfSlicePath(geometry.center, geometry.bOuter, geometry.bInner, sliceCenterAngle(rotation), 'bp'));
         }
-        // The label of the start slice of A is at the same angle as the label of the start slice of B.
+        // The start slice of A is half a slice after the start slice of B (A serves first): its serving half is under the receiving half of B.
         const angleOf = (slice: string) => {
           const label = document.querySelector(`text[data-slice-label="${slice}"]`)!;
           return pointAngle(numberAttr(label, 'x'), numberAttr(label, 'y') - Number(label.getAttribute('font-size')) * 0.35, geometry.center.x, geometry.center.y);
         };
-        const difference = Math.abs(angleOf(`A:${aStart}`) - angleOf(`B:${bStart}`));
-        expect(Math.min(difference, 360 - difference)).toBeLessThan(0.5);
+        const difference = (((angleOf(`A:${aStart}`) - angleOf(`B:${bStart}`)) % 360) + 360) % 360;
+        expect(Math.abs(difference - 30)).toBeLessThan(0.5);
         // The two start slices are marked.
         expect(all(document, '[data-ring-slice][data-start="true"]').map((slice) => slice.getAttribute('data-ring-slice')).sort()).toEqual([`A:${aStart}`, `B:${bStart}`]);
         expect(all(document, '[data-start-mark]')).toHaveLength(2);
@@ -282,43 +289,191 @@ describe('renderWheelSvg', () => {
   it('uses the given starts, the half-slice alignment and the drag angle', () => {
     const base = { analysis, labels };
     const rotationOf = (svg: string) => numberAttr(parseSvg(svg).querySelector('[data-ring="A"]')!, 'data-rotation');
-    expect(rotationOf(renderWheelSvg(base))).toBe(0);
-    expect(rotationOf(renderWheelSvg({ ...base, aStart: 1, bStart: 0 }))).toBe(300);
+    // By default the halves are aligned by phase: half a slice towards the first serve.
+    expect(rotationOf(renderWheelSvg(base))).toBe(30);
     expect(rotationOf(renderWheelSvg({ ...base, phaseAligned: true }))).toBe(30);
+    expect(rotationOf(renderWheelSvg({ ...base, aStart: 1, bStart: 0 }))).toBe(330);
     const bFirst = fixtureAnalysis({ aServesFirst: false }).analysis;
-    expect(rotationOf(renderWheelSvg({ analysis: bFirst, labels, phaseAligned: true }))).toBe(330);
-    expect(rotationOf(renderWheelSvg({ ...base, dragDegrees: 17.5 }))).toBe(17.5);
-    expect(rotationOf(renderWheelSvg({ ...base, dragDegrees: -10 }))).toBe(350);
-    expect(rotationOf(renderWheelSvg({ ...base, dragDegrees: Number.NaN }))).toBe(0);
+    expect(rotationOf(renderWheelSvg({ analysis: bFirst, labels }))).toBe(330);
+    // The old look, slice under slice, is still there when asked.
+    expect(rotationOf(renderWheelSvg({ ...base, phaseAligned: false }))).toBe(0);
+    expect(rotationOf(renderWheelSvg({ ...base, phaseAligned: false, aStart: 1, bStart: 0 }))).toBe(300);
+    expect(rotationOf(renderWheelSvg({ analysis: bFirst, labels, phaseAligned: false }))).toBe(0);
+    expect(rotationOf(renderWheelSvg({ ...base, dragDegrees: 17.5 }))).toBe(47.5);
+    expect(rotationOf(renderWheelSvg({ ...base, dragDegrees: -40 }))).toBe(350);
+    expect(rotationOf(renderWheelSvg({ ...base, dragDegrees: Number.NaN }))).toBe(30);
   });
 
-  it('with the halves aligned by phase, the two halves of every phase are at the same angle', () => {
+  it('puts the two halves of every phase face to face: the 12 phases are the 12 sectors, for every pair of starts and both first serves', () => {
     for (const aServesFirst of [true, false]) {
-      const fixture = fixtureAnalysis({ ra0: 5, rb0: 2, aServesFirst }).analysis;
-      const rotation = wheelRotationDegrees(5, 2, { phaseAligned: true, aServesFirst });
-      for (const phase of fixture.phases) {
-        const angleA = halfCenterAngle(phase.ra, phase.aServes ? 'bp' : 'cp', rotation);
-        const angleB = halfCenterAngle(phase.rb, phase.aServes ? 'cp' : 'bp', 0);
-        expect(angleA).toBe(angleB);
+      for (const aStart of ROTATION_INDEXES) {
+        for (const bStart of ROTATION_INDEXES) {
+          const rotation = wheelAlignedDegrees(aStart, bStart, aServesFirst);
+          const phases = phaseSequence(aStart, bStart, aServesFirst);
+          expect(phases).toHaveLength(12);
+          const sectors = phases.map((phase) => {
+            // The half of A that plays the phase and the half of B that plays it are on the same 30 degrees.
+            const angleA = halfCenterAngle(phase.ra, phase.aServes ? 'bp' : 'cp', rotation);
+            const angleB = halfCenterAngle(phase.rb, phase.aServes ? 'cp' : 'bp');
+            expect(angleA).toBe(angleB);
+            // A sector is centred 15 degrees after a multiple of 30.
+            expect((angleB - 15) % 30).toBe(0);
+            return (angleB - 15) / 30;
+          });
+          // One phase for each of the 12 sectors, and the phases run clockwise from the first one.
+          expect([...sectors].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+          phases.forEach((phase, index) => {
+            expect(sectors[index]).toBe((sectors[0] + index) % 12);
+            expect(wheelPhaseSector(phase, aStart, bStart, aServesFirst)).toBe(index);
+          });
+          // The first phase: the start of A serves under the receiving half of the start of B, or receives under its serving half.
+          expect(phases[0].ra).toBe(aStart);
+          expect(phases[0].rb).toBe(bStart);
+          expect(sectors[0] * 30 + 15).toBe(halfCenterAngle(bStart, aServesFirst ? 'cp' : 'bp'));
+          // The outer hexagon never moves; the inner one is half a slice from the plain steps, towards the first serve.
+          expect(rotation).toBe((((wheelRotationSteps(aStart, bStart) * 60 + (aServesFirst ? 30 : -30)) % 360) + 360) % 360);
+        }
       }
     }
   });
 
-  it('highlights the pair of halves of the selected phase, and only that', () => {
-    for (const selectedPhase of [0, 5, 11]) {
-      const document = parseSvg(renderWheelSvg({ analysis, selectedPhase, labels }));
-      const selected = all(document, 'path[data-selected="true"]');
-      expect(selected).toHaveLength(2);
-      expect(selected.map((half) => half.getAttribute('data-slice')![0]).sort()).toEqual(['A', 'B']);
-      expect(selected.every((half) => numberAttr(half, 'data-phase') === selectedPhase)).toBe(true);
-      const outlines = all(document, 'path[data-selected-outline]');
-      expect(outlines).toHaveLength(2);
-      expect(outlines.map((outline) => outline.getAttribute('d')).sort()).toEqual(selected.map((half) => half.getAttribute('d')).sort());
-      expect(all(document, '[data-selected-link]')).toHaveLength(1);
+  it('draws what the geometry says: in the picture the two halves of each phase of the analysis share their 30 degrees', () => {
+    const { center } = wheelGeometry();
+    // Angles of the corners of a half, read back from its path.
+    const spanOf = (half: Element): number[] => {
+      const values = half.getAttribute('d')!.match(/-?\d+(\.\d+)?/g)!.map(Number);
+      const angles = [0, 1, 2, 3].map((index) => Math.round(pointAngle(values[index * 2], values[index * 2 + 1], center.x, center.y)) % 360);
+      return [...new Set(angles)].sort((a, b) => a - b);
+    };
+    for (const aServesFirst of [true, false]) {
+      for (const [ra0, rb0] of [[0, 0], [4, 1], [2, 5], [5, 3]] as const) {
+        const fixture = fixtureAnalysis({ ra0, rb0, aServesFirst }).analysis;
+        const document = parseSvg(renderWheelSvg({ analysis: fixture, labels }));
+        const spans = fixture.phases.map((phase) => {
+          const halfA = document.querySelector(`path[data-slice="A:${phase.ra}"][data-half="${phase.aServes ? 'bp' : 'cp'}"]`)!;
+          const halfB = document.querySelector(`path[data-slice="B:${phase.rb}"][data-half="${phase.aServes ? 'cp' : 'bp'}"]`)!;
+          // Both halves carry the index of the phase, and cover the same two edges.
+          expect(numberAttr(halfA, 'data-phase')).toBe(phase.index);
+          expect(numberAttr(halfB, 'data-phase')).toBe(phase.index);
+          expect(spanOf(halfA)).toEqual(spanOf(halfB));
+          return spanOf(halfB).join('-');
+        });
+        expect(new Set(spans).size).toBe(12);
+      }
+    }
+  });
+
+  it('marks the pair of halves of the selected phase and draws one polygon around them, with no line and no dark outlines', () => {
+    const geometry = wheelGeometry();
+    for (const aServesFirst of [true, false]) {
+      const fixture = fixtureAnalysis({ ra0: 2, rb0: 4, aServesFirst }).analysis;
+      const rotation = wheelAlignedDegrees(2, 4, aServesFirst);
+      for (const selectedPhase of [0, 1, 5, 11]) {
+        const document = parseSvg(renderWheelSvg({ analysis: fixture, selectedPhase, labels }));
+        const selected = all(document, 'path[data-selected="true"]');
+        expect(selected).toHaveLength(2);
+        expect(selected.map((half) => half.getAttribute('data-slice')![0]).sort()).toEqual(['A', 'B']);
+        expect(selected.every((half) => numberAttr(half, 'data-phase') === selectedPhase)).toBe(true);
+        // The old marks are gone.
+        expect(all(document, '[data-selected-outline], [data-selected-link]')).toHaveLength(0);
+        const polygons = all(document, 'path[data-phase-polygon]');
+        expect(polygons).toHaveLength(1);
+        expect(numberAttr(polygons[0], 'data-phase-polygon')).toBe(selectedPhase);
+        const phase = fixture.phases[selectedPhase];
+        const expected = wheelPhasePolygonPath(
+          geometry,
+          { centerAngle: sliceCenterAngle(phase.ra, rotation), half: phase.aServes ? 'bp' : 'cp' },
+          { centerAngle: sliceCenterAngle(phase.rb), half: phase.aServes ? 'cp' : 'bp' },
+        );
+        expect(polygons[0].getAttribute('d')).toBe(expected);
+        // With the halves aligned it is the radial strip of the sector: every corner on one of its two edges, from the inner side of A to the outer side of B.
+        const values = expected.match(/-?\d+(\.\d+)?/g)!.map(Number);
+        const corners = Array.from({ length: values.length / 2 }, (_, index) => ({ x: values[index * 2], y: values[index * 2 + 1] }));
+        const middle = halfCenterAngle(phase.rb, phase.aServes ? 'cp' : 'bp');
+        const edges = [(middle + 345) % 360, (middle + 15) % 360];
+        for (const corner of corners) {
+          const angle = pointAngle(corner.x, corner.y, geometry.center.x, geometry.center.y);
+          expect(edges.some((edge) => Math.min(Math.abs(angle - edge), 360 - Math.abs(angle - edge)) < 0.5)).toBe(true);
+        }
+        const radii = corners.map((corner) => Math.hypot(corner.x - geometry.center.x, corner.y - geometry.center.y));
+        expect(Math.max(...radii)).toBeCloseTo(geometry.bOuter, 1);
+        expect(Math.min(...radii)).toBeCloseTo(geometry.aInner * Math.cos(Math.PI / 6), 1);
+        // Dark green with a variable for the accessibility palettes, no fill, on a casing of the paper colour.
+        expect(polygons[0].getAttribute('stroke')).toBe(MATCHUP_PHASE_OUTLINE_COLOR);
+        expect(MATCHUP_PHASE_OUTLINE_COLOR).toBe('#14532d');
+        expect(polygons[0].getAttribute('style')).toContain('var(--matchup-phase-outline,#14532d)');
+        expect(polygons[0].getAttribute('fill')).toBe('none');
+        const casing = document.querySelector('path[data-phase-polygon-casing]')!;
+        expect(casing.getAttribute('d')).toBe(expected);
+        expect(casing.getAttribute('stroke')).toBe('#ffffff');
+        expect(Number(casing.getAttribute('stroke-width'))).toBeGreaterThan(Number(polygons[0].getAttribute('stroke-width')));
+        // Above the slices, the contours and the start outline; below the labels and the signs.
+        const order = (selector: string) => {
+          const markup = document.documentElement.innerHTML;
+          return markup.indexOf(selector);
+        };
+        expect(order('data-phase-polygon=')).toBeGreaterThan(order('data-start-outline-inner='));
+        expect(order('data-phase-polygon=')).toBeGreaterThan(order('data-team-contour='));
+        expect(order('data-phase-polygon=')).toBeLessThan(order('data-wheel-marks='));
+      }
     }
     for (const selectedPhase of [undefined, null, -1, 12, 3.5]) {
       const document = parseSvg(renderWheelSvg({ analysis, selectedPhase, labels }));
-      expect(all(document, '[data-selected], [data-selected-outline], [data-selected-link]')).toHaveLength(0);
+      expect(all(document, '[data-selected], [data-phase-polygon], [data-phase-polygon-casing]')).toHaveLength(0);
+    }
+  });
+
+  it('the polygon follows the phase from sector to sector, and the inner hexagon while it is dragged', () => {
+    const paths = new Set<string>();
+    for (let selectedPhase = 0; selectedPhase < 12; selectedPhase += 1) {
+      paths.add(parseSvg(renderWheelSvg({ analysis, selectedPhase, labels })).querySelector('[data-phase-polygon]')!.getAttribute('d')!);
+    }
+    expect(paths.size).toBe(12);
+    const still = parseSvg(renderWheelSvg({ analysis, selectedPhase: 3, labels })).querySelector('[data-phase-polygon]')!.getAttribute('d');
+    const dragged = parseSvg(renderWheelSvg({ analysis, selectedPhase: 3, labels, dragDegrees: 20 })).querySelector('[data-phase-polygon]')!.getAttribute('d');
+    expect(dragged).not.toBe(still);
+  });
+
+  it('paints three steps of intensity on each side, pale and dashed with little data, always with the sign', () => {
+    // A against an even B: the receiving rate of A by rotation sets the distance from the reference (60 out of 100).
+    const cpOfA = [0.6, 0.62, 0.65, 0.68, 0.72, 0.45];
+    const params = fixtureParams();
+    const A = fixtureTeam({ prefix: 'a', cp: cpOfA, bp: 0.4, rallies: 100 }, params);
+    const B = fixtureTeam({ prefix: 'b', cp: 0.6, bp: 0.4, rallies: 100 }, params);
+    const leveled = analyzeMatchup({ A, B, ra0: 0, rb0: 0, aServesFirst: true, params, names: { A: 'A', B: 'B' } });
+    const document = parseSvg(renderWheelSvg({ analysis: leveled, labels }));
+    const levelsSeen = new Set<string>();
+    for (const phase of leveled.phases) {
+      for (const team of ['A', 'B'] as const) {
+        const rotation = team === 'A' ? phase.ra : phase.rb;
+        const half = (team === 'A' ? phase.aServes : !phase.aServes) ? 'bp' : 'cp';
+        const path = document.querySelector(`path[data-slice="${team}:${rotation}"][data-half="${half}"]`)!;
+        expect(path.getAttribute('data-outcome')).toBe(phase.level.tone);
+        expect(numberAttr(path, 'data-level')).toBe(phase.level.level);
+        expect(path.getAttribute('fill')).toBe(outcomeLevelStyle(phase.level).fill);
+      }
+      levelsSeen.add(`${phase.level.tone}:${phase.level.level}`);
+    }
+    expect([...levelsSeen].sort()).toEqual(['negative:3', 'neutral:0', 'positive:1', 'positive:2', 'positive:3']);
+    // One sign for each half, whatever the intensity.
+    expect(all(document, '[data-outcome-symbol]')).toHaveLength(24);
+    expect(all(document, '[data-thin], [data-thin-edge]')).toHaveLength(0);
+
+    // The same teams seen in very few rallies: every half is pale, with a dashed edge above it.
+    const thinA = fixtureTeam({ prefix: 'a', cp: cpOfA, bp: 0.4, rallies: 5 }, params);
+    const thinB = fixtureTeam({ prefix: 'b', cp: 0.6, bp: 0.4, rallies: 5 }, params);
+    const thin = analyzeMatchup({ A: thinA, B: thinB, ra0: 0, rb0: 0, aServesFirst: true, params, names: { A: 'A', B: 'B' } });
+    expect(thin.phases.every((phase) => phase.level.lowReliability)).toBe(true);
+    const thinDocument = parseSvg(renderWheelSvg({ analysis: thin, labels }));
+    expect(all(thinDocument, 'path[data-slice][data-thin="true"]')).toHaveLength(24);
+    const edges = all(thinDocument, 'path[data-thin-edge]');
+    expect(edges).toHaveLength(24);
+    expect(edges.every((edge) => edge.getAttribute('stroke-dasharray') && edge.getAttribute('fill') === 'none')).toBe(true);
+    expect(all(thinDocument, '[data-outcome-symbol]')).toHaveLength(24);
+    for (const phase of thin.phases) {
+      const path = thinDocument.querySelector(`path[data-slice="A:${phase.ra}"][data-half="${phase.aServes ? 'bp' : 'cp'}"]`)!;
+      expect(path.getAttribute('fill')).toBe(outcomeLevelStyle(phase.level).fill);
+      if (phase.level.tone !== 'neutral') expect(path.getAttribute('fill')).not.toBe(outcomeLevelStyle({ ...phase.level, lowReliability: false }).fill);
     }
   });
 
@@ -329,7 +484,9 @@ describe('renderWheelSvg', () => {
       const inherited = text.closest('[data-wheel-marks]')?.getAttribute('pointer-events') === 'none';
       expect(own || inherited).toBe(true);
     }
-    for (const overlay of all(document, '[data-selected-outline], [data-selected-link], [data-outcome-symbol]')) {
+    const overlays = all(document, '[data-phase-polygon], [data-phase-polygon-casing], [data-start-outline], [data-team-contour], [data-outcome-symbol]');
+    expect(overlays.length).toBeGreaterThan(24);
+    for (const overlay of overlays) {
       expect(overlay.getAttribute('pointer-events')).toBe('none');
     }
     expect(all(document, 'path[data-slice][pointer-events]')).toHaveLength(0);
@@ -372,7 +529,53 @@ describe('renderWheelSvg', () => {
     const svg = renderWheelSvg({ analysis, selectedPhase: 0, labels, theme: { ink: '#123456', paper: '#fefefe', fontFamily: 'Ubuntu' } });
     const document = parseSvg(svg);
     expect(document.documentElement.getAttribute('font-family')).toBe('Ubuntu');
-    expect(document.querySelector('[data-selected-outline]')?.getAttribute('stroke')).toBe('#123456');
+    expect(document.querySelector('[data-start-outline]')?.getAttribute('stroke')).toBe('#123456');
+    // The casing of the phase polygon is the paper of the theme.
+    expect(document.querySelector('[data-phase-polygon-casing]')?.getAttribute('stroke')).toBe('#fefefe');
     expect(document.querySelector('rect')?.getAttribute('fill')).toBe('#fefefe');
+  });
+});
+
+describe('outcomeLevelStyle', () => {
+  it('gives seven different fills, from very bad to very good, darker the farther from the reference', () => {
+    const fills = MATCHUP_LEVEL_SCALE.map((level) => outcomeLevelStyle(level).fill);
+    expect(new Set(fills).size).toBe(7);
+    expect(fills[3]).toBe(MATCHUP_OUTCOME_STYLES.neutral.fill);
+    expect(fills.slice(4)).toEqual([...MATCHUP_LEVEL_FILLS.positive]);
+    expect(fills.slice(0, 3).reverse()).toEqual([...MATCHUP_LEVEL_FILLS.negative]);
+    for (const tone of ['positive', 'negative'] as const) {
+      // Each step is clearly darker than the one before: it also reads in grey print.
+      const [light, medium, dark] = MATCHUP_LEVEL_FILLS[tone];
+      expect(hexContrast(light, medium)).toBeGreaterThan(1.4);
+      expect(hexContrast(medium, dark)).toBeGreaterThan(2);
+    }
+  });
+
+  it('keeps the text and the sign readable on every fill, also the pale ones of little data', () => {
+    for (const level of MATCHUP_LEVEL_SCALE) {
+      for (const lowReliability of [false, true]) {
+        const style = outcomeLevelStyle({ ...level, lowReliability });
+        expect(hexContrast(style.fill, style.ink)).toBeGreaterThanOrEqual(4.5);
+        expect(hexContrast(style.fill, style.sign)).toBeGreaterThanOrEqual(4.5);
+        expect(style.dashed).toBe(lowReliability);
+      }
+    }
+    // The darkest steps carry white text.
+    expect(outcomeLevelStyle({ tone: 'positive', level: 3 }).ink).toBe('#ffffff');
+    expect(outcomeLevelStyle({ tone: 'negative', level: 3 }).ink).toBe('#ffffff');
+    expect(outcomeLevelStyle({ tone: 'positive', level: 1 }).ink).not.toBe('#ffffff');
+  });
+
+  it('makes a value with little data paler, towards the paper, and falls back on plain input', () => {
+    const solid = outcomeLevelStyle({ tone: 'negative', level: 2 });
+    const pale = outcomeLevelStyle({ tone: 'negative', level: 2, lowReliability: true });
+    expect(pale.fill).not.toBe(solid.fill);
+    expect(hexContrast(pale.fill, '#ffffff')).toBeLessThan(hexContrast(solid.fill, '#ffffff'));
+    expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(mixHex('#102030', '#ffffff', 0)).toBe('#102030');
+    expect(mixHex('red', '#ffffff', 0.5)).toBe('red');
+    // No level given: the first step of the tone; a neutral tone has one fill only.
+    expect(outcomeLevelStyle({ tone: 'positive' }).fill).toBe(MATCHUP_LEVEL_FILLS.positive[0]);
+    expect(outcomeLevelStyle({ tone: 'neutral', level: 3 }).fill).toBe(MATCHUP_OUTCOME_STYLES.neutral.fill);
   });
 });

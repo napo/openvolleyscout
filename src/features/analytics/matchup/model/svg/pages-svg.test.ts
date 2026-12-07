@@ -103,6 +103,9 @@ describe('renderMatchupPagesSvg', () => {
     expect(document.querySelector('[data-page-number]')?.textContent).toBe('1 / 1');
     expect(all(document, 'path[data-slice]')).toHaveLength(24);
     expect(all(document, 'path[data-selected="true"]')).toHaveLength(2);
+    // The selected phase is one polygon around its two halves.
+    expect(all(document, 'path[data-phase-polygon]')).toHaveLength(1);
+    expect(all(document, '[data-selected-outline], [data-selected-link]')).toHaveLength(0);
     expect(all(document, 'g[data-player]')).toHaveLength(12);
     expect(all(document, 'g[data-lineup-position]')).toHaveLength(6);
     expect(document.querySelector('[data-indicator-value]')?.textContent).toBe('72,5 - Positive');
@@ -245,7 +248,7 @@ describe('renderMatchupPagesSvg', () => {
     const document = parseSvg(page);
     expect(document.documentElement.getAttribute('font-family')).toBe('Ubuntu');
     expect(document.querySelector('line[data-net]')?.getAttribute('stroke')).toBe('#010203');
-    expect(document.querySelector('[data-selected-outline]')?.getAttribute('stroke')).toBe('#010203');
+    expect(document.querySelector('[data-start-outline]')?.getAttribute('stroke')).toBe('#010203');
     expect(document.querySelector('[data-page-title]')?.getAttribute('fill')).toBe('#010203');
   });
 });

@@ -11,7 +11,7 @@
 // numbers arrive already formatted as strings. Pure module: no React, no browser APIs.
 
 import { PRINT_THEMES, type PrintTheme } from '@src/lib/theme/print-theme';
-import type { PhaseOutcome } from '../incastro';
+import type { OutcomeIntensity, OutcomeLevel, PhaseOutcome } from '../incastro';
 
 export function escapeXml(value: string): string {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!);
@@ -73,6 +73,109 @@ export const MATCHUP_OUTCOME_STYLES: Readonly<Record<PhaseOutcome, OutcomeStyle>
   neutral: { fill: '#eceef1', strong: '#475569', symbol: 'equal' },
   negative: { fill: '#f6b48d', strong: '#9a3f00', symbol: 'minus' },
 };
+
+/** The colours of one step of intensity. */
+export interface OutcomeLevelStyle {
+  /** Fill of a half-slice, of a badge or of a chip. */
+  fill: string;
+  /** Text on that fill (dark on the light and medium steps, white on the dark one). */
+  ink: string;
+  /** The sign (plus / equal / minus) on that fill. */
+  sign: string;
+  /** Border around the fill when it stands alone (a chip, a legend swatch). */
+  edge: string;
+  /** True for a value that rests on few rallies: the border is dashed (and the fill is the pale one). */
+  dashed: boolean;
+}
+
+const DARK_INK = '#111827';
+const LIGHT_INK = '#ffffff';
+/** Border of the pale fills of a value with little data. */
+export const MATCHUP_LOW_DATA_EDGE = '#475569';
+/** How much paper is mixed into the fill of a value with little data. */
+const LOW_DATA_PALE = 0.55;
+
+/**
+ * Fills of the three steps of intensity on each side (index 0 = level 1, slightly good or bad;
+ * index 2 = level 3, very good or bad). Same hues as MATCHUP_OUTCOME_STYLES: the lightness alone
+ * grows, so the scale also reads in grey print. Plain values: the PDF renderers use them too.
+ */
+export const MATCHUP_LEVEL_FILLS: Readonly<Record<'positive' | 'negative', readonly [string, string, string]>> = {
+  positive: ['#c9ecdd', '#6fc4a6', '#00664b'],
+  negative: ['#fbdcc6', '#f1a06c', '#9a3f00'],
+};
+
+const channelsOf = (hex: string): [number, number, number] | null => {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const value = parseInt(match[1], 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+};
+
+/** A colour between two "#rrggbb" colours: `amount` 0 = the first, 1 = the second. A colour in another form is returned as it is. */
+export function mixHex(from: string, to: string, amount: number): string {
+  const a = channelsOf(from);
+  const b = channelsOf(to);
+  if (!a || !b) return from;
+  const t = Math.min(1, Math.max(0, Number.isFinite(amount) ? amount : 0));
+  return `#${a.map((channel, index) => Math.round(channel + (b[index] - channel) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** WCAG relative luminance of a "#rrggbb" colour, 0 (black) .. 1 (white); 1 for a colour in another form. */
+export function hexLuminance(hex: string): number {
+  const channels = channelsOf(hex);
+  if (!channels) return 1;
+  const [r, g, b] = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio of two "#rrggbb" colours, 1..21. */
+export function hexContrast(a: string, b: string): number {
+  const [light, dark] = [hexLuminance(a), hexLuminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+const clampIntensity = (level: number): OutcomeIntensity => (level >= 3 ? 3 : level >= 2 ? 2 : level >= 1 ? 1 : 0);
+
+/**
+ * The colours of a phase for its tone, its intensity and the reliability of its data. A value with
+ * little data keeps its hue but is mixed with the paper (pale) and asks for a dashed border. The
+ * ink is always the one that reads best on the fill, so the same style works on a white sheet and
+ * in the dark theme of the app.
+ */
+export function outcomeLevelStyle(level: Pick<OutcomeLevel, 'tone'> & Partial<OutcomeLevel>, paper = '#ffffff'): OutcomeLevelStyle {
+  const base = MATCHUP_OUTCOME_STYLES[level.tone] ?? MATCHUP_OUTCOME_STYLES.neutral;
+  const intensity = level.tone === 'neutral' ? 0 : Math.max(1, clampIntensity(level.level ?? 1));
+  const solid = level.tone === 'neutral' ? base.fill : MATCHUP_LEVEL_FILLS[level.tone][intensity - 1];
+  const dashed = level.lowReliability === true;
+  const fill = dashed ? mixHex(solid, channelsOf(paper) ? paper : '#ffffff', LOW_DATA_PALE) : solid;
+  const ink = hexContrast(fill, DARK_INK) >= hexContrast(fill, LIGHT_INK) ? DARK_INK : LIGHT_INK;
+  // The strong colour of the tone reads on the light fills only; elsewhere the sign takes the ink.
+  const sign = hexContrast(fill, base.strong) >= 4.5 ? base.strong : ink;
+  return { fill, ink, sign, edge: dashed ? MATCHUP_LOW_DATA_EDGE : base.strong, dashed };
+}
+
+/** The seven steps of the scale, from very bad to very good: for a legend. */
+export const MATCHUP_LEVEL_SCALE: ReadonlyArray<Pick<OutcomeLevel, 'tone' | 'level'>> = [
+  { tone: 'negative', level: 3 },
+  { tone: 'negative', level: 2 },
+  { tone: 'negative', level: 1 },
+  { tone: 'neutral', level: 0 },
+  { tone: 'positive', level: 1 },
+  { tone: 'positive', level: 2 },
+  { tone: 'positive', level: 3 },
+];
+
+/** The border of the selected phase: dark green, on a paper-coloured casing so it shows on every fill and in print. */
+export const MATCHUP_PHASE_OUTLINE_COLOR = '#14532d';
+
+/** Stroke attributes of the outline of the selected phase: a CSS variable with a fixed fallback, as for the teams. */
+export function phaseOutlineStrokeAttrs(width: number): string {
+  return `stroke="${MATCHUP_PHASE_OUTLINE_COLOR}" style="stroke:var(--matchup-phase-outline,${MATCHUP_PHASE_OUTLINE_COLOR})" stroke-width="${num(width)}"`;
+}
 
 /** The sign of an outcome drawn with lines (never a font glyph), centred on (cx, cy). */
 export function outcomeSymbol(outcome: PhaseOutcome, cx: number, cy: number, size: number, color?: string): string {

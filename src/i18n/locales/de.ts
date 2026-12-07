@@ -1,11 +1,13 @@
 import { matchupUiDe } from './matchup-ui-de';
 import { matchupReportDe } from './matchup-report-de';
 import { matchupHistoryDe } from './matchup-history-de';
+import { matchupDesignDe } from './matchup-design-de';
 
 export const de = {
   ...matchupUiDe,
   ...matchupReportDe,
   ...matchupHistoryDe,
+  ...matchupDesignDe,
   videoPlaylistLocalInstructions: 'Sende die .ovsp-Datei und stelle sicher, dass der Empfänger auch das Originalvideo des Spiels hat. Um die Aktionen anzusehen: rufe {{url}} auf, lade die Playlist und wähle anschließend das benötigte Video aus oder ziehe es hinein.',
   videoPlaylistLocalTitle: 'Spielvideo auswählen',
   videoPlaylistLocalPrompt: 'Diese Playlist benötigt auch die Originalvideodatei des Spiels. Ziehe sie hierher oder wähle sie auf deinem Gerät aus, um die Aktionen anzusehen.',
