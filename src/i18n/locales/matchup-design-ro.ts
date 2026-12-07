@@ -5,7 +5,12 @@
 
 export const matchupDesignRo = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "Fiecare jumătate de felie a echipei {{aName}} se află sub jumătatea echipei {{bName}} cu care se înfruntă: când o echipă servește, cealaltă primește.",
+  matchupWheelFacingHelp: "Fiecare bandă a roții este o fază a setului: în interior este rotația echipei {{aName}}, în exterior rotația echipei {{bName}} cu care se înfruntă. Când o echipă servește, cealaltă primește.",
+  matchupWheelTagsHelp: "Litera de lângă centru arată ce face {{aName}} în acea fază: {{serveLetter}} înseamnă că servește, {{receiveLetter}} că primește.",
+  matchupTagServeLetter: "S",
+  matchupTagReceiveLetter: "P",
+  matchupPhaseBarServe: "{{rotation}}, {{aName}} servește",
+  matchupPhaseBarReceive: "{{rotation}}, {{aName}} primește",
   matchupLegendScaleTitle: "Culoarea fiecărei faze, pentru {{aName}}:",
   matchupLegendScaleWorst: "merge mult mai rău",
   matchupLegendScaleBest: "merge mult mai bine",
@@ -36,8 +41,9 @@ export const matchupDesignRo = {
   matchupCourtRemarksToggle: "Ce trebuie observat în această fază ({{count}})",
   matchupMsg_summary_start_recommended: "Începe în {{start}}: câștigi setul de aproximativ {{winProbability}} ori din 100.",
   matchupMsg_summary_start_recommended_onAverage: "Începe în {{start}}: luând în calcul startele obișnuite ale adversarei, câștigi setul de aproximativ {{winProbability}} ori din 100.",
-  matchupMsg_summary_start_bestSoFar: "Deocamdată {{start}} are cifra cea mai mare: câștigi setul de aproximativ {{winProbability}} ori din 100.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "Deocamdată {{start}} are cifra cea mai mare: luând în calcul startele obișnuite ale adversarei, câștigi setul de aproximativ {{winProbability}} ori din 100.",
+  matchupMsg_summary_start_equivalent: "Începând în {{start}}, câștigi setul de aproximativ {{winProbability}} ori din 100.",
+  matchupMsg_summary_start_equivalent_onAverage: "Începând în {{start}}, luând în calcul startele obișnuite ale adversarei, câștigi setul de aproximativ {{winProbability}} ori din 100.",
+  matchupMsg_summary_noClearStart: "Cu aceste date niciun start nu este clar mai bun.",
   matchupMsg_summary_start_chosen: "Te uiți la {{start}}: câștigi setul de aproximativ {{winProbability}} ori din 100. Startul sugerat este {{otherStart}}, cu aproximativ {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "Te uiți la {{start}}: luând în calcul startele obișnuite ale adversarei, câștigi setul de aproximativ {{winProbability}} ori din 100. Startul sugerat este {{otherStart}}, cu aproximativ {{otherWinProbability}}.",
   matchupMsg_summary_alternative: "Altfel {{start}}: câștigi setul de aproximativ {{winProbability}} ori din 100, cu {{deltaPoints}} mai puțin.",

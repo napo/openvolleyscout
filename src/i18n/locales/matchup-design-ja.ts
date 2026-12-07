@@ -5,7 +5,12 @@
 
 export const matchupDesignJa = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "{{aName}} の各半区画は、対戦する {{bName}} の半区画の下にあります。一方がサーブのとき、もう一方はレセプションです。",
+  matchupWheelFacingHelp: "ローテーション図の各帯はセットの1つの局面です：内側が {{aName}} のローテーション、外側が対戦する {{bName}} のローテーションです。一方がサーブのとき、もう一方はレセプションです。",
+  matchupWheelTagsHelp: "中心近くの文字は、その局面で {{aName}} が何をするかを示します：{{serveLetter}} はサーブ、{{receiveLetter}} はレセプションです。",
+  matchupTagServeLetter: "サ",
+  matchupTagReceiveLetter: "レ",
+  matchupPhaseBarServe: "{{rotation}}、{{aName}} がサーブ",
+  matchupPhaseBarReceive: "{{rotation}}、{{aName}} がレセプション",
   matchupLegendScaleTitle: "{{aName}} にとっての各局面の色：",
   matchupLegendScaleWorst: "かなり悪い",
   matchupLegendScaleBest: "かなり良い",
@@ -36,8 +41,9 @@ export const matchupDesignJa = {
   matchupCourtRemarksToggle: "この局面で注目すること（{{count}}）",
   matchupMsg_summary_start_recommended: "{{start}} で始めましょう：100セット中およそ {{winProbability}} セットを取れます。",
   matchupMsg_summary_start_recommended_onAverage: "{{start}} で始めましょう：相手のいつものスタートを考えると、100セット中およそ {{winProbability}} セットを取れます。",
-  matchupMsg_summary_start_bestSoFar: "今のところ {{start}} の数字が最も高いです：100セット中およそ {{winProbability}} セットを取れます。",
-  matchupMsg_summary_start_bestSoFar_onAverage: "今のところ {{start}} の数字が最も高いです：相手のいつものスタートを考えると、100セット中およそ {{winProbability}} セットを取れます。",
+  matchupMsg_summary_start_equivalent: "{{start}} で始めると、100セット中およそ {{winProbability}} セットを取れます。",
+  matchupMsg_summary_start_equivalent_onAverage: "{{start}} で始めると、相手のいつものスタートを考えて、100セット中およそ {{winProbability}} セットを取れます。",
+  matchupMsg_summary_noClearStart: "このデータでは、はっきり良いスタートはありません。",
   matchupMsg_summary_start_chosen: "表示中は {{start}}：100セット中およそ {{winProbability}} セットを取れます。おすすめは {{otherStart}} で、およそ {{otherWinProbability}} です。",
   matchupMsg_summary_start_chosen_onAverage: "表示中は {{start}}：相手のいつものスタートを考えると、100セット中およそ {{winProbability}} セットを取れます。おすすめは {{otherStart}} で、およそ {{otherWinProbability}} です。",
   matchupMsg_summary_alternative: "ほかの案は {{start}}：100セット中およそ {{winProbability}} セットで、{{deltaPoints}} 少なくなります。",

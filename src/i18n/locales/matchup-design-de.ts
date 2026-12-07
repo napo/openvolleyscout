@@ -5,7 +5,12 @@
 
 export const matchupDesignDe = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "Jede Halbscheibe von {{aName}} liegt unter der Halbscheibe von {{bName}}, gegen die sie spielt: Wenn ein Team aufschlägt, nimmt das andere an.",
+  matchupWheelFacingHelp: "Jeder Streifen des Rads ist eine Phase des Satzes: innen die Rotation von {{aName}}, außen die Rotation von {{bName}}, gegen die sie spielt. Wenn ein Team aufschlägt, nimmt das andere an.",
+  matchupWheelTagsHelp: "Der Buchstabe nahe der Mitte zeigt, was {{aName}} in dieser Phase tut: {{serveLetter}} heißt Aufschlag, {{receiveLetter}} heißt Annahme.",
+  matchupTagServeLetter: "A",
+  matchupTagReceiveLetter: "N",
+  matchupPhaseBarServe: "{{rotation}}, {{aName}} schlägt auf",
+  matchupPhaseBarReceive: "{{rotation}}, {{aName}} nimmt an",
   matchupLegendScaleTitle: "Farbe jeder Phase, aus Sicht von {{aName}}:",
   matchupLegendScaleWorst: "läuft viel schlechter",
   matchupLegendScaleBest: "läuft viel besser",
@@ -34,10 +39,11 @@ export const matchupDesignDe = {
   matchupSummaryBackToRecommended: "Empfohlenen Start anzeigen ({{start}})",
   matchupWheelLegendToggle: "So liest man das Rad",
   matchupCourtRemarksToggle: "Was in dieser Phase auffällt ({{count}})",
+  matchupMsg_summary_start_equivalent: "Mit Start in {{start}} gewinnst du den Satz etwa {{winProbability}} von 100 Mal.",
+  matchupMsg_summary_start_equivalent_onAverage: "Mit Start in {{start}} gewinnst du den Satz bei den üblichen Startrotationen des Gegners etwa {{winProbability}} von 100 Mal.",
+  matchupMsg_summary_noClearStart: "Mit diesen Daten ist kein Start eindeutig besser.",
   matchupMsg_summary_start_recommended: "Starte in {{start}}: Du gewinnst den Satz etwa {{winProbability}} von 100 Mal.",
   matchupMsg_summary_start_recommended_onAverage: "Starte in {{start}}: Bei den üblichen Startrotationen des Gegners gewinnst du den Satz etwa {{winProbability}} von 100 Mal.",
-  matchupMsg_summary_start_bestSoFar: "Im Moment hat {{start}} den höchsten Wert: Du gewinnst den Satz etwa {{winProbability}} von 100 Mal.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "Im Moment hat {{start}} den höchsten Wert: Bei den üblichen Startrotationen des Gegners gewinnst du den Satz etwa {{winProbability}} von 100 Mal.",
   matchupMsg_summary_start_chosen: "Du siehst {{start}}: Du gewinnst den Satz etwa {{winProbability}} von 100 Mal. Der empfohlene Start ist {{otherStart}}, mit etwa {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "Du siehst {{start}}: Bei den üblichen Startrotationen des Gegners gewinnst du den Satz etwa {{winProbability}} von 100 Mal. Der empfohlene Start ist {{otherStart}}, mit etwa {{otherWinProbability}}.",
   matchupMsg_summary_alternative: "Alternativ {{start}}: Du gewinnst den Satz etwa {{winProbability}} von 100 Mal, also {{deltaPoints}} weniger.",

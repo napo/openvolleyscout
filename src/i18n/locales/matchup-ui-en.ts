@@ -47,7 +47,7 @@ export const matchupUiEn = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Rotation wheel",
   matchupWheelHelp: "The outer hexagon is {{bName}}, the inner one is {{aName}}. Tap a slice to make it the starting rotation, or drag the inner hexagon.",
-  matchupWheelDescription: "Rotation wheel: {{bName}} outside, {{aName}} inside. Each slice is a rotation, split between when the team serves and when it receives.",
+  matchupWheelDescription: "Rotation wheel: {{bName}} outside, {{aName}} inside. Each strip is one phase of the set: the rotation of one team against that of the other, one serves and the other receives.",
   matchupWheelTagServe: "serve",
   matchupWheelTagReceive: "receive",
   matchupWheelCenterCaption: "sets won out of 100",
@@ -56,7 +56,7 @@ export const matchupUiEn = {
   matchupWheelTurnForward: "Turn forward",
   matchupTeamKeyMine: "{{team}}: your team (inner hexagon, the one that turns)",
   matchupTeamKeyOpponent: "{{team}}: the opposing team (outer hexagon)",
-  matchupTeamKeyStart: "Yellow outline: starting rotation",
+  matchupTeamKeyStart: "Yellow outline: the phase the set starts with",
   matchupWheelSummary: "{{aName}} starts in {{aStart}}, {{bName}} in {{bStart}}: {{aName}} wins about {{sets}} sets out of 100.",
   matchupWheelSummaryPhase: "Phase shown: {{phase}}. Value {{value}} - {{outcome}}.",
   matchupLegendPositive: "Phase in favour of {{aName}}",

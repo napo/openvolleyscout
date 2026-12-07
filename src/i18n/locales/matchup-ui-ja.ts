@@ -47,7 +47,7 @@ export const matchupUiJa = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "ローテーション図",
   matchupWheelHelp: "外側の六角形が {{bName}}、内側が {{aName}} です。区画をタップするとそこがスタートのローテーションになります。内側の六角形をドラッグしても回せます。",
-  matchupWheelDescription: "ローテーション図：外側が {{bName}}、内側が {{aName}}。各区画が1つのローテーションで、サーブ時とレセプション時に分かれています。",
+  matchupWheelDescription: "ローテーション図：外側が {{bName}}、内側が {{aName}}。各帯はセットの1つの局面です：一方のローテーションと相手のローテーションの組み合わせで、一方がサーブ、もう一方がレセプションです。",
   matchupWheelTagServe: "サーブ",
   matchupWheelTagReceive: "レセプション",
   matchupWheelCenterCaption: "100セット中の取得セット",
@@ -56,7 +56,7 @@ export const matchupUiJa = {
   matchupWheelTurnForward: "進める",
   matchupTeamKeyMine: "{{team}}: 自分のチーム（内側の六角形、回すほう）",
   matchupTeamKeyOpponent: "{{team}}: 相手チーム（外側の六角形）",
-  matchupTeamKeyStart: "黄色の枠: 開始ローテーション",
+  matchupTeamKeyStart: "黄色の枠: セットが始まる局面",
   matchupWheelSummary: "{{aName}} は {{aStart}}、{{bName}} は {{bStart}} からスタート：{{aName}} は100セット中およそ {{sets}} セットを取ります。",
   matchupWheelSummaryPhase: "表示中の局面：{{phase}}。値 {{value}} - {{outcome}}。",
   matchupLegendPositive: "{{aName}} に有利な局面",

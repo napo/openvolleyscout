@@ -40,13 +40,17 @@ export const MATCHUP_SUMMARY_MESSAGES = {
   // --- the card "why this start" -------------------------------------------------------------
   // "Start in {{start}}: you win the set about {{winProbability}} times out of 100." (pro)
   'matchup.summary.start.recommended': START_LINE,
-  // The best start, but not a safe choice (close to the others, or little data) (info):
-  // "For now {{start}} has the highest number: you win the set about {{winProbability}} times out of 100."
-  'matchup.summary.start.bestSoFar': START_LINE,
   // The coach is looking at another start than the recommended one (otherStart) (info):
   // "You are looking at {{start}}: you win the set about {{winProbability}} times out of 100.
   //  The suggested start is {{otherStart}} (about {{otherWinProbability}})."
   'matchup.summary.start.chosen': [...START_LINE, 'otherStart', 'otherWinProbability'],
+  // The starts are worth the same (too close to each other, or too little data): no start is named
+  // as the suggested one, the card only says what the start on the wheel is worth (info):
+  // "Starting in {{start}} you win the set about {{winProbability}} times out of 100."
+  'matchup.summary.start.equivalent': START_LINE,
+  // After the sentence of the diagnosis about thin data, which does not compare the starts (info):
+  // "With this data no start is clearly better."
+  'matchup.summary.noClearStart': [],
   // The best other start and what changes (info): "Otherwise {{start}}: about {{winProbability}} times out of 100, {{deltaPoints}} fewer."
   'matchup.summary.alternative': ['start', 'winProbability', 'otherStart', 'deltaPoints'],
 
@@ -135,33 +139,57 @@ export interface StartSummaryInput {
 export interface StartSummary {
   /** At most MAX_SUMMARY_LINES sentences, in reading order: the start and the chance to win the set, the main reason, the alternative (or "the starts are worth the same"). */
   lines: MatchupMessage[];
-  /** The recommended start; null with nothing to compare. */
+  /**
+   * The start the card suggests; null with nothing to compare and when the starts are worth the
+   * same (`equivalent`): then no start is named and there is no "show the suggested start".
+   */
   recommendedStart: RotationIndex | null;
-  /** The wheel shows the recommended start. */
+  /** The wheel shows the suggested start. Always false without one. */
   showsRecommended: boolean;
+  /**
+   * The recommendation is not a safe choice: the best start is closer to the second one than the
+   * threshold of the module, or the data behind it is thin (Recommendation.kind 'not_significant').
+   */
+  equivalent: boolean;
 }
 
 /**
  * The summary of the first view: which start, how often it wins the set, the main reason and the
  * best other choice, in at most three short sentences. The reason and the "worth the same"
  * sentence are those of the recommendation, so the card and the diagnosis never disagree.
+ *
+ * When the recommendation is not significant the card must not say "the suggested start is P5"
+ * and, right after, "the starts are worth the same": it says how often the start on the wheel
+ * wins the set and that the starts are worth the same, and it suggests no start.
  */
 export function buildStartSummary(input: StartSummaryInput): StartSummary {
   const { recommendation, evaluations, shownStart } = input;
   const recommended = recommendation.recommended;
-  if (!recommended) return { lines: recommendation.messages.slice(0, 1), recommendedStart: null, showsRecommended: false };
+  if (!recommended) return { lines: recommendation.messages.slice(0, 1), recommendedStart: null, showsRecommended: false, equivalent: true };
 
   const reason = input.onAverage ? 'onAverage' : 'single';
-  const showsRecommended = recommended.ra0 === shownStart;
+  const equivalent = recommendation.kind !== 'clear';
   const shown = evaluations.find((evaluation) => evaluation.ra0 === shownStart);
+  const alternative = recommendation.alternative;
+  const doubt = recommendation.messages.find((message) => message.key === 'matchup.diagnosis.notSignificant');
   const lines: MatchupMessage[] = [];
 
+  if (equivalent) {
+    const looked = shown ?? recommended;
+    lines.push(summaryMessage('matchup.summary.start.equivalent', 'info', {
+      start: setterPositionOfRotation(looked.ra0), winProbability: percentOf(looked.winProbA), reason,
+    }));
+    if (doubt) lines.push(doubt);
+    // The sentence about thin data alone says why the estimate is unsafe, not how the starts compare: the card says it.
+    if (doubt?.params.reason === 'smallSample') lines.push(summaryMessage('matchup.summary.noClearStart', 'info', {}));
+    return { lines: lines.slice(0, MAX_SUMMARY_LINES), recommendedStart: null, showsRecommended: false, equivalent };
+  }
+
+  const showsRecommended = recommended.ra0 === shownStart;
   if (showsRecommended || !shown) {
-    lines.push(summaryMessage(
-      recommendation.kind === 'clear' ? 'matchup.summary.start.recommended' : 'matchup.summary.start.bestSoFar',
-      recommendation.kind === 'clear' ? 'pro' : 'info',
-      { start: setterPositionOfRotation(recommended.ra0), winProbability: percentOf(recommended.winProbA), reason },
-    ));
+    lines.push(summaryMessage('matchup.summary.start.recommended', 'pro', {
+      start: setterPositionOfRotation(recommended.ra0), winProbability: percentOf(recommended.winProbA), reason,
+    }));
   } else {
     lines.push(summaryMessage('matchup.summary.start.chosen', 'info', {
       start: setterPositionOfRotation(shown.ra0),
@@ -173,15 +201,11 @@ export function buildStartSummary(input: StartSummaryInput): StartSummary {
   }
 
   // The first reason of a start is always the change in the chance to win the set, already said above.
-  const alternative = recommendation.alternative;
   const reasonsOfShown = showsRecommended || !shown ? recommended.reasons : alternative && alternative.ra0 === shownStart ? alternative.reasons : [];
   const mainReason = reasonsOfShown.find((message) => message.key !== 'matchup.diagnosis.reason.winProbability' && !message.key.startsWith('matchup.set.'));
   if (mainReason) lines.push(mainReason);
 
-  const doubt = recommendation.messages.find((message) => message.key === 'matchup.diagnosis.notSignificant');
-  if (doubt) {
-    lines.push(doubt);
-  } else if (alternative && (showsRecommended || !shown)) {
+  if (alternative && (showsRecommended || !shown)) {
     lines.push(summaryMessage('matchup.summary.alternative', 'info', {
       start: setterPositionOfRotation(alternative.ra0),
       winProbability: percentOf(alternative.winProbA),
@@ -190,7 +214,7 @@ export function buildStartSummary(input: StartSummaryInput): StartSummary {
     }));
   }
 
-  return { lines: lines.slice(0, MAX_SUMMARY_LINES), recommendedStart: recommended.ra0, showsRecommended };
+  return { lines: lines.slice(0, MAX_SUMMARY_LINES), recommendedStart: recommended.ra0, showsRecommended, equivalent };
 }
 
 // ---------------------------------------------------------------------------------------------

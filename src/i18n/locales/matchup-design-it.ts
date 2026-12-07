@@ -6,7 +6,10 @@
 
 export const matchupDesignIt = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "Ogni mezzo spicchio di {{aName}} sta sotto il mezzo spicchio di {{bName}} contro cui gioca: quando una squadra batte, l'altra riceve.",
+  matchupWheelFacingHelp: "Ogni striscia della rotella è una fase del set: dentro c'è la rotazione di {{aName}}, fuori la rotazione di {{bName}} contro cui gioca. Quando una squadra batte, l'altra riceve.",
+  matchupWheelTagsHelp: "La lettera vicino al centro dice che cosa fa {{aName}} in quella fase: {{serveLetter}} vuol dire che batte, {{receiveLetter}} che riceve.",
+  matchupTagServeLetter: "S",
+  matchupTagReceiveLetter: "R",
   matchupLegendScaleTitle: "Colore di ogni fase, per {{aName}}:",
   matchupLegendScaleWorst: "va molto peggio",
   matchupLegendScaleBest: "va molto meglio",
@@ -34,13 +37,16 @@ export const matchupDesignIt = {
   matchupSummaryTitle: "Perché questa partenza",
   matchupSummaryBackToRecommended: "Mostra la partenza consigliata ({{start}})",
   matchupWheelLegendToggle: "Come si legge la rotella",
+  matchupPhaseBarServe: "{{rotation}}, {{aName}} batte",
+  matchupPhaseBarReceive: "{{rotation}}, {{aName}} riceve",
   matchupCourtRemarksToggle: "Che cosa notare in questa fase ({{count}})",
   matchupMsg_summary_start_recommended: "Parti in {{start}}: vinci il set circa {{winProbability}} volte su 100.",
   matchupMsg_summary_start_recommended_onAverage: "Parti in {{start}}: contando le partenze abituali degli avversari, vinci il set circa {{winProbability}} volte su 100.",
-  matchupMsg_summary_start_bestSoFar: "Per ora {{start}} ha il numero più alto: vinci il set circa {{winProbability}} volte su 100.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "Per ora {{start}} ha il numero più alto: contando le partenze abituali degli avversari, vinci il set circa {{winProbability}} volte su 100.",
   matchupMsg_summary_start_chosen: "Stai guardando {{start}}: vinci il set circa {{winProbability}} volte su 100. La partenza consigliata è {{otherStart}}, con circa {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "Stai guardando {{start}}: contando le partenze abituali degli avversari, vinci il set circa {{winProbability}} volte su 100. La partenza consigliata è {{otherStart}}, con circa {{otherWinProbability}}.",
+  matchupMsg_summary_start_equivalent: "Partendo in {{start}} vinci il set circa {{winProbability}} volte su 100.",
+  matchupMsg_summary_start_equivalent_onAverage: "Partendo in {{start}}, contando le partenze abituali degli avversari, vinci il set circa {{winProbability}} volte su 100.",
+  matchupMsg_summary_noClearStart: "Con questi dati nessuna partenza è chiaramente migliore.",
   matchupMsg_summary_alternative: "In alternativa {{start}}: vinci il set circa {{winProbability}} volte su 100, {{deltaPoints}} in meno.",
 
   // --- Detail sections: titles and the one line of each header -------------------------------------

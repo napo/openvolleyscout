@@ -5,7 +5,10 @@
 
 export const matchupDesignTr = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "{{aName}} takımının her yarım dilimi, karşısında oynadığı {{bName}} takımının yarım diliminin altındadır: bir takım servis atarken diğeri karşılar.",
+  matchupWheelFacingHelp: "Çarktaki her şerit setin bir fazıdır: içte {{aName}} takımının, dışta karşısında oynadığı {{bName}} takımının rotasyonu yer alır. Bir takım servis atarken diğeri karşılar.",
+  matchupWheelTagsHelp: "Merkeze yakın harf, {{aName}} takımının o fazda ne yaptığını gösterir: {{serveLetter}} servis attığı, {{receiveLetter}} karşıladığı anlamına gelir.",
+  matchupTagServeLetter: "S",
+  matchupTagReceiveLetter: "R",
   matchupLegendScaleTitle: "Her fazın rengi, {{aName}} için:",
   matchupLegendScaleWorst: "çok kötü gidiyor",
   matchupLegendScaleBest: "çok iyi gidiyor",
@@ -33,13 +36,16 @@ export const matchupDesignTr = {
   matchupSummaryTitle: "Bu başlangıç neden",
   matchupSummaryBackToRecommended: "Önerilen başlangıcı göster ({{start}})",
   matchupWheelLegendToggle: "Çark nasıl okunur",
+  matchupPhaseBarServe: "{{rotation}}, {{aName}} servis atıyor",
+  matchupPhaseBarReceive: "{{rotation}}, {{aName}} karşılıyor",
   matchupCourtRemarksToggle: "Bu fazda nelere dikkat edilmeli ({{count}})",
   matchupMsg_summary_start_recommended: "{{start}} ile başlayın: seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
   matchupMsg_summary_start_recommended_onAverage: "{{start}} ile başlayın: rakibin olağan başlangıçlarını hesaba katarsak, seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
-  matchupMsg_summary_start_bestSoFar: "Şimdilik en yüksek sayı {{start}} başlangıcında: seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "Şimdilik en yüksek sayı {{start}} başlangıcında: rakibin olağan başlangıçlarını hesaba katarsak, seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
   matchupMsg_summary_start_chosen: "{{start}} başlangıcına bakıyorsunuz: seti yaklaşık 100 seferde {{winProbability}} kazanırsınız. Önerilen başlangıç {{otherStart}}, yaklaşık {{otherWinProbability}} ile.",
   matchupMsg_summary_start_chosen_onAverage: "{{start}} başlangıcına bakıyorsunuz: rakibin olağan başlangıçlarını hesaba katarsak, seti yaklaşık 100 seferde {{winProbability}} kazanırsınız. Önerilen başlangıç {{otherStart}}, yaklaşık {{otherWinProbability}} ile.",
+  matchupMsg_summary_start_equivalent: "{{start}} ile başlarsanız seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
+  matchupMsg_summary_start_equivalent_onAverage: "{{start}} ile başlarsanız, rakibin olağan başlangıçlarını hesaba katarsak, seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
+  matchupMsg_summary_noClearStart: "Bu verilerle hiçbir başlangıç açıkça daha iyi değil.",
   matchupMsg_summary_alternative: "Aksi halde {{start}}: seti yaklaşık 100 seferde {{winProbability}} kazanırsınız, yani {{deltaPoints}} daha az.",
 
   // --- Detail sections: titles and the one line of each header -------------------------------------

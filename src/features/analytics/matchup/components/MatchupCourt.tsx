@@ -5,7 +5,8 @@ import type { MatchupAnalysis } from '../model/incastro';
 import { renderCourtSvg } from '../model/svg';
 import type { MatchupPlayers, RoleGroup } from '../model/types';
 import { MatchupMessageList } from './MatchupMessageList';
-import { LEVEL_SIGNS, levelLabel, levelStyleVars } from './level-style';
+import { MatchupPhaseBar } from './MatchupPhaseBar';
+import { LEVEL_SIGNS, levelLabel, levelStyleVars, useLevelPalette } from './level-style';
 import { phaseTitle } from './MatchupWheel';
 import type { MatchupText } from './matchup-text';
 
@@ -23,7 +24,8 @@ const RELIABILITY_KEYS = { low: 'matchupReliabilityLow', medium: 'matchupReliabi
 /**
  * One phase of the matchup on a vertical court (the team that chooses below, the other above),
  * with its title, the success value, how far the value can be trusted and the remarks. The
- * arrows, and the left / right keys, move through the 12 phases of the set.
+ * arrows, and the left / right keys, move through the 12 phases of the set in the order they are
+ * played; the phase bar above the court reaches each of them by rotation (MatchupPhaseBar).
  */
 export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, text }: MatchupCourtProps) {
   const { t } = text;
@@ -31,6 +33,8 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
   const index = Math.min(Math.max(phaseIndex, 0), Math.max(count - 1, 0));
   const phase = analysis.phases[index];
   const title = phase ? phaseTitle(phase.titleParams, text) : '';
+  // The colours are those of the evaluation scale: the levels are painted again when the accessibility palette changes.
+  useLevelPalette();
 
   const svg = useMemo(() => (phase ? renderCourtSvg({
     phase,
@@ -79,27 +83,10 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
           <span aria-hidden="true">{'→'}</span>
         </button>
       </div>
-      <ol className="matchup-court__steps" aria-label={t('matchupPhaseStepsLabel')}>
-        {analysis.phases.map((entry) => (
-          <li key={entry.index}>
-            <button
-              type="button"
-              className={`matchup-court__step matchup-court__step--${entry.outcome}${entry.level.lowReliability ? ' matchup-court__step--low' : ''}${entry.index === index ? ' is-selected' : ''}`}
-              style={levelStyleVars(entry.level)}
-              data-level={entry.level.level}
-              onClick={() => onPhaseChange(entry.index)}
-              aria-current={entry.index === index ? 'step' : undefined}
-              aria-label={`${entry.index + 1}. ${phaseTitle(entry.titleParams, text)} - ${levelLabel(entry.level, text, true)}`}
-              title={phaseTitle(entry.titleParams, text)}
-            >
-              {entry.index + 1}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <MatchupPhaseBar analysis={analysis} selectedPhase={index} onSelectPhase={onPhaseChange} text={text} />
       {/* The string comes from our own renderer, which escapes every text it is given. */}
       <div className="matchup-court__drawing matchup-drawing" dangerouslySetInnerHTML={{ __html: svg }} />
-      <div className={`matchup-indicator matchup-indicator--${phase.outcome}`} data-indicator={phase.outcome}>
+      <div className={`matchup-indicator matchup-indicator--${phase.outcome}`} style={levelStyleVars(phase.level)} data-indicator={phase.outcome}>
         <p className="matchup-indicator__value">
           <span className={`matchup-level-swatch${phase.level.lowReliability ? ' matchup-level-swatch--low' : ''}`} style={levelStyleVars(phase.level)} data-indicator-level={phase.level.level} aria-hidden="true">{LEVEL_SIGNS[phase.outcome]}</span>
           <strong>{text.formatNumber(phase.successA, 1)}</strong> - {levelLabel(phase.level, text)}

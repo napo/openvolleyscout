@@ -6,7 +6,12 @@
 
 export const matchupDesignEs = {
   // --- Rueda: mitades cara a cara, escala de colores ---------------------------------------------
-  matchupWheelFacingHelp: "Cada mitad de {{aName}} queda frente a la mitad de {{bName}} contra la que juega: cuando un equipo saca, el otro recibe.",
+  matchupWheelFacingHelp: "Cada franja de la rueda es una fase del set: dentro está la rotación de {{aName}}, fuera la rotación de {{bName}} contra la que juega. Cuando un equipo saca, el otro recibe.",
+  matchupWheelTagsHelp: "La letra cerca del centro dice qué hace {{aName}} en esa fase: {{serveLetter}} significa que saca, {{receiveLetter}} que recibe.",
+  matchupTagServeLetter: "S",
+  matchupTagReceiveLetter: "R",
+  matchupPhaseBarServe: "{{rotation}}, {{aName}} saca",
+  matchupPhaseBarReceive: "{{rotation}}, {{aName}} recibe",
   matchupLegendScaleTitle: "Color de cada fase, para {{aName}}:",
   matchupLegendScaleWorst: "va mucho peor",
   matchupLegendScaleBest: "va mucho mejor",
@@ -37,8 +42,9 @@ export const matchupDesignEs = {
   matchupCourtRemarksToggle: "Qué mirar en esta fase ({{count}})",
   matchupMsg_summary_start_recommended: "Empieza en {{start}}: ganas el set unas {{winProbability}} veces de cada 100.",
   matchupMsg_summary_start_recommended_onAverage: "Empieza en {{start}}: contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100.",
-  matchupMsg_summary_start_bestSoFar: "Por ahora {{start}} tiene el número más alto: ganas el set unas {{winProbability}} veces de cada 100.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "Por ahora {{start}} tiene el número más alto: contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_start_equivalent: "Empezando en {{start}} ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_start_equivalent_onAverage: "Empezando en {{start}}, contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100.",
+  matchupMsg_summary_noClearStart: "Con estos datos ninguna rotación de inicio es claramente mejor.",
   matchupMsg_summary_start_chosen: "Estás viendo {{start}}: ganas el set unas {{winProbability}} veces de cada 100. El inicio aconsejado es {{otherStart}}, con unas {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "Estás viendo {{start}}: contando los inicios habituales del rival, ganas el set unas {{winProbability}} veces de cada 100. El inicio aconsejado es {{otherStart}}, con unas {{otherWinProbability}}.",
   matchupMsg_summary_alternative: "Si no, {{start}}: ganas el set unas {{winProbability}} veces de cada 100, {{deltaPoints}} menos.",

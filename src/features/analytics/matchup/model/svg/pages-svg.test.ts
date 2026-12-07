@@ -248,7 +248,7 @@ describe('renderMatchupPagesSvg', () => {
     const document = parseSvg(page);
     expect(document.documentElement.getAttribute('font-family')).toBe('Ubuntu');
     expect(document.querySelector('line[data-net]')?.getAttribute('stroke')).toBe('#010203');
-    expect(document.querySelector('[data-start-outline]')?.getAttribute('stroke')).toBe('#010203');
+    expect(document.querySelector('[data-start-block-underline]')?.getAttribute('stroke')).toBe('#010203');
     expect(document.querySelector('[data-page-title]')?.getAttribute('fill')).toBe('#010203');
   });
 });

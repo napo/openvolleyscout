@@ -12,7 +12,8 @@ import {
   type CourtLabels,
   type CourtSvgInput,
 } from './court-svg';
-import { MATCHUP_LEVEL_FILLS, MATCHUP_OUTCOME_STYLES, outcomeLevelStyle } from './svg-common';
+import { EVALUATION_COLOR_NEUTRAL, getEvaluationColor, getEvaluationInk, setEvaluationPalette } from '@src/domain/touch/evaluation-scale';
+import { MATCHUP_OUTCOME_STYLES, hexContrast, matchupLevelFill, outcomeLevelStyle } from './svg-common';
 import { FIXTURE_SCHEME_POINTS, fixtureAnalysis } from './svg-fixtures';
 import { EM_DASH, NASTY, all, numberAttr, parseSvg } from './svg-test-utils';
 
@@ -351,20 +352,30 @@ describe('renderSuccessIndicatorSvg', () => {
   it('takes the intensity of the phase: the fill of the wheel, readable text, a dashed border with little data', () => {
     const strong = parseSvg(renderSuccessIndicatorSvg({ outcome: 'positive', level: { tone: 'positive', level: 3, lowReliability: false }, value: '72,5', outcomeLabel: 'Positive' }));
     const badge = strong.querySelector('rect[data-outcome]')!;
-    expect(badge.getAttribute('fill')).toBe(MATCHUP_LEVEL_FILLS.positive[2]);
+    // The best step is the green of "#" of the evaluation scale, with its ink for the text and the sign.
+    expect(badge.getAttribute('fill')).toBe(getEvaluationColor('serve', '#'));
     expect(badge.hasAttribute('stroke-dasharray')).toBe(false);
-    // White text and a white sign on the dark fill.
-    expect(strong.querySelector('[data-indicator-value]')?.getAttribute('fill')).toBe('#ffffff');
-    expect(strong.querySelector('[data-outcome-symbol="plus"]')?.getAttribute('stroke')).toBe('#ffffff');
+    expect(strong.querySelector('[data-indicator-value]')?.getAttribute('fill')).toBe(getEvaluationInk('serve', '#'));
+    expect(strong.querySelector('[data-outcome-symbol="plus"]')?.getAttribute('stroke')).toBe(getEvaluationInk('serve', '#'));
+    expect(hexContrast(badge.getAttribute('fill')!, getEvaluationInk('serve', '#'))).toBeGreaterThanOrEqual(4.5);
     const thin = parseSvg(renderSuccessIndicatorSvg({ outcome: 'negative', level: { tone: 'negative', level: 2, lowReliability: true }, value: '40,0', outcomeLabel: 'Negative' }));
     const pale = thin.querySelector('rect[data-outcome]')!;
     expect(pale.getAttribute('fill')).toBe(outcomeLevelStyle({ tone: 'negative', level: 2, lowReliability: true }).fill);
-    expect(pale.getAttribute('fill')).not.toBe(MATCHUP_LEVEL_FILLS.negative[1]);
+    expect(pale.getAttribute('fill')).not.toBe(matchupLevelFill('negative', 2));
     expect(pale.getAttribute('stroke-dasharray')).toBeTruthy();
     expect(all(thin, '[data-outcome-symbol="minus"]')).toHaveLength(1);
     // A level of another tone is ignored: the outcome decides.
     const mixed = parseSvg(renderSuccessIndicatorSvg({ outcome: 'neutral', level: { tone: 'positive', level: 3, lowReliability: false }, value: '50,0', outcomeLabel: 'Even' }));
-    expect(mixed.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(MATCHUP_OUTCOME_STYLES.neutral.fill);
+    expect(mixed.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(EVALUATION_COLOR_NEUTRAL);
+    // The badge of a page takes the palette that is active when the page is built.
+    setEvaluationPalette('colorblind');
+    try {
+      const other = parseSvg(renderSuccessIndicatorSvg({ outcome: 'positive', level: { tone: 'positive', level: 3, lowReliability: false }, value: '72,5', outcomeLabel: 'Positive' }));
+      expect(other.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(getEvaluationColor('serve', '#'));
+      expect(other.querySelector('rect[data-outcome]')?.getAttribute('fill')).not.toBe(badge.getAttribute('fill'));
+    } finally {
+      setEvaluationPalette('default');
+    }
   });
 
   it('shows the reliability with one, two or three marks and the label of the caller', () => {

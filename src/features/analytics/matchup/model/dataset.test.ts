@@ -20,10 +20,10 @@ import {
   type BuildMatchupDatasetInput,
 } from './dataset';
 import { efficiencyFnsFromIndicators, teamRalliesOfMatch } from './from-match';
-import { analyzeMatchup } from './incastro';
+import { OUTCOME_LEVEL_STEPS, analyzeMatchup } from './incastro';
 import { buildTeamProfile, referenceCpOf } from './profile';
 import type { MatchupTeamSchemes } from './scheme-provider';
-import { createMatchupParams, DEFAULT_MATCHUP_PARAMS, type TeamRally } from './types';
+import { createMatchupParams, DEFAULT_MATCHUP_PARAMS, ROTATION_INDEXES, type TeamRally } from './types';
 
 const loadProject = (file: string): MatchProject => {
   const bytes = readFileSync(file);
@@ -172,6 +172,47 @@ describe('buildMatchupDataset: one match, both sides', () => {
     const italian = buildMatchupDataset(bothSides({ locale: 'it' }));
     expect(italian.schemes.A!.dots('reception', 1)!.map((dot) => dot.roleLabel)).toEqual(['P', 'S1', 'C2', 'O', 'S2', 'C1']);
     expect(dataset.schemes.A!.dots('reception', 1)!.map((dot) => dot.roleLabel)).toEqual(['S', 'OH1', 'M2', 'O', 'OH2', 'M1']);
+  });
+});
+
+describe('colour steps of the phases on one real match', () => {
+  // OUTCOME_LEVEL_STEPS is tuned on this match: the strongest colour must stay rare enough to say something.
+  const strongestBy = (sideA: TeamSide) => {
+    const dataset = buildMatchupDataset({
+      teamA: { label: 'A', matches: [{ project, side: sideA }] },
+      teamB: { label: 'B', matches: [{ project, side: sideA === 'home' ? 'away' : 'home' }] },
+    });
+    const counts: number[] = [];
+    const levels = [0, 0, 0, 0];
+    for (const ra0 of ROTATION_INDEXES) {
+      for (const rb0 of ROTATION_INDEXES) {
+        for (const aServesFirst of [true, false]) {
+          const { phases } = analyzeMatchup(matchupAnalysisInput(dataset, { ra0, rb0, aServesFirst }));
+          expect(phases).toHaveLength(12);
+          counts.push(phases.filter((phase) => phase.level.level === 3).length);
+          for (const phase of phases) levels[phase.level.level] += 1;
+        }
+      }
+    }
+    return { dataset, counts, levels };
+  };
+
+  it('leaves the strongest step to about three phases out of twelve, whatever the start', () => {
+    for (const side of SIDES) {
+      const { dataset, counts, levels } = strongestBy(side);
+      expect(dataset.params.outcomeThreshold).toBe(3);
+      expect(counts).toHaveLength(72);
+      const average = counts.reduce((sum, count) => sum + count, 0) / counts.length;
+      expect(average).toBeLessThanOrEqual(3);
+      expect(Math.max(...counts)).toBeLessThanOrEqual(4);
+      // Every step is used: none of the four bands holds less than 15 phases out of 100, nor more than 40.
+      const total = levels.reduce((sum, count) => sum + count, 0);
+      for (const count of levels) {
+        expect(count / total).toBeGreaterThan(0.15);
+        expect(count / total).toBeLessThan(0.4);
+      }
+    }
+    expect(OUTCOME_LEVEL_STEPS).toEqual([1, 2.5, 5]);
   });
 });
 

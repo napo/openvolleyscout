@@ -45,7 +45,7 @@ export const matchupUiTr = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Rotasyon çarkı",
   matchupWheelHelp: "Dıştaki altıgen {{bName}}, içteki {{aName}} takımıdır. Bir dilime dokunarak başlangıç rotasyonu yapın veya içteki altıgeni sürükleyin.",
-  matchupWheelDescription: "Rotasyon çarkı: dışta {{bName}}, içte {{aName}}. Her dilim bir rotasyondur ve takım servis atarken ile karşılarken olarak ikiye bölünür.",
+  matchupWheelDescription: "Rotasyon çarkı: dışta {{bName}}, içte {{aName}}. Her şerit setin bir fazıdır: bir takımın rotasyonu diğerininkine karşı, biri servis atar, diğeri karşılar.",
   matchupWheelTagServe: "servis",
   matchupWheelTagReceive: "karşılama",
   matchupWheelCenterCaption: "100 setten kazanılan",
@@ -54,7 +54,7 @@ export const matchupUiTr = {
   matchupWheelTurnForward: "İleri çevir",
   matchupTeamKeyMine: "{{team}}: senin takımın (iç altıgen, dönen o)",
   matchupTeamKeyOpponent: "{{team}}: rakip takım (dış altıgen)",
-  matchupTeamKeyStart: "Sarı çerçeve: başlangıç rotasyonu",
+  matchupTeamKeyStart: "Sarı çerçeve: setin başladığı faz",
   matchupWheelSummary: "{{aName}} {{aStart}} ile, {{bName}} {{bStart}} ile başlıyor: {{aName}} 100 setten yaklaşık {{sets}} tanesini kazanır.",
   matchupWheelSummaryPhase: "Gösterilen faz: {{phase}}. Değer {{value}} - {{outcome}}.",
   matchupLegendPositive: "{{aName}} lehine faz",

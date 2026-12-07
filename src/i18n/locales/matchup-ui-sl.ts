@@ -44,7 +44,7 @@ export const matchupUiSl = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Kolo rotacij",
   matchupWheelHelp: "Zunanji šestkotnik je ekipa {{bName}}, notranji ekipa {{aName}}. Tapni izsek, da postane začetna rotacija, ali povleci notranji šestkotnik.",
-  matchupWheelDescription: "Kolo rotacij: zunaj {{bName}}, znotraj {{aName}}. Vsak izsek je rotacija, razdeljena na servis in sprejem ekipe.",
+  matchupWheelDescription: "Kolo rotacij: zunaj {{bName}}, znotraj {{aName}}. Vsak pas je ena faza seta: rotacija ene ekipe proti rotaciji druge, ena servira, druga sprejema.",
   matchupWheelTagServe: "servis",
   matchupWheelTagReceive: "sprejem",
   matchupWheelCenterCaption: "dobljenih kompletov od 100",
@@ -53,7 +53,7 @@ export const matchupUiSl = {
   matchupWheelTurnForward: "Zavrti naprej",
   matchupTeamKeyMine: "{{team}}: vaša ekipa (notranji šestkotnik, tisti, ki se vrti)",
   matchupTeamKeyOpponent: "{{team}}: nasprotna ekipa (zunanji šestkotnik)",
-  matchupTeamKeyStart: "Rumen obris: začetna rotacija",
+  matchupTeamKeyStart: "Rumen obris: faza, s katero se set začne",
   matchupWheelSummary: "Ekipa {{aName}} začne v {{aStart}}, ekipa {{bName}} v {{bStart}}: ekipa {{aName}} dobi približno {{sets}} kompletov od 100.",
   matchupWheelSummaryPhase: "Prikazana faza: {{phase}}. Vrednost {{value}} - {{outcome}}.",
   matchupLegendPositive: "Faza v korist ekipe {{aName}}",

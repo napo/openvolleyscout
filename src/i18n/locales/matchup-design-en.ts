@@ -6,7 +6,10 @@
 
 export const matchupDesignEn = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "Each half slice of {{aName}} lies under the half slice of {{bName}} it plays against: when one team serves, the other receives.",
+  matchupWheelFacingHelp: "Each strip of the wheel is one phase of the set: inside is the rotation of {{aName}}, outside the rotation of {{bName}} it plays against. When one team serves, the other receives.",
+  matchupWheelTagsHelp: "The letter near the centre says what {{aName}} does in that phase: {{serveLetter}} means it serves, {{receiveLetter}} means it receives.",
+  matchupTagServeLetter: "S",
+  matchupTagReceiveLetter: "R",
   matchupLegendScaleTitle: "Colour of each phase, for {{aName}}:",
   matchupLegendScaleWorst: "goes much worse",
   matchupLegendScaleBest: "goes much better",
@@ -34,13 +37,16 @@ export const matchupDesignEn = {
   matchupSummaryTitle: "Why this start",
   matchupSummaryBackToRecommended: "Show the suggested start ({{start}})",
   matchupWheelLegendToggle: "How to read the wheel",
+  matchupPhaseBarServe: "{{rotation}}, {{aName}} serves",
+  matchupPhaseBarReceive: "{{rotation}}, {{aName}} receives",
   matchupCourtRemarksToggle: "What to notice in this phase ({{count}})",
   matchupMsg_summary_start_recommended: "Start in {{start}}: you win the set about {{winProbability}} times out of 100.",
   matchupMsg_summary_start_recommended_onAverage: "Start in {{start}}: counting the usual starts of the opponent, you win the set about {{winProbability}} times out of 100.",
-  matchupMsg_summary_start_bestSoFar: "For now {{start}} has the highest number: you win the set about {{winProbability}} times out of 100.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "For now {{start}} has the highest number: counting the usual starts of the opponent, you win the set about {{winProbability}} times out of 100.",
   matchupMsg_summary_start_chosen: "You are looking at {{start}}: you win the set about {{winProbability}} times out of 100. The suggested start is {{otherStart}}, with about {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "You are looking at {{start}}: counting the usual starts of the opponent, you win the set about {{winProbability}} times out of 100. The suggested start is {{otherStart}}, with about {{otherWinProbability}}.",
+  matchupMsg_summary_start_equivalent: "Starting in {{start}} you win the set about {{winProbability}} times out of 100.",
+  matchupMsg_summary_start_equivalent_onAverage: "Starting in {{start}}, counting the usual starts of the opponent, you win the set about {{winProbability}} times out of 100.",
+  matchupMsg_summary_noClearStart: "With this data no start is clearly better.",
   matchupMsg_summary_alternative: "Otherwise {{start}}: you win the set about {{winProbability}} times out of 100, {{deltaPoints}} fewer.",
 
   // --- Detail sections: titles and the one line of each header -------------------------------------

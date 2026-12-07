@@ -199,7 +199,7 @@ function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted:
   }
   parts.push(`<circle cx="${num(point.x)}" cy="${num(point.y)}" r="${dotRadius}" fill="${filled ? theme.ink : theme.paper}" stroke="${theme.ink}" stroke-width="${filled ? 1 : 2}"/>`);
   if (player.jersey) {
-    const size = player.jersey.length > 2 ? 9 : 12;
+    const size = player.jersey.length > 2 ? 11 : 14;
     parts.push(textEl(point.x, point.y + size * 0.36, fitText(player.jersey, dotRadius * 2 - 2, size, true), {
       size, fill: filled ? theme.paper : theme.ink, anchor: 'middle', bold: true, attrs: 'data-jersey="true"',
     }));
@@ -207,15 +207,15 @@ function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted:
   if (player.roleLabel) {
     // Away from the net, so that the net tags and the arrows stay free.
     const ring = player.isSetter ? 4 : 0;
-    const labelY = team === 'A' ? point.y + dotRadius + 10 + ring : point.y - dotRadius - 4 - ring;
+    const labelY = team === 'A' ? point.y + dotRadius + 12 + ring : point.y - dotRadius - 4 - ring;
     if (player.isServer) {
       // Beside the server, on the side away from the ball: the header of the team is right there.
       const side = team === 'A' ? 1 : -1;
-      parts.push(textEl(point.x + side * (dotRadius + 7 + ring), point.y + 3, fitText(player.roleLabel, 30, 8.5), {
-        size: 8.5, fill: theme.text, anchor: team === 'A' ? 'start' : 'end', attrs: 'data-role-label="true"',
+      parts.push(textEl(point.x + side * (dotRadius + 7 + ring), point.y + 3, fitText(player.roleLabel, 30, 10.5), {
+        size: 10.5, fill: theme.text, anchor: team === 'A' ? 'start' : 'end', attrs: 'data-role-label="true"',
       }));
     } else {
-      parts.push(textEl(point.x, labelY, fitText(player.roleLabel, 54, 8.5), { size: 8.5, fill: theme.text, anchor: 'middle', attrs: 'data-role-label="true"' }));
+      parts.push(textEl(point.x, labelY, fitText(player.roleLabel, 54, 10.5), { size: 10.5, fill: theme.text, anchor: 'middle', attrs: 'data-role-label="true"' }));
     }
   }
   if (player.isServer) {

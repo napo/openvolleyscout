@@ -44,7 +44,7 @@ export const matchupUiDe = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Rotationsrad",
   matchupWheelHelp: "Das äußere Sechseck ist {{bName}}, das innere {{aName}}. Tippe auf einen Abschnitt, um ihn als Startrotation zu wählen, oder ziehe das innere Sechseck.",
-  matchupWheelDescription: "Rotationsrad: {{bName}} außen, {{aName}} innen. Jeder Abschnitt ist eine Rotation, geteilt in Aufschlag und Annahme des Teams.",
+  matchupWheelDescription: "Rotationsrad: {{bName}} außen, {{aName}} innen. Jeder Streifen ist eine Phase des Satzes: die Rotation des einen Teams gegen die des anderen, eines schlägt auf, das andere nimmt an.",
   matchupWheelTagServe: "Aufschlag",
   matchupWheelTagReceive: "Annahme",
   matchupWheelCenterCaption: "gewonnene Sätze von 100",
@@ -53,7 +53,7 @@ export const matchupUiDe = {
   matchupWheelTurnForward: "Vorwärtsdrehen",
   matchupTeamKeyMine: "{{team}}: dein Team (innerer Sechseck, es wird gedreht)",
   matchupTeamKeyOpponent: "{{team}}: das gegnerische Team (äußeres Sechseck)",
-  matchupTeamKeyStart: "Gelbe Umrandung: Startrotation",
+  matchupTeamKeyStart: "Gelbe Umrandung: die Phase, mit der der Satz beginnt",
   matchupWheelSummary: "{{aName}} startet in {{aStart}}, {{bName}} in {{bStart}}: {{aName}} gewinnt etwa {{sets}} Sätze von 100.",
   matchupWheelSummaryPhase: "Angezeigte Phase: {{phase}}. Wert {{value}} - {{outcome}}.",
   matchupLegendPositive: "Phase zugunsten von {{aName}}",

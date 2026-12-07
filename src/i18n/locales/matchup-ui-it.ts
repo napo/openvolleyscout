@@ -47,7 +47,7 @@ export const matchupUiIt = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Rotella delle rotazioni",
   matchupWheelHelp: "L'esagono esterno è {{bName}}, quello interno è {{aName}}. Tocca uno spicchio per farne la rotazione di partenza, oppure trascina l'esagono interno.",
-  matchupWheelDescription: "Rotella delle rotazioni: fuori {{bName}}, dentro {{aName}}. Ogni spicchio è una rotazione, divisa tra quando la squadra batte e quando riceve.",
+  matchupWheelDescription: "Rotella delle rotazioni: fuori {{bName}}, dentro {{aName}}. Ogni striscia è una fase del set: la rotazione di una squadra contro quella dell'altra, una batte e l'altra riceve.",
   matchupWheelTagServe: "batte",
   matchupWheelTagReceive: "riceve",
   matchupWheelCenterCaption: "set vinti su 100",
@@ -56,7 +56,7 @@ export const matchupUiIt = {
   matchupWheelTurnForward: "Ruota avanti",
   matchupTeamKeyMine: "{{team}}: la tua squadra (esagono interno, è quella che ruota)",
   matchupTeamKeyOpponent: "{{team}}: la squadra avversaria (esagono esterno)",
-  matchupTeamKeyStart: "Contorno giallo: rotazione di partenza",
+  matchupTeamKeyStart: "Contorno giallo: la fase con cui comincia il set",
   matchupWheelSummary: "{{aName}} parte in {{aStart}}, {{bName}} in {{bStart}}: {{aName}} vince circa {{sets}} set su 100.",
   matchupWheelSummaryPhase: "Fase scelta: {{phase}}. Valore {{value}} - {{outcome}}.",
   matchupLegendPositive: "Fase buona per {{aName}}",

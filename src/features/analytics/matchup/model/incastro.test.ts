@@ -398,28 +398,36 @@ describe('analyzeMatchup: probability, visits, phases', () => {
   });
 
   it('the intensity grows with the distance from the reference: three steps on each side', () => {
-    expect(OUTCOME_LEVEL_STEPS).toEqual([1, 2, 3.5]);
+    expect(OUTCOME_LEVEL_STEPS).toEqual([1, 2.5, 5]);
+    // The first step is the threshold of the outcome itself.
+    expect(OUTCOME_LEVEL_STEPS[0]).toBe(1);
     const at = (success: number, reliability?: 'low' | 'medium' | 'high') => outcomeLevelOf(success, 60, params, reliability);
-    // Default threshold 3: the steps are beyond 3, 6 and 10.5 rallies out of 100.
+    // Default threshold 3: the steps are beyond 3, 7.5 and 15 rallies out of 100.
     expect(at(60)).toEqual({ tone: 'neutral', level: 0, lowReliability: false });
     expect(at(63)).toMatchObject({ tone: 'neutral', level: 0 });
     expect(at(63.1)).toMatchObject({ tone: 'positive', level: 1 });
-    expect(at(66)).toMatchObject({ tone: 'positive', level: 1 });
-    expect(at(66.1)).toMatchObject({ tone: 'positive', level: 2 });
-    expect(at(70.5)).toMatchObject({ tone: 'positive', level: 2 });
-    expect(at(70.6)).toMatchObject({ tone: 'positive', level: 3 });
+    expect(at(67.5)).toMatchObject({ tone: 'positive', level: 1 });
+    expect(at(67.6)).toMatchObject({ tone: 'positive', level: 2 });
+    expect(at(75)).toMatchObject({ tone: 'positive', level: 2 });
+    expect(at(75.1)).toMatchObject({ tone: 'positive', level: 3 });
     expect(at(100)).toMatchObject({ tone: 'positive', level: 3 });
     expect(at(57)).toMatchObject({ tone: 'neutral', level: 0 });
     expect(at(56.9)).toMatchObject({ tone: 'negative', level: 1 });
-    expect(at(53.9)).toMatchObject({ tone: 'negative', level: 2 });
-    expect(at(49.4)).toMatchObject({ tone: 'negative', level: 3 });
+    expect(at(52.5)).toMatchObject({ tone: 'negative', level: 1 });
+    expect(at(52.4)).toMatchObject({ tone: 'negative', level: 2 });
+    expect(at(45)).toMatchObject({ tone: 'negative', level: 2 });
+    expect(at(44.9)).toMatchObject({ tone: 'negative', level: 3 });
+    expect(at(0)).toMatchObject({ tone: 'negative', level: 3 });
     // Values are read to one decimal, as the phases are.
     expect(at(63.04)).toMatchObject({ tone: 'neutral', level: 0 });
+    expect(at(75.04)).toMatchObject({ tone: 'positive', level: 2 });
     // The steps follow the threshold of the context.
-    expect(outcomeLevelOf(70, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 1 });
-    expect(outcomeLevelOf(70.1, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 2 });
+    expect(outcomeLevelOf(72.5, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 1 });
+    expect(outcomeLevelOf(72.6, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 2 });
+    expect(outcomeLevelOf(85, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 2 });
+    expect(outcomeLevelOf(85.1, 60, { outcomeThreshold: 5 })).toMatchObject({ tone: 'positive', level: 3 });
     // Thin data is carried along, whatever the tone.
-    expect(at(72, 'low')).toEqual({ tone: 'positive', level: 3, lowReliability: true });
+    expect(at(76, 'low')).toEqual({ tone: 'positive', level: 3, lowReliability: true });
     expect(at(60, 'low').lowReliability).toBe(true);
     expect(at(72, 'medium').lowReliability).toBe(false);
     expect(at(Number.NaN)).toMatchObject({ tone: 'neutral', level: 0 });

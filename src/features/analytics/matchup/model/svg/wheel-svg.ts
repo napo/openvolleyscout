@@ -16,11 +16,22 @@
 // point by point, with no transform, so the labels stay upright; the group of the inner hexagon
 // carries the angle in data-rotation.
 //
+// A BLOCK is one of those 12 sectors: the half of A and the half of B that play one phase, one
+// above the other. A slice of A (a rotation Px of team A) holds two blocks: in the first A serves
+// in Px while B receives in Ry, in the second A receives in Px while B serves in the rotation
+// after Ry (B turns when it wins the rally on the serve of A). Each block carries its own labels,
+// along its middle line from the centre outwards: a short tag that says whether A serves or
+// receives, the rotation of A, the rotation of B and the sign of the outcome. So "P1 against P2"
+// is read inside one strip, never across a boundary.
+//
 // Every half is coloured with the outcome of its phase in the current matchup, always from the
-// point of view of team A (also in the ring of B): green or orange, darker the farther the phase
-// is from the reference (three steps on each side), pale with a dashed edge when the data is
-// thin. It also carries a sign (plus / equal / minus) so that the meaning does not rest on colour
-// alone. The selected phase is one polygon around its two halves (data-phase-polygon).
+// point of view of team A (also in the ring of B), with the colours of the evaluation scale of the
+// app (outcomeLevelStyle): three steps on each side of grey, pale with a dashed edge when the data
+// is thin. The sign (plus / equal / minus) repeats the meaning without colour.
+//
+// Two outlines mark a block each. Yellow on a dark underline: the STARTING block, the first phase
+// of the set (start of A, start of B and who serves first). Dark green on a paper casing: the
+// selected phase, drawn a little inside its block so that both show when they are on the same one.
 //
 // For the React wrapper, each half is one <path> with:
 //   data-slice="A:<rotation index>" or "B:<rotation index>", data-half="bp" | "cp",
@@ -39,6 +50,7 @@ import {
   estimateTextWidth,
   fitText,
   fragmentToSvg,
+  hexContrast,
   MATCHUP_START_COLOR,
   matchupSvgTheme,
   num,
@@ -216,23 +228,74 @@ function halfEdge(center: WheelPoint, radius: number, centerAngle: number, half:
   return half === 'bp' ? [vertex, middle] : [middle, vertex];
 }
 
+/** How far inside its block the outline of the selected phase is drawn, in units of the default size. */
+export const WHEEL_PHASE_INSET = 6;
+
 /**
- * The polygon of a phase: one closed outline around the half of B (outer ring) and the half of A
- * (inner ring) that play it, across the gap between the two rings. `aCenterAngle` and
- * `bCenterAngle` are the angles of the middle of the two slices. With the halves aligned the two
- * are on the same 30 degrees and the outline is the radial strip from the inner side of A to the
- * outer side of B; while the inner hexagon is being dragged it leans to follow it.
+ * A closed polygon moved inwards by `distance` on every side. Corners are mitred (with a limit,
+ * for the sharp corners of a block that leans during a drag); a corner between two sides on the
+ * same line just moves with them.
+ */
+export function insetPolygon(points: readonly WheelPoint[], distance: number): WheelPoint[] {
+  const corners = points.filter((point, index) => {
+    const previous = points[(index + points.length - 1) % points.length];
+    return Math.hypot(point.x - previous.x, point.y - previous.y) > 1e-6;
+  });
+  if (corners.length < 3 || !Number.isFinite(distance) || distance === 0) return corners;
+  let area = 0;
+  corners.forEach((point, index) => {
+    const next = corners[(index + 1) % corners.length];
+    area += point.x * next.y - next.x * point.y;
+  });
+  const side = area >= 0 ? 1 : -1;
+  // Unit normal of the side that leaves each corner, towards the inside.
+  const normals = corners.map((point, index) => {
+    const next = corners[(index + 1) % corners.length];
+    const length = Math.hypot(next.x - point.x, next.y - point.y);
+    return { x: (-(next.y - point.y) / length) * side, y: ((next.x - point.x) / length) * side };
+  });
+  return corners.map((point, index) => {
+    const before = normals[(index + corners.length - 1) % corners.length];
+    const after = normals[index];
+    const spread = Math.max(0.25, 1 + before.x * after.x + before.y * after.y);
+    return { x: point.x + (distance * (before.x + after.x)) / spread, y: point.y + (distance * (before.y + after.y)) / spread };
+  });
+}
+
+/**
+ * The polygon of a block: one closed outline around the half of B (outer ring) and the half of A
+ * (inner ring) that play a phase, across the gap between the two rings. `centerAngle` is the angle
+ * of the middle of each slice. With the halves aligned the two are on the same 30 degrees and the
+ * outline is the radial strip from the inner side of A to the outer side of B; while the inner
+ * hexagon is being dragged it leans to follow it. With `inset` the outline is drawn that far
+ * inside the block (the selected phase), so it does not hide an outline drawn on the edge of the
+ * block (the starting block).
  */
 export function wheelPhasePolygonPath(
   geometry: WheelGeometry,
   a: { centerAngle: number; half: WheelHalf },
   b: { centerAngle: number; half: WheelHalf },
+  inset = 0,
 ): string {
   const [bOuterFrom, bOuterTo] = halfEdge(geometry.center, geometry.bOuter, b.centerAngle, b.half);
   const [bInnerFrom, bInnerTo] = halfEdge(geometry.center, geometry.bInner, b.centerAngle, b.half);
   const [aOuterFrom, aOuterTo] = halfEdge(geometry.center, geometry.aOuter, a.centerAngle, a.half);
   const [aInnerFrom, aInnerTo] = halfEdge(geometry.center, geometry.aInner, a.centerAngle, a.half);
-  return pathOf([bOuterFrom, bOuterTo, bInnerTo, aOuterTo, aInnerTo, aInnerFrom, aOuterFrom, bInnerFrom]);
+  const outline = [bOuterFrom, bOuterTo, bInnerTo, aOuterTo, aInnerTo, aInnerFrom, aOuterFrom, bInnerFrom];
+  return pathOf(inset > 0 ? insetPolygon(outline, inset) : outline);
+}
+
+/** The two halves of a block: A in `ra` and B in `rb`, with A serving or receiving. */
+function blockHalves(
+  ra: RotationIndex,
+  rb: RotationIndex,
+  aServes: boolean,
+  aRotationDegrees: number,
+): { a: { centerAngle: number; half: WheelHalf }; b: { centerAngle: number; half: WheelHalf } } {
+  return {
+    a: { centerAngle: sliceCenterAngle(ra, aRotationDegrees), half: aServes ? 'bp' : 'cp' },
+    b: { centerAngle: sliceCenterAngle(rb), half: aServes ? 'cp' : 'bp' },
+  };
 }
 
 /**
@@ -253,9 +316,17 @@ export function phaseOfWheelHalf(
 export interface WheelLabels {
   /** Six labels, index = RotationIndex (P1, P6, P5, P4, P3, P2), already translated. */
   rotations: readonly string[];
-  /** Short tags of the two halves, such as "CP" and "BP". */
+  /**
+   * Short tags of team A in a block, one letter each: `bp` where A serves ("S"), `cp` where A
+   * receives ("R"). Written in the inner part of the block, under the rotation of A.
+   */
   cp: string;
   bp: string;
+  /**
+   * The 12 phases in plain words, index = phase index ("P1 Home serves - P2 Guests receive"): the
+   * tooltip of the two halves of each block. Left out, the halves have no tooltip (a printed page).
+   */
+  phaseTitles?: readonly string[];
   /** Big text in the middle (for example the set win probability, already formatted) and its caption. */
   center?: string;
   centerCaption?: string;
@@ -289,7 +360,6 @@ interface RingSpec {
   rotation: number;
   start: RotationIndex;
   labelSize: number;
-  tagSize: number;
 }
 
 /** The wheel as a fragment (no <svg> wrapper): the pages nest it. */
@@ -307,26 +377,27 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
   );
   const selected = typeof input.selectedPhase === 'number' ? input.selectedPhase : -1;
 
+  // Sizes in units of a 360-unit wheel: a phone draws it at about 220 px, so these are the largest the halves take without touching.
+  const A_LABEL_UNITS = 12.5;
   const rings: RingSpec[] = [
-    { team: 'B', outer: geometry.bOuter, inner: geometry.bInner, rotation: 0, start: bStart, labelSize: 12 * unit, tagSize: 8 * unit },
-    { team: 'A', outer: geometry.aOuter, inner: geometry.aInner, rotation: aRotation, start: aStart, labelSize: 11 * unit, tagSize: 7.5 * unit },
+    { team: 'B', outer: geometry.bOuter, inner: geometry.bInner, rotation: 0, start: bStart, labelSize: 13 * unit },
+    { team: 'A', outer: geometry.aOuter, inner: geometry.aInner, rotation: aRotation, start: aStart, labelSize: A_LABEL_UNITS * unit },
   ];
 
   const nodes: string[] = [];
-  // Dashed edges of the halves with little data, above the slices.
+  // Edges drawn above the slices: dashed for the halves with little data, thin for a fill as light as the paper.
   const lowDataEdges: string[] = [];
-  // Labels and signs are drawn last, above the polygon of the selected phase.
+  // Labels and signs are drawn last, above the outlines of the blocks.
   const marks: string[] = [];
-  const selectedHalves: Partial<Record<TeamId, { centerAngle: number; half: WheelHalf }>> = {};
   const contours: string[] = [];
-  const startOutlines: string[] = [];
+  // As large as the rotation label of A: it is the only mark of the wheel that says who serves in the block.
+  const tagSize = A_LABEL_UNITS * unit;
 
   for (const ring of rings) {
     const slices: string[] = [];
     // Radii along the middle line of a half (15 degrees from the middle of the slice).
     const halfInner = (ring.inner * COS_30) / COS_15;
     const halfOuter = (ring.outer * COS_30) / COS_15;
-    const halfMiddle = (halfInner + halfOuter) / 2;
     for (const rotation of ROTATION_INDEXES) {
       const centerAngle = sliceCenterAngle(rotation, ring.rotation);
       const parts: string[] = [];
@@ -336,45 +407,40 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
         const style = outcomeLevelStyle(phase?.level ?? { tone: outcome }, theme.paper);
         const isSelected = phase !== undefined && phase.index === selected;
         const d = wheelHalfSlicePath(center, ring.outer, ring.inner, centerAngle, half);
+        const tooltip = phase ? labels.phaseTitles?.[phase.index] : undefined;
         parts.push(
           `<path data-slice="${ring.team}:${rotation}" data-half="${half}" data-phase="${phase ? phase.index : ''}" data-outcome="${outcome}" data-level="${phase?.level?.level ?? (outcome === 'neutral' ? 0 : 1)}"`
-          + `${style.dashed ? ' data-thin="true"' : ''}${isSelected ? ' data-selected="true"' : ''} d="${d}" fill="${style.fill}" stroke="${theme.paper}" stroke-width="${num(1.2 * unit)}" stroke-linejoin="round"/>`,
+          + `${style.dashed ? ' data-thin="true"' : ''}${isSelected ? ' data-selected="true"' : ''} d="${d}" fill="${style.fill}" stroke="${theme.paper}" stroke-width="${num(1.2 * unit)}" stroke-linejoin="round"`
+          + (tooltip ? `><title>${escapeXml(tooltip)}</title></path>` : '/>'),
         );
+        // The marks of the block, along its middle line. The rotation of each team is written in its own
+        // half, the two as close as the gap allows: inside one strip one reads "P1 against P2".
         const angle = halfCenterAngle(rotation, half, ring.rotation);
-        const tagPoint = polarPoint(center, halfMiddle + 7 * unit, angle);
-        const symbolPoint = polarPoint(center, halfMiddle - 8 * unit, angle);
-        marks.push(textEl(tagPoint.x, tagPoint.y + ring.tagSize * 0.35, half === 'bp' ? labels.bp : labels.cp, {
-          size: ring.tagSize, fill: style.ink, anchor: 'middle',
+        const block = phase ? phase.index : '';
+        const labelPoint = polarPoint(center, ring.team === 'A' ? halfOuter - 12 * unit : halfInner + 11.5 * unit, angle);
+        marks.push(textEl(labelPoint.x, labelPoint.y + ring.labelSize * 0.35, labels.rotations[rotation] ?? '', {
+          size: ring.labelSize, fill: style.ink, anchor: 'middle', bold: true, attrs: `data-block-label="${ring.team}:${block}" data-label-rotation="${rotation}"`,
         }));
-        marks.push(outcomeSymbol(outcome, symbolPoint.x, symbolPoint.y, 9 * unit, style.sign));
+        if (ring.team === 'A') {
+          // Under the rotation of A: does A serve or receive in this block.
+          const tagPoint = polarPoint(center, halfInner + 18.5 * unit, angle);
+          marks.push(textEl(tagPoint.x, tagPoint.y + tagSize * 0.35, half === 'bp' ? labels.bp : labels.cp, {
+            size: tagSize, fill: style.ink, anchor: 'middle', bold: true, attrs: `data-block-tag="${block}" data-a-serves="${half === 'bp'}"`,
+          }));
+        } else {
+          // Above the rotation of B: the sign of the outcome, one for each block. It stays clear of the outline of the selected phase.
+          const symbolPoint = polarPoint(center, halfOuter - 14 * unit, angle);
+          marks.push(outcomeSymbol(outcome, symbolPoint.x, symbolPoint.y, 9 * unit, style.sign));
+        }
+        if (!style.dashed && hexContrast(style.fill, theme.paper) < 1.2) {
+          // A fill as light as the paper (the white of the grey palette): a thin line keeps the shape of the half.
+          lowDataEdges.push(`<path data-light-edge="${ring.team}:${rotation}:${half}" pointer-events="none" d="${d}" fill="none" stroke="${style.edge}" stroke-width="${num(unit)}" stroke-linejoin="round"/>`);
+        }
         if (style.dashed) {
           lowDataEdges.push(`<path data-thin-edge="${ring.team}:${rotation}:${half}" pointer-events="none" d="${d}" fill="none" stroke="${MATCHUP_LOW_DATA_EDGE}" stroke-width="${num(1.3 * unit)}" stroke-dasharray="${num(3.2 * unit)} ${num(2.6 * unit)}" stroke-linejoin="round"/>`);
         }
-        if (isSelected) selectedHalves[ring.team] = { centerAngle, half };
       }
-      const labelPoint = polarPoint(center, ring.outer * COS_30 - 14 * unit, centerAngle);
-      const label = labels.rotations[rotation] ?? '';
-      const isStart = rotation === ring.start;
-      // A plate keeps the label readable on the line between the halves and on the outline of the selected phase.
-      const plateWidth = estimateTextWidth(label, ring.labelSize, true) + 6 * unit;
-      const plateHeight = ring.labelSize + 3 * unit;
-      marks.push(`<rect x="${num(labelPoint.x - plateWidth / 2)}" y="${num(labelPoint.y - plateHeight / 2)}" width="${num(plateWidth)}" height="${num(plateHeight)}" rx="${num(3 * unit)}" fill="${theme.paper}"/>`);
-      marks.push(textEl(labelPoint.x, labelPoint.y + ring.labelSize * 0.35, label, {
-        size: ring.labelSize, fill: theme.ink, anchor: 'middle', bold: true, attrs: `data-slice-label="${ring.team}:${rotation}"`,
-      }));
-      if (isStart) {
-        // The start slice: a dot under its label.
-        marks.push(`<circle data-start-mark="${ring.team}" pointer-events="none" cx="${num(labelPoint.x)}" cy="${num(labelPoint.y + plateHeight / 2 + 4 * unit)}" r="${num(2.4 * unit)}" fill="${theme.ink}"/>`);
-      }
-      slices.push(`<g data-ring-slice="${ring.team}:${rotation}"${isStart ? ' data-start="true"' : ''}>${parts.join('')}</g>`);
-      if (isStart) {
-        // The start slice: a yellow contour on a dark one, so it shows on every colour and in print.
-        const slicePath = wheelSlicePath(center, ring.outer, ring.inner, centerAngle);
-        startOutlines.push(
-          `<path data-start-outline="${ring.team}" pointer-events="none" d="${slicePath}" fill="none" stroke="${theme.ink}" stroke-width="${num(6.4 * unit)}" stroke-linejoin="round"/>`
-          + `<path data-start-outline-inner="${ring.team}" pointer-events="none" d="${slicePath}" fill="none" stroke="${MATCHUP_START_COLOR}" stroke-width="${num(3.4 * unit)}" stroke-linejoin="round"/>`,
-        );
-      }
+      slices.push(`<g data-ring-slice="${ring.team}:${rotation}"${rotation === ring.start ? ' data-start="true"' : ''}>${parts.join('')}</g>`);
     }
     const hexagon = pathOf([0, 1, 2, 3, 4, 5].map((corner) => polarPoint(center, ring.outer, corner * 60 + 30 + ring.rotation)));
     contours.push(`<path data-team-contour="${ring.team}" pointer-events="none" d="${hexagon}" fill="none" ${teamStrokeAttrs(ring.team, 3.2 * unit)} stroke-linejoin="round"/>`);
@@ -382,12 +448,21 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
     nodes.push(`<g data-ring="${ring.team}"${rotationAttr}>${slices.join('')}</g>`);
   }
 
+  // The starting block: the first phase of the set, across both rings. Yellow on a dark underline, so it shows on every colour and in print.
+  const startHalves = blockHalves(aStart, bStart, analysis.aServesFirst, aRotation);
+  const startPath = wheelPhasePolygonPath(geometry, startHalves.a, startHalves.b);
+  const startKey = `${aStart}:${bStart}:${analysis.aServesFirst ? 'A' : 'B'}`;
+  const startBlock = `<path data-start-block-underline="${startKey}" pointer-events="none" d="${startPath}" fill="none" stroke="${theme.ink}" stroke-width="${num(6.4 * unit)}" stroke-linejoin="round"/>`
+    + `<path data-start-block="${startKey}" pointer-events="none" d="${startPath}" fill="none" stroke="${MATCHUP_START_COLOR}" stroke-width="${num(3.4 * unit)}" stroke-linejoin="round"/>`;
+
   const phasePolygon: string[] = [];
-  if (selectedHalves.A && selectedHalves.B) {
-    // One outline for the phase: dark green on a casing of the paper colour, so it shows on every fill and in print.
-    const polygon = wheelPhasePolygonPath(geometry, selectedHalves.A, selectedHalves.B);
+  const selectedStep = analysis.phases.find((phase) => phase.index === selected);
+  if (selectedStep) {
+    // One outline for the phase, a little inside its block: dark green on a casing of the paper colour, so it shows on every fill, in print and on the starting block.
+    const halves = blockHalves(selectedStep.ra, selectedStep.rb, selectedStep.aServes, aRotation);
+    const polygon = wheelPhasePolygonPath(geometry, halves.a, halves.b, WHEEL_PHASE_INSET * unit);
     phasePolygon.push(
-      `<path data-phase-polygon-casing="${selected}" pointer-events="none" d="${polygon}" fill="none" stroke="${theme.paper}" stroke-width="${num(6.6 * unit)}" stroke-linejoin="round"/>`
+      `<path data-phase-polygon-casing="${selected}" pointer-events="none" d="${polygon}" fill="none" stroke="${theme.paper}" stroke-width="${num(5.6 * unit)}" stroke-linejoin="round"/>`
       + `<path data-phase-polygon="${selected}" pointer-events="none" d="${polygon}" fill="none" ${phaseOutlineStrokeAttrs(3.4 * unit)} stroke-linejoin="round"/>`,
     );
   }
@@ -432,7 +507,7 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
     ...nodes,
     ...lowDataEdges,
     ...contours,
-    ...startOutlines,
+    startBlock,
     ...phasePolygon,
     ...teamNameNodes,
     `<g data-wheel-marks="true" pointer-events="none">${marks.join('')}</g>`,

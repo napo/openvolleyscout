@@ -45,7 +45,7 @@ export const matchupUiRo = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Roata rotațiilor",
   matchupWheelHelp: "Hexagonul exterior este {{bName}}, cel interior este {{aName}}. Atinge o felie ca s-o faci rotația de start sau trage hexagonul interior.",
-  matchupWheelDescription: "Roata rotațiilor: {{bName}} în exterior, {{aName}} în interior. Fiecare felie este o rotație, împărțită între serviciu și primire.",
+  matchupWheelDescription: "Roata rotațiilor: {{bName}} în exterior, {{aName}} în interior. Fiecare bandă este o fază a setului: rotația unei echipe împotriva celei a celeilalte, una servește și cealaltă primește.",
   matchupWheelTagServe: "serviciu",
   matchupWheelTagReceive: "primire",
   matchupWheelCenterCaption: "seturi câștigate din 100",
@@ -54,7 +54,7 @@ export const matchupUiRo = {
   matchupWheelTurnForward: "Rotește înainte",
   matchupTeamKeyMine: "{{team}}: echipa ta (hexagonul interior, cel care se rotește)",
   matchupTeamKeyOpponent: "{{team}}: echipa adversă (hexagonul exterior)",
-  matchupTeamKeyStart: "Contur galben: rotația de start",
+  matchupTeamKeyStart: "Contur galben: faza cu care începe setul",
   matchupWheelSummary: "{{aName}} începe în {{aStart}}, {{bName}} în {{bStart}}: {{aName}} câștigă aproximativ {{sets}} seturi din 100.",
   matchupWheelSummaryPhase: "Faza afișată: {{phase}}. Valoare {{value}} - {{outcome}}.",
   matchupLegendPositive: "Fază favorabilă echipei {{aName}}",

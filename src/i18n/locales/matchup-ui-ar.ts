@@ -45,7 +45,7 @@ export const matchupUiAr = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "عجلة الدورانات",
   matchupWheelHelp: "السداسي الخارجي هو {{bName}}، والداخلي هو {{aName}}. اضغط على جزء لتجعله دوران البداية، أو اسحب السداسي الداخلي.",
-  matchupWheelDescription: "عجلة الدورانات: {{bName}} في الخارج، و{{aName}} في الداخل. كل جزء دوران، مقسوم بين وقت إرسال الفريق ووقت استقباله.",
+  matchupWheelDescription: "عجلة الدورانات: {{bName}} في الخارج، و{{aName}} في الداخل. كل شريط مرحلة من الشوط: دوران فريق مقابل دوران الآخر، أحدهما يرسل والآخر يستقبل.",
   matchupWheelTagServe: "إرسال",
   matchupWheelTagReceive: "استقبال",
   matchupWheelCenterCaption: "أشواط مكسوبة من 100",
@@ -54,7 +54,7 @@ export const matchupUiAr = {
   matchupWheelTurnForward: "أدر إلى الأمام",
   matchupTeamKeyMine: "{{team}}: فريقك (السداسي الداخلي، وهو الذي يدور)",
   matchupTeamKeyOpponent: "{{team}}: الفريق المنافس (السداسي الخارجي)",
-  matchupTeamKeyStart: "إطار أصفر: دوران البداية",
+  matchupTeamKeyStart: "إطار أصفر: المرحلة التي يبدأ بها الشوط",
   matchupWheelSummary: "{{aName}} يبدأ في {{aStart}}، و{{bName}} في {{bStart}}: يفوز {{aName}} بنحو {{sets}} شوطًا من 100.",
   matchupWheelSummaryPhase: "المرحلة المعروضة: {{phase}}. القيمة {{value}} - {{outcome}}.",
   matchupLegendPositive: "مرحلة لصالح {{aName}}",

@@ -3,7 +3,12 @@
 // Slovenian texts of the redesigned Matchup (wheel, colour scale, first view and detail sections).
 
 export const matchupDesignSl = {
-  matchupWheelFacingHelp: "Vsak polovični izsek ekipe {{aName}} leži pod polovičnim izsekom ekipe {{bName}}, proti kateremu igra: ko ena ekipa servira, druga sprejema.",
+  matchupWheelFacingHelp: "Vsak pas kolesa je ena faza seta: znotraj je rotacija ekipe {{aName}}, zunaj rotacija ekipe {{bName}}, proti kateri igra. Ko ena ekipa servira, druga sprejema.",
+  matchupWheelTagsHelp: "Črka blizu sredine pove, kaj v tej fazi dela ekipa {{aName}}: {{serveLetter}} pomeni, da servira, {{receiveLetter}} pomeni, da sprejema.",
+  matchupTagServeLetter: "S",
+  matchupTagReceiveLetter: "Sp",
+  matchupPhaseBarServe: "{{rotation}}, ekipa {{aName}} servira",
+  matchupPhaseBarReceive: "{{rotation}}, ekipa {{aName}} sprejema",
   matchupLegendScaleTitle: "Barva vsake faze za ekipo {{aName}}:",
   matchupLegendScaleWorst: "gre precej slabše",
   matchupLegendScaleBest: "gre precej bolje",
@@ -30,10 +35,11 @@ export const matchupDesignSl = {
   matchupSummaryBackToRecommended: "Pokaži predlagani štart ({{start}})",
   matchupWheelLegendToggle: "Kako brati kolo",
   matchupCourtRemarksToggle: "Na kaj biti pozoren v tej fazi ({{count}})",
+  matchupMsg_summary_start_equivalent: "Če začnete v {{start}}, komplet dobite približno {{winProbability}}-krat od 100.",
+  matchupMsg_summary_start_equivalent_onAverage: "Če začnete v {{start}}, ob upoštevanju običajnih štartov nasprotnika komplet dobite približno {{winProbability}}-krat od 100.",
+  matchupMsg_summary_noClearStart: "S temi podatki noben štart ni jasno boljši.",
   matchupMsg_summary_start_recommended: "Štart v {{start}}: komplet dobite približno {{winProbability}}-krat od 100.",
   matchupMsg_summary_start_recommended_onAverage: "Štart v {{start}}: ob upoštevanju običajnih štartov nasprotnika komplet dobite približno {{winProbability}}-krat od 100.",
-  matchupMsg_summary_start_bestSoFar: "Zaenkrat ima {{start}} najvišjo številko: komplet dobite približno {{winProbability}}-krat od 100.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "Zaenkrat ima {{start}} najvišjo številko: ob upoštevanju običajnih štartov nasprotnika komplet dobite približno {{winProbability}}-krat od 100.",
   matchupMsg_summary_start_chosen: "Gledaš {{start}}: komplet dobite približno {{winProbability}}-krat od 100. Predlagani štart je {{otherStart}}, s približno {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "Gledaš {{start}}: ob upoštevanju običajnih štartov nasprotnika komplet dobite približno {{winProbability}}-krat od 100. Predlagani štart je {{otherStart}}, s približno {{otherWinProbability}}.",
   matchupMsg_summary_alternative: "Sicer {{start}}: komplet dobite približno {{winProbability}}-krat od 100, torej {{deltaPoints}} manj.",

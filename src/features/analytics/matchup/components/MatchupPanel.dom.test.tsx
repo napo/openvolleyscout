@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@src/i18n';
-import { rankStartsBothServeCases } from '../model/constraints';
+import { rankStartsBothServeCases, type StartRanking } from '../model/constraints';
 import type { MatchupDataset } from '../model/dataset';
 import { buildTeamProfile } from '../model/profile';
 import { fixtureParams, fixturePlayers, fixtureRallies, type FixtureTeamSpec } from '../model/svg/svg-fixtures';
@@ -135,13 +135,15 @@ describe('MatchupPanel', () => {
     expect(document.querySelector('.matchup-wheel__drawing path[data-slice="A:0"][data-half="cp"]')?.getAttribute('data-phase')).toBe('0');
   });
 
-  it('paints the phase chips, the indicator and the legend with the same intensity as the wheel', () => {
+  it('paints the buttons of the phase bar, the indicator and the legend with the same intensity as the wheel', () => {
     renderPanel();
     const halves = Array.from(document.querySelectorAll('.matchup-wheel__drawing path[data-slice^="A:"]'));
-    const chips = Array.from(document.querySelectorAll('.matchup-court__step')) as HTMLElement[];
+    const chips = Array.from(document.querySelectorAll('[data-phase-button]')) as HTMLElement[];
     expect(chips).toHaveLength(12);
-    chips.forEach((chip, index) => {
-      const half = halves.find((entry) => entry.getAttribute('data-phase') === String(index)) as Element;
+    chips.forEach((chip) => {
+      const half = halves.find((entry) => entry.getAttribute('data-phase') === chip.getAttribute('data-phase-button')) as Element;
+      // The sign of the phase is written beside the letter, as on the wheel.
+      expect(chip.querySelector('.matchup-phasebar__sign')?.textContent).toBe({ positive: '+', neutral: '=', negative: '-' }[half.getAttribute('data-outcome') as 'positive' | 'neutral' | 'negative']);
       expect(chip.getAttribute('data-level')).toBe(half.getAttribute('data-level'));
       expect(chip.style.getPropertyValue('--matchup-level-fill')).toBe(half.getAttribute('fill'));
       expect(chip.style.getPropertyValue('--matchup-level-ink')).toMatch(/^#/);
@@ -166,19 +168,19 @@ describe('MatchupPanel', () => {
     expect(screen.getByText('Dark green outline: the phase shown on the court.')).toBeTruthy();
   });
 
-  it('with little data the chips and the halves of the wheel are marked as such', () => {
+  it('with little data the buttons of the phase bar and the halves of the wheel are marked as such', () => {
     render(
       <I18nProvider>
         <MatchupPanel dataset={buildDataset({ rallies: 3 })} firstServe="A" target={25} aStart={0} bStart={0} />
       </I18nProvider>,
     );
-    expect(document.querySelectorAll('.matchup-court__step--low')).toHaveLength(12);
+    expect(document.querySelectorAll('.matchup-phasebar__button--low')).toHaveLength(12);
     expect(document.querySelectorAll('.matchup-wheel__drawing path[data-slice][data-thin="true"]')).toHaveLength(24);
     expect(document.querySelectorAll('.matchup-wheel__drawing [data-thin-edge]')).toHaveLength(24);
-    expect((document.querySelector('.matchup-court__step') as HTMLElement).getAttribute('aria-label')).toContain('(little data)');
+    expect((document.querySelector('[data-phase-button]') as HTMLElement).getAttribute('aria-label')).toContain('(little data)');
   });
 
-  it('moves through the 12 phases with the arrows, the keyboard and the numbered steps', async () => {
+  it('moves through the 12 phases with the arrows, the keyboard and the phase bar', async () => {
     const user = userEvent.setup();
     renderPanel();
     expect(phaseIndex()).toBe(0);
@@ -194,9 +196,115 @@ describe('MatchupPanel', () => {
     expect(phaseIndex()).toBe(11);
     await user.click(screen.getByRole('button', { name: 'Previous phase' }));
     expect(phaseIndex()).toBe(10);
-    await user.click(within(screen.getByRole('list', { name: 'The phases of the set' })).getByRole('button', { name: /^5\. / }));
+    // Alfa serves first from P1: the third column is P5, and its S button is the fifth phase of the set.
+    await user.click(within(screen.getByRole('group', { name: 'The phases of the set' })).getByRole('button', { name: /^P5, Alfa serves - / }));
     expect(phaseIndex()).toBe(4);
     expect(screen.getByText('Phase 5 of 12')).toBeTruthy();
+  });
+
+  describe('the phase bar above the court', () => {
+    const bar = () => document.querySelector('[data-phase-bar]') as HTMLElement;
+    const columns = () => Array.from(bar().querySelectorAll('[data-phase-column]')) as HTMLElement[];
+    const buttons = () => Array.from(bar().querySelectorAll('[data-phase-button]')) as HTMLButtonElement[];
+    const letters = () => columns().map((column) => Array.from(column.querySelectorAll('.matchup-phasebar__letter')).map((item) => item.textContent).join(' '));
+    const headers = () => columns().map((column) => column.querySelector('.matchup-phasebar__rotation')?.textContent);
+
+    it('six columns from the start of the team, "S R" in each when it starts serving', () => {
+      renderPanel({ aStart: 2, bStart: 5 });
+      expect(document.querySelector('.matchup-court__steps')).toBeNull();
+      expect(bar().getAttribute('data-phase-bar')).toBe('serve');
+      // The start is P5 (index 2): the columns follow the rotation order from there.
+      expect(headers()).toEqual(['P5', 'P4', 'P3', 'P2', 'P1', 'P6']);
+      expect(columns()[0].getAttribute('data-start-column')).toBe('true');
+      expect(letters()).toEqual(['S R', 'S R', 'S R', 'S R', 'S R', 'S R']);
+      // Serving first, the 12 buttons are in play order.
+      expect(buttons().map((button) => button.getAttribute('data-phase-button'))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
+      // Each button is the phase of the wheel half of the same rotation and action.
+      for (const button of buttons()) {
+        const column = button.closest('[data-phase-column]')!.getAttribute('data-phase-column');
+        const half = document.querySelector(`.matchup-wheel__drawing path[data-slice="A:${column}"][data-half="${button.getAttribute('data-a-serves') === 'true' ? 'bp' : 'cp'}"]`) as Element;
+        expect(button.getAttribute('data-phase-button')).toBe(half.getAttribute('data-phase'));
+      }
+    });
+
+    it('"R S" in each column when the team starts receiving', () => {
+      renderPanel({ aStart: 2, bStart: 5, firstServe: 'B' });
+      expect(bar().getAttribute('data-phase-bar')).toBe('receive');
+      expect(headers()).toEqual(['P5', 'P4', 'P3', 'P2', 'P1', 'P6']);
+      expect(letters()).toEqual(['R S', 'R S', 'R S', 'R S', 'R S', 'R S']);
+      // The team receives in its start, then rotates before it serves: the serve of the start is the last phase.
+      expect(buttons().map((button) => button.getAttribute('data-phase-button'))).toEqual(['0', '11', '2', '1', '4', '3', '6', '5', '8', '7', '10', '9']);
+      for (const button of buttons()) {
+        const column = button.closest('[data-phase-column]')!.getAttribute('data-phase-column');
+        const half = document.querySelector(`.matchup-wheel__drawing path[data-slice="A:${column}"][data-half="${button.getAttribute('data-a-serves') === 'true' ? 'bp' : 'cp'}"]`) as Element;
+        expect(button.getAttribute('data-phase-button')).toBe(half.getAttribute('data-phase'));
+      }
+    });
+
+    it('the buttons are real buttons with the phase spelled out, and a tooltip with both rotations', () => {
+      renderPanel();
+      for (const button of buttons()) {
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.type).toBe('button');
+        expect(button.getAttribute('aria-label')).toMatch(/^P[1-6], Alfa (serves|receives) - (Even|Goes (a little |much )?(better|worse))$/);
+      }
+      expect(buttons()[0].getAttribute('aria-label')).toMatch(/^P1, Alfa serves - /);
+      expect(buttons()[0].getAttribute('title')).toMatch(/^P1 Alfa serves - P1 Beta receives - /);
+      expect(buttons()[1].getAttribute('aria-label')).toMatch(/^P1, Alfa receives - /);
+      expect(buttons()[1].getAttribute('title')).toMatch(/^P1 Alfa receives - P6 Beta serves - /);
+    });
+
+    it('a click shows that phase on the court and on the wheel, and marks its button and its column', async () => {
+      const user = userEvent.setup();
+      renderPanel({ firstServe: 'B' });
+      const selected = () => buttons().filter((button) => button.getAttribute('aria-pressed') === 'true');
+      expect(selected().map((button) => button.getAttribute('data-phase-button'))).toEqual(['0']);
+      expect(columns().filter((column) => column.className.includes('is-selected'))).toEqual([columns()[0]]);
+      // The S button of the second column (P6): the second phase of the set when Alfa starts receiving.
+      await user.click(screen.getByRole('button', { name: /^P6, Alfa serves - / }));
+      expect(phaseIndex()).toBe(1);
+      expect(screen.getByText('Phase 2 of 12')).toBeTruthy();
+      expect(document.querySelector('.matchup-wheel__drawing [data-phase-polygon]')?.getAttribute('data-phase-polygon')).toBe('1');
+      expect(document.querySelector('.matchup-court__drawing svg')?.getAttribute('data-phase')).toBe('1');
+      expect(selected()).toHaveLength(1);
+      expect(selected()[0].className).toContain('is-selected');
+      expect(selected()[0].getAttribute('data-phase-button')).toBe('1');
+      expect(columns().filter((column) => column.className.includes('is-selected'))).toEqual([columns()[1]]);
+      // The arrows still walk the phases in play order: from the second phase to the third, the R of the same column.
+      await user.click(screen.getByRole('button', { name: 'Next phase' }));
+      expect(phaseIndex()).toBe(2);
+      expect(selected()[0].getAttribute('aria-label')).toMatch(/^P6, Alfa receives - /);
+    });
+
+    it('is reached and used from the keyboard', async () => {
+      const user = userEvent.setup();
+      renderPanel();
+      buttons()[0].focus();
+      await user.tab();
+      expect(document.activeElement).toBe(buttons()[1]);
+      await user.tab();
+      await user.tab();
+      expect(document.activeElement).toBe(buttons()[3]);
+      await user.keyboard('{Enter}');
+      expect(phaseIndex()).toBe(3);
+      buttons()[6].focus();
+      await user.keyboard(' ');
+      expect(phaseIndex()).toBe(6);
+      // The left and right keys keep walking the phases in play order from a button too.
+      fireEvent.keyDown(buttons()[6], { key: 'ArrowRight' });
+      expect(phaseIndex()).toBe(7);
+    });
+
+    it('a new start puts its rotation in the first column and goes back to the first phase', async () => {
+      const user = userEvent.setup();
+      renderPanel();
+      await user.click(buttons()[5]);
+      expect(phaseIndex()).toBe(5);
+      await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+      expect(headers()[0]).toBe(`P${[1, 6, 5, 4, 3, 2][aStart()]}`);
+      expect(phaseIndex()).toBe(0);
+      expect(buttons()[0].getAttribute('aria-pressed')).toBe('true');
+    });
   });
 
   it('turning the wheel changes the start by one rotation and goes back to the first phase', async () => {
@@ -600,23 +708,52 @@ describe('first view and detail sections', () => {
     const lines = Array.from(document.querySelectorAll('[data-matchup-summary] [data-summary-line]')).map((line) => line.textContent ?? '');
     expect(lines.length).toBeGreaterThanOrEqual(2);
     expect(lines.length).toBeLessThanOrEqual(3);
-    expect(lines[0]).toMatch(/^(Start in|For now) P[1-6].* you win the set about \d+ times out of 100\.$/);
+    expect(lines[0]).toMatch(/^Starting in P[1-6] you win the set about \d+ times out of 100\.$/);
     for (const line of lines) expect(line).not.toMatch(/matchupMsg_|{{|\d\.\d/);
     // The start shown is the recommended one: there is nothing to go back to.
     expect(document.querySelector('[data-summary-recommended]')).toBeNull();
   });
 
-  it('the summary follows the start the coach looks at and brings back the suggested one', async () => {
+  it('when the starts are worth the same the summary names no suggested start and has no button to show one', async () => {
     const user = userEvent.setup();
+    // With this data the two best starts of Alfa are closer than the threshold of the module.
     renderPanel({ aStart: undefined });
-    const recommended = aStart();
+    const card = document.querySelector('[data-matchup-summary]') as HTMLElement;
+    const keys = () => Array.from(card.querySelectorAll('[data-summary-line]')).map((line) => line.getAttribute('data-summary-line'));
+    expect(card.getAttribute('data-summary-equivalent')).toBe('true');
+    expect(keys()).toEqual(['matchup.summary.start.equivalent', 'matchup.diagnosis.notSignificant']);
+    expect(card.textContent).toContain('The starts are worth the same');
+    // Looking at another start: its own number, still no suggested start and no button.
     await user.click(screen.getByRole('button', { name: /Turn forward/ }));
     await user.click(screen.getByRole('button', { name: /Turn forward/ }));
     await user.click(screen.getByRole('button', { name: /Turn forward/ }));
-    expect(aStart()).not.toBe(recommended);
-    expect(document.querySelector('[data-summary-line]')?.textContent).toMatch(/^You are looking at P[1-6]: you win the set about \d+ times out of 100\. The suggested start is P[1-6], with about \d+\.$/);
+    expect(keys()).toEqual(['matchup.summary.start.equivalent', 'matchup.diagnosis.notSignificant']);
+    expect(card.querySelector('[data-summary-line]')?.textContent).toMatch(new RegExp(`^Starting in P${[1, 6, 5, 4, 3, 2][aStart()]} you win the set about \\d+ times out of 100\\.$`));
+    expect(card.textContent).not.toMatch(/suggested start/i);
+    expect(document.querySelector('[data-summary-recommended]')).toBeNull();
+    expect(card.querySelector('button')).toBeNull();
+  });
+
+  it('with a clearly better start the summary follows the start the coach looks at and brings back the suggested one', async () => {
+    const user = userEvent.setup();
+    // On average over the usual starts of Beta, P5 (index 2) is ahead of every other start by far more than the threshold.
+    const expectedRanking = ([0, 1, 2, 3, 4, 5] as RotationIndex[]).map((ra0) => ({ ra0, expected: ra0 === 2 ? 0.62 : 0.5 - ra0 / 100 })) as unknown as StartRanking[];
+    renderPanel({ aStart: undefined, expectedRanking });
+    const card = document.querySelector('[data-matchup-summary]') as HTMLElement;
+    expect(aStart()).toBe(2);
+    expect(card.getAttribute('data-summary-equivalent')).toBeNull();
+    expect(card.querySelector('[data-summary-line]')?.textContent).toBe('Start in P5: counting the usual starts of the opponent, you win the set about 62 times out of 100.');
+    expect(card.textContent).not.toContain('worth the same');
+    expect(document.querySelector('[data-summary-recommended]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+    await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+    await user.click(screen.getByRole('button', { name: /Turn forward/ }));
+    expect(aStart()).not.toBe(2);
+    expect(card.querySelector('[data-summary-line]')?.textContent).toMatch(/^You are looking at P[1-6]: counting the usual starts of the opponent, you win the set about \d+ times out of 100\. The suggested start is P5, with about 62\.$/);
+    expect(screen.getByRole('button', { name: 'Show the suggested start (P5)' })).toBeTruthy();
     await user.click(document.querySelector('[data-summary-recommended]') as HTMLElement);
-    expect(aStart()).toBe(recommended);
+    expect(aStart()).toBe(2);
+    expect(phaseIndex()).toBe(0);
     expect(document.querySelector('[data-summary-recommended]')).toBeNull();
   });
 

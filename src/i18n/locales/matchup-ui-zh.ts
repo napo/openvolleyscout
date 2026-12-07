@@ -45,7 +45,7 @@ export const matchupUiZh = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "轮次轮盘",
   matchupWheelHelp: "外面的六边形是 {{bName}}，里面的是 {{aName}}。点击一块把它设为首发轮次，或拖动里面的六边形。",
-  matchupWheelDescription: "轮次轮盘：外圈是 {{bName}}，内圈是 {{aName}}。每一块是一个轮次，分为球队发球时和接发球时。",
+  matchupWheelDescription: "轮次轮盘：外圈是 {{bName}}，内圈是 {{aName}}。每一条代表一局中的一个阶段：一队的轮次对阵另一队的轮次，一队发球，另一队接发球。",
   matchupWheelTagServe: "发球",
   matchupWheelTagReceive: "接发球",
   matchupWheelCenterCaption: "每 100 局赢的局数",
@@ -54,7 +54,7 @@ export const matchupUiZh = {
   matchupWheelTurnForward: "往前转",
   matchupTeamKeyMine: "{{team}}：你的球队（内侧六边形，转动的那个）",
   matchupTeamKeyOpponent: "{{team}}：对手球队（外侧六边形）",
-  matchupTeamKeyStart: "黄色轮廓：起始轮转",
+  matchupTeamKeyStart: "黄色轮廓：一局开始时的阶段",
   matchupWheelSummary: "{{aName}} 从 {{aStart}} 开始，{{bName}} 从 {{bStart}} 开始：每 100 局 {{aName}} 大约赢 {{sets}} 局。",
   matchupWheelSummaryPhase: "当前阶段：{{phase}}。数值 {{value}} - {{outcome}}。",
   matchupLegendPositive: "对 {{aName}} 有利的阶段",

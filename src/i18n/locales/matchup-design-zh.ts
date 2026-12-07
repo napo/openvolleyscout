@@ -5,7 +5,12 @@
 
 export const matchupDesignZh = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "{{aName}} 的每个半扇形都位于它所对阵的 {{bName}} 半扇形下方：一队发球时，另一队接发球。",
+  matchupWheelFacingHelp: "轮盘的每一条代表一局中的一个阶段：内圈是 {{aName}} 的轮次，外圈是它所对阵的 {{bName}} 的轮次。一队发球时，另一队接发球。",
+  matchupWheelTagsHelp: "靠近中心的字表示 {{aName}} 在这个阶段做什么：{{serveLetter}} 表示发球，{{receiveLetter}} 表示接发球。",
+  matchupTagServeLetter: "发",
+  matchupTagReceiveLetter: "接",
+  matchupPhaseBarServe: "{{rotation}}，{{aName}} 发球",
+  matchupPhaseBarReceive: "{{rotation}}，{{aName}} 接发球",
   matchupLegendScaleTitle: "每个阶段的颜色（对 {{aName}} 而言）：",
   matchupLegendScaleWorst: "打得差很多",
   matchupLegendScaleBest: "打得好很多",
@@ -36,8 +41,6 @@ export const matchupDesignZh = {
   matchupCourtRemarksToggle: "这个阶段要注意的地方（{{count}}）",
   matchupMsg_summary_start_recommended: "从 {{start}} 开始：每 100 局大约赢 {{winProbability}} 局。",
   matchupMsg_summary_start_recommended_onAverage: "从 {{start}} 开始：考虑到对手通常的首发轮次，每 100 局大约赢 {{winProbability}} 局。",
-  matchupMsg_summary_start_bestSoFar: "目前 {{start}} 的数字最高：每 100 局大约赢 {{winProbability}} 局。",
-  matchupMsg_summary_start_bestSoFar_onAverage: "目前 {{start}} 的数字最高：考虑到对手通常的首发轮次，每 100 局大约赢 {{winProbability}} 局。",
   matchupMsg_summary_start_chosen: "你正在查看 {{start}}：每 100 局大约赢 {{winProbability}} 局。建议的首发轮次是 {{otherStart}}，大约赢 {{otherWinProbability}} 局。",
   matchupMsg_summary_start_chosen_onAverage: "你正在查看 {{start}}：考虑到对手通常的首发轮次，每 100 局大约赢 {{winProbability}} 局。建议的首发轮次是 {{otherStart}}，大约赢 {{otherWinProbability}} 局。",
   matchupMsg_summary_alternative: "否则选 {{start}}：每 100 局大约赢 {{winProbability}} 局，少 {{deltaPoints}} 局。",
@@ -78,4 +81,7 @@ export const matchupDesignZh = {
   matchupReportSetupTitle: "球队和比赛",
   matchupReportSetupSummary: "我的球队：{{aName}}，{{ownMatches}}。对手：{{bName}}，{{opponentMatches}}。",
   matchupReportSetupSummaryNoTeam: "请选择你的球队及其比赛。",
+  matchupMsg_summary_start_equivalent: "从 {{start}} 开始，每 100 局大约赢 {{winProbability}} 局。",
+  matchupMsg_summary_start_equivalent_onAverage: "从 {{start}} 开始，考虑到对手通常的首发轮次，每 100 局大约赢 {{winProbability}} 局。",
+  matchupMsg_summary_noClearStart: "根据这些数据，没有哪个首发轮次明显更好。",
 };

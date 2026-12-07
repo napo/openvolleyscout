@@ -48,7 +48,7 @@ export const matchupUiEs = {
   // --- Wheel ---------------------------------------------------------------------------------
   matchupWheelTitle: "Rueda de rotaciones",
   matchupWheelHelp: "El hexágono exterior es {{bName}} y el interior es {{aName}}. Toca un sector para usarlo como rotación de inicio, o arrastra el hexágono interior.",
-  matchupWheelDescription: "Rueda de rotaciones: fuera {{bName}}, dentro {{aName}}. Cada sector es una rotación, dividida entre cuando el equipo saca y cuando recibe.",
+  matchupWheelDescription: "Rueda de rotaciones: fuera {{bName}}, dentro {{aName}}. Cada franja es una fase del set: la rotación de un equipo contra la del otro, uno saca y el otro recibe.",
   matchupWheelTagServe: "saca",
   matchupWheelTagReceive: "recibe",
   matchupWheelCenterCaption: "sets ganados de cada 100",
@@ -57,7 +57,7 @@ export const matchupUiEs = {
   matchupWheelTurnForward: "Girar hacia delante",
   matchupTeamKeyMine: "{{team}}: tu equipo (hexágono interior, el que gira)",
   matchupTeamKeyOpponent: "{{team}}: el equipo rival (hexágono exterior)",
-  matchupTeamKeyStart: "Contorno amarillo: rotación de salida",
+  matchupTeamKeyStart: "Contorno amarillo: la fase con la que empieza el set",
   matchupWheelSummary: "{{aName}} empieza en {{aStart}}, {{bName}} en {{bStart}}: {{aName}} gana unos {{sets}} sets de cada 100.",
   matchupWheelSummaryPhase: "Fase elegida: {{phase}}. Valor {{value}} - {{outcome}}.",
   matchupLegendPositive: "Fase favorable a {{aName}}",

@@ -5,7 +5,10 @@
 
 export const matchupDesignAr = {
   // --- Wheel: halves face to face, colour scale -------------------------------------------------
-  matchupWheelFacingHelp: "كل نصف شريحة من {{aName}} يقع تحت نصف الشريحة من {{bName}} الذي يلعب ضده: عندما يرسل فريق، يستقبل الفريق الآخر.",
+  matchupWheelFacingHelp: "كل شريط في العجلة هو مرحلة من الشوط: في الداخل دوران {{aName}}، وفي الخارج دوران {{bName}} الذي يلعب ضده. عندما يرسل فريق، يستقبل الفريق الآخر.",
+  matchupWheelTagsHelp: "الحرف القريب من المركز يقول ماذا يفعل {{aName}} في تلك المرحلة: {{serveLetter}} يعني أنه يرسل، و{{receiveLetter}} يعني أنه يستقبل.",
+  matchupTagServeLetter: "إ",
+  matchupTagReceiveLetter: "س",
   matchupLegendScaleTitle: "لون كل مرحلة، بالنسبة إلى {{aName}}:",
   matchupLegendScaleWorst: "أسوأ بكثير",
   matchupLegendScaleBest: "أفضل بكثير",
@@ -36,8 +39,11 @@ export const matchupDesignAr = {
   matchupCourtRemarksToggle: "ما يجب ملاحظته في هذه المرحلة ({{count}})",
   matchupMsg_summary_start_recommended: "ابدأ في {{start}}: تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
   matchupMsg_summary_start_recommended_onAverage: "ابدأ في {{start}}: مع احتساب البدايات المعتادة للمنافس، تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
-  matchupMsg_summary_start_bestSoFar: "حتى الآن {{start}} له أعلى رقم: تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
-  matchupMsg_summary_start_bestSoFar_onAverage: "حتى الآن {{start}} له أعلى رقم: مع احتساب البدايات المعتادة للمنافس، تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
+  matchupPhaseBarServe: "{{rotation}}، {{aName}} يرسل",
+  matchupPhaseBarReceive: "{{rotation}}، {{aName}} يستقبل",
+  matchupMsg_summary_start_equivalent: "إذا بدأت في {{start}} تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
+  matchupMsg_summary_start_equivalent_onAverage: "إذا بدأت في {{start}}، مع احتساب البدايات المعتادة للمنافس، تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
+  matchupMsg_summary_noClearStart: "بهذه البيانات لا توجد بداية أفضل بوضوح.",
   matchupMsg_summary_start_chosen: "أنت تشاهد {{start}}: تفوز بالشوط نحو {{winProbability}} مرة من كل 100. البداية المقترحة هي {{otherStart}}، بنحو {{otherWinProbability}}.",
   matchupMsg_summary_start_chosen_onAverage: "أنت تشاهد {{start}}: مع احتساب البدايات المعتادة للمنافس، تفوز بالشوط نحو {{winProbability}} مرة من كل 100. البداية المقترحة هي {{otherStart}}، بنحو {{otherWinProbability}}.",
   matchupMsg_summary_alternative: "وإلا {{start}}: تفوز بالشوط نحو {{winProbability}} مرة من كل 100، أي أقل بـ {{deltaPoints}}.",

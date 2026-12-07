@@ -54,7 +54,7 @@
   /* One colour for each team, in the wheel, the court and the key. The accessibility palette changes them. */
   --matchup-team-a: #1d4ed8;
   --matchup-team-b: #a21caf;
-  /* The outline of the phase shown on the court: on the wheel and on its numbered chip. */
+  /* The outline of the phase shown on the court: on the wheel and on its button. */
   --matchup-phase-outline: #14532d;
 }
 
@@ -169,7 +169,7 @@
 
 .matchup-link-button:focus-visible,
 .matchup-court:focus-visible,
-.matchup-court__step:focus-visible {
+.matchup-phasebar__button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -426,9 +426,10 @@
 }
 
 /*
- * A square in the colour of a phase: the plain colours of the drawings (model/svg/svg-common.ts),
- * given as variables by the component, with the text colour that reads on each of them. The same
- * in the light and in the dark theme. The sign repeats the meaning without colour.
+ * A square in the colour of a phase: the colours of the drawings (model/svg/svg-common.ts), that is
+ * the evaluation scale of the app in the palette of the accessibility panel, set inline by the
+ * component with the text colour that reads on each of them. The same in the light and in the dark
+ * theme. The sign repeats the meaning without colour.
  */
 .matchup-level-swatch {
   display: inline-block;
@@ -448,17 +449,14 @@
   border-style: dashed;
 }
 
-.matchup-court__step--positive,
 .matchup-indicator--positive {
   --matchup-outcome: #0f766e;
 }
 
-.matchup-court__step--neutral,
 .matchup-indicator--neutral {
   --matchup-outcome: #64748b;
 }
 
-.matchup-court__step--negative,
 .matchup-indicator--negative {
   --matchup-outcome: #c2410c;
 }
@@ -489,52 +487,98 @@
   overflow-wrap: anywhere;
 }
 
-.matchup-court__steps {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+/*
+ * The phase bar: six columns, one for each rotation of the team (the first is its start), each with
+ * the two phases of that rotation, S and R. It always fits the width it is given: no sideways scroll.
+ */
+.matchup-phasebar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  min-width: 0;
 }
 
-.matchup-court__step {
-  min-width: 1.9rem;
-  min-height: 1.9rem;
-  padding: 0;
-  border: 2px solid var(--matchup-level-edge, var(--matchup-outcome));
-  border-radius: 6px;
-  /* The colour of the phase, as on the wheel: darker the farther it is from the reference. */
-  background: var(--matchup-level-fill, var(--surface-0));
-  color: var(--matchup-level-ink, var(--color-text-primary));
+.matchup-phasebar__column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.2rem 0.15rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+/* The column of the phase on the court. */
+.matchup-phasebar__column.is-selected {
+  border-color: var(--border-strong, #94a3b8);
+  background: var(--surface-1, rgba(148, 163, 184, 0.16));
+}
+
+.matchup-phasebar__rotation {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.matchup-phasebar__column.is-selected .matchup-phasebar__rotation {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.matchup-phasebar__buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.15rem;
+}
+
+.matchup-phasebar__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0;
+  border: 2px solid var(--matchup-level-edge, #475569);
+  border-radius: 6px;
+  /* The colour of the phase, as on the wheel. */
+  background: var(--matchup-level-fill, var(--surface-0));
+  color: var(--matchup-level-ink, var(--color-text-primary));
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.matchup-court__step--low {
+.matchup-phasebar__button--low {
   border-style: dashed;
 }
 
 /* The phase on the court: the same dark green outline as its polygon on the wheel, on a light casing. */
-.matchup-court__step.is-selected {
+.matchup-phasebar__button.is-selected {
   outline: 3px solid var(--matchup-phase-outline);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px #fff;
+  position: relative;
+  z-index: 1;
 }
 
-.matchup-court__step.is-selected:focus-visible {
+.matchup-phasebar__button.is-selected:focus-visible {
   outline-width: 4px;
 }
 
 .matchup-court__drawing svg {
-  max-width: 440px;
+  max-width: 640px;
 }
 
 .matchup-indicator {
   padding: 0.5rem 0.7rem;
-  border-left: 6px solid var(--matchup-outcome);
+  /* The colour of the phase, as on the wheel. */
+  border-left: 6px solid var(--matchup-level-fill, var(--matchup-outcome));
   border-radius: 6px;
   background: var(--slate-100);
 }
@@ -827,6 +871,27 @@
   .matchup-wheel__starts {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* The six columns stay on one line down to 360 px: the letter above its sign, taller for the finger. */
+  .matchup-phasebar {
+    gap: 0.15rem;
+  }
+
+  .matchup-phasebar__column {
+    padding: 0.15rem 0.1rem 0.2rem;
+  }
+
+  .matchup-phasebar__buttons {
+    gap: 0.1rem;
+  }
+
+  .matchup-phasebar__button {
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 2.6rem;
+    border-width: 1.5px;
+    font-size: var(--font-size-xs);
+  }
 }
 
 /* A phone held sideways: short screen, keep the drawings inside it. */
@@ -849,12 +914,12 @@
   }
 }
 
-/* Side by side with the wheel, the court is kept inside the screen height so both are seen together. */
+/*
+ * Side by side with the wheel, the court fills its column as on a tablet (up to the 440 px of the
+ * base rule). No height limit: the wheel card beside it is already taller than a laptop window.
+ */
 @media (min-width: 901px) {
   .matchup__stage .matchup-court__drawing svg {
-    width: auto;
-    max-width: 100%;
-    max-height: calc(100vh - 14rem);
     margin: 0 auto;
   }
 }
@@ -1202,38 +1267,18 @@
 }
 
 /*
- * A desktop: wheel, court and a third column with the summary and the lineup, so the whole first
- * view is on one screen. The drawings are kept inside the height of the window.
+ * Row 1: the wheel and the court of the phase, each as wide as its column. Row 2: the summary and
+ * the lineup to write down.
  */
-@media (min-width: 1200px) {
+@media (min-width: 901px) {
+  /* The two cards of a row end on the same line. */
   .matchup__stage {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 0.95fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .matchup__stage > .matchup-wheel,
-  .matchup__stage > .matchup-court {
-    grid-row: 1 / span 2;
-  }
-
-  .matchup__stage > .matchup-summary {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .matchup__stage > .matchup-lineup {
-    grid-column: 3;
-    grid-row: 2;
+    align-items: stretch;
   }
 
   .matchup__stage .matchup-wheel__drawing svg {
-    max-width: min(420px, calc(100vh - 33rem));
-    min-width: 280px;
+    max-width: min(100%, 560px);
     margin: 0 auto;
-  }
-
-  .matchup__stage .matchup-court__drawing svg {
-    max-height: max(280px, calc(100vh - 33.5rem));
   }
 }
 

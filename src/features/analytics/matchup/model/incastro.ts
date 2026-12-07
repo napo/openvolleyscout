@@ -98,11 +98,19 @@ export type PhaseOutcome = 'positive' | 'neutral' | 'negative';
 
 /**
  * Steps of colour intensity on each side of the reference, as multiples of params.outcomeThreshold:
- * a phase is level 1 (slightly good / slightly bad) beyond 1x the threshold, level 2 beyond 2x and
- * level 3 (very good / very bad) beyond 3.5x. With the default threshold of 3 rallies out of 100
- * the steps are at 3, 6 and 10.5 rallies out of 100 from the reference.
+ * a phase is level 1 (slightly good / slightly bad) beyond 1x the threshold, level 2 beyond 2.5x
+ * and level 3 (very good / very bad) beyond 5x. With the default threshold of 3 rallies out of 100
+ * the steps are at 3, 7.5 and 15 rallies out of 100 from the reference.
+ *
+ * The first step must stay 1: it is the threshold that makes a phase positive or negative. The
+ * other two are tuned on one real match (the Stuttgart sample of the tests), where the phases of
+ * the 72 possible starts are, in absolute distance from the reference, 3.6 at the first quarter,
+ * 7.9 at the middle and 14.2 at the third quarter. With the earlier steps (2x and 3.5x, that is 6
+ * and 10.5) about five phases out of twelve reached the strongest colour, which then said
+ * nothing; with these, each of the four bands (even, a little, clearly, much) holds about a
+ * quarter of the phases, and the strongest colour is left to about three phases out of twelve.
  */
-export const OUTCOME_LEVEL_STEPS = [1, 2, 3.5] as const;
+export const OUTCOME_LEVEL_STEPS = [1, 2.5, 5] as const;
 
 /** 0 = neutral, 1..3 = how far from the reference (OUTCOME_LEVEL_STEPS). */
 export type OutcomeIntensity = 0 | 1 | 2 | 3;

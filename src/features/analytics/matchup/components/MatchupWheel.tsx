@@ -4,7 +4,7 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, 
 import type { MatchupAnalysis } from '../model/incastro';
 import { MATCHUP_LEVEL_SCALE, aStartAfterTurn, angleToStep, phaseOfWheelHalf, pointAngle, renderWheelSvg, wheelAlignedDegrees, type WheelHalf } from '../model/svg';
 import { ROTATION_INDEXES, type RotationIndex, type TeamId } from '../model/types';
-import { LEVEL_SIGNS, levelLabel, levelStyleVars } from './level-style';
+import { LEVEL_SIGNS, levelLabel, levelStyleVars, useLevelPalette } from './level-style';
 import type { MatchupText } from './matchup-text';
 
 interface MatchupWheelProps {
@@ -69,7 +69,9 @@ function sliceOf(target: EventTarget | null): { team: TeamId; rotation: Rotation
 /**
  * The wheel of the matchup: the outer hexagon is the other team, the inner one is the team that
  * chooses its start. Every half slice of the inner hexagon lies under the half slice of the outer
- * one it plays against (the 12 sectors are the 12 phases of the set). A tap on a slice makes that rotation the start of its team; the inner
+ * one it plays against: the 12 strips are the 12 phases of the set, each with the rotation of the
+ * two teams and a letter that says whether the team serves or receives. The starting block (the
+ * first phase) has a yellow outline. A tap on a slice makes that rotation the start of its team; the inner
  * hexagon can also be dragged (mouse or finger) and snaps every 60 degrees. The two lists and the
  * two turn buttons do the same from the keyboard.
  */
@@ -93,6 +95,8 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
   const timerRef = useRef<number | null>(null);
   const aName = text.teamName('A');
   const bName = text.teamName('B');
+  // The colours are those of the evaluation scale: the drawing is built again when the accessibility palette changes.
+  const palette = useLevelPalette();
 
   const svg = useMemo(() => renderWheelSvg({
     analysis,
@@ -103,13 +107,15 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
     labels: {
       teamNames: { A: aName, B: bName },
       rotations: ROTATION_INDEXES.map((rotation) => text.rotationOf(rotation)),
-      cp: t('matchupWheelTagReceive'),
-      bp: t('matchupWheelTagServe'),
+      cp: t('matchupTagReceiveLetter'),
+      bp: t('matchupTagServeLetter'),
+      phaseTitles: analysis.phases.map((entry) => `${phaseTitle(entry.titleParams, text)} - ${levelLabel(entry.level, text, true)}`),
       center: text.formatNumber(analysis.winProbA * 100, 0),
       centerCaption: t('matchupWheelCenterCaption'),
       title: t('matchupWheelDescription', { aName, bName }),
     },
-  }), [analysis, selectedPhase, aStart, bStart, dragDegrees, settleDegrees, text, t, aName, bName]);
+  // `palette` is not read in the memo: the colours come from the scale module, which follows the same choice.
+  }), [analysis, selectedPhase, aStart, bStart, dragDegrees, settleDegrees, text, t, aName, bName, palette]);
 
   const stopSettling = () => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
@@ -281,6 +287,9 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
           <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--phase" aria-hidden="true" />{t('matchupLegendPhase')}</li>
         </ul>
         <p className="matchup-wheel__facing">{t('matchupWheelFacingHelp', { aName, bName })}</p>
+        <p className="matchup-wheel__facing" data-wheel-tags="true">
+          {t('matchupWheelTagsHelp', { aName, serveLetter: t('matchupTagServeLetter'), receiveLetter: t('matchupTagReceiveLetter') })}
+        </p>
         <div className="matchup-legend" data-level-legend="true">
           <p className="matchup-legend__title">{t('matchupLegendScaleTitle', { aName })}</p>
           <div className="matchup-legend__scale">

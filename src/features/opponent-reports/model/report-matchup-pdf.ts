@@ -139,8 +139,8 @@ export function buildMatchupReportPages(selection: MatchupReportSelection, datas
       selectedPhase: 0,
       labels: {
         rotations: ROTATION_INDEXES.map((rotation) => text.rotationOf(rotation)),
-        cp: t('matchupWheelTagReceive'),
-        bp: t('matchupWheelTagServe'),
+        cp: t('matchupTagReceiveLetter'),
+        bp: t('matchupTagServeLetter'),
         center: text.formatNumber(analysis.winProbA * 100, 0),
         centerCaption: t('matchupWheelCenterCaption'),
         title: t('matchupWheelDescription', { aName: names.A, bName: names.B }),

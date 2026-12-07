@@ -10,12 +10,16 @@ interface MatchupSummaryCardProps {
   onShowRecommended?: (start: RotationIndex) => void;
 }
 
-/** "Why this start": the start, how often it wins the set, the main reason and the best other choice, in at most three lines. */
+/**
+ * "Why this start": the start, how often it wins the set, the main reason and the best other
+ * choice, in at most three lines. When the starts are worth the same the summary suggests no start
+ * (summary.recommendedStart is null): there is no button to go back to one.
+ */
 export function MatchupSummaryCard({ summary, text, onShowRecommended }: MatchupSummaryCardProps) {
   const { t } = text;
   const recommended = summary.recommendedStart;
   return (
-    <section className="matchup-card matchup-summary" aria-label={t('matchupSummaryTitle')} data-matchup-summary="true">
+    <section className="matchup-card matchup-summary" aria-label={t('matchupSummaryTitle')} data-matchup-summary="true" data-summary-equivalent={summary.equivalent ? 'true' : undefined}>
       <h3 className="matchup-card__title">{t('matchupSummaryTitle')}</h3>
       <ol className="matchup-summary__lines">
         {summary.lines.map((line, index) => (

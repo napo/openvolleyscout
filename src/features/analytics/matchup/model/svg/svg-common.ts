@@ -11,6 +11,7 @@
 // numbers arrive already formatted as strings. Pure module: no React, no browser APIs.
 
 import { PRINT_THEMES, type PrintTheme } from '@src/lib/theme/print-theme';
+import { EVALUATION_COLOR_NEUTRAL, getEvaluationColor, getEvaluationInk, getEvaluationTint } from '@src/domain/touch/evaluation-scale';
 import type { OutcomeIntensity, OutcomeLevel, PhaseOutcome } from '../incastro';
 
 export function escapeXml(value: string): string {
@@ -55,55 +56,47 @@ export function matchupSvgTheme(theme?: Partial<MatchupSvgTheme> | null): Matchu
 }
 
 export interface OutcomeStyle {
-  /** Pale fill of a slice or of a badge: dark text stays readable on it. */
-  fill: string;
-  /** Strong colour of the same meaning, for symbols and borders. */
+  /** Colour of the sign and of the bullets on the paper (the lines of a page): dark enough to read on white. */
   strong: string;
   /** The sign that says the same thing without colour. */
   symbol: 'plus' | 'equal' | 'minus';
 }
 
 /**
- * Colours of the three outcomes, from the point of view of team A. Bluish green against vermilion
- * (Okabe-Ito) stay apart for colour-blind readers and in grey print the sign carries the meaning:
- * plus (positive), equal (neutral), minus (negative).
+ * The sign of each outcome, from the point of view of team A: plus (positive), equal (neutral),
+ * minus (negative), and its colour when it is drawn on the paper. The fills of the phases are not
+ * here: they are the colours of the evaluation scale of the app (outcomeLevelStyle).
  */
 export const MATCHUP_OUTCOME_STYLES: Readonly<Record<PhaseOutcome, OutcomeStyle>> = {
-  positive: { fill: '#a6dccb', strong: '#00664b', symbol: 'plus' },
-  neutral: { fill: '#eceef1', strong: '#475569', symbol: 'equal' },
-  negative: { fill: '#f6b48d', strong: '#9a3f00', symbol: 'minus' },
+  positive: { strong: '#00664b', symbol: 'plus' },
+  neutral: { strong: '#475569', symbol: 'equal' },
+  negative: { strong: '#9a3f00', symbol: 'minus' },
 };
 
 /** The colours of one step of intensity. */
 export interface OutcomeLevelStyle {
-  /** Fill of a half-slice, of a badge or of a chip. */
+  /** Fill of a half-slice, of a badge or of a button. */
   fill: string;
-  /** Text on that fill (dark on the light and medium steps, white on the dark one). */
+  /** Text on that fill: the ink of the evaluation scale, or the better of dark and white when that one reads badly. */
   ink: string;
-  /** The sign (plus / equal / minus) on that fill. */
+  /** The sign (plus / equal / minus) on that fill: the same colour as the text. */
   sign: string;
-  /** Border around the fill when it stands alone (a chip, a legend swatch). */
+  /** Border around the fill when it stands alone (a button, a legend swatch). */
   edge: string;
   /** True for a value that rests on few rallies: the border is dashed (and the fill is the pale one). */
   dashed: boolean;
 }
 
-const DARK_INK = '#111827';
+const DARK_INK = '#111111';
 const LIGHT_INK = '#ffffff';
 /** Border of the pale fills of a value with little data. */
 export const MATCHUP_LOW_DATA_EDGE = '#475569';
 /** How much paper is mixed into the fill of a value with little data. */
 const LOW_DATA_PALE = 0.55;
-
-/**
- * Fills of the three steps of intensity on each side (index 0 = level 1, slightly good or bad;
- * index 2 = level 3, very good or bad). Same hues as MATCHUP_OUTCOME_STYLES: the lightness alone
- * grows, so the scale also reads in grey print. Plain values: the PDF renderers use them too.
- */
-export const MATCHUP_LEVEL_FILLS: Readonly<Record<'positive' | 'negative', readonly [string, string, string]>> = {
-  positive: ['#c9ecdd', '#6fc4a6', '#00664b'],
-  negative: ['#fbdcc6', '#f1a06c', '#9a3f00'],
-};
+/** How much of the colour of "-" is left in the fill of the first negative step (the rest is white). */
+export const MATCHUP_NEGATIVE_TINT_STRENGTH = 0.4;
+/** Smallest contrast between a fill and the text on it (WCAG AA for normal text). */
+export const MATCHUP_MIN_INK_CONTRAST = 4.5;
 
 const channelsOf = (hex: string): [number, number, number] | null => {
   const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
@@ -111,6 +104,13 @@ const channelsOf = (hex: string): [number, number, number] | null => {
   const value = parseInt(match[1], 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 };
+
+/** A CSS colour written as "rgb(r, g, b)" brought to "#rrggbb"; any other form is returned as it is. */
+export function rgbToHex(color: string): string {
+  const match = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(color.trim());
+  if (!match) return color;
+  return `#${match.slice(1, 4).map((channel) => Math.min(255, Number(channel)).toString(16).padStart(2, '0')).join('')}`;
+}
 
 /** A colour between two "#rrggbb" colours: `amount` 0 = the first, 1 = the second. A colour in another form is returned as it is. */
 export function mixHex(from: string, to: string, amount: number): string {
@@ -141,21 +141,82 @@ export function hexContrast(a: string, b: string): number {
 const clampIntensity = (level: number): OutcomeIntensity => (level >= 3 ? 3 : level >= 2 ? 2 : level >= 1 ? 1 : 0);
 
 /**
- * The colours of a phase for its tone, its intensity and the reliability of its data. A value with
- * little data keeps its hue but is mixed with the paper (pale) and asks for a dashed border. The
- * ink is always the one that reads best on the fill, so the same style works on a white sheet and
- * in the dark theme of the app.
+ * The evaluation of the app whose colour paints a step. The scale is the one of the serve, the
+ * only one where "/" is a good result: positive 3 / 2 / 1 are "#" (green), "/" (light green) and
+ * "+" (lime); negative 2 and 3 are "-" (orange) and "=" (red); negative 1 is a light tint of "-".
+ */
+const POSITIVE_EVALUATIONS = ['+', '/', '#'] as const;
+const NEGATIVE_EVALUATIONS = ['-', '-', '='] as const;
+
+const SCALE_EVALUATIONS = ['#', '/', '+', '!', '-', '='] as const;
+
+const isGrey = (hex: string): boolean => {
+  const channels = channelsOf(hex);
+  return channels !== null && channels[0] === channels[1] && channels[1] === channels[2];
+};
+
+/** True when the palette active now has no hue at all (the grey one): lightness is then the only cue. */
+function paletteIsGreyOnly(): boolean {
+  return SCALE_EVALUATIONS.every((evaluation) => isGrey(getEvaluationColor('serve', evaluation)));
+}
+
+/**
+ * The fill of a step and the ink the evaluation scale pairs with it, read from the palette that is
+ * active NOW (default, colour-blind or grey, chosen in the accessibility panel): a drawing built
+ * after the palette changes takes the new colours, a standalone file keeps the ones of its build.
+ * The neutral step is the grey of a touch with no evaluation: yellow is left to the start outline.
+ *
+ * In the grey palette lightness is the only cue, so the seven steps must go from dark (worst) to
+ * light (best) without a break: there the neutral step takes the middle place of the scale (the
+ * grey of "!") and the first negative step a grey half way between it and the grey of "-".
+ */
+function scaleColorsOf(tone: PhaseOutcome, intensity: OutcomeIntensity): { fill: string; ink: string } {
+  const greyOnly = paletteIsGreyOnly();
+  if (tone === 'neutral') {
+    return greyOnly
+      ? { fill: getEvaluationColor('serve', '!'), ink: getEvaluationInk('serve', '!') }
+      : { fill: EVALUATION_COLOR_NEUTRAL, ink: getEvaluationInk(null, null) };
+  }
+  const step = Math.max(1, intensity) - 1;
+  if (tone === 'positive') {
+    const evaluation = POSITIVE_EVALUATIONS[step];
+    return { fill: getEvaluationColor('serve', evaluation), ink: getEvaluationInk('serve', evaluation) };
+  }
+  const evaluation = NEGATIVE_EVALUATIONS[step];
+  const ink = getEvaluationInk('serve', evaluation);
+  if (step === 0) {
+    return greyOnly
+      ? { fill: mixHex(getEvaluationColor('serve', '!'), getEvaluationColor('serve', evaluation), 0.5), ink }
+      : { fill: rgbToHex(getEvaluationTint('serve', evaluation, MATCHUP_NEGATIVE_TINT_STRENGTH)), ink };
+  }
+  return { fill: getEvaluationColor('serve', evaluation), ink };
+}
+
+/** The solid fill of a step of the scale in the palette active now (no paling for little data). */
+export function matchupLevelFill(tone: PhaseOutcome, level: number): string {
+  return scaleColorsOf(tone, clampIntensity(level)).fill;
+}
+
+/**
+ * The colours of a phase for its tone, its intensity and the reliability of its data: the colours
+ * of the evaluation scale of the app (see scaleColorsOf). A value with little data keeps its hue
+ * but is mixed with the paper (pale) and asks for a dashed border. The text takes the ink of the
+ * scale when it reads well on the fill (contrast of 4.5 at least); otherwise the better of dark
+ * and white. With the palettes of today that happens on the red of "=" and on the dark orange of
+ * the colour-blind palette, where the white of the scale stays below 4.5 and dark is used.
  */
 export function outcomeLevelStyle(level: Pick<OutcomeLevel, 'tone'> & Partial<OutcomeLevel>, paper = '#ffffff'): OutcomeLevelStyle {
-  const base = MATCHUP_OUTCOME_STYLES[level.tone] ?? MATCHUP_OUTCOME_STYLES.neutral;
-  const intensity = level.tone === 'neutral' ? 0 : Math.max(1, clampIntensity(level.level ?? 1));
-  const solid = level.tone === 'neutral' ? base.fill : MATCHUP_LEVEL_FILLS[level.tone][intensity - 1];
+  const tone: PhaseOutcome = level.tone === 'positive' || level.tone === 'negative' ? level.tone : 'neutral';
+  const scale = scaleColorsOf(tone, tone === 'neutral' ? 0 : clampIntensity(level.level ?? 1));
   const dashed = level.lowReliability === true;
-  const fill = dashed ? mixHex(solid, channelsOf(paper) ? paper : '#ffffff', LOW_DATA_PALE) : solid;
-  const ink = hexContrast(fill, DARK_INK) >= hexContrast(fill, LIGHT_INK) ? DARK_INK : LIGHT_INK;
-  // The strong colour of the tone reads on the light fills only; elsewhere the sign takes the ink.
-  const sign = hexContrast(fill, base.strong) >= 4.5 ? base.strong : ink;
-  return { fill, ink, sign, edge: dashed ? MATCHUP_LOW_DATA_EDGE : base.strong, dashed };
+  const fill = dashed ? mixHex(scale.fill, channelsOf(paper) ? paper : '#ffffff', LOW_DATA_PALE) : scale.fill;
+  let ink = scale.ink;
+  if (hexContrast(fill, ink) < MATCHUP_MIN_INK_CONTRAST) {
+    ink = hexContrast(fill, DARK_INK) >= hexContrast(fill, LIGHT_INK) ? DARK_INK : LIGHT_INK;
+  }
+  // A darker shade of the fill (a lighter one on the black of the grey palette): it also closes the white and the pale fills on a white sheet.
+  const edge = dashed ? MATCHUP_LOW_DATA_EDGE : mixHex(fill, hexLuminance(fill) < 0.1 ? '#ffffff' : '#000000', 0.4);
+  return { fill, ink, sign: ink, edge, dashed };
 }
 
 /** The seven steps of the scale, from very bad to very good: for a legend. */
@@ -280,7 +341,7 @@ export function placeFragment(fragment: SvgFragment, x: number, y: number, width
 
 /** Default colours of the two teams: A (the team that chooses its start) and B (the other team). */
 export const MATCHUP_TEAM_COLORS = { A: '#1d4ed8', B: '#a21caf' } as const;
-/** The contour of the start slice: yellow, never used for a team. */
+/** The contour of the starting block (the first phase of the set): yellow, never used for a team nor for a step of the scale. */
 export const MATCHUP_START_COLOR = '#facc15';
 
 /**
