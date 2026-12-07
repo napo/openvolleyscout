@@ -62,7 +62,7 @@ export const COURT_LAYOUT = {
   courtWidth: 270,
   halfHeight: 270,
   /** Header of a team (name, action, notes) plus the strip where the server stands. */
-  headerHeight: 36,
+  headerHeight: 38,
   serviceDepth: 44,
   titleHeight: 24,
   dotRadius: 15.5,
@@ -299,7 +299,7 @@ function headerMarkup(
   const tagWidth = rotation ? Math.max(32, estimateTextWidth(rotation, 16, true) + 12) : 0;
   const fittedName = fitText(name, courtWidth - actionWidth - tagWidth - (tagWidth ? 14 : 8), 14, true);
   const parts: string[] = [
-    textEl(left, top + 12, fittedName, { size: 14, fill: theme.ink, bold: true, attrs: `data-team-name="${side.team}"` }),
+    textEl(left, top + 17, fittedName, { size: 14, fill: theme.ink, bold: true, attrs: `data-team-name="${side.team}"` }),
   ];
   if (rotation) {
     // The rotation (the position of the setter) as a small box in the colour of the team, after its name.
@@ -308,20 +308,20 @@ function headerMarkup(
     const tipAttrs = tip ? ` aria-label="${escapeXml(tip)}"` : '';
     parts.push(
       `<g data-rotation-tag="${side.team}"${tipAttrs}>${tip ? `<title>${escapeXml(tip)}</title>` : ''}`
-      + `<rect x="${num(tagX)}" y="${num(top - 5)}" width="${num(tagWidth)}" height="22" rx="6" ${teamFillAttrs(side.team)}/>`
-      + textEl(tagX + tagWidth / 2, top + 11.5, rotation, { size: 16, fill: '#ffffff', anchor: 'middle', bold: true })
+      + `<rect x="${num(tagX)}" y="${num(top)}" width="${num(tagWidth)}" height="22" rx="6" ${teamFillAttrs(side.team)}/>`
+      + textEl(tagX + tagWidth / 2, top + 16.5, rotation, { size: 16, fill: '#ffffff', anchor: 'middle', bold: true })
       + '</g>',
     );
   }
   if (action) {
-    parts.push(textEl(left + courtWidth, top + 12, fitText(action, courtWidth * 0.45, 12), { size: 12, fill: theme.muted, anchor: 'end', attrs: `data-team-action="${side.team}"` }));
+    parts.push(textEl(left + courtWidth, top + 17, fitText(action, courtWidth * 0.45, 12), { size: 12, fill: theme.muted, anchor: 'end', attrs: `data-team-action="${side.team}"` }));
   }
   const notes: string[] = [];
   if (side.setterInFront && labels.setterFront) notes.push(labels.setterFront);
   const backRow = placed.filter((player) => player.isBackRowAttacker).map((player) => player.jersey).filter(Boolean);
   if (backRow.length > 0 && labels.backRowAttack) notes.push(labels.backRowAttack.replace('{{jerseys}}', backRow.join(', ')));
   if (notes.length > 0) {
-    parts.push(textEl(left, top + 31, fitText(notes.join(' · '), courtWidth, 11), { size: 11, fill: theme.text, attrs: `data-team-notes="${side.team}"` }));
+    parts.push(textEl(left, top + 34, fitText(notes.join(' · '), courtWidth, 11), { size: 11, fill: theme.text, attrs: `data-team-notes="${side.team}"` }));
   }
   return parts.join('');
 }
