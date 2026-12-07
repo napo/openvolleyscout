@@ -38,6 +38,7 @@ import {
   outcomeSymbol,
   teamStrokeAttrs,
   textEl,
+  wrapText,
   type MatchupSvgTheme,
   type SvgFragment,
 } from './svg-common';
@@ -342,17 +343,21 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
 
   const teamNameNodes: string[] = [];
   if (labels.teamNames) {
-    const nameSize = 10 * unit;
-    const room = size / 2 - geometry.bOuter * COS_30 + 70 * unit;
+    // The top corners are free: a name takes up to two lines there, the second one cut short when it is still too long.
+    const nameSize = 9 * unit;
+    const room = size / 2 - geometry.bOuter / 2 - 10 * unit;
     for (const team of ['B', 'A'] as const) {
       const left = team === 'B';
       const x = left ? 6 * unit : size - 6 * unit;
-      const text = fitText(labels.teamNames[team], room, nameSize, true);
-      const width = estimateTextWidth(text, nameSize, true);
-      const lineFrom = left ? x : x - width - 18 * unit;
+      const lines = wrapText(labels.teamNames[team], room - 16 * unit, nameSize, true);
+      const shown = lines.length > 2 ? [lines[0], fitText(lines.slice(1).join(' '), room - 16 * unit, nameSize, true)] : lines;
+      const widest = Math.max(...shown.map((line) => estimateTextWidth(line, nameSize, true)));
+      const lineFrom = left ? x : x - widest - 16 * unit;
       teamNameNodes.push(
-        `<line data-team-key="${team}" pointer-events="none" x1="${num(lineFrom)}" y1="${num(14 * unit)}" x2="${num(lineFrom + 12 * unit)}" y2="${num(14 * unit)}" ${teamStrokeAttrs(team, 3.2 * unit)} stroke-linecap="round"/>`,
-        textEl(left ? x + 16 * unit : x, 17.5 * unit, text, { size: nameSize, fill: theme.ink, anchor: left ? 'start' : 'end', bold: true, attrs: `data-team-name="${team}"` }),
+        `<line data-team-key="${team}" pointer-events="none" x1="${num(lineFrom)}" y1="${num(12 * unit)}" x2="${num(lineFrom + 11 * unit)}" y2="${num(12 * unit)}" ${teamStrokeAttrs(team, 3.2 * unit)} stroke-linecap="round"/>`,
+        ...shown.map((line, index) => textEl(left ? x + 15 * unit : x, (15 + index * 11) * unit, line, {
+          size: nameSize, fill: theme.ink, anchor: left ? 'start' : 'end', bold: true, attrs: index === 0 ? `data-team-name="${team}"` : `data-team-name-line="${team}"`,
+        })),
       );
     }
   }

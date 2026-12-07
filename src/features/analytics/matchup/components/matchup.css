@@ -791,3 +791,13 @@
     display: none;
   }
 }
+
+/* Side by side with the wheel, the court is kept inside the screen height so both are seen together. */
+@media (min-width: 901px) {
+  .matchup__stage .matchup-court__drawing svg {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 14rem);
+    margin: 0 auto;
+  }
+}
