@@ -2,12 +2,14 @@ import { matchupUiJa } from './matchup-ui-ja';
 import { matchupReportJa } from './matchup-report-ja';
 import { matchupHistoryJa } from './matchup-history-ja';
 import { matchupDesignJa } from './matchup-design-ja';
+import { matchupStudyJa } from './matchup-study-ja';
 
 export const ja = {
   ...matchupUiJa,
   ...matchupReportJa,
   ...matchupHistoryJa,
   ...matchupDesignJa,
+  ...matchupStudyJa,
   videoPlaylistLocalInstructions: ".ovspファイルを送信し、受信者が試合の元動画も持っていることを確認してください。プレーを見るには、{{url}}を開いてプレイリストを読み込み、必要な動画を選択するかドラッグしてください。",
   videoPlaylistLocalTitle: "試合動画を選択",
   videoPlaylistLocalPrompt: "このプレイリストには試合の元動画ファイルも必要です。動画をお持ちの場合は、ここにドラッグするか端末から選択してプレーを確認してください。",

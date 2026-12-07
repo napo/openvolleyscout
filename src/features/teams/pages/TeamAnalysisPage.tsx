@@ -76,12 +76,27 @@ interface TeamNavState {
   tab?: AnalysisTab;
 }
 
+/** The study of the Tactical study page: the team and the matches are chosen there, only these tabs are shown. */
+export interface EmbeddedTeamStudy {
+  matchIds: readonly string[];
+  tabs: readonly AnalysisTab[];
+}
+
 export function TeamAnalysisPage() {
+  const location = useLocation();
+  const { teamId, teamName, matchId, tab } = (location.state ?? {}) as TeamNavState;
+  return <TeamDataStudy teamId={teamId} teamName={teamName} matchId={matchId} tab={tab} />;
+}
+
+interface TeamDataStudyProps extends TeamNavState {
+  embedded?: EmbeddedTeamStudy;
+}
+
+export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: openTab, embedded }: TeamDataStudyProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { teamId, teamName, matchId: openMatchId, tab: openTab } = (location.state ?? {}) as TeamNavState;
-  const autoOpen = useRef(Boolean(openMatchId));
+  const autoOpen = useRef(Boolean(openMatchId) || Boolean(embedded));
+  const embeddedIdsKey = embedded ? embedded.matchIds.join('|') : '';
 
   const trendsEnabled = useIsAnyTrendsFeatureEnabled();
   // Experimental, Italy only: the scoresheet analysis tab, shown when a selected match has a scoresheet.
@@ -169,7 +184,9 @@ export function TeamAnalysisPage() {
         setAllMatches(filtered);
         // Matches without any played set would only dilute the figures: not preselected,
         // unless it is the only match (then there is nothing else to choose).
-        if (openMatchId && filtered.some((p) => p.metadata.id === openMatchId)) {
+        if (embedded) {
+          setSelectedIds(new Set(embedded.matchIds.filter((id) => filtered.some((p) => p.metadata.id === id))));
+        } else if (openMatchId && filtered.some((p) => p.metadata.id === openMatchId)) {
           setSelectedIds(new Set([openMatchId]));
         } else setSelectedIds(new Set(filtered
           .filter((p) => filtered.length === 1 || formatProjectMatchResult(p, { goldenSetLabel: '' }).hasResult)
@@ -222,11 +239,14 @@ export function TeamAnalysisPage() {
   };
 
   useEffect(() => {
-    if (!autoOpen.current || isLoading || !openMatchId || !allMatches.some((p) => p.metadata.id === openMatchId)) return;
+    if (!autoOpen.current || isLoading) return;
+    if (embedded) {
+      if (selectedIds.size === 0) return;
+    } else if (!openMatchId || !allMatches.some((p) => p.metadata.id === openMatchId)) return;
     autoOpen.current = false;
-    void handleAnalyze(openTab ?? 'team-performance');
+    void handleAnalyze(openTab ?? embedded?.tabs[0] ?? 'team-performance');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoading, allMatches]);
+  }, [isLoading, allMatches, selectedIds, embeddedIdsKey]);
 
   const handleBack = () => {
     setPhase('select');
@@ -357,13 +377,15 @@ export function TeamAnalysisPage() {
               {t('selectedMatchesCount', { count: selectedMatches.length })}
             </div>
           </div>
-          <button
-            type="button"
-            className="btn-secondary team-analysis-header__back-btn"
-            onClick={handleBack}
-          >
-            {t('changeMatchSelection', { defaultValue: 'Change selection' })}
-          </button>
+          {embedded ? null : (
+            <button
+              type="button"
+              className="btn-secondary team-analysis-header__back-btn"
+              onClick={handleBack}
+            >
+              {t('changeMatchSelection', { defaultValue: 'Change selection' })}
+            </button>
+          )}
         </div>
       )}
     >
@@ -372,7 +394,7 @@ export function TeamAnalysisPage() {
         disabled={isExportingTab}
         active={activeTab}
         onSelect={setActiveTab}
-        tabs={[
+        tabs={([
           ...(singleMatch ? [{ id: 'report' as const, label: t('matchReport') }] : []),
           { id: 'team-performance', label: t('performanceTeams') },
           { id: 'play-by-play', label: t('pbpTitle') },
@@ -384,7 +406,7 @@ export function TeamAnalysisPage() {
           ...(trendsEnabled ? [{ id: 'trends' as const, label: t('trendsTitle') }] : []),
           { id: 'video-analysis', label: t('videoAnalysis') },
           { id: 'review', label: t('teamReviewTab') },
-        ]}
+        ] as Array<{ id: AnalysisTab; label: string }>).filter((tab) => !embedded || embedded.tabs.includes(tab.id))}
       />
 
       {activeTab !== 'video-analysis' && activeTab !== 'review' && activeTab !== 'referto-analysis' && activeTab !== 'matchup' ? (
@@ -542,6 +564,15 @@ export function TeamAnalysisPage() {
       ) : null}
     </AppPageLayout>
   ) : null;
+
+  if (embedded) {
+    // Inside the Tactical study: no page of its own, the matches are already chosen.
+    return (
+      <CodeTableScopeProvider matches={codeTableScope}>
+        {phase === 'select' ? <LoadingProgressBanner progress={analyzeProgress ?? loadProgress} /> : analysisPhase}
+      </CodeTableScopeProvider>
+    );
+  }
 
   return (
     <main className="app-page-screen">

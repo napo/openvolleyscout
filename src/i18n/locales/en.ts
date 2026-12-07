@@ -2,12 +2,14 @@ import { matchupUiEn } from './matchup-ui-en';
 import { matchupReportEn } from './matchup-report-en';
 import { matchupHistoryEn } from './matchup-history-en';
 import { matchupDesignEn } from './matchup-design-en';
+import { matchupStudyEn } from './matchup-study-en';
 
 export const en = {
   ...matchupUiEn,
   ...matchupReportEn,
   ...matchupHistoryEn,
   ...matchupDesignEn,
+  ...matchupStudyEn,
   settingsTabDisplay: "Display",
   settingsTabPrint: "Reports and exports",
   efficiencySettingsTitle: 'Efficiency rules',

@@ -2,12 +2,14 @@ import { matchupUiRo } from './matchup-ui-ro';
 import { matchupReportRo } from './matchup-report-ro';
 import { matchupHistoryRo } from './matchup-history-ro';
 import { matchupDesignRo } from './matchup-design-ro';
+import { matchupStudyRo } from './matchup-study-ro';
 
 export const ro = {
   ...matchupUiRo,
   ...matchupReportRo,
   ...matchupHistoryRo,
   ...matchupDesignRo,
+  ...matchupStudyRo,
   videoPlaylistLocalInstructions: 'Trimite fișierul .ovsp și asigură-te că destinatarul are și videoclipul original al meciului. Pentru a vedea acțiunile: accesează {{url}}, încarcă lista de redare, apoi alege sau trage videoclipul necesar.',
   videoPlaylistLocalTitle: 'Selectează videoclipul meciului',
   videoPlaylistLocalPrompt: 'Această listă de redare necesită și fișierul video original al meciului. Dacă îl ai, trage-l aici sau selectează-l de pe dispozitiv pentru a vedea acțiunile.',

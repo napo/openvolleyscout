@@ -9,7 +9,7 @@ const primaryNavItems = [
   { path: '/match', labelKey: 'match' },
   { path: '/scouting', labelKey: 'scouting' },
   { path: '/systems', labelKey: 'systems' },
-  { path: '/opponent-reports', labelKey: 'opponentReports' },
+  { path: '/tactical-study', labelKey: 'tacticalStudy' },
   { path: '/load-data', labelKey: 'loadData' },
 ] as const;
 
@@ -133,7 +133,7 @@ export function AppNavigation({ compact = false }: { compact?: boolean }) {
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={({ isActive }) => `app-header__link${isActive ? ' is-active' : ''}`}
+                className={({ isActive }) => `app-header__link${isActive || (item.path === '/tactical-study' && location.pathname.startsWith('/opponent-reports')) ? ' is-active' : ''}`}
               >
                 {t(item.labelKey)}
               </NavLink>

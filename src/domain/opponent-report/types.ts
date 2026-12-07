@@ -428,6 +428,8 @@ export interface OpponentReport {
   id: string;
   title: string;
   opponent: OpponentReportTeamRef;
+  /** Made by the Matchup tab of the Tactical study: only the Matchup, no booklet yet. Cleared when the coach turns it into a full report. */
+  matchupOnly?: boolean;
   /** The team that will face the opponent: drives the "similar to us" index. */
   ownTeam?: OpponentReportTeamRef;
   /** Match ids included in the analysis, chosen by the user. */

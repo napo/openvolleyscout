@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Texts of the Tactical study page (team and matches chosen once, three tabs) and of the report list entries.
+
+export const matchupStudyEn = {
+  tacticalStudy: "Tactical study",
+  tacticalStudyDescription: "Choose the team to prepare for and its matches once. The tactical reports, the Matchup and the data study all use that choice.",
+  tacticalStudyTabReports: "Tactical reports",
+  tacticalStudyTabMatchup: "Matchup",
+  tacticalStudyTabData: "Data study",
+  tacticalStudyOpponent: "Team to study",
+  tacticalStudyChoose: "Choose a team",
+  tacticalStudyMatches: "Matches to use",
+  tacticalStudyNoMatches: "Choose at least one match.",
+  tacticalStudyNoTeams: "No matches saved yet.",
+  tacticalStudySummary: "{{team}} · {{count}} matches",
+  tacticalStudyChange: "Change team or matches",
+  tacticalStudyMatchupHelp: "The Matchup uses the matches chosen above for the team to study. Your own team is chosen inside the Matchup.",
+  opponentReportMatchupOnly: "Matchup only",
+  opponentReportMakeFull: "Turn into full report",
+};

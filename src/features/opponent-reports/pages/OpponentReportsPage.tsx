@@ -28,6 +28,32 @@ interface NewReportState {
 /** The archive of opponent reports: create, open, duplicate, delete. */
 export function OpponentReportsPage() {
   const { t, locale } = useTranslation();
+  return (
+    <AppPageLayout
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      className="app-page-card opponent-reports"
+      headerClassName="app-page-card__header"
+      contentClassName="app-page-card__content"
+      header={(
+        <div className="app-page-card__header-copy">
+          <h1 className="app-page-card__title">{t('opponentReports')}</h1>
+          <p className="app-page-card__description">{t('opponentReportsDescription')}</p>
+        </div>
+      )}
+    >
+      <OpponentReportsPanel />
+    </AppPageLayout>
+  );
+}
+
+interface OpponentReportsPanelProps {
+  /** Chosen in the Tactical study: a new report starts on this team and these matches. */
+  study?: { opponent: OpponentReportTeamRef; matchIds: readonly string[] };
+}
+
+/** The list of reports with its toolbar, without the page around it (the Tactical study shows it in a tab). */
+export function OpponentReportsPanel({ study }: OpponentReportsPanelProps = {}) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [reports, setReports] = useState<OpponentReport[] | null>(null);
@@ -54,11 +80,12 @@ export function OpponentReportsPage() {
     });
   };
 
-  const createReport = async (opponent?: OpponentReportTeamRef) => {
+  const createReport = async (opponent?: OpponentReportTeamRef, matchIds?: readonly string[]) => {
     const report = createOpponentReport({
       id: newReportId(),
       title: '',
       opponent: opponent ?? { name: '' },
+      ...(matchIds ? { matchIds: [...matchIds] } : {}),
     });
     await opponentReportRepository.save(report);
     navigate(`/opponent-reports/${report.id}`, { replace: Boolean(opponent), state: { preparing: true } });
@@ -76,6 +103,16 @@ export function OpponentReportsPage() {
     // Runs once per visit: the Teams page passes the opponent in the navigation state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A report that holds the Matchup only opens on the Matchup; the full ones open on the editor.
+  const open = (report: OpponentReport) => navigate(report.matchupOnly ? `/opponent-reports/${report.id}/matchup` : `/opponent-reports/${report.id}`);
+
+  // Turning it into a full report keeps the Matchup choices and opens the editor to prepare the booklet.
+  const makeFull = async (report: OpponentReport) => {
+    const { matchupOnly: _only, ...rest } = report;
+    await opponentReportRepository.save({ ...rest, draftStatus: 'preparing', updatedAt: Date.now() });
+    navigate(`/opponent-reports/${report.id}`, { state: { preparing: true } });
+  };
 
   const duplicate = async (report: OpponentReport) => {
     await opponentReportRepository.save(duplicateOpponentReport(report, newReportId(), t('opponentReportCopyTitle', { title: opponentReportTitle(report) })));
@@ -99,20 +136,9 @@ export function OpponentReportsPage() {
   };
 
   return (
-    <AppPageLayout
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
-      className="app-page-card opponent-reports"
-      headerClassName="app-page-card__header"
-      contentClassName="app-page-card__content"
-      header={(
-        <div className="app-page-card__header-copy">
-          <h1 className="app-page-card__title">{t('opponentReports')}</h1>
-          <p className="app-page-card__description">{t('opponentReportsDescription')}</p>
-        </div>
-      )}
-    >
+    <>
       <div className="opponent-reports__toolbar">
-        <button type="button" className="btn-primary" onClick={() => void createReport()}>
+        <button type="button" className="btn-primary" onClick={() => void createReport(study?.opponent, study?.matchIds)}>
           <ActionIcon name="add" />{t('opponentReportNew')}
         </button>
       </div>
@@ -132,8 +158,9 @@ export function OpponentReportsPage() {
               label: t('tableColTitle'),
               text: (report) => opponentReportTitle(report) || t('opponentReportUntitled'),
               render: (report) => (
-                <button type="button" className="teams-library__name" onClick={() => navigate(`/opponent-reports/${report.id}`)}>
+                <button type="button" className="teams-library__name" onClick={() => open(report)}>
                   {opponentReportTitle(report) || t('opponentReportUntitled')}
+                  {report.matchupOnly ? ` (${t('opponentReportMatchupOnly')})` : ''}
                 </button>
               ),
             },
@@ -167,9 +194,14 @@ export function OpponentReportsPage() {
           )}
           renderActions={(report) => (
             <>
-              <button type="button" className="btn-primary btn-small" onClick={() => navigate(`/opponent-reports/${report.id}`)}>
+              <button type="button" className="btn-primary btn-small" onClick={() => open(report)}>
                 {t('opponentReportEdit')}
               </button>
+              {report.matchupOnly ? (
+                <button type="button" className="btn-secondary btn-small" onClick={() => void makeFull(report)}>
+                  {t('opponentReportMakeFull')}
+                </button>
+              ) : null}
               <button type="button" className="btn-secondary btn-small" onClick={() => void duplicate(report)}>
                 <ActionIcon name="copy" />{t('opponentReportDuplicate')}
               </button>
@@ -180,6 +212,6 @@ export function OpponentReportsPage() {
           )}
         />
       )}
-    </AppPageLayout>
+    </>
   );
 }

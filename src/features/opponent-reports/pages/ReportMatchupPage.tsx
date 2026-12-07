@@ -60,10 +60,11 @@ interface BuiltDataset {
  * ranks the six starts against the usual starts of the opponent and shows the shared panel.
  * Every choice is saved on the report (own team and the optional `matchup` field only).
  */
-export function ReportMatchupPage() {
+export function ReportMatchupPage({ reportId, embedded = false }: { reportId?: string; embedded?: boolean } = {}) {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
-  const { id = '' } = useParams();
+  const params = useParams();
+  const id = reportId ?? params.id ?? '';
   const [report, setReport] = useState<OpponentReport | null>(null);
   const [projects, setProjects] = useState<MatchProject[] | null>(null);
   const [loadProgress, setLoadProgress] = useState<LoadProgressState | null>(null);
@@ -250,7 +251,17 @@ export function ReportMatchupPage() {
       ) : null}
     </div>
   );
-  const layout = (title: string, status: boolean, children: ReactNode) => (
+  const layout = (title: string, status: boolean, children: ReactNode) => embedded ? (
+    <div className="opponent-report" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      {status ? (
+        <p role="status">
+          {t(saveState === 'saving' ? 'opponentReportSaving' : saveState === 'error' ? 'tacticalSaveError' : 'opponentReportSaved')}
+          {saveState === 'error' ? <button type="button" onClick={() => { if (pendingRef.current) persist(pendingRef.current); }}>{t('tacticalRetrySave')}</button> : null}
+        </p>
+      ) : null}
+      {children}
+    </div>
+  ) : (
     <AppPageLayout
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className="app-page-card opponent-report"
@@ -460,7 +471,7 @@ export function ReportMatchupPage() {
             ? t('matchupReportOpponentSummary', { team: nameB, matches: text.count('matches', opponentMatches.length) })
             : t('matchupReportOpponentNoMatches', { team: nameB })}
         </p>
-        <button type="button" className="btn-secondary btn-small" onClick={() => backToReport(true)}>{t('matchupReportChangeOpponentMatches')}</button>
+        {embedded ? null : <button type="button" className="btn-secondary btn-small" onClick={() => backToReport(true)}>{t('matchupReportChangeOpponentMatches')}</button>}
       </div>
     </section>
 
