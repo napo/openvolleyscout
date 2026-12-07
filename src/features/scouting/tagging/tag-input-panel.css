@@ -30,6 +30,16 @@
     touch-action: manipulation;
 }
 
+/* Dark theme: the buttons keep their light grey fill, so their labels stay dark. The theme text
+   colour is near white there and could not be read. */
+:root[data-theme='dark'] .tag-input button {
+    color: #0f172a;
+}
+
+:root[data-theme='dark'] .tag-input button.is-selected {
+    color: #fff;
+}
+
 .tag-input button:disabled {
     cursor: default;
     opacity: 0.35;
