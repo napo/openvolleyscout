@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.66.0 - 2026-12-07
+
+### Added
+- Matchup, a new way to compare the rotations of two teams. Two hexagons show your team inside and the opponent outside; turn the inner one (tap a slice, drag it, or use the two turn buttons) to see how each starting rotation meets theirs. Each half of a slice is coloured by how well your team does in that phase, and next to the hexagons a court shows who is where, with arrows to move through the 12 phases. A short diagnosis names strong and weak rotations, the most dangerous servers and the start we suggest, in plain words. You can add requests such as "keep this server away from our weak reception rotation" and see how each starting rotation answers them.
+- Tactical reports: a "Matchup" button next to "Create draft" (and in an open report) opens the Matchup built on the history of the matches chosen for the report. You choose your own team, its matches and who serves first, and the page ranks your six starts against the starts the opponent usually uses.
+- Analysis, new "Matchup" tab: it uses only the sets already completed in the match, tells you who serves first in the next set, guesses that the opponent repeats its last start (and warns when it has already changed), and points out runs of points lost on one server, with requests you can accept to avoid them.
+- Data study, single match: a read-only card "Starts, set by set" shows what each team started with in every set, with a hint when another start may have worked better. It is a hypothesis, not a verdict.
+
+### Fixed
+- Dark theme: the labels on the grey buttons of the Tag input (players, skills, substitutions, points) are now dark and easy to read.
+
 ## 0.65.1 - 2026-12-05
 
 ### Fixed
