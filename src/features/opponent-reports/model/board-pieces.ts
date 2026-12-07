@@ -10,6 +10,7 @@ import { rotateSvgMarkup } from '@src/lib/utils/chart-rotation';
 import {
   normalizeOpponentReportSheets,
   type OpponentReport,
+  type OpponentReportBooklet,
   type OpponentReportDrawing,
   type OpponentReportPieceEdit,
   type OpponentReportSheetId,
@@ -784,11 +785,23 @@ export function setSelectedAttackers(report: OpponentReport, view: ReportView, v
   return { ...report, boardPieceIds: [...kept, ...add.filter((id) => !kept.includes(id))] };
 }
 
+/** Servers drawn on the "How they serve" page: the coach's choice, else the six main ones (or all, old switch). */
+function chartedServers(report: OpponentReport, view: ReportView): string[] {
+  const drawable = view.serve.servers.filter((server) => server.hasDirections).map((server) => server.player.key);
+  const chosen = report.booklet?.serveChartKeys;
+  if (chosen) return drawable.filter((key) => chosen.includes(key));
+  return report.booklet?.includeServeReserves ? drawable : drawable.slice(0, 6);
+}
+const isChartedServePiece = (view: ReportView, pieceId: string) =>
+  pieceId.startsWith('serve:') && view.serve.servers.some((server) => server.hasDirections && servePieceId(server.player.key) === pieceId);
+
 export function isPieceOnBoard(
   report: OpponentReport,
   view: ReportView,
   pieceId: string,
 ): boolean {
+  // A serve card is printed by the serve choice (serveChartKeys), which the board always keeps in the list.
+  if (isChartedServePiece(view, pieceId)) return chartedServers(report, view).includes(pieceId.slice('serve:'.length));
   return resolveActiveBoardPieceIds(report, view).includes(pieceId);
 }
 
@@ -797,6 +810,14 @@ export function toggleBoardPiece(
   view: ReportView,
   pieceId: string,
 ): OpponentReport {
+  // Ticking a server in the list of sheets is the same choice as in the serve picker: the page prints what that choice says.
+  if (isChartedServePiece(view, pieceId)) {
+    const key = pieceId.slice('serve:'.length);
+    const chosen = new Set(chartedServers(report, view));
+    if (chosen.has(key)) chosen.delete(key); else chosen.add(key);
+    const serveChartKeys = view.serve.servers.map((server) => server.player.key).filter((entry) => chosen.has(entry));
+    return { ...report, booklet: { ...report.booklet, serveChartKeys } as OpponentReportBooklet };
+  }
   const current = resolveActiveBoardPieceIds(report, view);
   const exists = current.includes(pieceId);
   const next = exists
