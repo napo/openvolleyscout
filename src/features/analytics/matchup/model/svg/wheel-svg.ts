@@ -32,9 +32,11 @@ import {
   estimateTextWidth,
   fitText,
   fragmentToSvg,
+  MATCHUP_START_COLOR,
   matchupSvgTheme,
   num,
   outcomeSymbol,
+  teamStrokeAttrs,
   textEl,
   type MatchupSvgTheme,
   type SvgFragment,
@@ -198,6 +200,8 @@ export interface WheelLabels {
   centerCaption?: string;
   /** Accessible name of the drawing. */
   title?: string;
+  /** Names written in the corners, each in the colour of its hexagon. */
+  teamNames?: { A: string; B: string };
 }
 
 export interface WheelSvgInput {
@@ -252,6 +256,8 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
   // Labels and signs are drawn last, above the outline of the selected phase.
   const marks: string[] = [];
   const selectedAnchors: Partial<Record<TeamId, WheelPoint>> = {};
+  const contours: string[] = [];
+  const startOutlines: string[] = [];
 
   for (const ring of rings) {
     const slices: string[] = [];
@@ -299,7 +305,17 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
         marks.push(`<circle data-start-mark="${ring.team}" pointer-events="none" cx="${num(labelPoint.x)}" cy="${num(labelPoint.y + plateHeight / 2 + 4 * unit)}" r="${num(2.4 * unit)}" fill="${theme.ink}"/>`);
       }
       slices.push(`<g data-ring-slice="${ring.team}:${rotation}"${isStart ? ' data-start="true"' : ''}>${parts.join('')}</g>`);
+      if (isStart) {
+        // The start slice: a yellow contour on a dark one, so it shows on every colour and in print.
+        const slicePath = wheelSlicePath(center, ring.outer, ring.inner, centerAngle);
+        startOutlines.push(
+          `<path data-start-outline="${ring.team}" pointer-events="none" d="${slicePath}" fill="none" stroke="${theme.ink}" stroke-width="${num(6.4 * unit)}" stroke-linejoin="round"/>`
+          + `<path data-start-outline-inner="${ring.team}" pointer-events="none" d="${slicePath}" fill="none" stroke="${MATCHUP_START_COLOR}" stroke-width="${num(3.4 * unit)}" stroke-linejoin="round"/>`,
+        );
+      }
     }
+    const hexagon = pathOf([0, 1, 2, 3, 4, 5].map((corner) => polarPoint(center, ring.outer, corner * 60 + 30 + ring.rotation)));
+    contours.push(`<path data-team-contour="${ring.team}" pointer-events="none" d="${hexagon}" fill="none" ${teamStrokeAttrs(ring.team, 3.2 * unit)} stroke-linejoin="round"/>`);
     const rotationAttr = ring.team === 'A' ? ` data-rotation="${num(ring.rotation)}" data-rotation-steps="${wheelRotationSteps(aStart, bStart)}"` : '';
     nodes.push(`<g data-ring="${ring.team}"${rotationAttr}>${slices.join('')}</g>`);
   }
@@ -324,11 +340,31 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
     }));
   }
 
+  const teamNameNodes: string[] = [];
+  if (labels.teamNames) {
+    const nameSize = 10 * unit;
+    const room = size / 2 - geometry.bOuter * COS_30 + 70 * unit;
+    for (const team of ['B', 'A'] as const) {
+      const left = team === 'B';
+      const x = left ? 6 * unit : size - 6 * unit;
+      const text = fitText(labels.teamNames[team], room, nameSize, true);
+      const width = estimateTextWidth(text, nameSize, true);
+      const lineFrom = left ? x : x - width - 18 * unit;
+      teamNameNodes.push(
+        `<line data-team-key="${team}" pointer-events="none" x1="${num(lineFrom)}" y1="${num(14 * unit)}" x2="${num(lineFrom + 12 * unit)}" y2="${num(14 * unit)}" ${teamStrokeAttrs(team, 3.2 * unit)} stroke-linecap="round"/>`,
+        textEl(left ? x + 16 * unit : x, 17.5 * unit, text, { size: nameSize, fill: theme.ink, anchor: left ? 'start' : 'end', bold: true, attrs: `data-team-name="${team}"` }),
+      );
+    }
+  }
+
   const body = [
     labels.title ? `<title>${escapeXml(labels.title)}</title>` : '',
     `<rect width="${num(size)}" height="${num(size)}" fill="${theme.paper}"/>`,
     ...nodes,
+    ...contours,
     ...outlines,
+    ...startOutlines,
+    ...teamNameNodes,
     `<g data-wheel-marks="true" pointer-events="none">${marks.join('')}</g>`,
     ...centerNodes,
   ].join('');

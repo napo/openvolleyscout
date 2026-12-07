@@ -252,19 +252,23 @@ export function MatchupPanel({
             onAverage={onAverage}
             extra={extraDiagnosis}
           />
+          {/* The wheel and the court of the phase are seen together; on a narrow screen the court goes under the wheel. */}
+          <div className="matchup__stage">
+            <MatchupWheel
+              analysis={analysis}
+              aStart={aStart}
+              bStart={bStart}
+              selectedPhase={phaseIndex}
+              text={text}
+              onAStartChange={setAStart}
+              onBStartChange={setBStart}
+              onSelectPhase={setPhaseIndex}
+              bStartHint={bStartHint}
+            />
+            <MatchupCourt analysis={analysis} phaseIndex={phaseIndex} onPhaseChange={setPhaseIndex} players={{ A: profiles.A.players, B: profiles.B.players }} text={text} />
+          </div>
           <div className="matchup__columns">
             <div className="matchup__column">
-              <MatchupWheel
-                analysis={analysis}
-                aStart={aStart}
-                bStart={bStart}
-                selectedPhase={phaseIndex}
-                text={text}
-                onAStartChange={setAStart}
-                onBStartChange={setBStart}
-                onSelectPhase={setPhaseIndex}
-                bStartHint={bStartHint}
-              />
               <KeyEncountersList encounters={analysis.keyEncounters} text={text} />
               <ConstraintsPanel
                 constraints={constraints}
@@ -279,7 +283,6 @@ export function MatchupPanel({
               <ServerTable analysis={analysis} text={text} selectedPhase={phaseIndex} onSelectPhase={setPhaseIndex} />
             </div>
             <div className="matchup__column">
-              <MatchupCourt analysis={analysis} phaseIndex={phaseIndex} onPhaseChange={setPhaseIndex} players={{ A: profiles.A.players, B: profiles.B.players }} text={text} />
               <section className="matchup-card" aria-label={t('matchupSetTitle')}>
                 <h3 className="matchup-card__title">{t('matchupSetTitle')}</h3>
                 <MatchupMessageList messages={analysis.messages} text={text} />

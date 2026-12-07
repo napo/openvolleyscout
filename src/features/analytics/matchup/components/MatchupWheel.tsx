@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { MatchupAnalysis } from '../model/incastro';
-import { aStartAfterTurn, angleToStep, phaseOfWheelHalf, pointAngle, renderWheelSvg, type WheelHalf } from '../model/svg';
+import { aStartAfterTurn, angleToStep, phaseOfWheelHalf, pointAngle, renderWheelSvg, wheelRotationDegrees, type WheelHalf } from '../model/svg';
 import { ROTATION_INDEXES, type RotationIndex, type TeamId } from '../model/types';
 import type { MatchupText } from './matchup-text';
 
@@ -32,6 +32,24 @@ interface DragState {
 /** The difference between two angles, brought to -180..180 (positive = clockwise). */
 const signedDelta = (degrees: number): number => ((((degrees + 180) % 360) + 360) % 360) - 180;
 
+/** How long the inner hexagon takes to settle on its new position. */
+const TURN_ANIMATION_MS = 450;
+
+function reducedMotion(): boolean {
+  if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-a11y-motion')) return true;
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
+
+function TurnIcon({ direction }: { direction: 'back' | 'forward' }) {
+  // A circular arrow: counter-clockwise for "back", its mirror image for "forward".
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={direction === 'forward' ? { transform: 'scaleX(-1)' } : undefined}>
+      <path d="M4 12a8 8 0 1 0 2.6-5.9" />
+      <path d="M4 4v5h5" />
+    </svg>
+  );
+}
+
 function sliceOf(target: EventTarget | null): { team: TeamId; rotation: RotationIndex; half: WheelHalf } | null {
   const element = target instanceof Element ? target.closest('[data-slice]') : null;
   if (!element) return null;
@@ -53,6 +71,11 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
   const [dragDegrees, setDragDegrees] = useState(0);
+  // Degrees still to turn while the hexagon settles on its new position (it starts at the old one and goes to 0).
+  const [settleDegrees, setSettleDegrees] = useState(0);
+  const releasedRef = useRef(0);
+  const previousAngleRef = useRef(wheelRotationDegrees(aStart, bStart));
+  const timerRef = useRef<number | null>(null);
   const aName = text.teamName('A');
   const bName = text.teamName('B');
 
@@ -61,8 +84,9 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
     selectedPhase,
     aStart,
     bStart,
-    dragDegrees,
+    dragDegrees: dragDegrees + settleDegrees,
     labels: {
+      teamNames: { A: aName, B: bName },
       rotations: ROTATION_INDEXES.map((rotation) => text.rotationOf(rotation)),
       cp: t('matchupWheelTagReceive'),
       bp: t('matchupWheelTagServe'),
@@ -70,7 +94,39 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
       centerCaption: t('matchupWheelCenterCaption'),
       title: t('matchupWheelDescription', { aName, bName }),
     },
-  }), [analysis, selectedPhase, aStart, bStart, dragDegrees, text, t, aName, bName]);
+  }), [analysis, selectedPhase, aStart, bStart, dragDegrees, settleDegrees, text, t, aName, bName]);
+
+  const stopSettling = () => {
+    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    timerRef.current = null;
+  };
+
+  const settleFrom = (offset: number) => {
+    stopSettling();
+    if (!Number.isFinite(offset) || Math.abs(offset) < 0.5 || reducedMotion()) {
+      setSettleDegrees(0);
+      return;
+    }
+    const startedAt = performance.now();
+    setSettleDegrees(offset);
+    timerRef.current = window.setInterval(() => {
+      const progress = Math.min(1, (performance.now() - startedAt) / TURN_ANIMATION_MS);
+      setSettleDegrees(offset * (1 - (1 - (1 - progress) ** 3)));
+      if (progress >= 1) stopSettling();
+    }, 16);
+  };
+
+  // A new start (a tap, a list, a button or the end of a drag) turns the hexagon smoothly to it.
+  useEffect(() => {
+    const angle = wheelRotationDegrees(aStart, bStart);
+    const turned = signedDelta(angle - previousAngleRef.current);
+    previousAngleRef.current = angle;
+    const released = releasedRef.current;
+    releasedRef.current = 0;
+    if (turned !== 0 || released !== 0) settleFrom(released - turned);
+  }, [aStart, bStart]);
+
+  useEffect(() => stopSettling, []);
 
   const angleAt = (event: ReactPointerEvent<HTMLDivElement>): number => {
     const drawing = containerRef.current?.querySelector('svg') ?? containerRef.current;
@@ -114,7 +170,9 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
       suppressClickRef.current = true;
       window.setTimeout(() => { suppressClickRef.current = false; }, 0);
       const steps = angleToStep(drag.degrees);
+      releasedRef.current = drag.degrees;
       if (steps !== 0) onAStartChange(aStartAfterTurn(aStart, steps));
+      else { releasedRef.current = 0; settleFrom(drag.degrees); }
     }
     endDrag();
   };
@@ -173,11 +231,11 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
         dangerouslySetInnerHTML={{ __html: svg }}
       />
       <div className="matchup-wheel__turn" role="group" aria-label={t('matchupWheelTurnLabel', { team: aName })}>
-        <button type="button" className="btn-secondary btn-small" onClick={() => onAStartChange(aStartAfterTurn(aStart, -1))} data-turn="back">
-          <span aria-hidden="true">{'↺'} </span>{t('matchupWheelTurnBack')}
+        <button type="button" className="btn-secondary matchup-wheel__turn-button" onClick={() => onAStartChange(aStartAfterTurn(aStart, -1))} data-turn="back" title={t('matchupWheelTurnBack')} aria-label={t('matchupWheelTurnBack')}>
+          <TurnIcon direction="back" />
         </button>
-        <button type="button" className="btn-secondary btn-small" onClick={() => onAStartChange(aStartAfterTurn(aStart, 1))} data-turn="forward">
-          {t('matchupWheelTurnForward')}<span aria-hidden="true"> {'↻'}</span>
+        <button type="button" className="btn-secondary matchup-wheel__turn-button" onClick={() => onAStartChange(aStartAfterTurn(aStart, 1))} data-turn="forward" title={t('matchupWheelTurnForward')} aria-label={t('matchupWheelTurnForward')}>
+          <TurnIcon direction="forward" />
         </button>
       </div>
       <p className="matchup-wheel__summary" aria-live="polite" data-wheel-summary="true">
@@ -194,6 +252,11 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
           outcome: t(OUTCOME_KEYS[phase.outcome]),
         })}`}
       </p>
+      <ul className="matchup-teamkey" data-team-key-list="true">
+        <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--a" aria-hidden="true" />{t('matchupTeamKeyMine', { team: aName })}</li>
+        <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--b" aria-hidden="true" />{t('matchupTeamKeyOpponent', { team: bName })}</li>
+        <li><span className="matchup-teamkey__swatch matchup-teamkey__swatch--start" aria-hidden="true" />{t('matchupTeamKeyStart')}</li>
+      </ul>
       <ul className="matchup-legend">
         <li><span className="matchup-legend__swatch matchup-legend__swatch--positive" aria-hidden="true">+</span>{t('matchupLegendPositive', { aName })}</li>
         <li><span className="matchup-legend__swatch matchup-legend__swatch--neutral" aria-hidden="true">=</span>{t('matchupLegendNeutral')}</li>

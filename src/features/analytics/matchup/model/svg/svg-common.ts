@@ -174,3 +174,18 @@ export function placeFragment(fragment: SvgFragment, x: number, y: number, width
     height: fragment.height * scale,
   };
 }
+
+/** Default colours of the two teams: A (the team that chooses its start) and B (the other team). */
+export const MATCHUP_TEAM_COLORS = { A: '#1d4ed8', B: '#a21caf' } as const;
+/** The contour of the start slice: yellow, never used for a team. */
+export const MATCHUP_START_COLOR = '#facc15';
+
+/**
+ * Stroke attributes of a team contour. The colour is a CSS variable with a fixed fallback: in the
+ * app the accessibility palette changes the variable; in a standalone file (a PDF) the fallback
+ * is used.
+ */
+export function teamStrokeAttrs(team: 'A' | 'B', width: number): string {
+  const color = MATCHUP_TEAM_COLORS[team];
+  return `stroke="${color}" style="stroke:var(--matchup-team-${team.toLowerCase()},${color})" stroke-width="${num(width)}"`;
+}

@@ -37,6 +37,7 @@ import {
   matchupSvgTheme,
   num,
   outcomeSymbol,
+  teamStrokeAttrs,
   textEl,
   wrapText,
   type MatchupSvgTheme,
@@ -326,6 +327,8 @@ export function buildCourtFragment(input: CourtSvgInput): SvgFragment {
     `<rect data-court="true" x="${left}" y="${num(courtTop)}" width="${courtWidth}" height="${halfHeight * 2}" fill="${theme.soft}" stroke="${theme.ink}" stroke-width="1.5"/>`,
     `<line data-attack-line="B" x1="${left}" y1="${num(netY - third)}" x2="${left + courtWidth}" y2="${num(netY - third)}" stroke="${theme.ink}" stroke-width="1" stroke-dasharray="4 3"/>`,
     `<line data-attack-line="A" x1="${left}" y1="${num(netY + third)}" x2="${left + courtWidth}" y2="${num(netY + third)}" stroke="${theme.ink}" stroke-width="1" stroke-dasharray="4 3"/>`,
+    `<rect data-team-contour="B" pointer-events="none" x="${left}" y="${num(courtTop)}" width="${courtWidth}" height="${halfHeight}" fill="none" ${teamStrokeAttrs('B', 3.5)}/>`,
+    `<rect data-team-contour="A" pointer-events="none" x="${left}" y="${num(netY)}" width="${courtWidth}" height="${halfHeight}" fill="none" ${teamStrokeAttrs('A', 3.5)}/>`,
     `<line data-net="true" x1="${left - 8}" y1="${num(netY)}" x2="${left + courtWidth + 8}" y2="${num(netY)}" stroke="${theme.ink}" stroke-width="4"/>`,
   );
   if (labels.net) {

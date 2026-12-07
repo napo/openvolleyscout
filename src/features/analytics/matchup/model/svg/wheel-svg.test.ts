@@ -153,6 +153,23 @@ describe('wheel geometry helpers', () => {
 describe('renderWheelSvg', () => {
   const { analysis } = fixtureAnalysis();
 
+  it('outlines the start slice of each team in yellow and each hexagon in the colour of its team, with the names in the corners', () => {
+    const svg = renderWheelSvg({ analysis, labels: { ...labels, teamNames: { A: 'Home', B: 'Guests' } } });
+    const document = parseSvg(svg);
+    for (const team of ['A', 'B']) {
+      expect(all(document, `[data-start-outline="${team}"]`)).toHaveLength(1);
+      expect(all(document, `[data-start-outline-inner="${team}"]`)[0].getAttribute('stroke')).toBe('#facc15');
+      expect(all(document, `[data-team-contour="${team}"]`)).toHaveLength(1);
+      expect(all(document, `[data-team-name="${team}"]`)[0].textContent).toBe(team === 'A' ? 'Home' : 'Guests');
+    }
+    const colorOf = (team: string) => all(document, `[data-team-contour="${team}"]`)[0].getAttribute('stroke');
+    expect(colorOf('A')).not.toBe(colorOf('B'));
+    expect(colorOf('A')).not.toBe('#facc15');
+    expect(colorOf('B')).not.toBe('#facc15');
+    // The colour is a variable with a fixed fallback, so a standalone file keeps it.
+    expect(all(document, '[data-team-contour="A"]')[0].getAttribute('style')).toContain('var(--matchup-team-a,');
+  });
+
   it('is well-formed XML with a square viewBox and no ids or definitions', () => {
     const svg = renderWheelSvg({ analysis, selectedPhase: 0, labels });
     const root = parseSvg(svg).documentElement;

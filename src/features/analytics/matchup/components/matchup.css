@@ -50,6 +50,34 @@
   gap: 0.75rem 1.5rem;
 }
 
+.matchup {
+  /* One colour for each team, in the wheel, the court and the key. The accessibility palette changes them. */
+  --matchup-team-a: #1d4ed8;
+  --matchup-team-b: #a21caf;
+}
+
+[data-a11y-color] .matchup {
+  --matchup-team-a: #0072b2;
+  --matchup-team-b: #cc79a7;
+}
+
+[data-a11y-color='achromatopsia'] .matchup {
+  --matchup-team-a: #000;
+  --matchup-team-b: #8a8a8a;
+}
+
+[data-a11y-contrast] .matchup {
+  --matchup-team-a: #0000cc;
+  --matchup-team-b: #990099;
+}
+
+.matchup__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
 .matchup__columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -308,6 +336,39 @@
   justify-content: center;
   gap: 0.5rem;
 }
+
+.matchup-wheel__turn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem;
+}
+
+.matchup-teamkey {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.matchup-teamkey__swatch {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.7rem;
+  margin-right: 0.5rem;
+  border: 3px solid;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.matchup-teamkey__swatch--a { border-color: var(--matchup-team-a); }
+.matchup-teamkey__swatch--b { border-color: var(--matchup-team-b); }
+.matchup-teamkey__swatch--start { border-color: #facc15; box-shadow: 0 0 0 1.5px #1f2937; }
 
 .matchup-wheel__summary {
   margin: 0;
@@ -688,6 +749,7 @@
 
 /* Phones and narrow panels: one column. */
 @media (max-width: 900px) {
+  .matchup__stage,
   .matchup__columns,
   .matchup-lineup__body {
     grid-template-columns: minmax(0, 1fr);
