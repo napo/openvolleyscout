@@ -66,8 +66,8 @@ export const matchupUiTr = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "Saha, faz faz",
-  matchupCourtReceiving: "karşılıyor",
-  matchupCourtServing: "servis atıyor ve savunuyor",
+  matchupCourtReceiving: "Karşılama",
+  matchupCourtServing: "Servis",
   matchupCourtSetterFront: "pasör ön sırada",
   matchupCourtBackRowAttack: "arka hat hücumu: {{jerseys}}",
   matchupPhaseCounter: "{{count}} fazdan {{index}}.",

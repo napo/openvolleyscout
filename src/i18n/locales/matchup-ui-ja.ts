@@ -69,7 +69,7 @@ export const matchupUiJa = {
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "局面ごとのコート",
   matchupCourtReceiving: "レセプション",
-  matchupCourtServing: "サーブとディフェンス",
+  matchupCourtServing: "サーブ",
   matchupCourtSetterFront: "セッターが前衛",
   matchupCourtBackRowAttack: "バックアタック：{{jerseys}}",
   matchupPhaseCounter: "局面 {{index}} / {{count}}",

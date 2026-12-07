@@ -65,8 +65,8 @@ export const matchupUiDe = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "Das Feld, Phase für Phase",
-  matchupCourtReceiving: "nimmt an",
-  matchupCourtServing: "schlägt auf und verteidigt",
+  matchupCourtReceiving: "Annahme",
+  matchupCourtServing: "Aufschlag",
   matchupCourtSetterFront: "Zuspieler:in in der Vorderreihe",
   matchupCourtBackRowAttack: "Hinterfeldangriff: {{jerseys}}",
   matchupPhaseCounter: "Phase {{index}} von {{count}}",

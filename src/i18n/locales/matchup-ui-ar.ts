@@ -66,8 +66,8 @@ export const matchupUiAr = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "الملعب، مرحلة بعد مرحلة",
-  matchupCourtReceiving: "يستقبل",
-  matchupCourtServing: "يرسل ويدافع",
+  matchupCourtReceiving: "الاستقبال",
+  matchupCourtServing: "الإرسال",
   matchupCourtSetterFront: "المعد في الخط الأمامي",
   matchupCourtBackRowAttack: "هجوم من الخط الخلفي: {{jerseys}}",
   matchupPhaseCounter: "المرحلة {{index}} من {{count}}",

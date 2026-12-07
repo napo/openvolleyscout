@@ -69,8 +69,8 @@ export const matchupUiEs = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "La cancha, fase por fase",
-  matchupCourtReceiving: "recibe",
-  matchupCourtServing: "saca y defiende",
+  matchupCourtReceiving: "Recepción",
+  matchupCourtServing: "Saque",
   matchupCourtSetterFront: "colocador en primera línea",
   matchupCourtBackRowAttack: "ataque desde segunda línea: {{jerseys}}",
   matchupPhaseCounter: "Fase {{index}} de {{count}}",

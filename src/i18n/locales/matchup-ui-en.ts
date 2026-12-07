@@ -68,8 +68,8 @@ export const matchupUiEn = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "The court, phase by phase",
-  matchupCourtReceiving: "receives",
-  matchupCourtServing: "serves and defends",
+  matchupCourtReceiving: "Reception",
+  matchupCourtServing: "Serve",
   matchupCourtSetterFront: "setter in the front row",
   matchupCourtBackRowAttack: "back-row attack: {{jerseys}}",
   matchupPhaseCounter: "Phase {{index}} of {{count}}",

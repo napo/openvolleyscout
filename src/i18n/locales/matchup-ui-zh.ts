@@ -67,7 +67,7 @@ export const matchupUiZh = {
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "逐个阶段看场上",
   matchupCourtReceiving: "接发球",
-  matchupCourtServing: "发球并防守",
+  matchupCourtServing: "发球",
   matchupCourtSetterFront: "二传在前排",
   matchupCourtBackRowAttack: "后排进攻：{{jerseys}}",
   matchupPhaseCounter: "第 {{index}} 阶段，共 {{count}} 个",

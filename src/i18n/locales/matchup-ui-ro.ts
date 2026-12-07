@@ -66,8 +66,8 @@ export const matchupUiRo = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "Terenul, fază cu fază",
-  matchupCourtReceiving: "primește",
-  matchupCourtServing: "servește și apără",
+  matchupCourtReceiving: "Preluare",
+  matchupCourtServing: "Serviciu",
   matchupCourtSetterFront: "ridicătorul în linia întâi",
   matchupCourtBackRowAttack: "atac din linia a doua: {{jerseys}}",
   matchupPhaseCounter: "Faza {{index}} din {{count}}",

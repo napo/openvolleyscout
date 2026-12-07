@@ -65,8 +65,8 @@ export const matchupUiSl = {
 
   // --- Court ---------------------------------------------------------------------------------
   matchupCourtTitle: "Igrišče, faza za fazo",
-  matchupCourtReceiving: "sprejema",
-  matchupCourtServing: "servira in brani",
+  matchupCourtReceiving: "Sprejem",
+  matchupCourtServing: "Servis",
   matchupCourtSetterFront: "podajalec v prvi vrsti",
   matchupCourtBackRowAttack: "napad iz zadnje vrste: {{jerseys}}",
   matchupPhaseCounter: "Faza {{index}} od {{count}}",
