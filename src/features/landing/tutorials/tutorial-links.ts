@@ -21,6 +21,7 @@ export const TUTORIAL_SLUGS: Record<TutorialTopic, string> = {
   scoutingExpert: 'expert',
   videoSync: 'video',
   tacticalReport: 'tactical-report',
+  matchup: 'matchup',
 };
 
 export function tutorialTopicFromSlug(slug: string | undefined): TutorialTopic | null {

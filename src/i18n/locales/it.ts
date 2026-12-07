@@ -5,6 +5,7 @@ import { matchupDesignIt } from './matchup-design-it';
 import { matchupStudyIt } from './matchup-study-it';
 import { tutorialMatchupIt } from './tutorial-matchup-it';
 import { matchupTipsIt } from './matchup-tips-it';
+import { matchupCriteriaIt } from './matchup-criteria-it';
 
 export const it = {
   ...matchupUiIt,
@@ -14,6 +15,7 @@ export const it = {
   ...matchupStudyIt,
   ...tutorialMatchupIt,
   ...matchupTipsIt,
+  ...matchupCriteriaIt,
   settingsTabDisplay: "Aspetto",
   settingsTabPrint: "Report ed esportazioni",
   efficiencySettingsTitle: 'Regole di efficienza',

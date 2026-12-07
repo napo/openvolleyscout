@@ -1468,3 +1468,45 @@
   max-width: 100%;
   margin: 0 auto;
 }
+
+.matchup-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.matchup-criteria__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.matchup-criteria__option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+
+.matchup-criteria__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.matchup-criteria__suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.matchup-criteria__adaptive {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+.matchup-criteria__table .matchup-badge { white-space: nowrap; }

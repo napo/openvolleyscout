@@ -5,6 +5,7 @@ import { matchupDesignEn } from './matchup-design-en';
 import { matchupStudyEn } from './matchup-study-en';
 import { tutorialMatchupEn } from './tutorial-matchup-en';
 import { matchupTipsEn } from './matchup-tips-en';
+import { matchupCriteriaEn } from './matchup-criteria-en';
 
 export const en = {
   ...matchupUiEn,
@@ -14,6 +15,7 @@ export const en = {
   ...matchupStudyEn,
   ...tutorialMatchupEn,
   ...matchupTipsEn,
+  ...matchupCriteriaEn,
   settingsTabDisplay: "Display",
   settingsTabPrint: "Reports and exports",
   efficiencySettingsTitle: 'Efficiency rules',

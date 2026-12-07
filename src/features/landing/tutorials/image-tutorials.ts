@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Tutorials made of real screenshots of the app (tactical report, video
+ * Tutorials made of real screenshots of the app (tactical report, Matchup, video
  * synchronization and sharing). Pictures live in `public/tutorials/<lang>/`
  * and are taken by `tools/docs-screenshots`: Italian and English sets, the
  * English set serving every other language.
@@ -12,7 +12,7 @@ import { scoutingCourtPhoneSlides } from './generated/scouting-court-phone';
 import { scoutingDetailedSlides } from './generated/scouting-detailed';
 import { scoutingTagSlides } from './generated/scouting-tag';
 
-export type ImageTutorialId = 'tacticalReport' | 'videoSync' | 'scoutingTag' | 'scoutingCourt' | 'scoutingExpert' | 'scoutingCourtPhone';
+export type ImageTutorialId = 'tacticalReport' | 'matchup' | 'videoSync' | 'scoutingTag' | 'scoutingCourt' | 'scoutingExpert' | 'scoutingCourtPhone';
 
 export interface ImageTutorialSlide {
   /** File name without extension, in public/tutorials/<lang>/. */
@@ -60,6 +60,22 @@ export const IMAGE_TUTORIALS: Record<ImageTutorialId, ImageTutorial> = {
       { image: 'tr-09-preview', captionKey: 'tutorialTactical10' },
       { image: 'tr-10-share', captionKey: 'tutorialTactical11' },
       { image: 'tr-11-shared-page', captionKey: 'tutorialTactical12' },
+    ],
+  },
+  matchup: {
+    id: 'matchup',
+    titleKey: 'tutorialMatchupTitle',
+    slides: [
+      { image: 'mu-01-study', captionKey: 'tutorialMatchup01' },
+      { image: 'mu-02-own-team', captionKey: 'tutorialMatchup02' },
+      { image: 'mu-03-hexagons', captionKey: 'tutorialMatchup03' },
+      { image: 'mu-04-turn', captionKey: 'tutorialMatchup04', pointer: { x: 30, y: 27 }, enPointer: { x: 26, y: 27 } },
+      { image: 'mu-05-phase', captionKey: 'tutorialMatchup05' },
+      { image: 'mu-06-why', captionKey: 'tutorialMatchup06' },
+      { image: 'mu-07-lineup', captionKey: 'tutorialMatchup07' },
+      { image: 'mu-08-requests', captionKey: 'tutorialMatchup08' },
+      { image: 'mu-09-analysis', captionKey: 'tutorialMatchup09' },
+      { image: 'mu-10-credit', captionKey: 'tutorialMatchup10' },
     ],
   },
   scoutingCourtPhone: {

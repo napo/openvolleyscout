@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Captures the screenshots of the two user tutorials. See README.md.
-import { readFileSync, mkdirSync } from 'node:fs';
+// Captures the screenshots of the user tutorials (tactical report, video, Matchup). See README.md.
+import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { open, go, BASE } from './lib.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const LOC = process.argv[2] ?? 'it';
 const ONLY = process.argv[3] ?? 'all';
 const OUT = `${process.env.OUT_DIR ?? REPO + '/tmp/docs-screenshots'}/${LOC}`; mkdirSync(OUT, { recursive: true });
-const parse = (loc) => { const m = new Map(); for (const line of readFileSync(`${REPO}/src/i18n/locales/${loc}.ts`, 'utf8').split('\n')) { const r = line.match(/^\s*([A-Za-z0-9_]+):\s*(['"])(.*)\2,?\s*$/); if (r) m.set(r[1], r[3].replace(/\\'/g, "'").replace(/\\"/g, '"')); } return m; };
+const parse = (loc) => { const m = new Map(); const files = [`${loc}.ts`, ...readdirSync(`${REPO}/src/i18n/locales`).filter((f) => f.endsWith(`-${loc}.ts`))]; for (const line of files.flatMap((f) => readFileSync(`${REPO}/src/i18n/locales/${f}`, 'utf8').split('\n'))) { const r = line.match(/^\s*([A-Za-z0-9_]+):\s*(['"])(.*)\2,?\s*$/); if (r) m.set(r[1], r[3].replace(/\\'/g, "'").replace(/\\"/g, '"')); } return m; };
 const IT = parse('it'), CUR = parse(LOC);
 const tr = (text) => { for (const [k, v] of IT) if (v === text) { const out = CUR.get(k); if (out) return out; } console.log('NO KEY FOR', text); return text; };
 const step = async (name, fn) => { try { await fn(); console.log('ok', name); } catch (e) { console.log('FAIL', name, String(e).split('\n')[0]); } };
@@ -29,7 +29,7 @@ await go(page, '/load-data');
 for (let i = 0; i < 10 && !(await page.locator('.load-data-card', { hasText: 'Melodic Spikers' }).count()); i += 1) {
   await page.waitForTimeout(1000); await go(page, '/load-data');
 }
-if (!(await page.locator('.load-data-card', { hasText: 'Stuttgart' }).count())) {
+if (['all', 'video'].includes(ONLY) && !(await page.locator('.load-data-card', { hasText: 'Stuttgart' }).count())) {
   await page.locator('input[type=file]').first().setInputFiles(`${REPO}/stuttgart-schwrein.dvw`);
   await page.waitForTimeout(2500);
   await step('import-preview', () => shot('import-preview', page, { fullPage: true }));
@@ -37,27 +37,58 @@ if (!(await page.locator('.load-data-card', { hasText: 'Stuttgart' }).count())) 
   await page.waitForTimeout(5000);
 }
 
+/** Dims the page and rings the given elements in orange, like the hand-made "where to click" pictures. */
+const ring = (target, selectors) => target.evaluate((sels) => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.id = 'docs-ring'; svg.setAttribute('style', 'position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;pointer-events:none');
+  const mask = document.createElementNS(NS, 'mask'); mask.id = 'docs-ring-mask';
+  const full = document.createElementNS(NS, 'rect'); full.setAttribute('width', '100%'); full.setAttribute('height', '100%'); full.setAttribute('fill', 'white'); mask.appendChild(full);
+  const rings = [];
+  for (const sel of sels) {
+    const el = document.querySelector(sel); if (!el) continue;
+    const r = el.getBoundingClientRect();
+    for (const [fill, group] of [['black', mask], [null, rings]]) {
+      const rect = document.createElementNS(NS, 'rect');
+      rect.setAttribute('x', r.x - 5); rect.setAttribute('y', r.y - 5); rect.setAttribute('width', r.width + 10); rect.setAttribute('height', r.height + 10); rect.setAttribute('rx', 14);
+      if (fill) { rect.setAttribute('fill', fill); mask.appendChild(rect); } else { rect.setAttribute('fill', 'none'); rect.setAttribute('stroke', '#ec7a1c'); rect.setAttribute('stroke-width', 4); group.push(rect); }
+    }
+  }
+  const shade = document.createElementNS(NS, 'rect'); shade.setAttribute('width', '100%'); shade.setAttribute('height', '100%'); shade.setAttribute('fill', 'rgba(30,30,50,0.32)'); shade.setAttribute('mask', 'url(#docs-ring-mask)');
+  svg.append(mask, shade, ...rings); document.body.appendChild(svg);
+}, selectors);
+const unring = (target = page) => target.evaluate(() => document.getElementById('docs-ring')?.remove());
+/** Deletes every report of the list (the in-app confirmation is answered with its last button). */
+const deleteAllReports = async () => {
+  while (await page.locator('tbody tr').count() > 0) {
+    await page.locator('tbody tr').first().getByRole('button', { name: tr('Elimina') }).click(); await page.waitForTimeout(600);
+    await page.locator('.confirm-dialog__actions button').last().click(); await page.waitForTimeout(1200);
+  }
+};
+/** Opens the Tactical study with the team to study chosen (the matches of its latest competition are ticked). */
+const studyOf = async (team, tab) => {
+  await go(page, '/tactical-study');
+  await page.evaluate(() => localStorage.removeItem('ovs.tacticalStudy.v1')); await page.reload(); await page.waitForTimeout(2500);
+  await page.locator('#tactical-study-team').selectOption({ label: team }); await page.waitForTimeout(1500);
+  if (tab === 'select') return;
+  await page.locator('.tactical-study__selection button.btn-primary').click(); await page.waitForTimeout(1500);
+  if (tab) { await page.getByRole('tab', { name: tr(tab), exact: true }).click(); await page.waitForTimeout(1500); }
+};
+
 if (ONLY === 'all' || ONLY === 'report') {
-  await go(page, '/opponent-reports');
-  let editorUrl = null;
   page.on('dialog', (d) => d.accept());
-  while (await page.locator('.opponent-reports__item').count() > 1) {
-    await page.locator('.opponent-reports__item').last().getByRole('button', { name: tr('Elimina') }).click(); await page.waitForTimeout(1200);
-  }
-  const existing = page.locator('.opponent-reports__open');
-  if (await existing.count()) { await shot('tr-01b-list-with-report'); await existing.first().click(); await page.waitForTimeout(2500); editorUrl = page.url(); }
-  else {
-    await step('tr-01-list', () => shot('tr-01-list'));
-    await btn('Crea report tattico').click(); await page.waitForTimeout(2500);
-    await page.locator('select').first().selectOption({ label: 'Melodic Spikers' }); await page.waitForTimeout(2500);
-    await step('tr-02-setup', () => shot('tr-02-setup', page, { fullPage: true }));
-    await btn('Crea bozza').click(); await page.waitForTimeout(6000);
-    editorUrl = page.url();
-  }
+  await studyOf('Melodic Spikers', 'Report tattici');
+  await deleteAllReports();
+  let editorUrl = null;
+  await step('tr-01-list', () => shot('tr-01-list'));
+  await btn('Crea report tattico').click(); await page.waitForTimeout(3500);
+  await step('tr-02-setup', () => shot('tr-02-setup', page, { fullPage: true }));
+  await btn('Crea bozza').click(); await page.waitForTimeout(6000);
+  editorUrl = page.url();
   console.log('EDITOR', editorUrl);
   await page.evaluate(() => window.scrollTo(0, 0));
   await step('tr-03-editor', () => shot('tr-03-editor'));
-  const sheets = [['Dove battere', 'tr-04-serve-targets'], ['Muro e difesa', 'tr-05-block-defence'], ['Distribuzione in alzata', 'tr-06-setter'], ['Come battono', 'tr-07-how-they-serve']];
+  const sheets = [['Dove battere', 'tr-04-serve-targets'], ['Direzioni di attacco', 'tr-05-block-defence'], ['Distribuzione in alzata', 'tr-06-setter'], ['Come battono', 'tr-07-how-they-serve']];
   for (const [name, file] of sheets) {
     await step(file, async () => {
       await page.locator('main button').filter({ hasText: tr(name) }).first().click();
@@ -84,8 +115,8 @@ if (ONLY === 'all' || ONLY === 'report') {
 }
 
 if (ONLY === 'all' || ONLY === 'share') {
-  await go(page, '/opponent-reports');
-  await page.locator('.opponent-reports__open').first().click(); await page.waitForTimeout(3000);
+  await studyOf('Melodic Spikers', 'Report tattici');
+  await page.locator('tbody tr').filter({ hasNotText: tr('Solo Matchup') }).first().getByRole('button', { name: tr('Modifica report') }).click(); await page.waitForTimeout(3000);
   await step('tr-10-share', async () => {
     await page.locator('main').getByText(tr('Link del report'), { exact: true }).first().click(); await page.waitForTimeout(600);
     await btn('Crea link web').first().click(); await page.waitForTimeout(4000);
@@ -94,6 +125,56 @@ if (ONLY === 'all' || ONLY === 'share') {
     const links = await page.locator('input, textarea, a').evaluateAll((els) => els.map((e) => e.value || e.href || '').filter((v) => v.includes('tactical-report/')));
     console.log('LINKS', links.length, (links[0] || '').slice(0, 120));
     if (links[0]) { const p2 = await ctx.newPage(); await p2.goto(links[0].replace(/^https?:\/\/[^#]+/, BASE)); await p2.waitForTimeout(3500); await p2.screenshot({ path: `${OUT}/tr-11-shared-page.png` }); await p2.close(); }
+  });
+  if (ONLY !== 'all') { await ctx.close(); process.exit(0); }
+}
+if (ONLY === 'all' || ONLY === 'matchup') {
+  // Matchup tutorial: the sample match, Melodic Spikers (studied) against Hollywood Blockers (our team).
+  page.on('dialog', (d) => d.accept());
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/matchup/i.test(k)) localStorage.removeItem(k); });
+  await studyOf('Melodic Spikers', 'Report tattici');
+  await deleteAllReports();
+  await studyOf('Melodic Spikers', 'select');
+  await step('mu-01-study', async () => { await ring(page, ['#tactical-study-team', '.tactical-study__selection button.btn-primary']); await shot('mu-01-study'); await unring(); });
+  await page.locator('.tactical-study__selection button.btn-primary').click(); await page.waitForTimeout(1500);
+  await page.getByRole('tab', { name: tr('Matchup'), exact: true }).click(); await page.waitForTimeout(4000);
+  const own = page.locator('#report-matchup-own-team');
+  if (!(await own.isVisible())) { await page.getByText(tr('Squadre e partite')).first().click(); await page.waitForTimeout(600); }
+  await step('mu-02-own-team', async () => { await ring(page, ['#report-matchup-own-team']); await shot('mu-02-own-team'); await unring(); });
+  await own.selectOption({ label: 'Hollywood Blockers' }); await page.waitForTimeout(3500);
+  const stage = page.locator('.matchup__stage > *');
+  /** A picture of the window with the element near the top; `rings` highlights parts of it. */
+  const view = (name, target, rings = [], top = 110) => step(name, async () => {
+    await target.evaluate((el, y) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - y), top); await page.waitForTimeout(600);
+    if (rings.length) await ring(page, rings);
+    await shot(name); await unring();
+  });
+  await view('mu-03-hexagons', stage.nth(0));
+  await view('mu-05-phase', stage.nth(1), [], 90);
+  await view('mu-06-why', stage.nth(2), ['.matchup__stage > :nth-child(3)'], 90);
+  await view('mu-07-lineup', stage.nth(3), ['.matchup__stage > :nth-child(4)'], 90);
+  await step('mu-04-turn', async () => {
+    const wheel = stage.nth(0);
+    await wheel.locator('select').first().selectOption({ index: 2 });
+    await wheel.getByRole('button', { name: tr('Ricezione'), exact: true }).click(); await page.waitForTimeout(1200);
+    await view('mu-04-turn', wheel, ['.matchup__stage > :nth-child(1) select']);
+    await wheel.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 110));
+    const sw = await wheel.getByRole('button', { name: tr('Ricezione'), exact: true }).boundingBox();
+    console.log('POINTER mu-04 (switch, % of the window)', Math.round(((sw.x + sw.width / 2) / 1280) * 100), Math.round(((sw.y + sw.height / 2) / 860) * 100));
+  });
+  await step('mu-08-requests', async () => {
+    const sec = page.locator('details[data-section="requests"]');
+    if (!(await sec.getAttribute('open'))) await sec.locator('summary').click();
+    await view('mu-08-requests', sec, [], 90);
+  });
+  await view('mu-10-credit', page.locator('.matchup__header'), ['[data-matchup-credit]'], 120);
+  await step('mu-09-analysis', async () => {
+    await go(page, '/load-data');
+    await page.locator('button', { hasText: tr('Statistiche gara') }).first().click(); await page.waitForTimeout(2500);
+    await page.getByText(tr('Matchup'), { exact: true }).first().click(); await page.waitForTimeout(4000);
+    await page.getByRole('button', { name: 'Hollywood Blockers', exact: true }).first().click(); await page.waitForTimeout(2500);
+    await page.evaluate(() => window.scrollTo(0, 560)); await page.waitForTimeout(600);
+    await shot('mu-09-analysis');
   });
   if (ONLY !== 'all') { await ctx.close(); process.exit(0); }
 }

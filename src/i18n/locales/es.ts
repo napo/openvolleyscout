@@ -5,6 +5,7 @@ import { matchupDesignEs } from "./matchup-design-es";
 import { matchupStudyEs } from "./matchup-study-es";
 import { tutorialMatchupEs } from "./tutorial-matchup-es";
 import { matchupTipsEs } from "./matchup-tips-es";
+import { matchupCriteriaEs } from "./matchup-criteria-es";
 
 export const es = {
   ...matchupUiEs,
@@ -14,6 +15,7 @@ export const es = {
   ...matchupStudyEs,
   ...tutorialMatchupEs,
   ...matchupTipsEs,
+  ...matchupCriteriaEs,
   videoPlaylistLocalInstructions: 'Envía el archivo .ovsp y asegúrate de que el destinatario también tenga el vídeo original del partido. Para ver las acciones: abre {{url}}, carga la lista y elige o arrastra el vídeo necesario.',
   videoPlaylistLocalTitle: 'Selecciona el vídeo del partido',
   videoPlaylistLocalPrompt: 'Esta lista también necesita el archivo de vídeo original del partido. Si lo tienes, arrástralo aquí o selecciónalo en tu dispositivo para ver las acciones.',

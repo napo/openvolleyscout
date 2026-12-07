@@ -221,7 +221,7 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
 
     const sections = all('details[data-section]') as HTMLDetailsElement[];
     expect(sections.map((item) => item.getAttribute('data-section')))
-      .toEqual(['next-set', 'diagnosis', 'encounters', 'requests', 'servers', 'data', 'last-set', 'review', 'set-starts', 'streaks']);
+      .toEqual(['next-set', 'diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data', 'last-set', 'review', 'set-starts', 'streaks']);
     expect(sections.every((item) => !item.open)).toBe(true);
     const line = (id: string) => one(`[data-section="${id}"] [data-section-summary]`).textContent ?? '';
     expect(line('next-set')).toMatch(/your best start is P[1-6]|for now the starts are worth the same/);

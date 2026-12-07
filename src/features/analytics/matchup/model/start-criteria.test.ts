@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest';
+import { evaluateStarts } from './constraints';
+import { buildTeamProfile } from './profile';
+import {
+  EMPTY_CHOICE,
+  SUGGESTED_CHOICE,
+  measureStartCriteria,
+  parseStartCriteriaChoice,
+  suggestFixedStart,
+  suggestStart,
+  type CriterionCell,
+  type StartCriteriaRow,
+  type StartCriterionId,
+} from './start-criteria';
+import { ROTATION_INDEXES, createMatchupParams, type RotationIndex } from './types';
+
+const cell = (value: number, isBest: boolean, gap = 0): CriterionCell => ({ resolved: true, value, rotation: null, playerKey: null, compared: true, isBest, gap });
+const row = (ra0: RotationIndex, winProbA: number, bestFor: StartCriterionId[], cells: StartCriteriaRow['cells'] = {}): StartCriteriaRow => ({ ra0, winProbA, cells, bestFor });
+
+describe('suggestStart', () => {
+  it('takes the start that is best for the most criteria', () => {
+    const rows = [
+      row(0, 0.6, ['server'], { server: cell(5, true), receive: cell(50, false, -10) }),
+      row(1, 0.5, ['receive', 'weakRotation'], { server: cell(3, false, -2), receive: cell(60, true) }),
+    ];
+    const suggestion = suggestStart(rows, 'fixed');
+    expect(suggestion?.ra0).toBe(1);
+    expect(suggestion?.bestFor).toEqual(['receive', 'weakRotation']);
+    expect(suggestion?.compromises).toEqual([{ id: 'server', gap: -2 }]);
+  });
+
+  it('statistical puts the win probability first', () => {
+    const rows = [row(0, 0.6, ['server']), row(1, 0.5, ['receive', 'weakRotation'])];
+    expect(suggestStart(rows, 'statistical')?.ra0).toBe(0);
+  });
+
+  it('breaks ties on the win probability, then on the rotation order', () => {
+    expect(suggestStart([row(0, 0.5, ['server']), row(1, 0.6, ['receive'])], 'adaptive')?.ra0).toBe(1);
+    expect(suggestStart([row(2, 0.5, []), row(1, 0.5, [])], 'adaptive')?.ra0).toBe(1);
+  });
+
+  it('gives null with no rows', () => {
+    expect(suggestStart([])).toBeNull();
+  });
+});
+
+describe('suggestFixedStart', () => {
+  it('adds the wins of both serve cases', () => {
+    const serving = [row(0, 0.6, ['server']), row(1, 0.5, ['receive'])];
+    const receiving = [row(0, 0.4, []), row(1, 0.6, ['receive'])];
+    expect(suggestFixedStart(serving, receiving)?.ra0).toBe(1);
+  });
+});
+
+describe('parseStartCriteriaChoice', () => {
+  it('keeps what is valid and drops the rest', () => {
+    expect(parseStartCriteriaChoice({ criteria: ['server', 'nope', 'receive'], strategy: 'adaptive' })).toEqual({ criteria: ['server', 'receive'], strategy: 'adaptive' });
+    expect(parseStartCriteriaChoice(null)).toEqual(EMPTY_CHOICE);
+    expect(parseStartCriteriaChoice({ criteria: 'x', strategy: 'zzz' })).toEqual(EMPTY_CHOICE);
+  });
+  it('the suggested choice is valid', () => {
+    expect(parseStartCriteriaChoice(SUGGESTED_CHOICE)).toEqual(SUGGESTED_CHOICE);
+  });
+});
+
+describe('measureStartCriteria', () => {
+  const params = createMatchupParams({ referenceCp: 0.6, shrinkageK: 0, efficiency: { serve: () => 0, receive: () => 0, attack: () => 0, block: () => 0 } });
+  const A = buildTeamProfile([], {}, params);
+  const B = buildTeamProfile([], {}, params);
+  const evaluations = evaluateStarts({ A, B, rb0: 0, aServesFirst: false, constraints: [], params });
+
+  it('measures the receive criterion in all six starts and leaves unknown criteria uncompared', () => {
+    const rows = measureStartCriteria({ evaluations, A, B, params, aServesFirst: false, criteria: ['receive', 'attack', 'weakRotation'] });
+    expect(rows.map((entry) => entry.ra0)).toEqual([...ROTATION_INDEXES]);
+    for (const entry of rows) {
+      expect(entry.cells.receive?.resolved).toBe(true);
+      expect(entry.cells.attack?.compared).toBe(false);
+      expect(entry.cells.weakRotation?.compared).toBe(false);
+    }
+  });
+});

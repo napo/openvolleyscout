@@ -9,11 +9,12 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 import { open, go } from './lib.mjs';
 
 const LOC = process.argv[2] ?? 'it';
+const ONLY = process.argv[3] ?? 'all'; // 'report' takes only the tactical report slides
 const OUT = `${process.env.OUT_DIR ?? 'tmp/docs-screenshots'}/${LOC}`;
 mkdirSync(OUT, { recursive: true });
 const L = {
-  it: { confirm: 'Conferma import', data: 'Dati', stats: 'Statistiche gara', video: 'Analisi video', reports: 'Report tattici', create: 'Crea report tattico', later: 'Ricordamelo domani' },
-  en: { confirm: 'Confirm import', data: 'Data', stats: 'Match statistics', video: 'Video analysis', reports: 'Tactical reports', create: 'Create tactical report', later: 'Remind me tomorrow' },
+  it: { confirm: 'Conferma import', data: 'Dati', stats: 'Statistiche gara', video: 'Analisi video', study: 'Studio tattico', team: 'Melodic Spikers', analyse: 'Analizza le partite selezionate', reports: 'Report tattici', create: 'Crea report tattico', later: 'Ricordamelo domani' },
+  en: { confirm: 'Confirm import', data: 'Data', stats: 'Match statistics', video: 'Video analysis', study: 'Tactical study', team: 'Melodic Spikers', analyse: 'Analyse selected matches', reports: 'Tactical reports', create: 'Create tactical report', later: 'Remind me tomorrow' },
 }[LOC];
 
 const { ctx, page } = await open(LOC + '-web', { width: 1280, height: 860 });
@@ -41,7 +42,7 @@ const dismiss = async () => { const later = page.getByRole('button', { name: L.l
 
 // The two sample matches, imported once per profile.
 await go(page, '/load-data'); await dismiss();
-for (const [file, team] of [['docs/melodicspikers_hollywoodblockers.dvw', 'Melodic Spikers'], ['stuttgart-schwrein.dvw', 'Stuttgart']]) {
+for (const [file, team] of ONLY === 'report' ? [] : [['docs/melodicspikers_hollywoodblockers.dvw', 'Melodic Spikers'], ['stuttgart-schwrein.dvw', 'Stuttgart']]) {
   if (await page.locator('.load-data-card', { hasText: team }).count()) continue;
   await page.locator('input[type=file]').first().setInputFiles(REPO + file);
   await page.getByRole('button', { name: L.confirm }).click({ timeout: 20000 });
@@ -49,6 +50,7 @@ for (const [file, team] of [['docs/melodicspikers_hollywoodblockers.dvw', 'Melod
   await go(page, '/load-data'); await dismiss();
 }
 
+if (ONLY !== 'report') {
 // Video: Data -> Match statistics on the match -> Video analysis
 await go(page, '/'); await dismiss();
 await highlight(page.locator('.app-header__nav').getByText(L.data, { exact: true }).first());
@@ -63,14 +65,21 @@ await card.getByRole('button', { name: L.stats }).click(); await page.waitForTim
 await highlight(page.getByText(L.video, { exact: true }).first());
 await shot('vs-00c-tab-video');
 
-// Tactical report: menu -> Tactical reports -> Create tactical report
+}
+
+// Tactical report: Data -> sample match, then the Tactical study
 await go(page, '/load-data'); await dismiss();
-const demo = page.locator('.load-data-card', { hasText: 'Melodic Spikers' }).first();
+const demo = page.locator('tbody td', { hasText: 'Melodic Spikers' }).first();
 await demo.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -120));
 await highlight(demo);
 await shot('tr-00a-data-demo');
-await go(page, '/opponent-reports'); await dismiss();
-await highlight(page.locator('.app-header__nav').getByText(L.reports, { exact: true }).first());
+// The Tactical study: menu -> team to study (its matches ticked) -> Tactical reports tab -> Create tactical report
+await go(page, '/tactical-study'); await dismiss();
+await page.evaluate(() => localStorage.removeItem('ovs.tacticalStudy.v1')); await page.reload(); await page.waitForTimeout(2500);
+await page.locator('#tactical-study-team').selectOption({ label: L.team }); await page.waitForTimeout(1500);
+await page.locator('.tactical-study__selection button.btn-primary').click(); await page.waitForTimeout(1500);
+await page.getByRole('tab', { name: L.reports, exact: true }).click(); await page.waitForTimeout(1500);
+await highlight(page.locator('.app-header__nav').getByText(L.study, { exact: true }).first());
 await highlight(page.getByRole('button', { name: L.create }));
 await shot('tr-00b-menu-reports');
 await ctx.close();

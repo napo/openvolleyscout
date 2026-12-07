@@ -5,6 +5,7 @@ import { matchupDesignZh } from './matchup-design-zh';
 import { matchupStudyZh } from './matchup-study-zh';
 import { tutorialMatchupZh } from './tutorial-matchup-zh';
 import { matchupTipsZh } from './matchup-tips-zh';
+import { matchupCriteriaZh } from './matchup-criteria-zh';
 export const zh = {
   ...matchupUiZh,
   ...matchupReportZh,
@@ -13,6 +14,7 @@ export const zh = {
   ...matchupStudyZh,
   ...tutorialMatchupZh,
   ...matchupTipsZh,
+  ...matchupCriteriaZh,
   videoPlaylistLocalInstructions: '发送 .ovsp 文件，并确保接收者也有比赛原始视频。观看动作：打开 {{url}}，加载播放列表，然后选择或拖入所需视频。',
   videoPlaylistLocalTitle: '选择比赛视频',
   videoPlaylistLocalPrompt: '此播放列表还需要比赛原始视频文件。如果你有该文件，请拖到此处或从设备中选择，以观看比赛动作。',

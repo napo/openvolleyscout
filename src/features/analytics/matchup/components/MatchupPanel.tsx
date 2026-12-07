@@ -23,6 +23,7 @@ import { MatchupSections, matchupSectionsStorageKey, type MatchupSection } from 
 import { MatchupSummaryCard } from './MatchupSummaryCard';
 import { MatchupWheel } from './MatchupWheel';
 import { ServerTable } from './ServerTable';
+import { StartCriteriaPanel, useStartCriteriaChoice } from './StartCriteriaPanel';
 import { useMatchupText } from './useMatchupText';
 import './matchup.css';
 
@@ -131,6 +132,7 @@ export function MatchupPanel({
   const [droppedProposals, setDroppedProposals] = useState<string[]>([]);
   const [editRequest, setEditRequest] = useState<ConstraintEditRequest | null>(null);
   const [phaseIndex, setPhaseIndex] = useState(0);
+  const [criteriaChoice, setCriteriaChoice] = useStartCriteriaChoice(sectionsScreen);
 
   const evaluations = useMemo<StartEvaluation[]>(() => evaluateStarts({
     A: profiles.A,
@@ -274,6 +276,27 @@ export function MatchupPanel({
       summary: text.text(encountersSectionSummary(analysis)),
       hideCardTitle: true,
       content: <KeyEncountersList encounters={analysis.keyEncounters} text={text} />,
+    },
+    {
+      id: 'criteria',
+      title: t('matchupCriteriaTitle'),
+      summary: criteriaChoice.criteria.length === 0 ? t('matchupCriteriaSummaryNone') : t('matchupCriteriaSummary', { count: criteriaChoice.criteria.length }),
+      content: (
+        <StartCriteriaPanel
+          dataset={dataset}
+          evaluations={evaluations}
+          aServesFirst={aServesFirst}
+          bStart={bStart}
+          target={target}
+          opponentStartDistribution={opponentStartDistribution}
+          names={{ A: nameA, B: nameB }}
+          selectedStart={aStart}
+          onSelectStart={setAStart}
+          text={text}
+          choice={criteriaChoice}
+          onChoiceChange={setCriteriaChoice}
+        />
+      ),
     },
     {
       id: 'requests',

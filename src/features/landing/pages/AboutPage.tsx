@@ -177,6 +177,7 @@ export function AboutPage() {
                 ['aboutTutorialGroupAfter', [
                   ['videoSync', 'aboutTutorialVideoLabel', 'aboutTutorialVideoHint'],
                   ['tacticalReport', 'aboutTutorialTacticalLabel', 'aboutTutorialTacticalHint'],
+                  ['matchup', 'tutorialMatchupTitle', 'aboutTutorialMatchupHint'],
                 ]],
               ] as const).map(([groupKey, items]) => (
                 <div key={groupKey} className="about-tutorials__group">

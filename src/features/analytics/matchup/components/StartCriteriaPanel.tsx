@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useEffect, useMemo, useState } from 'react';
+import { evaluateStarts, normalizeRbDistribution } from '../model/constraints';
+import type { RbWeight, StartEvaluation } from '../model/constraints';
+import type { MatchupDataset } from '../model/dataset';
+import {
+  CRITERION_UNIT, EMPTY_CHOICE, START_CRITERIA, START_STRATEGIES, SUGGESTED_CHOICE,
+  measureStartCriteria, parseStartCriteriaChoice, suggestFixedStart, suggestStart,
+} from '../model/start-criteria';
+import type { StartCriteriaChoice, StartCriteriaRow, StartCriterionId, StartStrategy, StartSuggestion } from '../model/start-criteria';
+import type { RotationIndex, TeamId } from '../model/types';
+import type { MatchupText } from './matchup-text';
+
+const NAME_KEYS = {
+  server: 'matchupCriteriaName_server', receive: 'matchupCriteriaName_receive', attack: 'matchupCriteriaName_attack',
+  block: 'matchupCriteriaName_block', weakRotation: 'matchupCriteriaName_weakRotation', opponent: 'matchupCriteriaName_opponent',
+} as const;
+const HELP_KEYS = {
+  server: 'matchupCriteriaHelp_server', receive: 'matchupCriteriaHelp_receive', attack: 'matchupCriteriaHelp_attack',
+  block: 'matchupCriteriaHelp_block', weakRotation: 'matchupCriteriaHelp_weakRotation', opponent: 'matchupCriteriaHelp_opponent',
+} as const;
+const STRATEGY_KEYS = {
+  fixed: 'matchupCriteriaStrategy_fixed', serveDependent: 'matchupCriteriaStrategy_serveDependent',
+  adaptive: 'matchupCriteriaStrategy_adaptive', statistical: 'matchupCriteriaStrategy_statistical',
+} as const;
+const STRATEGY_HELP_KEYS = {
+  fixed: 'matchupCriteriaStrategyHelp_fixed', serveDependent: 'matchupCriteriaStrategyHelp_serveDependent',
+  adaptive: 'matchupCriteriaStrategyHelp_adaptive', statistical: 'matchupCriteriaStrategyHelp_statistical',
+} as const;
+
+export const startCriteriaStorageKey = (screen: string): string => `openvolleyscout.matchup.criteria.${screen}`;
+
+function readChoice(storageKey: string | undefined): StartCriteriaChoice {
+  if (!storageKey) return EMPTY_CHOICE;
+  try {
+    return parseStartCriteriaChoice(JSON.parse(window.localStorage.getItem(storageKey) ?? 'null'));
+  } catch {
+    return EMPTY_CHOICE;
+  }
+}
+
+interface StartCriteriaPanelProps {
+  dataset: MatchupDataset;
+  /** The six starts against the start of the other team shown now (evaluateStarts). */
+  evaluations: readonly StartEvaluation[];
+  aServesFirst: boolean;
+  bStart: RotationIndex;
+  target: number;
+  opponentStartDistribution?: ReadonlyArray<RbWeight>;
+  names: { A: string; B: string };
+  selectedStart: RotationIndex;
+  onSelectStart: (start: RotationIndex) => void;
+  text: MatchupText;
+  /** What the coach chose (useStartCriteriaChoice). */
+  choice: StartCriteriaChoice;
+  onChoiceChange: (choice: StartCriteriaChoice | ((current: StartCriteriaChoice) => StartCriteriaChoice)) => void;
+}
+
+/** The choice of the coach, remembered by screen in localStorage (nothing is remembered without a screen). */
+export function useStartCriteriaChoice(screen: string | undefined): [StartCriteriaChoice, StartCriteriaPanelProps['onChoiceChange']] {
+  const storageKey = screen ? startCriteriaStorageKey(screen) : undefined;
+  const [choice, setChoice] = useState<StartCriteriaChoice>(() => readChoice(storageKey));
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(choice));
+    } catch {
+      // A full or blocked storage only means the choice is not remembered.
+    }
+  }, [storageKey, choice]);
+  return [choice, setChoice];
+}
+
+/**
+ * "How to choose the starting lineup": the coach ticks the criteria that matter and picks a
+ * strategy; each of the six starts is shown on every ticked criterion, kept separate, and the
+ * suggested start comes with one sentence of reason and its compromises.
+ */
+export function StartCriteriaPanel({
+  dataset, evaluations, aServesFirst, bStart, target, opponentStartDistribution, names, selectedStart, onSelectStart, text, choice, onChoiceChange: setChoice,
+}: StartCriteriaPanelProps) {
+  const { t } = text;
+  const { profiles, params } = dataset;
+  const { criteria, strategy } = choice;
+  const schemes = useMemo(() => ({ ...(dataset.schemes.A ? { A: dataset.schemes.A } : {}), ...(dataset.schemes.B ? { B: dataset.schemes.B } : {}) }), [dataset.schemes]);
+
+  const rowsFor = (list: readonly StartEvaluation[], servesFirst: boolean): StartCriteriaRow[] => measureStartCriteria({
+    evaluations: list, A: profiles.A, B: profiles.B, params, aServesFirst: servesFirst, criteria,
+  });
+  const rows = useMemo(() => rowsFor(evaluations, aServesFirst), [evaluations, aServesFirst, criteria, profiles, params]); // eslint-disable-line react-hooks/exhaustive-deps
+  const evaluationsAt = (rb0: RotationIndex, servesFirst: boolean): StartEvaluation[] => evaluateStarts({
+    A: profiles.A, B: profiles.B, rb0, aServesFirst: servesFirst, constraints: [], params, schemes, target, names,
+  });
+
+  // The other first serve, for the strategies that look at both.
+  const otherRows = useMemo(
+    () => (criteria.length > 0 && (strategy === 'fixed' || strategy === 'serveDependent') ? rowsFor(evaluationsAt(bStart, !aServesFirst), !aServesFirst) : []),
+    [criteria, strategy, bStart, aServesFirst, profiles, params, schemes, target], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const adaptive = useMemo(() => {
+    if (criteria.length === 0 || strategy !== 'adaptive') return [];
+    return normalizeRbDistribution(opponentStartDistribution ?? [])
+      .sort((a, b) => b.probability - a.probability).slice(0, 3)
+      .map((entry) => ({ rb0: entry.rb0, suggestion: suggestStart(rowsFor(evaluationsAt(entry.rb0, aServesFirst), aServesFirst), strategy) }));
+  }, [criteria, strategy, opponentStartDistribution, aServesFirst, profiles, params, schemes, target]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const suggestion: StartSuggestion | null = useMemo(() => {
+    if (criteria.length === 0) return null;
+    if (strategy === 'fixed' && otherRows.length > 0) return suggestFixedStart(rows, otherRows);
+    return suggestStart(rows, strategy);
+  }, [criteria, strategy, rows, otherRows]);
+
+  const toggle = (id: StartCriterionId) => setChoice((current) => ({
+    ...current,
+    criteria: START_CRITERIA.filter((entry) => (entry === id ? !current.criteria.includes(id) : current.criteria.includes(entry))),
+  }));
+  const setStrategy = (next: StartStrategy) => setChoice((current) => ({ ...current, strategy: next }));
+  const names6 = (ids: readonly StartCriterionId[]): string => ids.map((id) => t(NAME_KEYS[id])).join('; ');
+  const start = (ra0: RotationIndex): string => text.rotationOf(ra0);
+  const cellText = (id: StartCriterionId, value: number): string => {
+    const unit = CRITERION_UNIT[id];
+    return unit === 'rallies' ? t('matchupCriteriaCellRallies', { value }) : unit === 'percent' ? t('matchupCriteriaCellPercent', { value }) : t('matchupCriteriaCellCount', { value });
+  };
+  const whole = (probability: number): string => text.formatNumber(probability * 100, 0);
+  const notCompared = criteria.filter((id) => rows.some((row) => !row.cells[id]?.compared));
+  const team = (id: TeamId): string => text.teamName(id);
+
+  const reason = suggestion && (suggestion.bestFor.length > 0
+    ? t('matchupCriteriaSuggested', { start: start(suggestion.ra0), criteria: names6(suggestion.bestFor) })
+    : t('matchupCriteriaSuggestedNoDecider', { start: start(suggestion.ra0) }));
+  const compromise = suggestion && suggestion.bestFor.length > 0 && suggestion.compromises.length > 0
+    ? t('matchupCriteriaCompromise', { criteria: names6(suggestion.compromises.map((entry) => entry.id)) })
+    : null;
+  const other = suggestStart(otherRows, strategy);
+
+  return (
+    <div className="matchup-criteria" data-start-criteria="true">
+      <p className="matchup-muted">{t('matchupCriteriaHelp')}</p>
+      <fieldset className="matchup-criteria__group">
+        <legend>{t('matchupCriteriaPickLegend')}</legend>
+        {START_CRITERIA.map((id) => (
+          <label key={id} className="matchup-criteria__option" title={t(HELP_KEYS[id])}>
+            <input type="checkbox" checked={criteria.includes(id)} onChange={() => toggle(id)} data-criterion={id} />
+            <span>{t(NAME_KEYS[id])}</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="matchup-criteria__group">
+        <legend>{t('matchupCriteriaStrategyLegend')}</legend>
+        {START_STRATEGIES.map((id) => (
+          <label key={id} className="matchup-criteria__option" title={t(STRATEGY_HELP_KEYS[id])}>
+            <input type="radio" name="matchup-criteria-strategy" checked={strategy === id} onChange={() => setStrategy(id)} data-strategy={id} />
+            <span><strong>{t(STRATEGY_KEYS[id])}</strong>{' - '}{t(STRATEGY_HELP_KEYS[id])}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="matchup-criteria__actions">
+        <button type="button" className="btn-secondary btn-small" onClick={() => setChoice(SUGGESTED_CHOICE)} data-criteria-suggest="true">{t('matchupCriteriaSuggestForMe')}</button>
+        {criteria.length > 0 && <button type="button" className="btn-secondary btn-small" onClick={() => setChoice(EMPTY_CHOICE)}>{t('matchupCriteriaClear')}</button>}
+      </div>
+
+      {criteria.length === 0 ? <p className="matchup-notice">{t('matchupCriteriaNoneTicked')}</p> : (
+        <>
+          <div className="matchup-table-scroll">
+            <table className="matchup-table matchup-criteria__table">
+              <caption>{t('matchupCriteriaCaption')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('matchupCriteriaColStart')}</th>
+                  <th scope="col">{t('matchupCriteriaColWin')}</th>
+                  {strategy === 'statistical' && <th scope="col">{t('matchupCriteriaColSideOut')}</th>}
+                  {strategy === 'statistical' && <th scope="col">{t('matchupCriteriaColBreak')}</th>}
+                  {criteria.map((id) => <th key={id} scope="col" title={t(HELP_KEYS[id])}>{t(NAME_KEYS[id])}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const selected = selectedStart === row.ra0;
+                  const rotation = profiles.A.rot[row.ra0];
+                  return (
+                    <tr
+                      key={row.ra0}
+                      data-start={row.ra0}
+                      data-suggested={suggestion?.ra0 === row.ra0 ? 'true' : undefined}
+                      className={['matchup-table__row--tap', selected ? 'is-selected' : ''].filter(Boolean).join(' ')}
+                      aria-current={selected ? 'true' : undefined}
+                      onClick={() => onSelectStart(row.ra0)}
+                    >
+                      <th scope="row">
+                        <button type="button" className="matchup-link-button" aria-pressed={selected} title={t('matchupShowStart', { start: start(row.ra0) })}>{start(row.ra0)}</button>
+                        {suggestion?.ra0 === row.ra0 && <span className="matchup-badge matchup-badge--good">{t('matchupCriteriaBest')}</span>}
+                      </th>
+                      <td>{whole(row.winProbA)}</td>
+                      {strategy === 'statistical' && <td>{whole(rotation.cp)}</td>}
+                      {strategy === 'statistical' && <td>{whole(rotation.bp)}</td>}
+                      {criteria.map((id) => {
+                        const cell = row.cells[id];
+                        return (
+                          <td key={id} data-best={cell?.compared && cell.isBest && row.bestFor.includes(id) ? 'true' : undefined}>
+                            {cell?.resolved ? (cell.compared && cell.isBest && row.bestFor.includes(id) ? <strong>{cellText(id, cell.value)}</strong> : cellText(id, cell.value)) : '-'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="matchup-muted">{t('matchupCriteriaLegend')}</p>
+          {notCompared.length > 0 && <p className="matchup-notice">{t('matchupCriteriaNotCompared', { criteria: names6(notCompared) })}</p>}
+          {suggestion && (
+            <div className="matchup-criteria__suggestion" data-criteria-suggestion={suggestion.ra0}>
+              <p className="matchup-ranking__note">{reason}</p>
+              {compromise && <p className="matchup-muted">{compromise}</p>}
+            </div>
+          )}
+          {strategy === 'fixed' && suggestion && <p className="matchup-ranking__note">{t('matchupCriteriaFixed', { start: start(suggestion.ra0) })}</p>}
+          {strategy === 'serveDependent' && suggestion && other && (
+            <p className="matchup-ranking__note">
+              {t('matchupCriteriaServeDependent', {
+                team: team(aServesFirst ? 'A' : 'B'), other: team(aServesFirst ? 'B' : 'A'),
+                start: start(suggestion.ra0), otherStart: start(other.ra0),
+              })}
+            </p>
+          )}
+          {strategy === 'adaptive' && (adaptive.length === 0
+            ? <p className="matchup-notice">{t('matchupCriteriaAdaptiveNone')}</p>
+            : (
+              <ul className="matchup-criteria__adaptive">
+                {adaptive.map((entry) => entry.suggestion && (
+                  <li key={entry.rb0}>{t('matchupCriteriaAdaptiveLine', { team: team('A'), bStart: start(entry.rb0), start: start(entry.suggestion.ra0) })}</li>
+                ))}
+              </ul>
+            ))}
+        </>
+      )}
+    </div>
+  );
+}

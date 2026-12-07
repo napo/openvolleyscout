@@ -18,3 +18,4 @@ export { useCurrentMatchView, type CurrentMatchViewState } from './useCurrentMat
 export { useMatchupText } from './useMatchupText';
 export { createMatchupText, formatMatchupNumber, matchupMessageLocaleKey, type MatchupText, type MatchupTextContext } from './matchup-text';
 export { describeConstraint, describeMeasure } from './constraint-text';
+export { StartCriteriaPanel, startCriteriaStorageKey } from './StartCriteriaPanel';

@@ -251,7 +251,7 @@ describe('report matchup page', () => {
     // The cards of the page are detail sections of the panel, all closed, each with its line.
     const sections = [...document.querySelectorAll('details[data-section]')] as HTMLDetailsElement[];
     expect(sections.map((item) => item.getAttribute('data-section')))
-      .toEqual(['habits', 'ranking', 'diagnosis', 'encounters', 'requests', 'servers', 'data', 'opponent-lineup']);
+      .toEqual(['habits', 'ranking', 'diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data', 'opponent-lineup']);
     expect(sections.every((item) => !item.open)).toBe(true);
     const line = (id: string) => document.querySelector(`[data-section="${id}"] [data-section-summary]`)?.textContent ?? '';
     expect(line('habits')).toMatch(new RegExp(`^${awayName} starts most often in P[1-6].* \\(sets seen: \\d+\\)\\.$`));

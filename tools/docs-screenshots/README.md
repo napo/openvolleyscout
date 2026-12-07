@@ -2,12 +2,12 @@
 
 `capture-docs.mjs` takes the README screenshots in `docs/images/` (see the comment at the top of the file).
 
-`capture.mjs` takes the screenshots of the two in-app tutorials (About →
-Tutorials: "Video and sharing", "Tactical report", defined in
+`capture.mjs` takes the screenshots of the in-app tutorials (About →
+Tutorials: "Video and sharing", "Tactical report", "Matchup", defined in
 `src/features/landing/tutorials/image-tutorials.ts`), in Italian and English, by driving the real web app with the two sample matches in the
 repository:
 
-- `docs/melodicspikers_hollywoodblockers.dvw` for the tactical report;
+- `docs/melodicspikers_hollywoodblockers.dvw` for the tactical report and for the Matchup (Melodic Spikers is the team studied, Hollywood Blockers is "your team");
 - `stuttgart-schwrein.dvw` and its public YouTube video for the video part.
 
 It runs in its own browser profile, so it never touches your archive.
@@ -21,7 +21,9 @@ node tools/docs-screenshots/capture.mjs it      # then: en
 ```
 
 The screenshots land in `tmp/docs-screenshots/<language>/` (`OUT_DIR` changes
-the folder). A second argument limits the run: `report`, `share` or `video`.
+the folder). A second argument limits the run: `report`, `share`, `matchup` or `video`.
+The tactical report goes through the Tactical study page (menu, team, matches, Tactical reports tab).
+`capture-start.mjs <language> report` takes the two "where to start" pictures of the tactical report (`tr-00a`, `tr-00b`).
 The video part needs an Internet connection, to play the YouTube video.
 
 The pages are requested at the public address of the web app and answered by

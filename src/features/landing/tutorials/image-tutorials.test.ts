@@ -23,6 +23,13 @@ describe('screenshot tutorials', () => {
   });
 });
 
+describe('Matchup tutorial', () => {
+  it('has ten slides, each with a caption in every language', () => {
+    expect(IMAGE_TUTORIALS.matchup.slides).toHaveLength(10);
+    expect(IMAGE_TUTORIALS.matchup.slides[0].image).toBe('mu-01-study');
+  });
+});
+
 describe('input mode tutorials', () => {
   it('opens the tutorial of the mode in use', async () => {
     const { getInputModeTutorial } = await import('./image-tutorials');

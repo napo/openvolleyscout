@@ -766,7 +766,7 @@ describe('first view and detail sections', () => {
   it('everything else is a detail section, closed at first, with one line that says what is inside', () => {
     renderPanel();
     const ids = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
-    expect(ids).toEqual(['diagnosis', 'encounters', 'requests', 'servers', 'data']);
+    expect(ids).toEqual(['diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data']);
     expect(openSections()).toEqual([]);
     const summaryOf = (id: string) => section(id).querySelector('[data-section-summary]')?.textContent ?? '';
     expect(summaryOf('diagnosis')).toMatch(/^Strong points: us \d+, them \d+\. Weak points: us \d+, them \d+\.$/);
@@ -837,7 +837,7 @@ describe('first view and detail sections', () => {
       ],
     });
     const ids = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
-    expect(ids).toEqual(['before', 'diagnosis', 'encounters', 'requests', 'servers', 'data', 'after']);
+    expect(ids).toEqual(['before', 'diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data', 'after']);
     expect(section('before').getAttribute('data-own-mark')).toBe('yes');
     expect(section('after').querySelector('[data-section-summary]')?.textContent).toBe('One line');
     const strip = document.querySelector('[data-test-strip]') as HTMLElement;
