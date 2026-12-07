@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.68.1 - 2026-12-07
+
+### Fixed
+- Matchup tutorial: the picture of the phase now shows the whole screen, with the hexagon, the court and the two success readouts, instead of a part of the page without the court.
+
 ## 0.68.0 - 2026-12-07
 
 ### Added
