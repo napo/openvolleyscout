@@ -18,4 +18,6 @@ export const matchupStudyJa = {
   tacticalStudyMatchupHelp: "Matchup は上で選んだ調べるチームの試合を使います。自チームは Matchup の中で選びます。",
   opponentReportMatchupOnly: "Matchup のみ",
   opponentReportMakeFull: "完全なレポートに変換",
+  matchupCredit: "Matchup は Davide Mazzanti 氏の見事なアイデアから生まれました。チームごとに 1 つずつ、2 つの同心六角形でローテーションの噛み合わせを読み取ります。",
+  searchableNoResults: "入力に一致するチームがありません。",
 };

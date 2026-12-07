@@ -18,4 +18,6 @@ export const matchupStudySl = {
   tacticalStudyMatchupHelp: "Matchup uporabi zgoraj izbrane tekme ekipe za študij. Svojo ekipo izbereš v Matchupu.",
   opponentReportMatchupOnly: "Samo Matchup",
   opponentReportMakeFull: "Spremeni v polno poročilo",
+  matchupCredit: "Matchup izhaja iz genialne zamisli Davideja Mazzantija: dva koncentrična šesterokotnika, po eden za vsako ekipo, da preberemo, kako se srečujejo rotacije.",
+  searchableNoResults: "Nobena ekipa ne ustreza vpisanemu.",
 };

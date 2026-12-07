@@ -18,4 +18,6 @@ export const matchupStudyEn = {
   tacticalStudyMatchupHelp: "The Matchup uses the matches chosen above for the team to study. Your own team is chosen inside the Matchup.",
   opponentReportMatchupOnly: "Matchup only",
   opponentReportMakeFull: "Turn into full report",
+  matchupCredit: "The Matchup comes from a brilliant idea by Davide Mazzanti: two concentric hexagons, one for each team, to read how the rotations meet.",
+  searchableNoResults: "No team matches what you typed.",
 };

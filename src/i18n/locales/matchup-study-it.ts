@@ -18,4 +18,6 @@ export const matchupStudyIt = {
   tacticalStudyMatchupHelp: "Il Matchup usa le partite scelte qui sopra per la squadra da studiare. La tua squadra la scegli dentro il Matchup.",
   opponentReportMatchupOnly: "Solo Matchup",
   opponentReportMakeFull: "Trasforma in report completo",
+  matchupCredit: "Il Matchup nasce da un'idea geniale di Davide Mazzanti: due esagoni concentrici, uno per squadra, per leggere come si incastrano le rotazioni.",
+  searchableNoResults: "Nessuna squadra corrisponde a quanto scritto.",
 };

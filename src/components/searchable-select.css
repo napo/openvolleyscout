@@ -1,0 +1,71 @@
+/* A select that can also be typed into: it looks like .form-select and opens a list under the field. */
+.searchable-select {
+  position: relative;
+  width: 100%;
+}
+
+.searchable-select__input {
+  cursor: text;
+  padding-inline-end: 2.2rem;
+  text-overflow: ellipsis;
+}
+
+.searchable-select__arrow {
+  position: absolute;
+  inset-inline-end: 0.9rem;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+  color: var(--color-text-secondary, #475569);
+}
+
+.searchable-select__list {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: min(18rem, 50vh);
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--color-background, #fff);
+  color: var(--color-text-primary, #0f172a);
+  border: 2px solid var(--color-primary, #4b61d1);
+  border-radius: var(--border-radius-md, 8px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+
+.searchable-select__option,
+.searchable-select__empty {
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.searchable-select__option[data-active='true'] {
+  background: var(--color-primary, #4b61d1);
+  color: #fff;
+}
+
+.searchable-select__option.is-selected {
+  font-weight: 700;
+}
+
+.searchable-select__option.is-empty {
+  color: var(--color-text-secondary, #475569);
+  font-style: italic;
+}
+
+.searchable-select__option.is-empty[data-active='true'] {
+  color: #fff;
+}
+
+.searchable-select__empty {
+  cursor: default;
+  color: var(--color-text-secondary, #475569);
+}

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import { LoadingProgressBanner, type LoadProgressState } from '@src/components/LoadingProgressBanner';
+import { SearchableSelect } from '@src/components/SearchableSelect';
 import { SelectableTable } from '@src/components/SelectableTable';
 import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
@@ -176,10 +177,7 @@ export function TacticalStudyPage() {
               {selectionOpen ? (
                 <section className="tactical-study__selection">
                   <TeamSelectBox label={t('tacticalStudyOpponent')} controlId="tactical-study-team">
-                    <select id="tactical-study-team" className="form-select" value={team ? teamKey : ''} onChange={(event) => chooseTeam(event.target.value)}>
-                      <option value="">{t('tacticalStudyChoose')}</option>
-                      {teams.map((entry) => <option key={teamRefKey(entry)} value={teamRefKey(entry)}>{entry.name}</option>)}
-                    </select>
+                    <SearchableSelect id="tactical-study-team" value={team ? teamKey : ''} onChange={chooseTeam} emptyLabel={t('tacticalStudyChoose')} noResultsLabel={t('searchableNoResults')} options={teams.map((entry) => ({ value: teamRefKey(entry), label: entry.name }))} />
                   </TeamSelectBox>
                   {team ? (
                     <>

@@ -10,6 +10,7 @@ import { activePrintTheme } from '@src/lib/theme/print-theme';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { DraftTextField, flushDraftFields } from '@src/components/DraftTextField';
 import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/components/LoadingProgressBanner';
+import { SearchableSelect } from '@src/components/SearchableSelect';
 import { SelectableTable } from '@src/components/SelectableTable';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
 import type { MatchProject } from '@src/domain/match/types';
@@ -383,7 +384,7 @@ export function OpponentReportEditorPage() {
   </div>}>
     {preparing ? <>
       <p>{t('opponentReportsDescription')}</p>
-      <section className="opponent-report__teams"><TeamSelectBox label={t('opponentReportOpponent')} controlId="opponent-report-opponent" className="opponent-report__team-box"><select id="opponent-report-opponent" className="form-select" value={teamRefKey(report.opponent)} onChange={(event) => chooseOpponent(event.target.value)}><option value="">{t('opponentReportChooseTeam')}</option>{teams.map((team) => <option key={teamRefKey(team)} value={teamRefKey(team)}>{team.name}</option>)}</select></TeamSelectBox>
+      <section className="opponent-report__teams"><TeamSelectBox label={t('opponentReportOpponent')} controlId="opponent-report-opponent" className="opponent-report__team-box"><SearchableSelect id="opponent-report-opponent" value={teamRefKey(report.opponent)} onChange={chooseOpponent} emptyLabel={t('opponentReportChooseTeam')} noResultsLabel={t('searchableNoResults')} options={teams.map((team) => ({ value: teamRefKey(team), label: team.name }))} /></TeamSelectBox>
       <label><span>{t('tacticalScope')}</span><select className="form-select" value={scopeKey} onChange={(event) => { const key = event.target.value; update((current) => ({ ...current, sourceScopeKey: key, matchIds: opponentMatches.filter(({ project }) => matchScopeKey(project) === key).map(({ project }) => project.metadata.id) })); }}>{scopes.map((scope) => <option key={scope.key} value={scope.key}>{[scope.competition || t('tacticalUnknownCompetition'), scope.season].filter(Boolean).join(' · ')}</option>)}</select></label></section>
       <label><input type="checkbox" checked={showOthers} onChange={(event) => setShowOthers(event.target.checked)}/> {t('tacticalOtherMatches')}</label>
       <details><summary>{t('tacticalSimilarity')}</summary><p>{t('tacticalSimilarityHelp')}</p></details>

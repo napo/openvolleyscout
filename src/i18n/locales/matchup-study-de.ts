@@ -18,4 +18,6 @@ export const matchupStudyDe = {
   tacticalStudyMatchupHelp: "Das Matchup nutzt die oben gewählten Spiele des untersuchten Teams. Dein eigenes Team wählst du im Matchup selbst.",
   opponentReportMatchupOnly: "Nur Matchup",
   opponentReportMakeFull: "In vollständigen Bericht umwandeln",
+  matchupCredit: "Das Matchup geht auf eine geniale Idee von Davide Mazzanti zurück: zwei konzentrische Sechsecke, eines je Team, um zu lesen, wie die Rotationen aufeinandertreffen.",
+  searchableNoResults: "Kein Team passt zu deiner Eingabe.",
 };

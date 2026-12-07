@@ -18,4 +18,6 @@ export const matchupStudyAr = {
   tacticalStudyMatchupHelp: "يستخدم Matchup المباريات المختارة أعلاه للفريق المراد دراسته. تختار فريقك داخل Matchup.",
   opponentReportMatchupOnly: "Matchup فقط",
   opponentReportMakeFull: "تحويل إلى تقرير كامل",
+  matchupCredit: "تنبع فكرة Matchup من فكرة عبقرية لدافيدي ماتزانتي: سداسيان متداخلان، واحد لكل فريق، لقراءة كيف تتقابل التبديلات.",
+  searchableNoResults: "لا يوجد فريق يطابق ما كتبته.",
 };

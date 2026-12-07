@@ -18,4 +18,6 @@ export const matchupStudyZh = {
   tacticalStudyMatchupHelp: "Matchup 使用上面为被研究球队选择的比赛。你自己的球队在 Matchup 中选择。",
   opponentReportMatchupOnly: "仅 Matchup",
   opponentReportMakeFull: "转换为完整报告",
+  matchupCredit: "Matchup 源自 Davide Mazzanti 的绝妙构想：每队一个、两个同心六边形，用来读懂轮转如何对位。",
+  searchableNoResults: "没有与输入相符的球队。",
 };

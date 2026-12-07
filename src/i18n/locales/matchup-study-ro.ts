@@ -18,4 +18,6 @@ export const matchupStudyRo = {
   tacticalStudyMatchupHelp: "Matchup folosește meciurile alese mai sus pentru echipa de studiat. Echipa ta o alegi în Matchup.",
   opponentReportMatchupOnly: "Doar Matchup",
   opponentReportMakeFull: "Transformă în raport complet",
+  matchupCredit: "Matchup provine dintr-o idee genială a lui Davide Mazzanti: două hexagoane concentrice, unul pentru fiecare echipă, pentru a citi cum se întâlnesc rotațiile.",
+  searchableNoResults: "Nicio echipă nu corespunde cu ce ai scris.",
 };

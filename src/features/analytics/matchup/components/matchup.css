@@ -1404,3 +1404,11 @@
     break-inside: auto;
   }
 }
+
+/* Who had the idea: small and quiet, under the names of the teams. */
+.matchup__credit {
+  margin: 0.3rem 0 0;
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  color: var(--color-text-muted, #475569);
+}

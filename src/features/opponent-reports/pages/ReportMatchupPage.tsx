@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from '@src/i18n';
 import { ChipSelect } from '@src/components/filter-chips/FilterChips';
 import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/components/LoadingProgressBanner';
+import { SearchableSelect } from '@src/components/SearchableSelect';
 import { SelectableTable } from '@src/components/SelectableTable';
 import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { AppPageLayout } from '@src/components/layout/AppPageLayout';
@@ -459,10 +460,7 @@ export function ReportMatchupPage({ reportId, embedded = false }: { reportId?: s
       <div className="matchup-section__body">
     <section className="opponent-report__teams">
       <TeamSelectBox label={t('matchupReportOwnTeam')} controlId="report-matchup-own-team" className="opponent-report__team-box" hint={t('matchupReportOwnTeamHint')}>
-        <select id="report-matchup-own-team" className="form-select" value={ownTeam ? teamRefKey(ownTeam) : ''} onChange={(event) => chooseOwnTeam(event.target.value)}>
-          <option value="">{t('matchupReportChooseOwnTeam')}</option>
-          {ownTeams.map((team) => <option key={teamRefKey(team)} value={teamRefKey(team)}>{team.name}</option>)}
-        </select>
+        <SearchableSelect id="report-matchup-own-team" value={ownTeam ? teamRefKey(ownTeam) : ''} onChange={chooseOwnTeam} emptyLabel={t('matchupReportChooseOwnTeam')} noResultsLabel={t('searchableNoResults')} options={ownTeams.map((team) => ({ value: teamRefKey(team), label: team.name }))} />
       </TeamSelectBox>
       <div data-matchup-opponent="true">
         <strong>{t('matchupReportOpponentLabel')}</strong>

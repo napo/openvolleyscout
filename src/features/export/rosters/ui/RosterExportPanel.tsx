@@ -1,4 +1,5 @@
 import { Modal } from '@src/components/Modal';
+import { SearchableSelect } from '@src/components/SearchableSelect';
 import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import { useState } from 'react';
 import type { RosterExportFormat } from '../types';
@@ -69,16 +70,7 @@ export function RosterExportPanel({ teams, defaultTeamId, onClose, onExport }: R
 
           {scope === 'single' && (
             <TeamSelectBox compact label={t('exportSelectTeam')} controlId="roster-export-team-select" className="roster-modal__select-group">
-              <select
-                id="roster-export-team-select"
-                className="form-select"
-                value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
-              >
-                {teams.map((team) => (
-                  <option key={team.id} value={team.id}>{team.name}</option>
-                ))}
-              </select>
+              <SearchableSelect id="roster-export-team-select" value={teamId} onChange={setTeamId} noResultsLabel={t('searchableNoResults')} options={teams.map((team) => ({ value: team.id, label: team.name }))} />
             </TeamSelectBox>
           )}
 

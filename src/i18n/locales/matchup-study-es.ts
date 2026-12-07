@@ -18,4 +18,6 @@ export const matchupStudyEs = {
   tacticalStudyMatchupHelp: "El Matchup usa los partidos elegidos arriba para el equipo a estudiar. Tu propio equipo se elige dentro del Matchup.",
   opponentReportMatchupOnly: "Solo Matchup",
   opponentReportMakeFull: "Convertir en informe completo",
+  matchupCredit: "El Matchup nace de una idea genial de Davide Mazzanti: dos hexágonos concéntricos, uno por equipo, para leer cómo se encajan las rotaciones.",
+  searchableNoResults: "Ningún equipo coincide con lo escrito.",
 };

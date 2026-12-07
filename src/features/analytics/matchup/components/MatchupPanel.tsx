@@ -347,6 +347,7 @@ export function MatchupPanel({
             ) : <strong>{t('matchupHeaderSetTo', { target })}</strong>}
           </div>
         </div>
+        <p className="matchup__credit" data-matchup-credit="true">{t('matchupCredit')}</p>
         {(noData || !analysis) && sampleBlock}
       </header>
 

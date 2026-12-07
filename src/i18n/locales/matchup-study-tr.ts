@@ -18,4 +18,6 @@ export const matchupStudyTr = {
   tacticalStudyMatchupHelp: "Matchup, incelenecek takım için yukarıda seçilen maçları kullanır. Kendi takımını Matchup içinde seçersin.",
   opponentReportMatchupOnly: "Sadece Matchup",
   opponentReportMakeFull: "Tam rapora dönüştür",
+  matchupCredit: "Matchup, Davide Mazzanti'nin dahiyane bir fikrinden doğdu: her takım için bir tane olmak üzere iç içe iki altıgen, rotasyonların nasıl karşılaştığını okumak için.",
+  searchableNoResults: "Yazdığına uyan takım yok.",
 };

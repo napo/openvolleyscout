@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SearchableSelect } from '@src/components/SearchableSelect';
 import { TeamSelectBox } from '@src/components/TeamSelectBox';
 import type { ChangeEvent, PointerEvent } from 'react';
 import {
@@ -178,10 +179,10 @@ export function ReceptionSystemEditor({
     setDraggingRole(null);
   };
 
-  const handleTeamChange = (event: ChangeEvent<HTMLSelectElement>) => {
+  const handleTeamChange = (value: string) => {
     setDraftBlock((current) => ({
       ...current,
-      teamId: event.target.value || undefined,
+      teamId: value || undefined,
     }));
     setIsModified(true);
     setIsSaved(false);
@@ -280,12 +281,7 @@ export function ReceptionSystemEditor({
       <div className="reception-system-editor__toolbar">
 
         <TeamSelectBox compact label={t('systemTeam')} controlId="reception-system-team" className="systems-editor__team-box">
-          <select id="reception-system-team" className="systems-editor__input" value={draftBlock.teamId ?? ''} onChange={handleTeamChange}>
-            <option value="">{t('systemTeamNone')}</option>
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>{team.name}</option>
-            ))}
-          </select>
+          <SearchableSelect id="reception-system-team" value={draftBlock.teamId ?? ''} onChange={handleTeamChange} emptyLabel={t('systemTeamNone')} noResultsLabel={t('searchableNoResults')} options={teams.map((team) => ({ value: team.id, label: team.name }))} />
         </TeamSelectBox>
 
         <label className="systems-editor__field">

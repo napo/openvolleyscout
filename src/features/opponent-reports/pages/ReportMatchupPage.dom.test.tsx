@@ -60,7 +60,12 @@ async function seed(extra: Partial<OpponentReport> = {}) {
 
 const saved = async () => (await opponentReportRepository.getById('r1'))!;
 const panel = () => document.querySelector('[data-matchup-panel]') as HTMLElement | null;
-const ownTeamSelect = () => screen.findByLabelText('Your team') as Promise<HTMLSelectElement>;
+const ownTeamSelect = () => screen.findByLabelText('Your team') as Promise<HTMLInputElement>;
+/** The field is a list that can be typed into: open it and tap the team. */
+const chooseOwnTeam = (field: HTMLInputElement, name: string) => {
+  fireEvent.focus(field);
+  fireEvent.click(screen.getByRole('option', { name }));
+};
 
 beforeEach(async () => {
   window.localStorage.clear();
@@ -76,7 +81,15 @@ describe('report matchup page', () => {
     showPage();
     const select = await ownTeamSelect();
     expect(select.value).toBe('');
-    expect([...select.options].map((option) => option.textContent)).toEqual(['Choose your team', homeName]);
+    expect(select.placeholder).toBe('Choose your team');
+    fireEvent.focus(select);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose your team', homeName]);
+    // Typing narrows the list (any part of the name, accents ignored).
+    fireEvent.change(select, { target: { value: homeName.slice(1, 4).toUpperCase() } });
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([homeName]);
+    fireEvent.change(select, { target: { value: 'zzzqqq' } });
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    fireEvent.keyDown(select, { key: 'Escape' });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`Matchup against ${awayName}`);
     expect(document.querySelector('[data-matchup-opponent]')?.textContent).toContain(`${awayName}: 1 match chosen in the report.`);
     expect(document.querySelector('[data-matchup-choose-team]')).not.toBeNull();
@@ -89,7 +102,7 @@ describe('report matchup page', () => {
     await seed();
     showPage();
     const select = await ownTeamSelect();
-    fireEvent.change(select, { target: { value: select.options[1].value } });
+    chooseOwnTeam(select, homeName);
     await waitFor(() => expect(panel()).not.toBeNull(), { timeout: 15000 });
 
     // Own matches: the match of the same competition is already chosen.
@@ -180,7 +193,7 @@ describe('report matchup page', () => {
     await seed();
     showPage();
     const select = await ownTeamSelect();
-    fireEvent.change(select, { target: { value: select.options[1].value } });
+    chooseOwnTeam(select, homeName);
     // Well inside the wait before a save: the choice is still only in the page.
     fireEvent.click(screen.getByRole('button', { name: /Back to the report/ }));
     expect(document.querySelector('[data-editor]')).not.toBeNull();
@@ -197,7 +210,7 @@ describe('report matchup page', () => {
     trackReportSave('r1', Promise.resolve().then(() => opponentReportRepository.save({ ...stored, notes: 'Typed just before leaving' })));
     showPage();
     const select = await ownTeamSelect();
-    fireEvent.change(select, { target: { value: select.options[1].value } });
+    chooseOwnTeam(select, homeName);
     await waitFor(async () => expect((await saved()).ownTeam).toEqual({ name: homeName }), { timeout: 5000 });
     expect((await saved()).notes).toBe('Typed just before leaving');
 
@@ -221,7 +234,7 @@ describe('report matchup page', () => {
     // Nothing chosen yet: the choice is open and says what to do.
     expect(setup().open).toBe(true);
     expect(document.querySelector('[data-matchup-setup-summary]')?.textContent).toBe('Choose your team and its matches.');
-    fireEvent.change(select, { target: { value: select.options[1].value } });
+    chooseOwnTeam(select, homeName);
     await waitFor(() => expect(panel()).not.toBeNull(), { timeout: 15000 });
     // It stays open while the coach checks the matches of the team just chosen.
     expect(setup().open).toBe(true);
