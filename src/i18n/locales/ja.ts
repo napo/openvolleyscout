@@ -3179,6 +3179,7 @@ export const ja = {
   homeTutorialScouting: "スカウティング",
   homeTutorialVideo: "動画と共有",
   homeTutorialTactical: "戦術レポート",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "チーム、大会、日付を検索…",
   pickerResultCount: "表示：{{shown}} / {{total}}",
   pickerLastUsed: "前回使用",

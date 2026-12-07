@@ -3194,6 +3194,7 @@ export const tr = {
   homeTutorialScouting: "scouting",
   homeTutorialVideo: "video ve paylaşım",
   homeTutorialTactical: "taktik rapor",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "Takım, turnuva, tarih ara…",
   pickerResultCount: "Gösterilen: {{shown}} / {{total}}",
   pickerLastUsed: "Son kullanılan",

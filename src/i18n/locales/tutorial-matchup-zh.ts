@@ -15,4 +15,5 @@ export const tutorialMatchupZh = {
   tutorialMatchup08: "要求：写下你想达到的目标，例如让对手最危险的发球远离你接发球最弱的轮次。推荐的要求可以接受、修改或放弃：六种首发轮次会与你的要求比较。",
   tutorialMatchup09: "比赛进行中，“比赛统计”里也有 Matchup 标签页。它只读取已经结束的局，用来准备下一局。",
   tutorialMatchup10: "Matchup 源自 Davide Mazzanti 的绝妙想法：两个同心六边形，每队一个，用来看轮次如何配合。",
+  tutorialMatchup11: "如何选择阵容：勾选对你重要的标准（发球、接发、进攻、拦网、弱势轮次、对手），再选一种策略。六种开局按标准逐项比较，并给出一个建议，附上理由和取舍。",
 };

@@ -73,6 +73,7 @@ export const IMAGE_TUTORIALS: Record<ImageTutorialId, ImageTutorial> = {
       { image: 'mu-05-phase', captionKey: 'tutorialMatchup05' },
       { image: 'mu-06-why', captionKey: 'tutorialMatchup06' },
       { image: 'mu-07-lineup', captionKey: 'tutorialMatchup07' },
+      { image: 'mu-11-criteria', captionKey: 'tutorialMatchup11' },
       { image: 'mu-08-requests', captionKey: 'tutorialMatchup08' },
       { image: 'mu-09-analysis', captionKey: 'tutorialMatchup09' },
       { image: 'mu-10-credit', captionKey: 'tutorialMatchup10' },

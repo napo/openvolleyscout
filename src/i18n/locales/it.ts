@@ -3231,6 +3231,7 @@ export const it = {
   homeTutorialScouting: "rilevazione",
   homeTutorialVideo: "video e condivisione",
   homeTutorialTactical: "report tattico",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "Cerca squadre, competizione, data…",
   pickerResultCount: "Visualizzate: {{shown}} di {{total}}",
   pickerLastUsed: "Ultima usata",

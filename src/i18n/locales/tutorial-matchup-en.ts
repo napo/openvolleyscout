@@ -15,4 +15,5 @@ export const tutorialMatchupEn = {
   tutorialMatchup08: "Requests: write what you want to get, for example keeping their most dangerous server away from your weakest reception rotation. Accept, change or discard the suggested ones: the six starts are compared with your requests.",
   tutorialMatchup09: "During a match, Match statistics has a Matchup tab too. It reads only the sets already completed, to prepare the next set.",
   tutorialMatchup10: "The Matchup comes from a brilliant idea by Davide Mazzanti: two concentric hexagons, one per team, to read how the rotations fit together.",
+  tutorialMatchup11: "How to choose the lineup: tick the criteria that matter to you (serve, reception, attack, block, weak rotation, opponent) and pick a strategy. The six starts are compared criterion by criterion and one is suggested, with the reason and the compromises.",
 };

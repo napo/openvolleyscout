@@ -3200,6 +3200,7 @@ export const ar = {
   homeTutorialScouting: "التحليل",
   homeTutorialVideo: "الفيديو والمشاركة",
   homeTutorialTactical: "التقرير التكتيكي",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "ابحث عن فرق أو بطولة أو تاريخ…",
   pickerResultCount: "المعروض: {{shown}} من {{total}}",
   pickerLastUsed: "آخر استخدام",

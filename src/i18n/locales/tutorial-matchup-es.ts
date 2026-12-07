@@ -15,4 +15,5 @@ export const tutorialMatchupEs = {
   tutorialMatchup08: "Peticiones: escribe lo que quieres conseguir, por ejemplo alejar su saque más peligroso de tu rotación con la recepción más débil. Acepta, cambia o descarta las sugeridas: los seis inicios se comparan con tus peticiones.",
   tutorialMatchup09: "Durante un partido, Estadísticas del partido también tiene la pestaña Matchup. Lee solo los sets ya terminados, para preparar el siguiente.",
   tutorialMatchup10: "El Matchup nace de una idea genial de Davide Mazzanti: dos hexágonos concéntricos, uno por equipo, para leer cómo encajan las rotaciones.",
+  tutorialMatchup11: "Cómo elegir la alineación: marca los criterios que te importan (saque, recepción, ataque, bloqueo, rotación débil, rival) y elige una estrategia. Las seis salidas se comparan criterio a criterio y se sugiere una, con el motivo y los compromisos.",
 };

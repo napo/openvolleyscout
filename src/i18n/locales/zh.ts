@@ -3197,6 +3197,7 @@ export const zh = {
   homeTutorialScouting: "记录",
   homeTutorialVideo: "视频与分享",
   homeTutorialTactical: "战术报告",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "搜索球队、赛事、日期…",
   pickerResultCount: "显示：{{shown}} / {{total}}",
   pickerLastUsed: "上次使用",

@@ -66,10 +66,16 @@ const deleteAllReports = async () => {
   }
 };
 /** Opens the Tactical study with the team to study chosen (the matches of its latest competition are ticked). */
+/** Chooses an option of a searchable select (combobox) or of a plain select. */
+const pick = async (loc, label) => {
+  if ((await loc.evaluate((el) => el.tagName)) === 'SELECT') { await loc.selectOption({ label }); return; }
+  await loc.click(); await loc.fill(label); await page.waitForTimeout(300);
+  await page.getByRole('option', { name: label, exact: true }).first().click();
+};
 const studyOf = async (team, tab) => {
   await go(page, '/tactical-study');
   await page.evaluate(() => localStorage.removeItem('ovs.tacticalStudy.v1')); await page.reload(); await page.waitForTimeout(2500);
-  await page.locator('#tactical-study-team').selectOption({ label: team }); await page.waitForTimeout(1500);
+  await pick(page.locator('#tactical-study-team'), team); await page.waitForTimeout(1500);
   if (tab === 'select') return;
   await page.locator('.tactical-study__selection button.btn-primary').click(); await page.waitForTimeout(1500);
   if (tab) { await page.getByRole('tab', { name: tr(tab), exact: true }).click(); await page.waitForTimeout(1500); }
@@ -141,7 +147,7 @@ if (ONLY === 'all' || ONLY === 'matchup') {
   const own = page.locator('#report-matchup-own-team');
   if (!(await own.isVisible())) { await page.getByText(tr('Squadre e partite')).first().click(); await page.waitForTimeout(600); }
   await step('mu-02-own-team', async () => { await ring(page, ['#report-matchup-own-team']); await shot('mu-02-own-team'); await unring(); });
-  await own.selectOption({ label: 'Hollywood Blockers' }); await page.waitForTimeout(3500);
+  await pick(own, 'Hollywood Blockers'); await page.waitForTimeout(3500);
   const stage = page.locator('.matchup__stage > *');
   /** A picture of the window with the element near the top; `rings` highlights parts of it. */
   const view = (name, target, rings = [], top = 110) => step(name, async () => {
@@ -162,9 +168,16 @@ if (ONLY === 'all' || ONLY === 'matchup') {
     const sw = await wheel.getByRole('button', { name: tr('Ricezione'), exact: true }).boundingBox();
     console.log('POINTER mu-04 (switch, % of the window)', Math.round(((sw.x + sw.width / 2) / 1280) * 100), Math.round(((sw.y + sw.height / 2) / 860) * 100));
   });
+  await step('mu-11-criteria', async () => {
+    const sec = page.locator('details[data-section="criteria"]');
+    if (!(await sec.evaluate((e) => e.open))) await sec.locator('summary').click();
+    for (const id of ['server', 'receive', 'block']) { const c = sec.locator(`[data-criterion="${id}"]`); if (!(await c.isChecked())) await c.check(); }
+    await page.waitForTimeout(800);
+    await view('mu-11-criteria', sec, [], 90);
+  });
   await step('mu-08-requests', async () => {
     const sec = page.locator('details[data-section="requests"]');
-    if (!(await sec.getAttribute('open'))) await sec.locator('summary').click();
+    if (!(await sec.evaluate((e) => e.open))) await sec.locator('summary').click();
     await view('mu-08-requests', sec, [], 90);
   });
   await view('mu-10-credit', page.locator('.matchup__header'), ['[data-matchup-credit]'], 120);

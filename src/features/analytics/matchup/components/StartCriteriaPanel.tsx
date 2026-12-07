@@ -190,13 +190,13 @@ export function StartCriteriaPanel({
                         <button type="button" className="matchup-link-button" aria-pressed={selected} title={t('matchupShowStart', { start: start(row.ra0) })}>{start(row.ra0)}</button>
                         {suggestion?.ra0 === row.ra0 && <span className="matchup-badge matchup-badge--good">{t('matchupCriteriaBest')}</span>}
                       </th>
-                      <td>{whole(row.winProbA)}</td>
-                      {strategy === 'statistical' && <td>{whole(rotation.cp)}</td>}
-                      {strategy === 'statistical' && <td>{whole(rotation.bp)}</td>}
+                      <td data-label={t('matchupCriteriaColWin')}>{whole(row.winProbA)}</td>
+                      {strategy === 'statistical' && <td data-label={t('matchupCriteriaColSideOut')}>{whole(rotation.cp)}</td>}
+                      {strategy === 'statistical' && <td data-label={t('matchupCriteriaColBreak')}>{whole(rotation.bp)}</td>}
                       {criteria.map((id) => {
                         const cell = row.cells[id];
                         return (
-                          <td key={id} data-best={cell?.compared && cell.isBest && row.bestFor.includes(id) ? 'true' : undefined}>
+                          <td key={id} data-label={t(NAME_KEYS[id])} data-best={cell?.compared && cell.isBest && row.bestFor.includes(id) ? 'true' : undefined}>
                             {cell?.resolved ? (cell.compared && cell.isBest && row.bestFor.includes(id) ? <strong>{cellText(id, cell.value)}</strong> : cellText(id, cell.value)) : '-'}
                           </td>
                         );

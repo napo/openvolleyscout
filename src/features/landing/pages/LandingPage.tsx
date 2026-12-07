@@ -173,7 +173,7 @@ export function LandingPage() {
               disabled={!matches.length} onClick={() => setPicker('video')} />
             <HomeTile Icon={UsersIcon} title={t('teamDataStudy')} hint={t('homeTeamStudyHint')}
               disabled={!teams.length} onClick={() => setPicker('team')} />
-            <HomeTile Icon={ReportIcon} title={t('opponentReports')} hint={t('homeReportsHint')} onClick={() => navigate('/opponent-reports')} />
+            <HomeTile Icon={ReportIcon} title={t('tacticalStudy')} hint={t('homeReportsHint')} onClick={() => navigate('/tactical-study')} />
           </section>
 
           <section className="home-group">
@@ -226,6 +226,9 @@ export function LandingPage() {
           </button>
           <button type="button" className="home-tutorials__link" onClick={() => navigate(`/tutorial/${TUTORIAL_SLUGS.tacticalReport}`)}>
             {t('homeTutorialTactical')}
+          </button>
+          <button type="button" className="home-tutorials__link" onClick={() => navigate(`/tutorial/${TUTORIAL_SLUGS.matchup}`)}>
+            {t('homeTutorialMatchup')}
           </button>
         </nav>
       </div>

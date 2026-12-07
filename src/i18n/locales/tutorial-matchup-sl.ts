@@ -15,4 +15,5 @@ export const tutorialMatchupSl = {
   tutorialMatchup08: "Zahteve: napiši, kaj želiš doseči, na primer njihov najnevarnejši servis držati stran od svoje rotacije z najšibkejšim sprejemom. Predlagane zahteve sprejmi, spremeni ali opusti: šest štartov se primerja z njimi.",
   tutorialMatchup09: "Med tekmo ima tudi Statistika tekme zavihek Matchup. Bere samo že končane sete, da pripraviš naslednjega.",
   tutorialMatchup10: "Matchup izhaja iz genialne zamisli Davideja Mazzantija: dva koncentrična šestkotnika, po eden za ekipo, da vidiš, kako se rotacije ujemajo.",
+  tutorialMatchup11: "Kako izbrati postavo: obkljukaj merila, ki so ti pomembna (servis, sprejem, napad, blok, šibka rotacija, nasprotnik), in izberi strategijo. Šest začetkov je primerjanih po merilih, enega predlagamo, z razlogom in kompromisi.",
 };

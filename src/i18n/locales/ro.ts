@@ -3200,6 +3200,7 @@ export const ro = {
   homeTutorialScouting: "scouting",
   homeTutorialVideo: "video și distribuire",
   homeTutorialTactical: "raport tactic",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "Caută echipe, competiție, dată…",
   pickerResultCount: "Afișate: {{shown}} din {{total}}",
   pickerLastUsed: "Ultimul folosit",

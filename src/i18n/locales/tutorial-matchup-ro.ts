@@ -15,4 +15,5 @@ export const tutorialMatchupRo = {
   tutorialMatchup08: "Cereri: scrie ce vrei să obții, de exemplu să ții cel mai periculos serviciu al lor departe de rotația ta cu primirea cea mai slabă. Acceptă, schimbă sau respinge cererile sugerate: cele șase starturi se compară cu cererile tale.",
   tutorialMatchup09: "În timpul unui meci, Statistici meci are și fila Matchup. Citește doar seturile deja încheiate, ca să pregătești setul următor.",
   tutorialMatchup10: "Matchup-ul vine dintr-o idee genială a lui Davide Mazzanti: două hexagoane concentrice, unul pentru fiecare echipă, ca să citești cum se potrivesc rotațiile.",
+  tutorialMatchup11: "Cum alegi formația: bifează criteriile care contează pentru tine (serviciu, preluare, atac, blocaj, rotație slabă, adversar) și alege o strategie. Cele șase starturi sunt comparate criteriu cu criteriu și unul este sugerat, cu motivul și compromisurile.",
 };

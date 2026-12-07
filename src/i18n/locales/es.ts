@@ -3200,6 +3200,7 @@ export const es = {
   homeTutorialScouting: "scouting",
   homeTutorialVideo: "vídeo y compartir",
   homeTutorialTactical: "informe táctico",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "Buscar equipos, competición, fecha…",
   pickerResultCount: "Mostrados: {{shown}} de {{total}}",
   pickerLastUsed: "Último usado",

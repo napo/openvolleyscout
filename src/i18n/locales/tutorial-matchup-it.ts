@@ -15,4 +15,5 @@ export const tutorialMatchupIt = {
   tutorialMatchup08: "Richieste: scrivi cosa vuoi ottenere, per esempio tenere il loro servizio più pericoloso lontano dalla tua rotazione con la ricezione più debole. Accetta, cambia o scarta quelle suggerite: le sei partenze si confrontano con le tue richieste.",
   tutorialMatchup09: "Anche durante una partita, in Statistiche gara, c'è la scheda Matchup. Legge solo i set già conclusi, per preparare il set successivo.",
   tutorialMatchup10: "Il Matchup nasce da un'idea geniale di Davide Mazzanti: due esagoni concentrici, uno per squadra, per leggere come si incastrano le rotazioni.",
+  tutorialMatchup11: "Come scegliere la formazione: spunta i criteri che contano per te (battuta, ricezione, attacco, muro, rotazione debole, avversario) e scegli una strategia. Le sei partenze sono confrontate criterio per criterio e una viene suggerita, con il motivo e i compromessi.",
 };

@@ -3198,6 +3198,7 @@ export const sl = {
   homeTutorialScouting: "scouting",
   homeTutorialVideo: "video in deljenje",
   homeTutorialTactical: "taktično poročilo",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "Išči ekipe, tekmovanje, datum…",
   pickerResultCount: "Prikazano: {{shown}} od {{total}}",
   pickerLastUsed: "Nazadnje uporabljeno",

@@ -3198,6 +3198,7 @@ export const de = {
   homeTutorialScouting: "Scouting",
   homeTutorialVideo: "Video und Teilen",
   homeTutorialTactical: "Taktikbericht",
+  homeTutorialMatchup: "Matchup",
   pickerSearchPlaceholder: "Teams, Wettbewerb, Datum suchen…",
   pickerResultCount: "Angezeigt: {{shown}} von {{total}}",
   pickerLastUsed: "Zuletzt verwendet",

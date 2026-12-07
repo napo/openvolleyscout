@@ -24,8 +24,8 @@ describe('screenshot tutorials', () => {
 });
 
 describe('Matchup tutorial', () => {
-  it('has ten slides, each with a caption in every language', () => {
-    expect(IMAGE_TUTORIALS.matchup.slides).toHaveLength(10);
+  it('has eleven slides, each with a caption in every language', () => {
+    expect(IMAGE_TUTORIALS.matchup.slides).toHaveLength(11);
     expect(IMAGE_TUTORIALS.matchup.slides[0].image).toBe('mu-01-study');
   });
 });

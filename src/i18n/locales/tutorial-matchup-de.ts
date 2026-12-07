@@ -15,4 +15,5 @@ export const tutorialMatchupDe = {
   tutorialMatchup08: "Wünsche: Schreibe auf, was du erreichen willst, zum Beispiel den gefährlichsten gegnerischen Aufschläger von deiner schwächsten Annahmerotation fernhalten. Vorgeschlagene Wünsche annehmen, ändern oder verwerfen: Die sechs Starts werden mit deinen Wünschen verglichen.",
   tutorialMatchup09: "Auch während eines Spiels gibt es in den Spielstatistiken den Reiter Matchup. Er liest nur die bereits beendeten Sätze, um den nächsten Satz vorzubereiten.",
   tutorialMatchup10: "Das Matchup stammt aus einer genialen Idee von Davide Mazzanti: zwei konzentrische Sechsecke, eines pro Mannschaft, um zu lesen, wie die Rotationen zusammenpassen.",
+  tutorialMatchup11: "So wählst du die Aufstellung: Hake die Kriterien an, die dir wichtig sind (Aufschlag, Annahme, Angriff, Block, schwache Rotation, Gegner), und wähle eine Strategie. Die sechs Starts werden Kriterium für Kriterium verglichen, einer wird vorgeschlagen, mit Begründung und Kompromissen.",
 };

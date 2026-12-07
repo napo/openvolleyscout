@@ -1051,6 +1051,19 @@
   font-weight: var(--font-weight-semibold, 600);
   color: var(--color-text-secondary);
 }
+/* Phone: the table of the six starts becomes one card per start, no horizontal scroll. */
+@media (max-width: 600px) {
+  .matchup-criteria__table,
+  .matchup-criteria__table tbody,
+  .matchup-criteria__table caption { display: block; width: 100%; }
+  .matchup-criteria__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .matchup-criteria__table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--border-color, rgba(128, 128, 128, 0.35)); border-radius: 8px; }
+  .matchup-criteria__table tr.is-selected { border-color: var(--accent-color, currentColor); }
+  .matchup-criteria__table tr > th[scope='row'] { grid-column: 1 / -1; padding: 0 0 4px; border: 0; text-align: left; }
+  .matchup-criteria__table td { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border: 0; text-align: right; }
+  .matchup-criteria__table td::before { content: attr(data-label); text-align: left; font-size: 0.85em; opacity: 0.75; }
+}
+
 
 /* Phones: each set is a small card, every fact on its own line with its name; no sideways scroll. */
 @media (max-width: 600px) {

@@ -15,4 +15,5 @@ export const tutorialMatchupTr = {
   tutorialMatchup08: "İstekler: ne istediğini yaz, örneğin rakibin en tehlikeli servisini en zayıf karşılama rotasyonundan uzak tutmak. Önerilenleri kabul et, değiştir veya at: altı başlangıç isteklerinle karşılaştırılır.",
   tutorialMatchup09: "Bir maç sırasında Maç istatistikleri içinde de Matchup sekmesi var. Yalnızca biten setleri okur, bir sonraki seti hazırlamak için.",
   tutorialMatchup10: "Matchup, Davide Mazzanti'nin dahiyane bir fikrinden doğdu: her takım için bir tane, iki eş merkezli altıgen; rotasyonların nasıl birbirine oturduğunu okumak için.",
+  tutorialMatchup11: "Diziliş nasıl seçilir: senin için önemli ölçütleri işaretle (servis, karşılama, hücum, blok, zayıf rotasyon, rakip) ve bir strateji seç. Altı başlangıç ölçüt ölçüt karşılaştırılır ve biri gerekçesi ve ödünleriyle önerilir.",
 };
