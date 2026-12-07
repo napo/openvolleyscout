@@ -3,6 +3,7 @@ import { matchupReportEn } from './matchup-report-en';
 import { matchupHistoryEn } from './matchup-history-en';
 import { matchupDesignEn } from './matchup-design-en';
 import { matchupStudyEn } from './matchup-study-en';
+import { matchupTipsEn } from './matchup-tips-en';
 
 export const en = {
   ...matchupUiEn,
@@ -10,6 +11,7 @@ export const en = {
   ...matchupHistoryEn,
   ...matchupDesignEn,
   ...matchupStudyEn,
+  ...matchupTipsEn,
   settingsTabDisplay: "Display",
   settingsTabPrint: "Reports and exports",
   efficiencySettingsTitle: 'Efficiency rules',

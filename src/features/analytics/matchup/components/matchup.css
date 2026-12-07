@@ -429,7 +429,7 @@
  * A square in the colour of a phase: the colours of the drawings (model/svg/svg-common.ts), that is
  * the evaluation scale of the app in the palette of the accessibility panel, set inline by the
  * component with the text colour that reads on each of them. The same in the light and in the dark
- * theme. The sign repeats the meaning without colour.
+ * theme. The meaning is said in words (title and accessible name).
  */
 .matchup-level-swatch {
   display: inline-block;
@@ -441,8 +441,6 @@
   background: var(--matchup-level-fill, #eceef1);
   color: var(--matchup-level-ink, #111827);
   font-weight: 700;
-  line-height: calc(1.25rem - 3px);
-  text-align: center;
 }
 
 .matchup-level-swatch--low {
@@ -540,7 +538,7 @@
   justify-content: center;
   gap: 0.15em;
   min-width: 0;
-  min-height: 2rem;
+  min-height: 1.75rem;
   padding: 0;
   border: 2px solid var(--matchup-level-edge, #475569);
   border-radius: 6px;
@@ -872,7 +870,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The six columns stay on one line down to 360 px: the letter above its sign, taller for the finger. */
+  /* The six columns stay on one line down to 360 px. */
   .matchup-phasebar {
     gap: 0.15rem;
   }
@@ -885,12 +883,18 @@
     gap: 0.1rem;
   }
 
+  /* Compact to the eye, 44 px for the finger: the touch area is taller than the coloured button. */
   .matchup-phasebar__button {
-    flex-direction: column;
-    gap: 0.1rem;
-    min-height: 2.6rem;
+    position: relative;
+    min-height: 1.75rem;
     border-width: 1.5px;
     font-size: var(--font-size-xs);
+  }
+
+  .matchup-phasebar__button::after {
+    content: '';
+    position: absolute;
+    inset: -0.55rem -0.05rem;
   }
 }
 

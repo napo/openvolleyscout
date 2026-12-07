@@ -55,7 +55,6 @@ import {
   matchupSvgTheme,
   num,
   outcomeLevelStyle,
-  outcomeSymbol,
   phaseOutlineStrokeAttrs,
   teamStrokeAttrs,
   textEl,
@@ -411,7 +410,7 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
         parts.push(
           `<path data-slice="${ring.team}:${rotation}" data-half="${half}" data-phase="${phase ? phase.index : ''}" data-outcome="${outcome}" data-level="${phase?.level?.level ?? (outcome === 'neutral' ? 0 : 1)}"`
           + `${style.dashed ? ' data-thin="true"' : ''}${isSelected ? ' data-selected="true"' : ''} d="${d}" fill="${style.fill}" stroke="${theme.paper}" stroke-width="${num(1.2 * unit)}" stroke-linejoin="round"`
-          + (tooltip ? `><title>${escapeXml(tooltip)}</title></path>` : '/>'),
+          + (tooltip ? ` aria-label="${escapeXml(tooltip.replace(/\.?\n+/g, '. '))}"><title>${escapeXml(tooltip)}</title></path>` : '/>'),
         );
         // The marks of the block, along its middle line. The rotation of each team is written in its own
         // half, the two as close as the gap allows: inside one strip one reads "P1 against P2".
@@ -427,10 +426,6 @@ export function buildWheelFragment(input: WheelSvgInput): SvgFragment {
           marks.push(textEl(tagPoint.x, tagPoint.y + tagSize * 0.35, half === 'bp' ? labels.bp : labels.cp, {
             size: tagSize, fill: style.ink, anchor: 'middle', bold: true, attrs: `data-block-tag="${block}" data-a-serves="${half === 'bp'}"`,
           }));
-        } else {
-          // Above the rotation of B: the sign of the outcome, one for each block. It stays clear of the outline of the selected phase.
-          const symbolPoint = polarPoint(center, halfOuter - 14 * unit, angle);
-          marks.push(outcomeSymbol(outcome, symbolPoint.x, symbolPoint.y, 9 * unit, style.sign));
         }
         if (!style.dashed && hexContrast(style.fill, theme.paper) < 1.2) {
           // A fill as light as the paper (the white of the grey palette): a thin line keeps the shape of the half.

@@ -36,8 +36,6 @@ export const matchupDesignTr = {
   matchupSummaryTitle: "Bu başlangıç neden",
   matchupSummaryBackToRecommended: "Önerilen başlangıcı göster ({{start}})",
   matchupWheelLegendToggle: "Çark nasıl okunur",
-  matchupPhaseBarServe: "{{rotation}}, {{aName}} servis atıyor",
-  matchupPhaseBarReceive: "{{rotation}}, {{aName}} karşılıyor",
   matchupCourtRemarksToggle: "Bu fazda nelere dikkat edilmeli ({{count}})",
   matchupMsg_summary_start_recommended: "{{start}} ile başlayın: seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",
   matchupMsg_summary_start_recommended_onAverage: "{{start}} ile başlayın: rakibin olağan başlangıçlarını hesaba katarsak, seti yaklaşık 100 seferde {{winProbability}} kazanırsınız.",

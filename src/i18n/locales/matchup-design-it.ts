@@ -37,8 +37,6 @@ export const matchupDesignIt = {
   matchupSummaryTitle: "Perché questa partenza",
   matchupSummaryBackToRecommended: "Mostra la partenza consigliata ({{start}})",
   matchupWheelLegendToggle: "Come si legge la rotella",
-  matchupPhaseBarServe: "{{rotation}}, {{aName}} batte",
-  matchupPhaseBarReceive: "{{rotation}}, {{aName}} riceve",
   matchupCourtRemarksToggle: "Che cosa notare in questa fase ({{count}})",
   matchupMsg_summary_start_recommended: "Parti in {{start}}: vinci il set circa {{winProbability}} volte su 100.",
   matchupMsg_summary_start_recommended_onAverage: "Parti in {{start}}: contando le partenze abituali degli avversari, vinci il set circa {{winProbability}} volte su 100.",

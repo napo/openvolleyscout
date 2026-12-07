@@ -7,8 +7,6 @@ export const matchupDesignSl = {
   matchupWheelTagsHelp: "Črka blizu sredine pove, kaj v tej fazi dela ekipa {{aName}}: {{serveLetter}} pomeni, da servira, {{receiveLetter}} pomeni, da sprejema.",
   matchupTagServeLetter: "S",
   matchupTagReceiveLetter: "Sp",
-  matchupPhaseBarServe: "{{rotation}}, ekipa {{aName}} servira",
-  matchupPhaseBarReceive: "{{rotation}}, ekipa {{aName}} sprejema",
   matchupLegendScaleTitle: "Barva vsake faze za ekipo {{aName}}:",
   matchupLegendScaleWorst: "gre precej slabše",
   matchupLegendScaleBest: "gre precej bolje",

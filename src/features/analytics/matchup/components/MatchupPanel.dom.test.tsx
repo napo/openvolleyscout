@@ -142,13 +142,17 @@ describe('MatchupPanel', () => {
     expect(chips).toHaveLength(12);
     chips.forEach((chip) => {
       const half = halves.find((entry) => entry.getAttribute('data-phase') === chip.getAttribute('data-phase-button')) as Element;
-      // The sign of the phase is written beside the letter, as on the wheel.
-      expect(chip.querySelector('.matchup-phasebar__sign')?.textContent).toBe({ positive: '+', neutral: '=', negative: '-' }[half.getAttribute('data-outcome') as 'positive' | 'neutral' | 'negative']);
+      // No sign: just the letter, the colour says the level.
+      expect(chip.textContent).toMatch(/^[A-Z]$/);
+      expect(chip.querySelector('.matchup-phasebar__sign')).toBeNull();
       expect(chip.getAttribute('data-level')).toBe(half.getAttribute('data-level'));
       expect(chip.style.getPropertyValue('--matchup-level-fill')).toBe(half.getAttribute('fill'));
       expect(chip.style.getPropertyValue('--matchup-level-ink')).toMatch(/^#/);
-      // The words say the level too, not the colour alone.
-      expect(chip.getAttribute('aria-label')).toMatch(/ - (Even|Goes (a little |much )?(better|worse))$/);
+      // The words say the level too, not the colour alone: phase, level with value, reliability.
+      expect(chip.getAttribute('aria-label')).toMatch(/\. (Even|Goes (a little |much )?(better|worse)) - Out of 100 rallies of this phase, Alfa wins about \d+\. .*estimate/);
+      expect(chip.getAttribute('title')?.split('\n')).toHaveLength(3);
+      expect(half.querySelector('title')?.textContent).toBe(chip.getAttribute('title'));
+      expect(half.getAttribute('aria-label')).toBe(chip.getAttribute('aria-label'));
     });
     // Alfa is far above the reference when it serves in P1 and far below when it receives in P4.
     expect(new Set(chips.map((chip) => chip.getAttribute('data-level'))).size).toBeGreaterThan(1);
@@ -156,10 +160,10 @@ describe('MatchupPanel', () => {
     const indicatorSwatch = document.querySelector('[data-indicator-level]') as HTMLElement;
     expect(indicatorSwatch.getAttribute('data-indicator-level')).toBe(selectedHalf.getAttribute('data-level'));
     expect(indicatorSwatch.style.getPropertyValue('--matchup-level-fill')).toBe(selectedHalf.getAttribute('fill'));
-    // The legend: seven steps from much worse to much better, each with its sign, and the note on little data.
+    // The legend: seven steps from much worse to much better, each with its name in words and no sign, and the note on little data.
     const legend = document.querySelector('[data-level-legend]') as HTMLElement;
     const swatches = Array.from(legend.querySelectorAll('.matchup-legend__steps [data-level-swatch]')) as HTMLElement[];
-    expect(swatches.map((swatch) => swatch.textContent).join('')).toBe('---=+++');
+    expect(swatches.map((swatch) => swatch.textContent).join('')).toBe('');
     expect(new Set(swatches.map((swatch) => swatch.style.getPropertyValue('--matchup-level-fill'))).size).toBe(7);
     expect(legend.textContent).toContain('goes much worse');
     expect(legend.textContent).toContain('goes much better');
@@ -177,7 +181,7 @@ describe('MatchupPanel', () => {
     expect(document.querySelectorAll('.matchup-phasebar__button--low')).toHaveLength(12);
     expect(document.querySelectorAll('.matchup-wheel__drawing path[data-slice][data-thin="true"]')).toHaveLength(24);
     expect(document.querySelectorAll('.matchup-wheel__drawing [data-thin-edge]')).toHaveLength(24);
-    expect((document.querySelector('[data-phase-button]') as HTMLElement).getAttribute('aria-label')).toContain('(little data)');
+    expect((document.querySelector('[data-phase-button]') as HTMLElement).getAttribute('aria-label')).toContain('Little data');
   });
 
   it('moves through the 12 phases with the arrows, the keyboard and the phase bar', async () => {
@@ -197,7 +201,7 @@ describe('MatchupPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Previous phase' }));
     expect(phaseIndex()).toBe(10);
     // Alfa serves first from P1: the third column is P5, and its S button is the fifth phase of the set.
-    await user.click(within(screen.getByRole('group', { name: 'The phases of the set' })).getByRole('button', { name: /^P5, Alfa serves - / }));
+    await user.click(within(screen.getByRole('group', { name: 'The phases of the set' })).getByRole('button', { name: /^P5 Alfa serves - / }));
     expect(phaseIndex()).toBe(4);
     expect(screen.getByText('Phase 5 of 12')).toBeTruthy();
   });
@@ -246,12 +250,12 @@ describe('MatchupPanel', () => {
       for (const button of buttons()) {
         expect(button.tagName).toBe('BUTTON');
         expect(button.type).toBe('button');
-        expect(button.getAttribute('aria-label')).toMatch(/^P[1-6], Alfa (serves|receives) - (Even|Goes (a little |much )?(better|worse))$/);
+        expect(button.getAttribute('aria-label')).toMatch(/^P[1-6] Alfa (serves|receives) - P[1-6] Beta (serves|receives)\. (Even|Goes (a little |much )?(better|worse)) - /);
       }
-      expect(buttons()[0].getAttribute('aria-label')).toMatch(/^P1, Alfa serves - /);
-      expect(buttons()[0].getAttribute('title')).toMatch(/^P1 Alfa serves - P1 Beta receives - /);
-      expect(buttons()[1].getAttribute('aria-label')).toMatch(/^P1, Alfa receives - /);
-      expect(buttons()[1].getAttribute('title')).toMatch(/^P1 Alfa receives - P6 Beta serves - /);
+      expect(buttons()[0].getAttribute('aria-label')).toMatch(/^P1 Alfa serves - P1 Beta receives\. /);
+      expect(buttons()[0].getAttribute('title')).toMatch(/^P1 Alfa serves - P1 Beta receives\n/);
+      expect(buttons()[1].getAttribute('aria-label')).toMatch(/^P1 Alfa receives - P6 Beta serves\. /);
+      expect(buttons()[1].getAttribute('title')).toMatch(/^P1 Alfa receives - P6 Beta serves\n/);
     });
 
     it('a click shows that phase on the court and on the wheel, and marks its button and its column', async () => {
@@ -261,7 +265,7 @@ describe('MatchupPanel', () => {
       expect(selected().map((button) => button.getAttribute('data-phase-button'))).toEqual(['0']);
       expect(columns().filter((column) => column.className.includes('is-selected'))).toEqual([columns()[0]]);
       // The S button of the second column (P6): the second phase of the set when Alfa starts receiving.
-      await user.click(screen.getByRole('button', { name: /^P6, Alfa serves - / }));
+      await user.click(screen.getByRole('button', { name: /^P6 Alfa serves - / }));
       expect(phaseIndex()).toBe(1);
       expect(screen.getByText('Phase 2 of 12')).toBeTruthy();
       expect(document.querySelector('.matchup-wheel__drawing [data-phase-polygon]')?.getAttribute('data-phase-polygon')).toBe('1');
@@ -273,7 +277,7 @@ describe('MatchupPanel', () => {
       // The arrows still walk the phases in play order: from the second phase to the third, the R of the same column.
       await user.click(screen.getByRole('button', { name: 'Next phase' }));
       expect(phaseIndex()).toBe(2);
-      expect(selected()[0].getAttribute('aria-label')).toMatch(/^P6, Alfa receives - /);
+      expect(selected()[0].getAttribute('aria-label')).toMatch(/^P6 Alfa receives - /);
     });
 
     it('is reached and used from the keyboard', async () => {

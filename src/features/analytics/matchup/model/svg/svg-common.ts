@@ -58,19 +58,16 @@ export function matchupSvgTheme(theme?: Partial<MatchupSvgTheme> | null): Matchu
 export interface OutcomeStyle {
   /** Colour of the sign and of the bullets on the paper (the lines of a page): dark enough to read on white. */
   strong: string;
-  /** The sign that says the same thing without colour. */
-  symbol: 'plus' | 'equal' | 'minus';
 }
 
 /**
- * The sign of each outcome, from the point of view of team A: plus (positive), equal (neutral),
- * minus (negative), and its colour when it is drawn on the paper. The fills of the phases are not
+ * The colour of each outcome, from the point of view of team A, when it is drawn on the paper (a bullet of a page). The fills of the phases are not
  * here: they are the colours of the evaluation scale of the app (outcomeLevelStyle).
  */
 export const MATCHUP_OUTCOME_STYLES: Readonly<Record<PhaseOutcome, OutcomeStyle>> = {
-  positive: { strong: '#00664b', symbol: 'plus' },
-  neutral: { strong: '#475569', symbol: 'equal' },
-  negative: { strong: '#9a3f00', symbol: 'minus' },
+  positive: { strong: '#00664b' },
+  neutral: { strong: '#475569' },
+  negative: { strong: '#9a3f00' },
 };
 
 /** The colours of one step of intensity. */
@@ -241,18 +238,6 @@ export function phaseOutlineStrokeAttrs(width: number): string {
   return `stroke="${MATCHUP_PHASE_OUTLINE_COLOR}" style="stroke:var(--matchup-phase-outline,${MATCHUP_PHASE_OUTLINE_COLOR})" stroke-width="${num(width)}"`;
 }
 
-/** The sign of an outcome drawn with lines (never a font glyph), centred on (cx, cy). */
-export function outcomeSymbol(outcome: PhaseOutcome, cx: number, cy: number, size: number, color?: string): string {
-  const style = MATCHUP_OUTCOME_STYLES[outcome];
-  const half = size / 2;
-  const stroke = `stroke="${color ?? style.strong}" stroke-width="${num(Math.max(1.4, size / 4.5))}" stroke-linecap="round" fill="none"`;
-  const horizontal = (dy: number) => `M ${num(cx - half)} ${num(cy + dy)} L ${num(cx + half)} ${num(cy + dy)}`;
-  let d = horizontal(0);
-  if (style.symbol === 'plus') d = `${horizontal(0)} M ${num(cx)} ${num(cy - half)} L ${num(cx)} ${num(cy + half)}`;
-  if (style.symbol === 'equal') d = `${horizontal(-size / 4.5)} ${horizontal(size / 4.5)}`;
-  return `<path data-outcome-symbol="${style.symbol}" pointer-events="none" d="${d}" ${stroke}/>`;
-}
-
 const isWideChar = (char: string): boolean => (char.codePointAt(0) ?? 0) >= 0x2e80;
 
 /** Conservative width of a text in a sans-serif font: enough to wrap and to cut, not to justify. */
@@ -346,6 +331,12 @@ export function placeFragment(fragment: SvgFragment, x: number, y: number, width
 export const MATCHUP_TEAM_COLORS = { A: '#1d4ed8', B: '#a21caf' } as const;
 /** The contour of the starting block (the first phase of the set): yellow, never used for a team nor for a step of the scale. */
 export const MATCHUP_START_COLOR = '#facc15';
+
+/** Fill attributes of a team tag: a CSS variable with a fixed fallback, as for the contour. */
+export function teamFillAttrs(team: 'A' | 'B'): string {
+  const color = MATCHUP_TEAM_COLORS[team];
+  return `fill="${color}" style="fill:var(--matchup-team-${team.toLowerCase()},${color})"`;
+}
 
 /**
  * Stroke attributes of a team contour. The colour is a CSS variable with a fixed fallback: in the

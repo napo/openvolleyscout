@@ -20,7 +20,6 @@ import {
   fitText,
   matchupSvgTheme,
   num,
-  outcomeSymbol,
   placeFragment,
   textEl,
   wrapText,
@@ -121,7 +120,7 @@ function lineBox(line: MatchupPageLine, columnWidth: number, theme: MatchupSvgTh
     render: (x, y) => {
       const bullet = tone === 'info'
         ? `<circle data-line-tone="info" cx="${num(x + 4.5)}" cy="${num(y + LINE_HEIGHT - 7.5)}" r="2" fill="${MATCHUP_OUTCOME_STYLES.neutral.strong}"/>`
-        : `<g data-line-tone="${tone}">${outcomeSymbol(outcome, x + 4.5, y + LINE_HEIGHT - 7.5, 8)}</g>`;
+        : `<circle data-line-tone="${tone}" cx="${num(x + 4.5)}" cy="${num(y + LINE_HEIGHT - 7.5)}" r="2.6" fill="${MATCHUP_OUTCOME_STYLES[outcome].strong}"/>`;
       return bullet + rows.map((row, index) => textEl(x + BULLET_INDENT, y + LINE_HEIGHT - 4 + index * LINE_HEIGHT, row, { size: TEXT_SIZE, fill: theme.text, attrs: 'data-page-line="true"' })).join('');
     },
   };

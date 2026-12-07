@@ -6,8 +6,8 @@ import { renderCourtSvg } from '../model/svg';
 import type { MatchupPlayers, RoleGroup } from '../model/types';
 import { MatchupMessageList } from './MatchupMessageList';
 import { MatchupPhaseBar } from './MatchupPhaseBar';
-import { LEVEL_SIGNS, levelLabel, levelStyleVars, useLevelPalette } from './level-style';
-import { phaseTitle } from './MatchupWheel';
+import { levelLabel, levelStyleVars, useLevelPalette } from './level-style';
+import { courtRotationLabels, phaseAria, phaseTip, phaseReliabilityText, phaseTitle } from './phase-tip';
 import type { MatchupText } from './matchup-text';
 
 interface MatchupCourtProps {
@@ -19,7 +19,6 @@ interface MatchupCourtProps {
 }
 
 const ROLES: readonly RoleGroup[] = ['setter', 'outside', 'opposite', 'middle', 'libero'];
-const RELIABILITY_KEYS = { low: 'matchupReliabilityLow', medium: 'matchupReliabilityMedium', high: 'matchupReliabilityHigh' } as const;
 
 /**
  * One phase of the matchup on a vertical court (the team that chooses below, the other above),
@@ -47,6 +46,7 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
       setterFront: t('matchupCourtSetterFront'),
       backRowAttack: t('matchupCourtBackRowAttack', { jerseys: '{{jerseys}}' }),
       description: title,
+      ...courtRotationLabels(phase, analysis.names, text),
     },
   }) : ''), [phase, analysis.names, players, t, text, title]);
 
@@ -61,7 +61,7 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
   };
 
   const whole = text.formatNumber(phase.successA, 0);
-  const reliabilityText = t(RELIABILITY_KEYS[phase.reliability.level], { rallies: text.count('rallies', phase.reliability.rallies) });
+  const reliabilityText = phaseReliabilityText(phase, text);
 
   return (
     <section
@@ -86,9 +86,9 @@ export function MatchupCourt({ analysis, phaseIndex, onPhaseChange, players, tex
       <MatchupPhaseBar analysis={analysis} selectedPhase={index} onSelectPhase={onPhaseChange} text={text} />
       {/* The string comes from our own renderer, which escapes every text it is given. */}
       <div className="matchup-court__drawing matchup-drawing" dangerouslySetInnerHTML={{ __html: svg }} />
-      <div className={`matchup-indicator matchup-indicator--${phase.outcome}`} style={levelStyleVars(phase.level)} data-indicator={phase.outcome}>
+      <div role="group" className={`matchup-indicator matchup-indicator--${phase.outcome}`} style={levelStyleVars(phase.level)} data-indicator={phase.outcome} title={phaseTip(phase, text)} aria-label={phaseAria(phase, text)}>
         <p className="matchup-indicator__value">
-          <span className={`matchup-level-swatch${phase.level.lowReliability ? ' matchup-level-swatch--low' : ''}`} style={levelStyleVars(phase.level)} data-indicator-level={phase.level.level} aria-hidden="true">{LEVEL_SIGNS[phase.outcome]}</span>
+          <span className={`matchup-level-swatch${phase.level.lowReliability ? ' matchup-level-swatch--low' : ''}`} style={levelStyleVars(phase.level)} data-indicator-level={phase.level.level} aria-hidden="true" />
           <strong>{text.formatNumber(phase.successA, 1)}</strong> - {levelLabel(phase.level, text)}
         </p>
         <p className="matchup-indicator__caption">

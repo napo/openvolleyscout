@@ -36,7 +36,7 @@ import {
   matchupSvgTheme,
   num,
   outcomeLevelStyle,
-  outcomeSymbol,
+  teamFillAttrs,
   teamStrokeAttrs,
   textEl,
   wrapText,
@@ -99,6 +99,10 @@ export interface CourtLabels {
   backRowAttack?: string;
   /** Accessible name of the drawing. */
   description?: string;
+  /** The rotation of each team as written in the language ("P5"): a tag after the name of the team. */
+  rotations?: { A: string; B: string };
+  /** Words of the tag of a rotation (title and accessible name), for example "Team A: rotation P5, setter in position 5". */
+  rotationTips?: { A: string; B: string };
 }
 
 export interface CourtSvgInput {
@@ -267,9 +271,24 @@ function headerMarkup(
   const { left, courtWidth } = COURT_LAYOUT;
   const action = labels.actions?.[side.action] ?? '';
   const actionWidth = action ? Math.min(courtWidth * 0.45, estimateTextWidth(action, 12) + 4) : 0;
+  const rotation = labels.rotations?.[side.team] ?? '';
+  const tagWidth = rotation ? Math.max(24, estimateTextWidth(rotation, 12, true) + 12) : 0;
+  const fittedName = fitText(name, courtWidth - actionWidth - tagWidth - (tagWidth ? 14 : 8), 14, true);
   const parts: string[] = [
-    textEl(left, top + 12, fitText(name, courtWidth - actionWidth - 8, 14, true), { size: 14, fill: theme.ink, bold: true, attrs: `data-team-name="${side.team}"` }),
+    textEl(left, top + 12, fittedName, { size: 14, fill: theme.ink, bold: true, attrs: `data-team-name="${side.team}"` }),
   ];
+  if (rotation) {
+    // The rotation (the position of the setter) as a small box in the colour of the team, after its name.
+    const tagX = left + estimateTextWidth(fittedName, 14, true) + 6;
+    const tip = labels.rotationTips?.[side.team];
+    const tipAttrs = tip ? ` aria-label="${escapeXml(tip)}"` : '';
+    parts.push(
+      `<g data-rotation-tag="${side.team}"${tipAttrs}>${tip ? `<title>${escapeXml(tip)}</title>` : ''}`
+      + `<rect x="${num(tagX)}" y="${num(top - 3)}" width="${num(tagWidth)}" height="17" rx="5" ${teamFillAttrs(side.team)}/>`
+      + textEl(tagX + tagWidth / 2, top + 9.5, rotation, { size: 12, fill: '#ffffff', anchor: 'middle', bold: true })
+      + '</g>',
+    );
+  }
   if (action) {
     parts.push(textEl(left + courtWidth, top + 12, fitText(action, courtWidth * 0.45, 12), { size: 12, fill: theme.muted, anchor: 'end', attrs: `data-team-action="${side.team}"` }));
   }
@@ -366,7 +385,7 @@ export interface SuccessIndicatorInput {
 
 const RELIABILITY_MARKS: Readonly<Record<Reliability, number>> = { low: 1, medium: 2, high: 3 };
 
-/** The success indicator as a fragment: a badge "72,5 - Positive" with the sign of the outcome and the reliability marks, filled as the half of the wheel. */
+/** The success indicator as a fragment: a badge "72,5 - Positive" with the reliability marks, filled as the half of the wheel. */
 export function buildSuccessIndicatorFragment(input: SuccessIndicatorInput): SvgFragment {
   const theme = matchupSvgTheme(input.theme);
   const style = outcomeLevelStyle(input.level && input.level.tone === input.outcome ? input.level : { tone: input.outcome }, theme.paper);
@@ -374,8 +393,7 @@ export function buildSuccessIndicatorFragment(input: SuccessIndicatorInput): Svg
   const height = input.reliability ? 52 : 36;
   const body: string[] = [
     `<rect data-outcome="${input.outcome}" x="1" y="1" width="${num(width - 2)}" height="${num(height - 2)}" rx="8" fill="${style.fill}" stroke="${style.edge}" stroke-width="1.5"${style.dashed ? ' stroke-dasharray="5 3"' : ''}/>`,
-    outcomeSymbol(input.outcome, 20, 18, 13, style.sign),
-    textEl(38, 23.5, fitText(`${input.value} - ${input.outcomeLabel}`, width - 46, 15, true), { size: 15, fill: style.ink, bold: true, attrs: 'data-indicator-value="true"' }),
+    textEl(14, 23.5, fitText(`${input.value} - ${input.outcomeLabel}`, width - 28, 15, true), { size: 15, fill: style.ink, bold: true, attrs: 'data-indicator-value="true"' }),
   ];
   if (input.reliability) {
     const filled = RELIABILITY_MARKS[input.reliability.level] ?? 1;

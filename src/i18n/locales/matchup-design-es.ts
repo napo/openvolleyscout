@@ -10,8 +10,6 @@ export const matchupDesignEs = {
   matchupWheelTagsHelp: "La letra cerca del centro dice qué hace {{aName}} en esa fase: {{serveLetter}} significa que saca, {{receiveLetter}} que recibe.",
   matchupTagServeLetter: "S",
   matchupTagReceiveLetter: "R",
-  matchupPhaseBarServe: "{{rotation}}, {{aName}} saca",
-  matchupPhaseBarReceive: "{{rotation}}, {{aName}} recibe",
   matchupLegendScaleTitle: "Color de cada fase, para {{aName}}:",
   matchupLegendScaleWorst: "va mucho peor",
   matchupLegendScaleBest: "va mucho mejor",

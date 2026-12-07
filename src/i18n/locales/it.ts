@@ -3,6 +3,7 @@ import { matchupReportIt } from './matchup-report-it';
 import { matchupHistoryIt } from './matchup-history-it';
 import { matchupDesignIt } from './matchup-design-it';
 import { matchupStudyIt } from './matchup-study-it';
+import { matchupTipsIt } from './matchup-tips-it';
 
 export const it = {
   ...matchupUiIt,
@@ -10,6 +11,7 @@ export const it = {
   ...matchupHistoryIt,
   ...matchupDesignIt,
   ...matchupStudyIt,
+  ...matchupTipsIt,
   settingsTabDisplay: "Aspetto",
   settingsTabPrint: "Report ed esportazioni",
   efficiencySettingsTitle: 'Regole di efficienza',

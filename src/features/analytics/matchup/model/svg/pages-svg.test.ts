@@ -127,11 +127,12 @@ describe('renderMatchupPagesSvg', () => {
     expect(translateX(document.querySelector('g[data-lineup-position]')!)).toBeLessThan(middle - 300);
   });
 
-  it('marks the tone of every sentence with a sign', () => {
+  it('marks the tone of every sentence with a coloured bullet, no sign', () => {
     const document = parseSvg(renderMatchupPagesSvg(baseInput({ wheel: undefined, lineup: undefined, sections: [{ lines: ['plain', { text: 'good', tone: 'pro' }, { text: 'bad', tone: 'con' }, { text: 'fact', tone: 'info' }] }] }))[0]);
     expect(all(document, '[data-line-tone]').map((mark) => mark.getAttribute('data-line-tone')).slice(0, 4)).toEqual(['info', 'pro', 'con', 'info']);
-    expect(all(document, '[data-line-tone="pro"] [data-outcome-symbol="plus"]')).toHaveLength(2);
-    expect(all(document, '[data-line-tone="con"] [data-outcome-symbol="minus"]')).toHaveLength(2);
+    expect(all(document, '[data-outcome-symbol]')).toHaveLength(0);
+    const fillOf = (tone: string) => document.querySelector(`[data-line-tone="${tone}"]`)?.getAttribute('fill');
+    expect(new Set([fillOf('pro'), fillOf('con'), fillOf('info')]).size).toBe(3);
   });
 
   it('continues on more pages without losing or repeating a sentence', () => {

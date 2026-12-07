@@ -9,8 +9,6 @@ export const matchupDesignDe = {
   matchupWheelTagsHelp: "Der Buchstabe nahe der Mitte zeigt, was {{aName}} in dieser Phase tut: {{serveLetter}} heißt Aufschlag, {{receiveLetter}} heißt Annahme.",
   matchupTagServeLetter: "A",
   matchupTagReceiveLetter: "N",
-  matchupPhaseBarServe: "{{rotation}}, {{aName}} schlägt auf",
-  matchupPhaseBarReceive: "{{rotation}}, {{aName}} nimmt an",
   matchupLegendScaleTitle: "Farbe jeder Phase, aus Sicht von {{aName}}:",
   matchupLegendScaleWorst: "läuft viel schlechter",
   matchupLegendScaleBest: "läuft viel besser",

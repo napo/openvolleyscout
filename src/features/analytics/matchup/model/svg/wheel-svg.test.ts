@@ -10,7 +10,6 @@ import {
   MATCHUP_LEVEL_SCALE,
   MATCHUP_MIN_INK_CONTRAST,
   MATCHUP_NEGATIVE_TINT_STRENGTH,
-  MATCHUP_OUTCOME_STYLES,
   MATCHUP_PHASE_OUTLINE_COLOR,
   MATCHUP_START_COLOR,
   NEUTRAL_TINT_PAPER,
@@ -388,7 +387,7 @@ describe('renderWheelSvg', () => {
     }
   });
 
-  it('colours the fixture as expected and repeats the meaning with a sign', () => {
+  it('colours the fixture as expected and draws no sign', () => {
     // A is strong in break point in P1 (index 0) and weak in side-out in P4 (index 3).
     const document = parseSvg(renderWheelSvg({ analysis, labels }));
     const outcomeOf = (slice: string, half: string) => document.querySelector(`path[data-slice="${slice}"][data-half="${half}"]`)?.getAttribute('data-outcome');
@@ -397,15 +396,12 @@ describe('renderWheelSvg', () => {
     expect(outcomeOf('A:1', 'cp')).toBe('neutral');
     const halves = all(document, 'path[data-slice]');
     const count = (outcome: string) => halves.filter((half) => half.getAttribute('data-outcome') === outcome).length;
-    // One sign for each block (two halves), of the kind of its outcome.
-    expect(all(document, '[data-outcome-symbol="plus"]')).toHaveLength(count('positive') / 2);
-    expect(all(document, '[data-outcome-symbol="minus"]')).toHaveLength(count('negative') / 2);
-    expect(all(document, '[data-outcome-symbol="equal"]')).toHaveLength(count('neutral') / 2);
+    // The colour alone carries the level: no + / = / - drawn anywhere.
+    expect(all(document, '[data-outcome-symbol]')).toHaveLength(0);
     expect(count('positive')).toBe(2);
     expect(count('negative')).toBe(2);
     // The three tones are different colours.
     expect(new Set((['positive', 'neutral', 'negative'] as const).map((tone) => outcomeLevelStyle({ tone }).fill)).size).toBe(3);
-    expect(new Set(Object.values(MATCHUP_OUTCOME_STYLES).map((style) => style.symbol)).size).toBe(3);
   });
 
   it('rotates the inner hexagon for every pair of starts, with paths that match the exported geometry', () => {
@@ -654,8 +650,7 @@ describe('renderWheelSvg', () => {
       levelsSeen.add(`${phase.level.tone}:${phase.level.level}`);
     }
     expect([...levelsSeen].sort()).toEqual(['negative:3', 'neutral:0', 'positive:1', 'positive:2', 'positive:3']);
-    // One sign for each block, whatever the intensity.
-    expect(all(document, '[data-outcome-symbol]')).toHaveLength(12);
+    expect(all(document, '[data-outcome-symbol]')).toHaveLength(0);
     expect(all(document, '[data-thin], [data-thin-edge]')).toHaveLength(0);
 
     // The same teams seen in very few rallies: every half is pale, with a dashed edge above it.
@@ -668,7 +663,7 @@ describe('renderWheelSvg', () => {
     const edges = all(thinDocument, 'path[data-thin-edge]');
     expect(edges).toHaveLength(24);
     expect(edges.every((edge) => edge.getAttribute('stroke-dasharray') && edge.getAttribute('fill') === 'none')).toBe(true);
-    expect(all(thinDocument, '[data-outcome-symbol]')).toHaveLength(12);
+    expect(all(thinDocument, '[data-outcome-symbol]')).toHaveLength(0);
     for (const phase of thin.phases) {
       const path = thinDocument.querySelector(`path[data-slice="A:${phase.ra}"][data-half="${phase.aServes ? 'bp' : 'cp'}"]`)!;
       expect(path.getAttribute('fill')).toBe(outcomeLevelStyle(phase.level).fill);
@@ -683,8 +678,8 @@ describe('renderWheelSvg', () => {
       const inherited = text.closest('[data-wheel-marks]')?.getAttribute('pointer-events') === 'none';
       expect(own || inherited).toBe(true);
     }
-    const overlays = all(document, '[data-phase-polygon], [data-phase-polygon-casing], [data-start-block], [data-start-block-underline], [data-team-contour], [data-outcome-symbol]');
-    expect(overlays).toHaveLength(12 + 6);
+    const overlays = all(document, '[data-phase-polygon], [data-phase-polygon-casing], [data-start-block], [data-start-block-underline], [data-team-contour]');
+    expect(overlays).toHaveLength(6);
     for (const overlay of overlays) {
       expect(overlay.getAttribute('pointer-events')).toBe('none');
     }
@@ -894,7 +889,5 @@ describe('outcomeLevelStyle', () => {
     expect(outcomeLevelStyle({ tone: 'positive' }).fill).toBe(getEvaluationColor('serve', '+'));
     expect(outcomeLevelStyle({ tone: 'negative' }).fill).toBe(tintOfMinus());
     expect(outcomeLevelStyle({ tone: 'neutral', level: 3 }).fill).toBe(NEUTRAL_FILL);
-    // The signs still tell the three tones apart without colour.
-    expect(new Set(Object.values(MATCHUP_OUTCOME_STYLES).map((style) => style.symbol)).size).toBe(3);
   });
 });

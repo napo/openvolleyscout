@@ -39,8 +39,6 @@ export const matchupDesignAr = {
   matchupCourtRemarksToggle: "ما يجب ملاحظته في هذه المرحلة ({{count}})",
   matchupMsg_summary_start_recommended: "ابدأ في {{start}}: تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
   matchupMsg_summary_start_recommended_onAverage: "ابدأ في {{start}}: مع احتساب البدايات المعتادة للمنافس، تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
-  matchupPhaseBarServe: "{{rotation}}، {{aName}} يرسل",
-  matchupPhaseBarReceive: "{{rotation}}، {{aName}} يستقبل",
   matchupMsg_summary_start_equivalent: "إذا بدأت في {{start}} تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
   matchupMsg_summary_start_equivalent_onAverage: "إذا بدأت في {{start}}، مع احتساب البدايات المعتادة للمنافس، تفوز بالشوط نحو {{winProbability}} مرة من كل 100.",
   matchupMsg_summary_noClearStart: "بهذه البيانات لا توجد بداية أفضل بوضوح.",

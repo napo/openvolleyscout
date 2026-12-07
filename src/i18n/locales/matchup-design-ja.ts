@@ -9,8 +9,6 @@ export const matchupDesignJa = {
   matchupWheelTagsHelp: "中心近くの文字は、その局面で {{aName}} が何をするかを示します：{{serveLetter}} はサーブ、{{receiveLetter}} はレセプションです。",
   matchupTagServeLetter: "サ",
   matchupTagReceiveLetter: "レ",
-  matchupPhaseBarServe: "{{rotation}}、{{aName}} がサーブ",
-  matchupPhaseBarReceive: "{{rotation}}、{{aName}} がレセプション",
   matchupLegendScaleTitle: "{{aName}} にとっての各局面の色：",
   matchupLegendScaleWorst: "かなり悪い",
   matchupLegendScaleBest: "かなり良い",

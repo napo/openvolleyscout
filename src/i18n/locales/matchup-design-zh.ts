@@ -9,8 +9,6 @@ export const matchupDesignZh = {
   matchupWheelTagsHelp: "靠近中心的字表示 {{aName}} 在这个阶段做什么：{{serveLetter}} 表示发球，{{receiveLetter}} 表示接发球。",
   matchupTagServeLetter: "发",
   matchupTagReceiveLetter: "接",
-  matchupPhaseBarServe: "{{rotation}}，{{aName}} 发球",
-  matchupPhaseBarReceive: "{{rotation}}，{{aName}} 接发球",
   matchupLegendScaleTitle: "每个阶段的颜色（对 {{aName}} 而言）：",
   matchupLegendScaleWorst: "打得差很多",
   matchupLegendScaleBest: "打得好很多",

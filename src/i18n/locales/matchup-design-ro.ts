@@ -9,8 +9,6 @@ export const matchupDesignRo = {
   matchupWheelTagsHelp: "Litera de lângă centru arată ce face {{aName}} în acea fază: {{serveLetter}} înseamnă că servește, {{receiveLetter}} că primește.",
   matchupTagServeLetter: "S",
   matchupTagReceiveLetter: "P",
-  matchupPhaseBarServe: "{{rotation}}, {{aName}} servește",
-  matchupPhaseBarReceive: "{{rotation}}, {{aName}} primește",
   matchupLegendScaleTitle: "Culoarea fiecărei faze, pentru {{aName}}:",
   matchupLegendScaleWorst: "merge mult mai rău",
   matchupLegendScaleBest: "merge mult mai bine",

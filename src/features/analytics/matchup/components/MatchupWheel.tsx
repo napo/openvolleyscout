@@ -4,8 +4,11 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, 
 import type { MatchupAnalysis } from '../model/incastro';
 import { MATCHUP_LEVEL_SCALE, aStartAfterTurn, angleToStep, phaseOfWheelHalf, pointAngle, renderWheelSvg, wheelAlignedDegrees, type WheelHalf } from '../model/svg';
 import { ROTATION_INDEXES, type RotationIndex, type TeamId } from '../model/types';
-import { LEVEL_SIGNS, levelLabel, levelStyleVars, useLevelPalette } from './level-style';
+import { levelLabel, levelStyleVars, useLevelPalette } from './level-style';
 import type { MatchupText } from './matchup-text';
+import { phaseTip, phaseTitle } from './phase-tip';
+
+export { phaseTitle };
 
 interface MatchupWheelProps {
   analysis: MatchupAnalysis;
@@ -109,7 +112,7 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
       rotations: ROTATION_INDEXES.map((rotation) => text.rotationOf(rotation)),
       cp: t('matchupTagReceiveLetter'),
       bp: t('matchupTagServeLetter'),
-      phaseTitles: analysis.phases.map((entry) => `${phaseTitle(entry.titleParams, text)} - ${levelLabel(entry.level, text, true)}`),
+      phaseTitles: analysis.phases.map((entry) => phaseTip(entry, text)),
       center: text.formatNumber(analysis.winProbA * 100, 0),
       centerCaption: t('matchupWheelCenterCaption'),
       title: t('matchupWheelDescription', { aName, bName }),
@@ -296,8 +299,8 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
             <span className="matchup-legend__end">{t('matchupLegendScaleWorst')}</span>
             <ol className="matchup-legend__steps">
               {MATCHUP_LEVEL_SCALE.map((level) => (
-                <li key={`${level.tone}${level.level}`} title={levelLabel(level, text)}>
-                  <span className="matchup-level-swatch" style={levelStyleVars(level)} data-level-swatch={`${level.tone}:${level.level}`} aria-hidden="true">{LEVEL_SIGNS[level.tone]}</span>
+                <li key={`${level.tone}${level.level}`} title={levelLabel(level, text)} aria-label={levelLabel(level, text)}>
+                  <span className="matchup-level-swatch" style={levelStyleVars(level)} data-level-swatch={`${level.tone}:${level.level}`} aria-hidden="true" />
                   <span className="visually-hidden">{levelLabel(level, text)}</span>
                 </li>
               ))}
@@ -305,7 +308,7 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
             <span className="matchup-legend__end">{t('matchupLegendScaleBest')}</span>
           </div>
           <p className="matchup-legend__note">
-            <span className="matchup-level-swatch matchup-level-swatch--low" style={levelStyleVars({ tone: 'positive', level: 2, lowReliability: true })} data-level-swatch="low" aria-hidden="true">+</span>
+            <span className="matchup-level-swatch matchup-level-swatch--low" style={levelStyleVars({ tone: 'positive', level: 2, lowReliability: true })} data-level-swatch="low" aria-hidden="true" />
             {t('matchupLegendLowData')}
           </p>
         </div>
@@ -320,12 +323,3 @@ export const OUTCOME_KEYS = {
   negative: 'matchupOutcomeNegative',
 } as const;
 
-/** "P4 Team A serves - P1 Team B receives": the title of a phase, in plain words. */
-export function phaseTitle(params: MatchupAnalysis['phases'][number]['titleParams'], text: MatchupText): string {
-  return text.t(params.aPhase === 'BP' ? 'matchupPhaseTitleAServes' : 'matchupPhaseTitleAReceives', {
-    aName: params.aName,
-    bName: params.bName,
-    aRotation: text.rotationLabel(params.aSetterPosition),
-    bRotation: text.rotationLabel(params.bSetterPosition),
-  });
-}

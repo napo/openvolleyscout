@@ -37,8 +37,6 @@ export const matchupDesignEn = {
   matchupSummaryTitle: "Why this start",
   matchupSummaryBackToRecommended: "Show the suggested start ({{start}})",
   matchupWheelLegendToggle: "How to read the wheel",
-  matchupPhaseBarServe: "{{rotation}}, {{aName}} serves",
-  matchupPhaseBarReceive: "{{rotation}}, {{aName}} receives",
   matchupCourtRemarksToggle: "What to notice in this phase ({{count}})",
   matchupMsg_summary_start_recommended: "Start in {{start}}: you win the set about {{winProbability}} times out of 100.",
   matchupMsg_summary_start_recommended_onAverage: "Start in {{start}}: counting the usual starts of the opponent, you win the set about {{winProbability}} times out of 100.",

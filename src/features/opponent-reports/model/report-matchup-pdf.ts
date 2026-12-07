@@ -8,6 +8,7 @@
 // print theme of the report as `labels.theme`.
 
 import { describeConstraint, describeMeasure } from '@src/features/analytics/matchup/components/constraint-text';
+import { courtRotationLabels } from '@src/features/analytics/matchup/components/phase-tip';
 import type { MatchupText } from '@src/features/analytics/matchup/components/matchup-text';
 import { measureConstraint, type Constraint } from '@src/features/analytics/matchup/model/constraints';
 import { matchupAnalysisInput, type MatchupDataset } from '@src/features/analytics/matchup/model/dataset';
@@ -92,7 +93,7 @@ export function buildMatchupReportPages(selection: MatchupReportSelection, datas
   const pagePhase = (phase: MatchupPhase): MatchupPagePhase => {
     const title = phaseTitleOf(phase, text);
     return {
-      court: { phase, names, players, labels: { ...courtLabels, title, description: title }, theme: labels.theme },
+      court: { phase, names, players, labels: { ...courtLabels, title, description: title, ...courtRotationLabels(phase, names, text) }, theme: labels.theme },
       indicator: {
         outcome: phase.outcome,
         level: phase.level,

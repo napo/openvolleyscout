@@ -13,7 +13,7 @@ import {
   type CourtSvgInput,
 } from './court-svg';
 import { EVALUATION_COLOR_NEUTRAL, getEvaluationColor, getEvaluationInk, setEvaluationPalette } from '@src/domain/touch/evaluation-scale';
-import { MATCHUP_OUTCOME_STYLES, NEUTRAL_TINT_PAPER, mixHex, hexContrast, matchupLevelFill, outcomeLevelStyle } from './svg-common';
+import { NEUTRAL_TINT_PAPER, mixHex, hexContrast, matchupLevelFill, outcomeLevelStyle } from './svg-common';
 import { FIXTURE_SCHEME_POINTS, fixtureAnalysis } from './svg-fixtures';
 import { EM_DASH, NASTY, all, numberAttr, parseSvg } from './svg-test-utils';
 
@@ -343,8 +343,32 @@ describe('renderCourtSvg', () => {
   });
 });
 
+describe('rotation tag of each team', () => {
+  it('shows the rotation after the name of each team, in the team colour, with its words', () => {
+    const document = parseSvg(renderCourtSvg(inputOf(plain, 0, {
+      labels: { ...labels, rotations: { A: 'P5', B: 'P2' }, rotationTips: { A: 'Home: rotation P5 (the setter is in position 5)', B: 'Guests: rotation P2 (the setter is in position 2)' } },
+    })));
+    for (const [team, text] of [['A', 'P5'], ['B', 'P2']] as const) {
+      const tag = document.querySelector(`[data-rotation-tag="${team}"]`)!;
+      expect(tag.querySelector('text')?.textContent).toBe(text);
+      expect(tag.querySelector('rect')?.getAttribute('style')).toContain(`--matchup-team-${team.toLowerCase()}`);
+      expect(tag.querySelector('title')?.textContent).toContain(`rotation ${text}`);
+      expect(tag.getAttribute('aria-label')).toBe(tag.querySelector('title')?.textContent);
+      // After the name of the team, on the same row, and not over the action label.
+      const name = document.querySelector(`[data-team-name="${team}"]`)!;
+      expect(numberAttr(tag.querySelector('rect')!, 'x')).toBeGreaterThan(numberAttr(name, 'x'));
+    }
+    expect(numberAttr(document.querySelector('[data-rotation-tag="B"] rect')!, 'y')).toBeLessThan(NET_Y - COURT_LAYOUT.halfHeight);
+  });
+
+  it('draws no tag when no rotation is given', () => {
+    const document = parseSvg(renderCourtSvg(inputOf(plain, 0)));
+    expect(all(document, '[data-rotation-tag]')).toHaveLength(0);
+  });
+});
+
 describe('renderSuccessIndicatorSvg', () => {
-  it('writes the value and the outcome, with the sign and the colour of the outcome', () => {
+  it('writes the value and the outcome, with the colour of the outcome and no sign', () => {
     for (const outcome of ['positive', 'neutral', 'negative'] as const) {
       const svg = renderSuccessIndicatorSvg({ outcome, value: '72,5', outcomeLabel: 'Positive' });
       const document = parseSvg(svg);
@@ -352,7 +376,7 @@ describe('renderSuccessIndicatorSvg', () => {
       expect(document.querySelector('rect[data-outcome]')?.getAttribute('data-outcome')).toBe(outcome);
       // With no level the badge takes the first step of the outcome.
       expect(document.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(outcomeLevelStyle({ tone: outcome }).fill);
-      expect(all(document, `[data-outcome-symbol="${MATCHUP_OUTCOME_STYLES[outcome].symbol}"]`)).toHaveLength(1);
+      expect(all(document, '[data-outcome-symbol]')).toHaveLength(0);
       expect(all(document, '[data-reliability-mark]')).toHaveLength(0);
       expect(svg).not.toContain(EM_DASH);
     }
@@ -365,14 +389,13 @@ describe('renderSuccessIndicatorSvg', () => {
     expect(badge.getAttribute('fill')).toBe(getEvaluationColor('serve', '#'));
     expect(badge.hasAttribute('stroke-dasharray')).toBe(false);
     expect(strong.querySelector('[data-indicator-value]')?.getAttribute('fill')).toBe(getEvaluationInk('serve', '#'));
-    expect(strong.querySelector('[data-outcome-symbol="plus"]')?.getAttribute('stroke')).toBe(getEvaluationInk('serve', '#'));
     expect(hexContrast(badge.getAttribute('fill')!, getEvaluationInk('serve', '#'))).toBeGreaterThanOrEqual(4.5);
     const thin = parseSvg(renderSuccessIndicatorSvg({ outcome: 'negative', level: { tone: 'negative', level: 2, lowReliability: true }, value: '40,0', outcomeLabel: 'Negative' }));
     const pale = thin.querySelector('rect[data-outcome]')!;
     expect(pale.getAttribute('fill')).toBe(outcomeLevelStyle({ tone: 'negative', level: 2, lowReliability: true }).fill);
     expect(pale.getAttribute('fill')).not.toBe(matchupLevelFill('negative', 2));
     expect(pale.getAttribute('stroke-dasharray')).toBeTruthy();
-    expect(all(thin, '[data-outcome-symbol="minus"]')).toHaveLength(1);
+    expect(all(thin, '[data-outcome-symbol]')).toHaveLength(0);
     // A level of another tone is ignored: the outcome decides.
     const mixed = parseSvg(renderSuccessIndicatorSvg({ outcome: 'neutral', level: { tone: 'positive', level: 3, lowReliability: false }, value: '50,0', outcomeLabel: 'Even' }));
     expect(mixed.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(mixHex(EVALUATION_COLOR_NEUTRAL, '#ffffff', NEUTRAL_TINT_PAPER));

@@ -39,9 +39,6 @@ const LEVEL_KEYS = {
   negative: ['matchupLevelNegative1', 'matchupLevelNegative2', 'matchupLevelNegative3'],
 } as const;
 
-/** The sign that repeats the tone without colour. */
-export const LEVEL_SIGNS = { positive: '+', neutral: '=', negative: '-' } as const;
-
 /** "Goes much better", "Even", "Goes a little worse": the level in plain words; with `withData`, thin data is said too. */
 export function levelLabel(level: LevelInput, text: MatchupText, withData = false): string {
   const step = Math.min(3, Math.max(1, level.level ?? 1));
