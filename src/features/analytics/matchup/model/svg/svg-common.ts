@@ -93,6 +93,8 @@ const LIGHT_INK = '#ffffff';
 export const MATCHUP_LOW_DATA_EDGE = '#475569';
 /** How much paper is mixed into the fill of a value with little data. */
 const LOW_DATA_PALE = 0.55;
+/** How much paper is mixed into the grey of the neutral step (0 = the grey of the scale, 1 = white). */
+export const NEUTRAL_TINT_PAPER = 0.62;
 /** How much of the colour of "-" is left in the fill of the first negative step (the rest is white). */
 export const MATCHUP_NEGATIVE_TINT_STRENGTH = 0.4;
 /** Smallest contrast between a fill and the text on it (WCAG AA for normal text). */
@@ -175,7 +177,8 @@ function scaleColorsOf(tone: PhaseOutcome, intensity: OutcomeIntensity): { fill:
   if (tone === 'neutral') {
     return greyOnly
       ? { fill: getEvaluationColor('serve', '!'), ink: getEvaluationInk('serve', '!') }
-      : { fill: EVALUATION_COLOR_NEUTRAL, ink: getEvaluationInk(null, null) };
+      // A light tint of the neutral grey with dark text: when most phases are even the wheel must not turn into a dark mass.
+      : { fill: mixHex(EVALUATION_COLOR_NEUTRAL, '#ffffff', NEUTRAL_TINT_PAPER), ink: DARK_INK };
   }
   const step = Math.max(1, intensity) - 1;
   if (tone === 'positive') {

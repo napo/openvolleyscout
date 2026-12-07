@@ -13,6 +13,7 @@ import {
   MATCHUP_OUTCOME_STYLES,
   MATCHUP_PHASE_OUTLINE_COLOR,
   MATCHUP_START_COLOR,
+  NEUTRAL_TINT_PAPER,
   hexContrast,
   matchupLevelFill,
   hexLuminance,
@@ -20,6 +21,9 @@ import {
   outcomeLevelStyle,
   rgbToHex,
 } from './svg-common';
+
+/** The neutral step: a light tint of the grey of a touch with no evaluation. */
+const NEUTRAL_FILL = mixHex(EVALUATION_COLOR_NEUTRAL, '#ffffff', NEUTRAL_TINT_PAPER);
 import {
   WHEEL_DEFAULT_SIZE,
   WHEEL_PHASE_INSET,
@@ -745,7 +749,7 @@ describe('outcomeLevelStyle', () => {
   it('paints the seven steps with the evaluation scale of the app, from "=" (worst) to "#" (best) around grey', () => {
     // The colours of today, written out: a change of the scale of the app shows here.
     expect(MATCHUP_LEVEL_SCALE.map((level) => outcomeLevelStyle(level).fill))
-      .toEqual(['#ff0000', '#f79646', '#fcd5b5', '#6b7280', '#adff2f', '#90ee90', '#00ff00']);
+      .toEqual(['#ff0000', '#f79646', '#fcd5b5', NEUTRAL_FILL, '#adff2f', '#90ee90', '#00ff00']);
     for (const palette of PALETTES) {
       setEvaluationPalette(palette);
       const fills = MATCHUP_LEVEL_SCALE.map((level) => outcomeLevelStyle(level).fill);
@@ -755,7 +759,7 @@ describe('outcomeLevelStyle', () => {
         getEvaluationColor('serve', '='),
         getEvaluationColor('serve', '-'),
         grey ? mixHex(getEvaluationColor('serve', '!'), getEvaluationColor('serve', '-'), 0.5) : tintOfMinus(),
-        grey ? getEvaluationColor('serve', '!') : EVALUATION_COLOR_NEUTRAL,
+        grey ? getEvaluationColor('serve', '!') : NEUTRAL_FILL,
         getEvaluationColor('serve', '+'),
         getEvaluationColor('serve', '/'),
         getEvaluationColor('serve', '#'),
@@ -825,7 +829,8 @@ describe('outcomeLevelStyle', () => {
       const level = MATCHUP_LEVEL_SCALE.find((entry) => outcomeLevelStyle(entry).fill === getEvaluationColor('serve', evaluation))!;
       expect(outcomeLevelStyle(level).ink).toBe(getEvaluationInk('serve', evaluation));
     }
-    expect(outcomeLevelStyle({ tone: 'neutral' }).ink).toBe('#ffffff');
+    // The neutral step is a light tint of the grey: dark text.
+    expect(outcomeLevelStyle({ tone: 'neutral' }).ink).toBe('#111111');
     // The white of the scale on the red of "=" stays below 4.5 (about 4): dark is used, which passes.
     expect(getEvaluationInk('serve', '=')).toBe('#ffffff');
     expect(hexContrast('#ff0000', '#ffffff')).toBeLessThan(MATCHUP_MIN_INK_CONTRAST);
@@ -888,7 +893,7 @@ describe('outcomeLevelStyle', () => {
     // No level given: the first step of the tone; a neutral tone has one fill only.
     expect(outcomeLevelStyle({ tone: 'positive' }).fill).toBe(getEvaluationColor('serve', '+'));
     expect(outcomeLevelStyle({ tone: 'negative' }).fill).toBe(tintOfMinus());
-    expect(outcomeLevelStyle({ tone: 'neutral', level: 3 }).fill).toBe(EVALUATION_COLOR_NEUTRAL);
+    expect(outcomeLevelStyle({ tone: 'neutral', level: 3 }).fill).toBe(NEUTRAL_FILL);
     // The signs still tell the three tones apart without colour.
     expect(new Set(Object.values(MATCHUP_OUTCOME_STYLES).map((style) => style.symbol)).size).toBe(3);
   });

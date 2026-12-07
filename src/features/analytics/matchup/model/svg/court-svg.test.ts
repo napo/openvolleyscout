@@ -13,7 +13,7 @@ import {
   type CourtSvgInput,
 } from './court-svg';
 import { EVALUATION_COLOR_NEUTRAL, getEvaluationColor, getEvaluationInk, setEvaluationPalette } from '@src/domain/touch/evaluation-scale';
-import { MATCHUP_OUTCOME_STYLES, hexContrast, matchupLevelFill, outcomeLevelStyle } from './svg-common';
+import { MATCHUP_OUTCOME_STYLES, NEUTRAL_TINT_PAPER, mixHex, hexContrast, matchupLevelFill, outcomeLevelStyle } from './svg-common';
 import { FIXTURE_SCHEME_POINTS, fixtureAnalysis } from './svg-fixtures';
 import { EM_DASH, NASTY, all, numberAttr, parseSvg } from './svg-test-utils';
 
@@ -366,7 +366,7 @@ describe('renderSuccessIndicatorSvg', () => {
     expect(all(thin, '[data-outcome-symbol="minus"]')).toHaveLength(1);
     // A level of another tone is ignored: the outcome decides.
     const mixed = parseSvg(renderSuccessIndicatorSvg({ outcome: 'neutral', level: { tone: 'positive', level: 3, lowReliability: false }, value: '50,0', outcomeLabel: 'Even' }));
-    expect(mixed.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(EVALUATION_COLOR_NEUTRAL);
+    expect(mixed.querySelector('rect[data-outcome]')?.getAttribute('fill')).toBe(mixHex(EVALUATION_COLOR_NEUTRAL, '#ffffff', NEUTRAL_TINT_PAPER));
     // The badge of a page takes the palette that is active when the page is built.
     setEvaluationPalette('colorblind');
     try {
