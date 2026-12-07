@@ -522,6 +522,7 @@ export const de = {
   aboutContributionBugs: 'Melde Fehler.',
   aboutContributionFeedback: 'Vorschläge machen, Fehler melden, die Software testen',
   aboutContributionLogo: "Logo-Design",
+  aboutContributionMatchup: "Anregungen, Ideen, Daten und das Matchup",
   aboutAcknowledgementsSectionTitle: 'Danksagungen',
   aboutAcknowledgementsIntro: 'Besonderer Dank geht an die Mitwirkenden, die dieses Projekt mitgestalten.',
   aboutLicenseReleasedUnder: 'Dieses Projekt wird unter der {{license}}-Lizenz veröffentlicht.',

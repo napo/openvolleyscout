@@ -522,6 +522,7 @@ export const tr = {
   aboutContributionBugs: 'Hataları bildirin.',
   aboutContributionFeedback: 'öneriler sunmak, hataları bildirmek, yazılımı test etmek',
   aboutContributionLogo: "logo tasarımı",
+  aboutContributionMatchup: "ilham, fikirler, veriler ve matchup",
   aboutAcknowledgementsSectionTitle: 'Teşekkürler',
   aboutAcknowledgementsIntro: 'Bu projeyi şekillendirmeye yardımcı olan katkıcılara özel teşekkürler.',
   aboutLicenseReleasedUnder: 'Bu proje {{license}} lisansı altında yayınlanmıştır.',

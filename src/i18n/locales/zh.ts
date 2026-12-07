@@ -521,6 +521,7 @@ export const zh = {
   aboutContributionBugs: '报告错误。',
   aboutContributionFeedback: '提供建议、报告错误、测试软件',
   aboutContributionLogo: "标志设计",
+  aboutContributionMatchup: "启发、想法、数据以及对位分析",
   aboutAcknowledgementsSectionTitle: '致谢',
   aboutAcknowledgementsIntro: '特别感谢帮助塑造该项目的贡献者。',
   aboutLicenseReleasedUnder: '该项目是在 {{license}} 许可证下发布的。',

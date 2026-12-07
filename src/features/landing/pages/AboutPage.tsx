@@ -315,13 +315,17 @@ export function AboutPage() {
                   { name: 'Luigi Mazzotta', roles: ['aboutContributionFeedback'] as const },
                   { name: 'Valentina Perghem', roles: ['aboutContributionFeedback'] as const },
                   { name: "Fabio d'Amico", roles: ['aboutContributionLogo', 'aboutContributionFeedback'] as const },
+                  { name: 'Davide Mazzanti', roles: ['aboutContributionMatchup'] as const },
                   { name: 'Alessandro Fellin', roles: ['aboutContributionFeedback'] as const },
                   { name: 'Cataldo Di Michele', roles: ['aboutContributionFeedback'] as const },
                 ].map(({ name, roles }) => (
                   <li key={name} className="about-page__acknowledgement-item">
                     <strong>{name}</strong>{' '}
-                    {roles.map((role) => (
-                      <span key={role} className="about-page__role-badge">{t(role)}</span>
+                    {roles.map((role, index) => (
+                      <span key={role}>
+                        {index > 0 ? ', ' : ''}
+                        <span className="about-page__role-badge">{t(role)}</span>
+                      </span>
                     ))}
                   </li>
                 ))}

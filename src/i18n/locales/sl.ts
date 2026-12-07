@@ -522,6 +522,7 @@ export const sl = {
   aboutContributionBugs: 'Prijavi napake.',
   aboutContributionFeedback: 'podajanje predlogov, prijavljanje napak, preizkušanje programske opreme',
   aboutContributionLogo: "oblikovanje logotipa",
+  aboutContributionMatchup: "spodbude, ideje, podatki in matchup",
   aboutAcknowledgementsSectionTitle: 'Zahvala',
   aboutAcknowledgementsIntro: 'Posebna zahvala sodelujočim, ki pomagajo oblikovati ta projekt.',
   aboutLicenseReleasedUnder: 'Ta projekt je izdan pod licenco {{license}}.',

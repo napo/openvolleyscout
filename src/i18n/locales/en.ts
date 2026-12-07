@@ -555,6 +555,7 @@ export const en = {
   aboutAcknowledgementsIntro: 'Special thanks to contributors who helped create this project.',
   aboutContributionFeedback: 'provide suggestions, report bugs, test the software',
   aboutContributionLogo: "logo design",
+  aboutContributionMatchup: "inspiration, ideas, data and the matchup",
   aboutLicenseReleasedUnder: 'This project is released under the {{license}} license.',
   aboutVersionUnstable: 'This version is an unstable pre-release and should not be considered a stable public release.',
   language: 'Language',

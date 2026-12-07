@@ -522,6 +522,7 @@ export const ar = {
   aboutContributionBugs: 'أبلغ عن الأخطاء.',
   aboutContributionFeedback: 'تقديم الاقتراحات والإبلاغ عن الأخطاء واختبار البرنامج',
   aboutContributionLogo: "تصميم الشعار",
+  aboutContributionMatchup: "الإلهام والأفكار والبيانات والـ matchup",
   aboutAcknowledgementsSectionTitle: 'شكر وتقدير',
   aboutAcknowledgementsIntro: 'شكر خاص للمساهمين الذين ساعدوا في تشكيل هذا المشروع.',
   aboutLicenseReleasedUnder: 'صدر هذا المشروع بموجب ترخيص {{license}}.',

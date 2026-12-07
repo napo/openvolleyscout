@@ -522,6 +522,7 @@ export const ro = {
   aboutContributionBugs: 'Raportează erori.',
   aboutContributionFeedback: 'oferă sugestii, raportează erori, testează software-ul',
   aboutContributionLogo: "designul logo-ului",
+  aboutContributionMatchup: "stimulente, idei, date și matchup-ul",
   aboutAcknowledgementsSectionTitle: 'Mulțumiri',
   aboutAcknowledgementsIntro: 'Mulțumiri speciale colaboratorilor care contribuie la acest proiect.',
   aboutLicenseReleasedUnder: 'Acest proiect este publicat sub licența {{license}}.',

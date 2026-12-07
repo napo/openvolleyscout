@@ -522,6 +522,7 @@ export const ja = {
   aboutContributionBugs: "不具合を報告する",
   aboutContributionFeedback: '提案、不具合の報告、ソフトウェアのテスト',
   aboutContributionLogo: "ロゴデザイン",
+  aboutContributionMatchup: "刺激、アイデア、データ、そしてマッチアップ",
   aboutAcknowledgementsSectionTitle: "謝辞",
   aboutAcknowledgementsIntro: "このプロジェクトに協力してくださった皆さんに感謝します。",
   aboutLicenseReleasedUnder: "このプロジェクトは {{license}} ライセンスで公開されています。",
