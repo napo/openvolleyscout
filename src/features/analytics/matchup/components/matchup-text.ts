@@ -11,8 +11,8 @@
 //  - a list of setter positions ("3,6") becomes "P3, P6";
 //  - a team ("A" / "B") becomes the name of the team;
 //  - a shirt number becomes "#9 Surname" when the athlete is known;
-//  - a count of rallies, serves, receptions or attacks becomes the number with its unit
-//    ("19 rallies"), so the sentence never shows a bare number;
+//  - a count of rallies, serves, receptions, attacks or points won becomes the number with its
+//    unit ("19 rallies", "1 point"), so the sentence never shows a bare number;
 //  - a rate, an efficiency or a win probability becomes a whole number (the sentence says of what);
 //  - a difference becomes its size as a whole number ("less than 1" under one).
 // The reader is a coach, not an analyst: no decimals inside sentences.
@@ -35,7 +35,7 @@ export interface MatchupTextContext {
   players?: { A?: MatchupPlayers; B?: MatchupPlayers };
 }
 
-export type MatchupCountUnit = 'rallies' | 'serves' | 'receptions' | 'attacks' | 'sets' | 'matches';
+export type MatchupCountUnit = 'rallies' | 'serves' | 'receptions' | 'attacks' | 'sets' | 'matches' | 'points';
 
 export interface MatchupText {
   /** The sentence of a message of the module, in the user's language. */
@@ -84,6 +84,7 @@ const UNIT_KEYS: Record<MatchupCountUnit, { one: TranslationKey; other: Translat
   attacks: { one: 'matchupUnitAttacks_one', other: 'matchupUnitAttacks_other' },
   sets: { one: 'matchupUnitSets_one', other: 'matchupUnitSets_other' },
   matches: { one: 'matchupUnitMatches_one', other: 'matchupUnitMatches_other' },
+  points: { one: 'matchupUnitPoints_one', other: 'matchupUnitPoints_other' },
 };
 
 /** Params that count rallies. */
@@ -91,11 +92,15 @@ const RALLY_COUNT_PARAMS = new Set([
   'n', 'otherN', 'bestN', 'gap', 'rallies', 'minRallies',
   'positiveRallies', 'negativeRallies', 'otherPositiveRallies', 'otherNegativeRallies',
 ]);
-const UNIT_OF_PARAM: Record<string, MatchupCountUnit> = { serves: 'serves', receptions: 'receptions', attacks: 'attacks' };
+// `won` counts the points won out of a number of rallies: "1 point", "6 points".
+const UNIT_OF_PARAM: Record<string, MatchupCountUnit> = { serves: 'serves', receptions: 'receptions', attacks: 'attacks', won: 'points' };
 /** Whole numbers written as they are. */
 const PLAIN_NUMBER_PARAMS = new Set([
   'phases', 'lowPhases', 'positivePhases', 'negativePhases', 'otherPositivePhases', 'otherNegativePhases',
   'starts', 'rank', 'target', 'priority',
+  // The current match: set numbers, scores and counts of points in a row, sets and runs.
+  'setNumber', 'previousSetNumber', 'sets', 'points', 'runs',
+  'ownScore', 'opponentScore', 'ownScoreFrom', 'opponentScoreFrom', 'ownScoreTo', 'opponentScoreTo',
 ]);
 /** Differences: only their size is written, the sentence says "more" or "fewer". */
 const DIFFERENCE_PARAMS = new Set(['delta', 'deltaPoints', 'spreadPoints', 'thresholdPoints']);
@@ -158,7 +163,7 @@ export function createMatchupText(t: MatchupTranslate, locale: string, context: 
 
   const readable = (name: string, value: string | number, params: MatchupMessage['params']): string | number => {
     if (name.endsWith('Name') || name.endsWith('Key') || RAW_PARAMS.has(name)) return value;
-    if (name === 'team' || name === 'firstServe') return value === 'A' || value === 'B' ? names[value] : value;
+    if (name === 'team' || name === 'firstServe' || name === 'previousFirstServe') return value === 'A' || value === 'B' ? names[value] : value;
     if (name === 'side') return value === 'bp' ? t('matchupSideServing') : t('matchupSideReceiving');
     if (name.endsWith('Role')) return isRole(value) ? roleName(value) : value;
     if (name.endsWith('Jersey')) return jerseyParam(String(value), params[`${name.slice(0, -'Jersey'.length)}Key`]);

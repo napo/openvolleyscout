@@ -468,6 +468,8 @@ export interface AvoidProposal {
   /** A plain constraint: the UI can accept it as it is, edit it or drop it. */
   constraint: AvoidServerConstraint;
   reason: MatchupMessage;
+  /** Every reason, when the proposal has more than one source (`reason` is the first of them): the UI writes them all. */
+  reasons?: MatchupMessage[];
   accepted: 'proposed';
 }
 
@@ -667,7 +669,9 @@ const phaseOfA = (evaluation: StartEvaluation, rotation: RotationIndex, serving:
 
 function winProbabilityReason(subject: StartEvaluation, other: StartEvaluation): MatchupMessage {
   const deltaTenths = winTenths(subject) - winTenths(other);
-  return diagnosisMessage('matchup.diagnosis.reason.winProbability', deltaTenths > 0 ? 'pro' : deltaTenths < 0 ? 'con' : 'info', {
+  // The sentence writes whole numbers: when the two it shows are the same, it is neither good nor bad news.
+  const sameShown = Math.round(winTenths(subject) / 10) === Math.round(winTenths(other) / 10);
+  return diagnosisMessage('matchup.diagnosis.reason.winProbability', sameShown ? 'info' : deltaTenths > 0 ? 'pro' : 'con', {
     start: startOf(subject),
     winProbability: winTenths(subject) / 10,
     otherStart: startOf(other),
@@ -975,7 +979,7 @@ function reasonsOf(subject: StartEvaluation, other: StartEvaluation, context: Re
 }
 
 /** Share 0..1 of the expected rallies of a start played in phases with fewer than `minRallies` rallies behind them. */
-function lowRalliesShareOf(evaluation: StartEvaluation, minRallies: number): number {
+export function lowRalliesShareOf(evaluation: Pick<StartEvaluation, 'analysis'>, minRallies: number): number {
   let total = 0;
   let low = 0;
   for (const phase of evaluation.analysis.phases) {

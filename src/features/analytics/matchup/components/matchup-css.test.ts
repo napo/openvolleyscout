@@ -22,6 +22,19 @@ describe('matchup.css: rules a test in jsdom cannot see', () => {
     expect(css).toMatch(/@media \(max-width: 600px\) \{[^@]*\.matchup-wheel__drawing svg \{\s*max-width: min\(420px, 88%\);/);
   });
 
+  it('on a phone the two start selectors of the wheel are one under the other, so their text is not cut', () => {
+    expect(css).toMatch(/@media \(max-width: 600px\) \{[^@]*\.matchup-wheel__starts \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+  });
+
+  it('on a phone the sets of the look back are cards: no header row, each fact with its name, no sideways scroll', () => {
+    const phone = css.slice(css.lastIndexOf('@media (max-width: 600px)'));
+    expect(phone).toMatch(/\.matchup-memory__table thead \{\s*display: none;/);
+    expect(phone).toMatch(/\.matchup-memory__table td \{\s*display: block;/);
+    expect(phone).toMatch(/\.matchup-memory__table td\[data-label\]::before \{\s*content: attr\(data-label\) ': ';/);
+    // The table of the sets is not inside a scrolling box any more.
+    expect(rulesOf('.matchup-memory__sets').some((rule) => /overflow/.test(rule))).toBe(false);
+  });
+
   it('the lineup sheet keeps its size when it is drawn alone', () => {
     expect(rulesOf('.matchup-lineup__drawing svg').some((rule) => /max-width:\s*340px/.test(rule))).toBe(true);
   });

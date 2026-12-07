@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Japanese texts of the Matchup of one match (the Matchup tab of the match statistics and the
+// "starts, set by set" card of the team data study). Same keys and placeholders as
+// matchup-history-en.ts. Plain words for a coach; a look back is a hypothesis, never a verdict.
+
+import type { matchupHistoryEn } from './matchup-history-en';
+
+export const matchupHistoryJa: Record<keyof typeof matchupHistoryEn, string> = {
+  // --- Matchup tab of the match -----------------------------------------------------------------
+  matchupTabTitle: "マッチアップ",
+  matchupNowIntro: "この試合で終わったセットから、次のセットの準備に役立つことをまとめます。",
+  matchupNowOwnTeamLabel: "あなたのチーム",
+  matchupNowComputing: "試合を読み込んでいます...",
+  matchupNowError: "この試合を読み込めませんでした。",
+  matchupNowSetInProgress: "第{{setNumber}}セットはまだ進行中のため、数えていません。",
+  matchupNowOneSetOnly: "終わったセットはまだ1つだけです。最初の目安として見てください。",
+  matchupNowOneTeamOnly: "終わったセットに {{team}} のローテーションが記録されていません。スタートを比べるには両チームが必要です。",
+  matchupNowNextSetTitle: "次のセット：第{{setNumber}}セット",
+  matchupNowMatchOverTitle: "試合のあとで",
+  matchupNowMatchOverHint: "もう1セットあると考えて、下のスタートを試すことができます。",
+  matchupNowBackToRule: "ルールどおりに戻す",
+  matchupNowChooseFirstServe: "どちらが先にサーブするか選ぶと、ローテーション図にスタートが表示されます。",
+  matchupNowIfServesFirst: "{{team}} が先にサーブする場合",
+  matchupNowSensitivityTitle: "{{team}} が別のスタートをした場合",
+  matchupNowSensitivityHelp: "各行は {{team}} のスタートの1つです。その場合のあなたのチームの一番よいスタートが分かります。",
+  matchupNowColOpponentStart: "相手のスタート",
+  matchupNowColLikely: "ありそうな度合い",
+  matchupNowColBestStart: "一番よいスタート",
+  matchupNowColWins: "100セット中に勝つ数",
+  matchupNowSameAsLast: "前のセットと同じ",
+  matchupNowAlreadyUsed: "すでに使った",
+  matchupNowReferenceTitle: "最後に行ったセット",
+  matchupNowVariationsTitle: "別のスタートなら",
+  matchupNowVariationDetails: "{{start}} でスタートした場合にコートで変わること",
+  matchupNowVariationAppearing: "新たに生まれる対戦：",
+  matchupNowVariationDisappearing: "なくなる対戦：",
+  matchupNowReviewTitle: "この試合をローテーションごとに",
+  matchupNowReviewHelp: "この試合で終わったセットだけで数えています。",
+  matchupNowWentWell: "うまくいったこと",
+  matchupNowWentBadly: "うまくいかなかったこと",
+  matchupNowNothingToSay: "今のところ目立つ点はありません。",
+  matchupNowPanelTitle: "次のセットのスタートを試す",
+  matchupNowPanelTitleMatchOver: "スタートを試す",
+  matchupNowRunsFor: "自チームのサーブでの連続得点",
+  matchupNowRunsAgainst: "相手のサーブでの連続失点",
+  matchupUnitPoints_one: "{{count}} 点",
+  matchupUnitPoints_other: "{{count}} 点",
+
+  // --- "The starts, set by set" card ------------------------------------------------------------
+  matchupMemoryTitle: "セットごとのスタート",
+  matchupMemoryHelp: "この試合の数字で振り返ります。判定ではなく、考えるためのヒントです。",
+  matchupMemoryColSet: "セット",
+  matchupMemoryColScore: "スコア",
+  matchupMemoryColIdea: "数字から考えられること",
+  matchupMemoryUnknown: "不明",
+  matchupMemoryNoIdea: "何か言えるほどのデータがありません。",
+  matchupMemoryWon: "勝ち",
+  matchupMemoryLost: "負け",
+
+  // --- Sentences of the module: what the numbers rest on, the last set played -------------------
+  matchupMsg_history_noCompletedSets: "終わったセットが1つ以上必要です。分析は第1セットのあとから始まります。",
+  matchupMsg_history_basis: "数字はこの試合で終わったセットから出しています（セット：{{sets}}、{{rallies}}）。",
+  matchupMsg_history_lowData: "データが少ないため、あまり確かな見込みではありません（{{rallies}} にもとづく）。",
+  matchupMsg_history_reference_unknown: "第{{setNumber}}セットはどちらかのチームのスタートが不明なため、比べられません。",
+  matchupMsg_history_reference_played: "第{{setNumber}}セットは、あなたのチームが {{start}}、相手が {{bSetterPosition}} でスタートし、{{firstServe}} が先にサーブしました。結果は {{ownScore}}-{{opponentScore}} でした。この試合の数字では、このようなセットを100回中およそ {{winProbability}} 回勝てます。",
+  matchupMsg_history_variation_better: "{{otherStart}} ではなく {{start}} でスタートすると、100セット中およそ {{deltaPoints}} 回多く勝てそうです。",
+  matchupMsg_history_variation_worse: "{{otherStart}} ではなく {{start}} でスタートすると、100セット中およそ {{deltaPoints}} 回勝ちが減りそうです。",
+  matchupMsg_history_variation_same: "{{otherStart}} ではなく {{start}} でスタートしても、ほとんど変わりません。",
+
+  // --- Sentences of the module: the next set ----------------------------------------------------
+  matchupMsg_nextSet_matchOver: "試合は終わりました。準備する次のセットはありません。",
+  matchupMsg_nextSet_firstServe_byRule: "第{{setNumber}}セットは {{firstServe}} が先にサーブします。第{{previousSetNumber}}セットで {{previousFirstServe}} が先にサーブしたためです。",
+  matchupMsg_nextSet_firstServe_tieBreak: "第{{setNumber}}セットは最終セットで、最初のサーブはもう一度トスで決まります。どちらが先にサーブするか選んでください。",
+  matchupMsg_nextSet_firstServe_unknown: "第{{setNumber}}セットでどちらが先にサーブするか分かりません。選んでください。",
+  matchupMsg_nextSet_firstServe_chosen: "あなたの選択：第{{setNumber}}セットは {{firstServe}} が先にサーブします。",
+  matchupMsg_nextSet_firstServe_whatIf: "スタートを試すため、ここでは {{firstServe}} が先にサーブします。変更できます。",
+  matchupMsg_nextSet_firstServe_whatIfChoose: "スタートを試すには、先にサーブするチームを選んでください。",
+  matchupMsg_nextSet_opponent_repeat: "予想：{{team}} は第{{setNumber}}セットと同じく、また {{bSetterPosition}} でスタートしそうです。",
+  matchupMsg_nextSet_opponent_alwaysSame: "{{team}} はこれまでの {{sets}} すべてで {{bSetterPosition}} からスタートしています。",
+  matchupMsg_nextSet_opponent_changed: "注意：{{team}} はこの試合ですでにスタートを変えています（{{setterPositions}}）。同じスタートを当てにしないでください。",
+  matchupMsg_nextSet_opponent_unknown: "{{team}} のスタートが分からないため、どのスタートも同じくらいありうると考えます。",
+  matchupMsg_nextSet_best: "相手が {{bSetterPosition}} でスタートするなら、一番よいスタートは {{start}} です。100セット中およそ {{winProbability}} セット勝てます。",
+  matchupMsg_nextSet_bestOnAverage: "相手のスタートが分からない場合、一番よいスタートは {{start}} です。100セット中およそ {{winProbability}} セット勝てます。",
+  matchupMsg_nextSet_noClearBest: "データが少ないため（{{rallies}}）、今のところスタートに差はありません。数字が一番高いのは {{start}} ですが、確かな選択ではありません。",
+  matchupMsg_nextSet_ifOpponentStarts_keeps: "相手が {{bSetterPosition}} でスタートしても、{{start}} は一番よいか、それに近いスタートのままです。",
+  matchupMsg_nextSet_ifOpponentStarts_changes: "相手が {{bSetterPosition}} でスタートするなら、{{start}}（100セット中およそ {{winProbability}} セット）より {{bestStart}}（およそ {{bestWinProbability}} セット）でのスタートがよいです。",
+  matchupMsg_nextSet_stable: "相手がどのスタートを選んでも、{{start}} は一番よいか、それに近いスタートのままです。",
+
+  // --- Sentences of the module: points in a row on one serve ------------------------------------
+  matchupMsg_streak_run: "第{{setNumber}}セット：{{setterPosition}} で {{serverJersey}} のサーブから抜け出せず、{{points}} 点連続で失いました（{{ownScoreFrom}}-{{opponentScoreFrom}} から {{ownScoreTo}}-{{opponentScoreTo}}）。",
+  matchupMsg_streak_runNoScore: "第{{setNumber}}セット：{{setterPosition}} で {{serverJersey}} のサーブから抜け出せず、{{points}} 点連続で失いました。",
+  matchupMsg_streak_runUnknownServer: "第{{setNumber}}セット：{{setterPosition}} で相手のサーブから抜け出せず、{{points}} 点連続で失いました。",
+  matchupMsg_streak_ownRun: "第{{setNumber}}セット：あなたのチームが {{setterPosition}} のとき、{{serverJersey}} のサーブで {{points}} 点連続で取りました。",
+  matchupMsg_streak_proposal_avoidServer: "{{setterPositions}} のときに {{serverJersey}} のサーブを受けないようにしましょう。そこでこの選手に {{points}} 点連続で取られました。",
+
+  // --- Sentences of the module: the look back ---------------------------------------------------
+  matchupMsg_retro_noSets: "振り返ることができる終わったセットはまだありません。",
+  matchupMsg_retro_set_summary: "第{{setNumber}}セット：あなたのチームは {{start}}、相手は {{bSetterPosition}} でスタートしました。{{firstServe}} が先にサーブしました。結果は {{ownScore}}-{{opponentScore}}。",
+  matchupMsg_retro_set_summaryUnknown: "第{{setNumber}}セット：結果は {{ownScore}}-{{opponentScore}}。スタートは不明です。",
+  matchupMsg_retro_set_alternative: "第{{setNumber}}セットは {{start}} でスタートし、相手は {{bSetterPosition}} でした。もしかすると {{bestStart}} を試してもよかったかもしれません。このようなセット100回中、およそ {{deltaPoints}} 回多く勝てた計算です。",
+  matchupMsg_retro_set_alternativeWon: "第{{setNumber}}セットは {{start}} でスタートして勝ちました。相手は {{bSetterPosition}} でした。{{bestStart}} もよかったかもしれません。このようなセット100回中、およそ {{deltaPoints}} 回多く勝てた計算です。",
+  matchupMsg_retro_set_equivalent: "第{{setNumber}}セット：スタートの差はほとんどありません。{{start}} よりはっきりよい選択はデータからは見えません。",
+  matchupMsg_retro_set_playedBest: "第{{setNumber}}セット：この試合の数字では、{{start}} でのスタートが一番よい選択でした。",
+  matchupMsg_retro_set_lowData: "データが少ないため、あまり確かな見込みではありません（{{rallies}} にもとづく）。",
+  matchupMsg_retro_basis: "ヒントとして受け取ってください。数字は1試合分（{{rallies}}）だけにもとづいています。",
+  matchupMsg_retro_conditions: "各セットは、そのセットの相手のスタートと最初のサーブで比べています。そのため、ヒントはセットごとに変わることがあります。",
+  matchupMsg_retro_rotation_receivingWell: "{{setterPosition}} のレセプション時、{{rallies}} 中 {{won}} を取りました。いつもの100本中 {{teamRate}} 点より多いです。",
+  matchupMsg_retro_rotation_receivingBadly: "{{setterPosition}} のレセプション時、{{rallies}} 中 {{won}} を取りました。いつもの100本中 {{teamRate}} 点より少ないです。",
+  matchupMsg_retro_rotation_servingWell: "{{setterPosition}} のサーブ時、{{rallies}} 中 {{won}} を取りました。いつもの100本中 {{teamRate}} 点より多いです。",
+  matchupMsg_retro_rotation_servingBadly: "{{setterPosition}} のサーブ時、{{rallies}} 中 {{won}} を取りました。いつもの100本中 {{teamRate}} 点より少ないです。",
+  matchupMsg_retro_rotation_lowData: "{{setterPosition}}：データが少なく、あまり確かな見込みではありません（{{rallies}} にもとづく）。",
+};

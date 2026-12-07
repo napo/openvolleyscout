@@ -1,9 +1,11 @@
 import { matchupUiIt } from './matchup-ui-it';
 import { matchupReportIt } from './matchup-report-it';
+import { matchupHistoryIt } from './matchup-history-it';
 
 export const it = {
   ...matchupUiIt,
   ...matchupReportIt,
+  ...matchupHistoryIt,
   settingsTabDisplay: "Aspetto",
   settingsTabPrint: "Report ed esportazioni",
   efficiencySettingsTitle: 'Regole di efficienza',

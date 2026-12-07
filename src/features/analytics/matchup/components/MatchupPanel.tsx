@@ -32,7 +32,8 @@ export interface MatchupSelection {
   aStartChosen: boolean;
   bStart: RotationIndex;
   firstServe: TeamId;
-  target: MatchupTarget;
+  /** Points the set is played to: 25 or 15 in a report, the format of the match in the Matchup of one match. */
+  target: number;
   constraints: Constraint[];
 }
 
@@ -49,7 +50,8 @@ export interface MatchupPanelProps {
   /** The requests of the coach, when the panel opens. */
   initialConstraints?: readonly Constraint[];
   firstServe: TeamId;
-  target: MatchupTarget;
+  /** Points the set is played to. Any length: a match can be set up with its own set and tie-break targets. */
+  target: number;
   /** When given, the panel shows the choice of who serves first. */
   onFirstServeChange?: (firstServe: TeamId) => void;
   /** When given, the panel shows the choice between a set to 25 and a tie-break to 15. */
@@ -67,6 +69,11 @@ export interface MatchupPanelProps {
   /** Names shown for the two teams. Default: the names of the dataset. */
   teamAName?: string;
   teamBName?: string;
+  /**
+   * The requests proposed to the coach, when the caller has its own list (the current match adds
+   * those read from the serving runs). Default: the proposals of the profiles (proposeAvoidConstraints).
+   */
+  proposals?: readonly AvoidProposal[];
   /** Extra blocks drawn at the end of the diagnosis. */
   extraDiagnosis?: ReactNode;
   /** Called after every choice of the coach (not when the panel opens). */
@@ -89,7 +96,7 @@ function mostLikelyStart(distribution: ReadonlyArray<RbWeight> | undefined): Rot
  */
 export function MatchupPanel({
   dataset, aStart: initialAStart, bStart: initialBStart, initialConstraints, firstServe, target, onFirstServeChange, onTargetChange,
-  opponentStartDistribution, expectedRanking, teamAName, teamBName, extraDiagnosis, onSelectionChange,
+  opponentStartDistribution, expectedRanking, teamAName, teamBName, extraDiagnosis, onSelectionChange, proposals: givenProposals,
 }: MatchupPanelProps) {
   const nameA = teamAName ?? dataset.names.A;
   const nameB = teamBName ?? dataset.names.B;
@@ -127,7 +134,10 @@ export function MatchupPanel({
     A: buildTeamDiagnosis('A', profiles.A, dataset.params),
     B: buildTeamDiagnosis('B', profiles.B, dataset.params),
   }), [profiles, dataset.params]);
-  const proposals = useMemo(() => proposeAvoidConstraints({ A: profiles.A, B: profiles.B, params: dataset.params }), [profiles, dataset.params]);
+  const proposals = useMemo<readonly AvoidProposal[]>(
+    () => givenProposals ?? proposeAvoidConstraints({ A: profiles.A, B: profiles.B, params: dataset.params }),
+    [givenProposals, profiles, dataset.params],
+  );
 
   // The start of the team that chooses: the one the coach picked, else the recommended one.
   const [aStart, setShownAStart] = useState<RotationIndex>(() => initialAStart ?? recommendation.recommended?.ra0 ?? 0);
@@ -211,7 +221,7 @@ export function MatchupPanel({
           <ChipSelect<MatchupTarget>
             single
             options={[{ value: 25, label: t('matchupTargetSet') }, { value: 15, label: t('matchupTargetTieBreak') }]}
-            selected={[target]}
+            selected={target === 25 || target === 15 ? [target] : []}
             onChange={(next) => { if (next[0]) onTargetChange(next[0]); }}
           />
         </div>
@@ -220,7 +230,7 @@ export function MatchupPanel({
   );
 
   return (
-    <div className="matchup" data-matchup-panel="true" data-a-start={aStart} data-b-start={bStart}>
+    <div className="matchup" data-matchup-panel="true" data-a-start={aStart} data-b-start={bStart} data-first-serve={firstServe} data-target={target}>
       <header className="matchup__header">
         <p className="matchup__intro">{t('matchupIntro', { aName: nameA, bName: nameB })}</p>
         <ul className="matchup__sample">

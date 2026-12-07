@@ -31,7 +31,7 @@
 import type { TeamSide } from '@src/domain/common/enums';
 import { createActiveLineup } from '@src/domain/lineup';
 import type { MatchProject } from '@src/domain/match/types';
-import { getCompletedSetsFromEvents, mergeCompletedSets } from '@src/domain/scouting';
+import { getCompletedSetsFromEvents, mergeCompletedSets, type CompletedSetSummary } from '@src/domain/scouting';
 import { setterPositionOf } from '@src/features/scouting/model/rally-rotations';
 import { normalizeRbDistribution, UNIFORM_RB_DISTRIBUTION, type RbWeight } from './constraints';
 import { teamRalliesOfMatch } from './from-match';
@@ -325,11 +325,20 @@ export interface SetStartsOfMatchOptions {
   rallies?: ReadonlyArray<TeamRally>;
 }
 
+/**
+ * The completed sets of a saved match, in set order: the summaries saved with the match and the
+ * set_ended events of its log, merged (the source of every set result of this file). A set that
+ * is still being played is not among them.
+ */
+export function completedSetsOfMatch(project: Pick<MatchProject, 'events' | 'scoutingSession'>): CompletedSetSummary[] {
+  return mergeCompletedSets(project.scoutingSession?.completedSets, getCompletedSetsFromEvents(project.events));
+}
+
 /** The start and the result of every set of a saved match for one of its teams, in set order (sources: see the top of the file). */
 export function setStartsOfMatch(project: MatchProject, side: TeamSide, options: SetStartsOfMatchOptions = {}): SetStartRecord[] {
   const matchId = project.metadata.id;
   const results = new Map<number, boolean | null>();
-  for (const summary of mergeCompletedSets(project.scoutingSession?.completedSets, getCompletedSetsFromEvents(project.events))) {
+  for (const summary of completedSetsOfMatch(project)) {
     results.set(summary.setNumber, summary.winningTeam ? summary.winningTeam === side : null);
   }
   const wonOf = (_matchId: string, setNumber: number): boolean | null => results.get(setNumber) ?? null;

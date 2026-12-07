@@ -42,6 +42,7 @@ import { formatProjectMatchResult } from '@src/features/scouting/model/match-res
 import { buildAggregatedTeamMatchStats, type MatchEntry } from '../model/aggregated-stats';
 import { getFocusTeamSide, filterMatchesForTeam } from '../model/team-match-filter';
 import { TrendsPanel } from '@src/features/analytics/trends/TrendsPanel';
+import { SetStartsMemory } from '@src/features/analytics/matchup/components/SetStartsMemory';
 import { useIsAnyTrendsFeatureEnabled, useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
 import { RefertoAnalysisPanel } from '@src/features/analytics/referto/RefertoAnalysisPanel';
 import '@src/features/scouting/scouting-screen.css';
@@ -59,6 +60,7 @@ const teamTabTitles: Record<AnalysisTab, TranslationKey> = {
   'sideout-study': 'sideOutStudy',
   'zone-analysis': 'zoneAnalysis',
   'cross-rotation': 'crossRotationAnalysis',
+  matchup: 'matchupTabTitle',
   'referto-analysis': 'refertoAnalysis',
   trends: 'trendsTitle',
   notes: 'pointNoteTab',
@@ -385,7 +387,7 @@ export function TeamAnalysisPage() {
         ]}
       />
 
-      {activeTab !== 'video-analysis' && activeTab !== 'review' && activeTab !== 'referto-analysis' ? (
+      {activeTab !== 'video-analysis' && activeTab !== 'review' && activeTab !== 'referto-analysis' && activeTab !== 'matchup' ? (
         <TabExportControl
           panelRef={exportPanelRef}
           tabId={activeTab}
@@ -534,6 +536,10 @@ export function TeamAnalysisPage() {
       ) : null}
       {['report', 'team-performance', 'player-performance', 'trends'].includes(activeTab) ? <EfficiencyNote /> : null}
       </div></StatsCaptureContext.Provider>
+      {/* One match only: how the two teams started each set. Read-only, outside the exported panel. */}
+      {activeTab === 'report' && singleMatch ? (
+        <SetStartsMemory key={singleMatch.metadata.id} project={singleMatch} side={getFocusTeamSide(singleMatch, teamId, teamName)} />
+      ) : null}
     </AppPageLayout>
   ) : null;
 

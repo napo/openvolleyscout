@@ -1,18 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { en } from '@src/i18n/locales/en';
+import { ar } from '@src/i18n/locales/ar';
+import { de } from '@src/i18n/locales/de';
+import { es } from '@src/i18n/locales/es';
 import { it as itLocale } from '@src/i18n/locales/it';
+import { ja } from '@src/i18n/locales/ja';
+import { matchupHistoryEn } from '@src/i18n/locales/matchup-history-en';
+import { matchupHistoryIt } from '@src/i18n/locales/matchup-history-it';
 import { matchupUiEn } from '@src/i18n/locales/matchup-ui-en';
 import { matchupUiIt } from '@src/i18n/locales/matchup-ui-it';
+import { ro } from '@src/i18n/locales/ro';
+import { sl } from '@src/i18n/locales/sl';
+import { tr } from '@src/i18n/locales/tr';
+import { zh } from '@src/i18n/locales/zh';
 import { MATCHUP_START_MESSAGES } from '../model/constraints';
 import { DIAGNOSIS_MESSAGE_KEYS } from '../model/diagnosis';
+import { MATCHUP_CURRENT_MATCH_MESSAGES } from '../model/history-messages';
 import { MATCHUP_ANALYSIS_MESSAGES } from '../model/messages';
 import type { MatchupMessage, MatchupPlayers } from '../model/types';
 import { createMatchupText, formatMatchupNumber, matchupMessageLocaleKey, type MatchupTranslate } from './matchup-text';
 
-const CATALOGUE: Record<string, readonly string[]> = { ...MATCHUP_ANALYSIS_MESSAGES, ...MATCHUP_START_MESSAGES, ...DIAGNOSIS_MESSAGE_KEYS };
+const CATALOGUE: Record<string, readonly string[]> = {
+  ...MATCHUP_ANALYSIS_MESSAGES, ...MATCHUP_START_MESSAGES, ...DIAGNOSIS_MESSAGE_KEYS, ...MATCHUP_CURRENT_MATCH_MESSAGES,
+};
 const LOCALES: Record<string, Record<string, string>> = { it: itLocale, en };
-const FRAGMENTS: Record<string, Record<string, string>> = { it: matchupUiIt, en: matchupUiEn };
+const FRAGMENTS: Record<string, Record<string, string>> = { it: { ...matchupUiIt, ...matchupHistoryIt }, en: { ...matchupUiEn, ...matchupHistoryEn } };
 const EM_DASH = String.fromCharCode(0x2014);
 
 const placeholders = (value: string): string[] => [...value.matchAll(/{{\s*(\w+)\s*}}/g)].map((match) => match[1]);
@@ -68,7 +81,8 @@ describe('matchup message catalogue', () => {
 
   it('has the same keys and the same placeholders in Italian and in English', () => {
     expect(Object.keys(matchupUiIt).sort()).toEqual(Object.keys(matchupUiEn).sort());
-    const different = Object.keys(matchupUiEn).filter((key) =>
+    expect(Object.keys(matchupHistoryIt).sort()).toEqual(Object.keys(matchupHistoryEn).sort());
+    const different = Object.keys(FRAGMENTS.en).filter((key) =>
       placeholders(FRAGMENTS.en[key]).sort().join() !== placeholders(FRAGMENTS.it[key] ?? '').sort().join());
     expect(different).toEqual([]);
   });
@@ -91,7 +105,7 @@ describe('matchup message catalogue', () => {
         const params: MatchupMessage['params'] = {};
         for (const name of names) {
           params[name] = name.endsWith('Name') || name.endsWith('Key') || name.endsWith('Jersey') ? '7'
-            : name === 'team' || name === 'firstServe' ? 'A'
+            : name === 'team' || name === 'firstServe' || name === 'previousFirstServe' ? 'A'
             : name === 'side' ? 'cp'
             : name.endsWith('Role') ? 'setter'
             : name === 'setterPositions' || (name === 'rotations' && !key.includes('proposal')) ? '4,3'
@@ -103,6 +117,73 @@ describe('matchup message catalogue', () => {
         expect(sentence.length, `${locale} ${key}`).toBeGreaterThan(10);
       }
     }
+  });
+});
+
+describe('the current match in every language', () => {
+  const HISTORY: Record<string, Record<string, string>> = { it: itLocale, en, de, es, ro, sl, tr, ar, ja, zh };
+  const side = (locale: string, key: string, won: number, rallies: number): string =>
+    createMatchupText(translator(HISTORY[locale]), locale, { names: { A: 'Alfa', B: 'Beta' } })
+      .text({ key, tone: 'con', params: { team: 'A', setterPosition: 5, won, rallies, rate: 11.1, teamRate: 41.2 } });
+
+  it('one point won is written in the singular', () => {
+    expect(side('it', 'matchup.retro.rotation.servingBadly', 1, 9)).toBe('In P5, quando batti, hai vinto 1 punto su 9 scambi: meno del tuo solito, che è 41 su 100.');
+    expect(side('it', 'matchup.retro.rotation.receivingWell', 6, 7)).toBe('In P5, quando ricevi, hai vinto 6 punti su 7 scambi: più del tuo solito, che è 41 su 100.');
+    expect(side('en', 'matchup.retro.rotation.servingBadly', 1, 9)).toBe('In P5, when you serve, you won 1 point in 9 rallies: fewer than your usual, which is 41 out of 100.');
+    expect(side('es', 'matchup.retro.rotation.servingBadly', 1, 9)).toContain('ganó 1 punto de 9 jugadas');
+    expect(side('ro', 'matchup.retro.rotation.servingBadly', 1, 9)).toContain('1 punct din 9 schimburi');
+    for (const locale of Object.keys(HISTORY)) {
+      const text = createMatchupText(translator(HISTORY[locale]), locale);
+      expect(text.count('points', 6), locale).toMatch(/6/);
+      expect(text.count('points', 6), locale).not.toMatch(/{{|matchupUnit/);
+      // The languages with a singular of their own use it for one point.
+      if (['it', 'en', 'de', 'es', 'ro', 'sl'].includes(locale)) expect(text.count('points', 1), locale).not.toBe(text.count('points', 6).replace('6', '1'));
+    }
+  });
+
+  it('German and Slovenian write the rallies with their unit, in a sentence that reads', () => {
+    expect(side('de', 'matchup.retro.rotation.receivingWell', 6, 7)).toBe('In P5 bei eigener Annahme: 7 Ballwechsel gespielt, 6 Punkte gewonnen. Das ist mehr als sonst: Sonst sind es 41 von 100.');
+    expect(side('de', 'matchup.retro.rotation.servingBadly', 1, 9)).toBe('In P5 bei eigenem Aufschlag: 9 Ballwechsel gespielt, 1 Punkt gewonnen. Das ist weniger als sonst: Sonst sind es 41 von 100.');
+    expect(side('sl', 'matchup.retro.rotation.receivingWell', 6, 7)).toBe('V P5 pri sprejemu: odigrano 7 akcij, dobljeno 6 točk. To je več kot običajno, kar je 41 od 100.');
+    expect(side('sl', 'matchup.retro.rotation.servingBadly', 5, 9)).toBe('V P5 na servisu: odigrano 9 akcij, dobljeno 5 točk. To je manj kot običajno, kar je 41 od 100.');
+  });
+
+  it('no rotation sentence puts a second noun after the count of rallies or of points', () => {
+    for (const locale of Object.keys(HISTORY)) {
+      for (const name of ['receivingWell', 'receivingBadly', 'servingWell', 'servingBadly']) {
+        const template = HISTORY[locale][`matchupMsg_retro_rotation_${name}`];
+        // {{won}} and {{rallies}} already carry their unit: the words for "points" and "rallies" must not follow them again.
+        expect(template, `${locale} ${name}`).not.toMatch(/{{won}} (punti|points|puntos|puncte|Punkten?|točk|sayı|نقطة|点|分)/);
+        expect(template, `${locale} ${name}`).not.toMatch(/{{rallies}} (Punkten|scambi|rallies)/);
+      }
+    }
+  });
+
+  it('every sentence of the current match is written in the ten languages with every placeholder filled', () => {
+    for (const locale of Object.keys(HISTORY)) {
+      const text = createMatchupText(translator(HISTORY[locale]), locale, { names: { A: 'Alfa', B: 'Beta' } });
+      for (const [key, names] of Object.entries(MATCHUP_CURRENT_MATCH_MESSAGES)) {
+        const params: MatchupMessage['params'] = {};
+        for (const name of names) {
+          params[name] = name.endsWith('Key') || name.endsWith('Jersey') ? '7'
+            : name === 'team' || name === 'firstServe' || name === 'previousFirstServe' ? 'A'
+            : name === 'setterPositions' ? '4,3'
+            : 3;
+        }
+        const sentence = text.text({ key, params, tone: 'info' });
+        expect(sentence, `${locale} ${key}`).not.toMatch(/{{|}}|matchupMsg_/);
+        expect(sentence, `${locale} ${key}`).not.toContain(EM_DASH);
+        expect(sentence.length, `${locale} ${key}`).toBeGreaterThan(5);
+      }
+    }
+  });
+
+  it('the sentence of another start of the other team gives both numbers, so it reads without the table', () => {
+    const text = createMatchupText(translator(itLocale), 'it');
+    expect(text.text({
+      key: 'matchup.nextSet.ifOpponentStarts.changes', tone: 'info',
+      params: { bSetterPosition: 2, start: 3, bestStart: 2, winProbability: 84.6, bestWinProbability: 87.9, deltaPoints: 3.3 },
+    })).toBe('Se partono in P2, meglio partire in P2 (circa 88 set vinti su 100) che in P3 (circa 85).');
   });
 });
 

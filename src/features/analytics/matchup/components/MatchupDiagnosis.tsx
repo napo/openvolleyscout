@@ -127,7 +127,10 @@ export function MatchupDiagnosis({
               return (
                 <li key={proposal.constraint.id} className="matchup-diagnosis__proposal" data-proposal={proposal.constraint.id} data-proposal-status={accepted ? 'accepted' : 'proposed'}>
                   <p className="matchup-diagnosis__proposal-what">{describeConstraint(proposal.constraint, text)}</p>
-                  <p className="matchup-muted">{text.text(proposal.reason)}</p>
+                  {/* A request with more than one source (a serving run and the rates) gives every reason: each explains some of its rotations. */}
+                  {(proposal.reasons && proposal.reasons.length > 0 ? proposal.reasons : [proposal.reason]).map((reason, index) => (
+                    <p key={`${reason.key}-${index}`} className="matchup-muted" data-proposal-reason={reason.key}>{text.text(reason)}</p>
+                  ))}
                   {accepted ? (
                     <p className="matchup-badge matchup-badge--good">{t('matchupProposalAccepted')}</p>
                   ) : (

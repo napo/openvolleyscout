@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Romanian texts of the Matchup of one match (the Matchup tab of the match statistics and the
+// "starts, set by set" card of the team data study). Same keys and placeholders as
+// matchup-history-en.ts.
+
+import type { matchupHistoryEn } from './matchup-history-en';
+
+export const matchupHistoryRo: Record<keyof typeof matchupHistoryEn, string> = {
+  // --- Matchup tab of the match -----------------------------------------------------------------
+  matchupTabTitle: "Matchup",
+  matchupNowIntro: "Ce arată seturile deja terminate din acest meci, ca să pregătești setul următor.",
+  matchupNowOwnTeamLabel: "Echipa ta",
+  matchupNowComputing: "Se citește meciul...",
+  matchupNowError: "Meciul nu a putut fi citit.",
+  matchupNowSetInProgress: "Setul {{setNumber}} se joacă încă: nu este numărat.",
+  matchupNowOneSetOnly: "Este terminat un singur set: privește aceste cifre ca pe o primă indicație.",
+  matchupNowOneTeamOnly: "Seturile terminate nu au rotațiile echipei {{team}}. Pentru a compara startul sunt necesare ambele echipe.",
+  matchupNowNextSetTitle: "Setul următor: setul {{setNumber}}",
+  matchupNowMatchOverTitle: "După meci",
+  matchupNowMatchOverHint: "Poți încerca totuși startul de mai jos, ca și cum s-ar mai juca un set.",
+  matchupNowBackToRule: "Revino la regulă",
+  matchupNowChooseFirstServe: "Alege cine servește primul ca să vezi startul pe roată.",
+  matchupNowIfServesFirst: "Dacă {{team}} servește prima",
+  matchupNowSensitivityTitle: "Ce se schimbă dacă {{team}} pornește altfel",
+  matchupNowSensitivityHelp: "Fiecare rând este un mod în care {{team}} poate porni. Citește rândul ca să vezi care este cel mai bun start al tău în acel caz.",
+  matchupNowColOpponentStart: "Dacă pornesc în",
+  matchupNowColLikely: "Cât de probabil este",
+  matchupNowColBestStart: "Cel mai bun start al tău",
+  matchupNowColWins: "Seturi câștigate din 100",
+  matchupNowSameAsLast: "ca în ultimul set",
+  matchupNowAlreadyUsed: "deja folosit",
+  matchupNowReferenceTitle: "Ultimul set jucat",
+  matchupNowVariationsTitle: "Cu un alt start",
+  matchupNowVariationDetails: "Ce s-ar schimba pe teren pornind din {{start}}",
+  matchupNowVariationAppearing: "Ai avea în plus:",
+  matchupNowVariationDisappearing: "Nu ai mai avea:",
+  matchupNowReviewTitle: "Acest meci, rotație cu rotație",
+  matchupNowReviewHelp: "Numărat pe seturile deja terminate din acest meci.",
+  matchupNowWentWell: "Ce a mers bine",
+  matchupNowWentBadly: "Ce a mers prost",
+  matchupNowNothingToSay: "Deocamdată nimic nu iese în evidență.",
+  matchupNowPanelTitle: "Încearcă startul pentru setul următor",
+  matchupNowPanelTitleMatchOver: "Încearcă starturile",
+  matchupNowRunsFor: "Puncte la rând la serviciul tău",
+  matchupNowRunsAgainst: "Puncte la rând la serviciul lor",
+  matchupUnitPoints_one: "{{count}} punct",
+  matchupUnitPoints_other: "{{count}} puncte",
+
+  // --- "The starts, set by set" card ------------------------------------------------------------
+  matchupMemoryTitle: "Startul, set cu set",
+  matchupMemoryHelp: "O privire înapoi cu cifrele acestui meci. Sunt idei de luat în calcul, nu judecăți.",
+  matchupMemoryColSet: "Set",
+  matchupMemoryColScore: "Scor",
+  matchupMemoryColIdea: "Ce sugerează cifrele",
+  matchupMemoryUnknown: "necunoscut",
+  matchupMemoryNoIdea: "Nu sunt destule date ca să spunem ceva.",
+  matchupMemoryWon: "câștigat",
+  matchupMemoryLost: "pierdut",
+
+  // --- Sentences of the module: what the numbers rest on, the last set played -------------------
+  matchupMsg_history_noCompletedSets: "Este nevoie de cel puțin un set terminat: analiza începe după primul set.",
+  matchupMsg_history_basis: "Cifrele vin din seturile deja terminate ale acestui meci (seturi: {{sets}}, {{rallies}}).",
+  matchupMsg_history_lowData: "Puține date: estimarea este puțin sigură (se bazează pe {{rallies}}).",
+  matchupMsg_history_reference_unknown: "În setul {{setNumber}} startul uneia dintre echipe nu se cunoaște: nu avem ce compara.",
+  matchupMsg_history_reference_played: "În setul {{setNumber}} echipa ta a pornit din {{start}}, cealaltă echipă din {{bSetterPosition}}; {{firstServe}} a servit prima. S-a terminat {{ownScore}}-{{opponentScore}}. Cu cifrele acestui meci, câștigi un set ca acesta de circa {{winProbability}} ori din 100.",
+  matchupMsg_history_variation_better: "Pornind din {{start}} în loc de {{otherStart}}, ai câștiga setul de circa {{deltaPoints}} ori mai des din 100.",
+  matchupMsg_history_variation_worse: "Pornind din {{start}} în loc de {{otherStart}}, ai câștiga setul de circa {{deltaPoints}} ori mai rar din 100.",
+  matchupMsg_history_variation_same: "Pornind din {{start}} în loc de {{otherStart}} se schimbă puțin.",
+
+  // --- Sentences of the module: the next set ----------------------------------------------------
+  matchupMsg_nextSet_matchOver: "Meciul s-a terminat: nu mai este un set următor de pregătit.",
+  matchupMsg_nextSet_firstServe_byRule: "Setul {{setNumber}}: {{firstServe}} servește prima, pentru că {{previousFirstServe}} a servit prima în setul {{previousSetNumber}}.",
+  matchupMsg_nextSet_firstServe_tieBreak: "Setul {{setNumber}} este setul decisiv: serviciul se trage din nou la sorți. Alege cine servește primul.",
+  matchupMsg_nextSet_firstServe_unknown: "Nu se știe cine servește primul în setul {{setNumber}}. Alege cine servește primul.",
+  matchupMsg_nextSet_firstServe_chosen: "Alegerea ta: {{firstServe}} servește prima în setul {{setNumber}}.",
+  matchupMsg_nextSet_firstServe_whatIf: "Ca să încerci starturile, aici servește prima {{firstServe}}. Poți schimba asta.",
+  matchupMsg_nextSet_firstServe_whatIfChoose: "Alege cine servește prima ca să încerci starturile.",
+  matchupMsg_nextSet_opponent_repeat: "Presupunere: {{team}} pornește din nou din {{bSetterPosition}}, ca în setul {{setNumber}}.",
+  matchupMsg_nextSet_opponent_alwaysSame: "{{team}} a pornit mereu din {{bSetterPosition}} în cele {{sets}} seturi jucate.",
+  matchupMsg_nextSet_opponent_changed: "Atenție: {{team}} și-a schimbat deja startul în acest meci ({{setterPositions}}). Nu te baza pe același start.",
+  matchupMsg_nextSet_opponent_unknown: "Nu se știe cum pornește {{team}}: fiecare start este luat ca la fel de probabil.",
+  matchupMsg_nextSet_best: "Dacă pornesc din {{bSetterPosition}}, cel mai bun start al tău este {{start}}: câștigi setul de circa {{winProbability}} ori din 100.",
+  matchupMsg_nextSet_bestOnAverage: "Fără să știi cum pornesc, cel mai bun start al tău este {{start}}: câștigi setul de circa {{winProbability}} ori din 100.",
+  matchupMsg_nextSet_noClearBest: "Puține date ({{rallies}}): deocamdată starturile sunt la fel de bune. {{start}} are cifra cea mai mare, dar nu este o alegere sigură.",
+  matchupMsg_nextSet_ifOpponentStarts_keeps: "Dacă pornesc din {{bSetterPosition}}, {{start}} rămâne cel mai bun start al tău, sau aproape.",
+  matchupMsg_nextSet_ifOpponentStarts_changes: "Dacă pornesc din {{bSetterPosition}}, e mai bine să pornești din {{bestStart}} (circa {{bestWinProbability}} seturi câștigate din 100) decât din {{start}} (circa {{winProbability}}).",
+  matchupMsg_nextSet_stable: "Indiferent de startul ales de ei, {{start}} rămâne cel mai bun start al tău, sau aproape.",
+
+  // --- Sentences of the module: points in a row on one serve ------------------------------------
+  matchupMsg_streak_run: "Setul {{setNumber}}: blocați în {{setterPosition}} la serviciul lui {{serverJersey}}: {{points}} puncte la rând (de la {{ownScoreFrom}}-{{opponentScoreFrom}} la {{ownScoreTo}}-{{opponentScoreTo}}).",
+  matchupMsg_streak_runNoScore: "Setul {{setNumber}}: blocați în {{setterPosition}} la serviciul lui {{serverJersey}}: {{points}} puncte la rând.",
+  matchupMsg_streak_runUnknownServer: "Setul {{setNumber}}: blocați în {{setterPosition}} la serviciul lor: {{points}} puncte la rând.",
+  matchupMsg_streak_ownRun: "Setul {{setNumber}}: {{points}} puncte la rând la serviciul lui {{serverJersey}}, cu echipa ta în {{setterPosition}}.",
+  matchupMsg_streak_proposal_avoidServer: "Ține-l pe {{serverJersey}} departe de serviciu când ești în {{setterPositions}}: acolo acest jucător la serviciu a făcut {{points}} puncte la rând.",
+
+  // --- Sentences of the module: the look back ---------------------------------------------------
+  matchupMsg_retro_noSets: "Nu există încă un set terminat la care să ne uităm înapoi.",
+  matchupMsg_retro_set_summary: "Setul {{setNumber}}: echipa ta a pornit din {{start}}, cealaltă echipă din {{bSetterPosition}}. {{firstServe}} a servit prima. Rezultat {{ownScore}}-{{opponentScore}}.",
+  matchupMsg_retro_set_summaryUnknown: "Setul {{setNumber}}: rezultat {{ownScore}}-{{opponentScore}}. Startul nu se cunoaște.",
+  matchupMsg_retro_set_alternative: "În setul {{setNumber}} ai ales să pornești din {{start}}, ei din {{bSetterPosition}}. Poate puteai încerca {{bestStart}}: din 100 de seturi ca acesta ai fi câștigat circa {{deltaPoints}} în plus.",
+  matchupMsg_retro_set_alternativeWon: "Ai câștigat setul {{setNumber}} pornind din {{start}}, ei din {{bSetterPosition}}. Poate mergea bine și {{bestStart}}: din 100 de seturi ca acesta ai fi câștigat circa {{deltaPoints}} în plus.",
+  matchupMsg_retro_set_equivalent: "Setul {{setNumber}}: cele două starturi valorează la fel. Datele nu arată o alegere clar mai bună decât {{start}}.",
+  matchupMsg_retro_set_playedBest: "Setul {{setNumber}}: cu cifrele acestui meci, startul din {{start}} a fost alegerea cea mai bună.",
+  matchupMsg_retro_set_lowData: "Puține date: estimarea este puțin sigură (se bazează pe {{rallies}}).",
+  matchupMsg_retro_basis: "Ia-le ca idei: cifrele vin din {{rallies}} dintr-un singur meci.",
+  matchupMsg_retro_conditions: "Fiecare set este comparat cu startul celeilalte echipe și cu primul serviciu din acel set. De aceea ideea se poate schimba de la un set la altul.",
+  matchupMsg_retro_rotation_receivingWell: "În {{setterPosition}}, când primești, ai câștigat {{won}} din {{rallies}}: mai mult decât de obicei, adică {{teamRate}} din 100.",
+  matchupMsg_retro_rotation_receivingBadly: "În {{setterPosition}}, când primești, ai câștigat {{won}} din {{rallies}}: mai puțin decât de obicei, adică {{teamRate}} din 100.",
+  matchupMsg_retro_rotation_servingWell: "În {{setterPosition}}, când servești, ai câștigat {{won}} din {{rallies}}: mai mult decât de obicei, adică {{teamRate}} din 100.",
+  matchupMsg_retro_rotation_servingBadly: "În {{setterPosition}}, când servești, ai câștigat {{won}} din {{rallies}}: mai puțin decât de obicei, adică {{teamRate}} din 100.",
+  matchupMsg_retro_rotation_lowData: "{{setterPosition}}: puține date, estimarea este puțin sigură (se bazează pe {{rallies}}).",
+};

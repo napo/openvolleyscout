@@ -770,6 +770,11 @@
   .matchup-card {
     padding: 0.6rem;
   }
+
+  /* Two selectors side by side cut their text ("P1 - 45 sets out of 100"): one under the other. */
+  .matchup-wheel__starts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* A phone held sideways: short screen, keep the drawings inside it. */
@@ -799,5 +804,156 @@
     max-width: 100%;
     max-height: calc(100vh - 14rem);
     margin: 0 auto;
+  }
+}
+
+/* The Matchup of one match: the next set, the last set played, the look back. */
+.matchup-now__basis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.matchup-now__cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem 1.25rem;
+}
+
+.matchup-now__case,
+.matchup-now__sensitivity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.matchup-now__variations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.matchup-now__variation summary {
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.matchup-now__panel-title {
+  margin: 0.5rem 0 0;
+  font-size: var(--font-size-base);
+}
+
+.matchup-now .matchup-table .matchup-badge {
+  margin-left: 0.4rem;
+}
+
+.matchup-memory {
+  margin-top: 1rem;
+  color: var(--color-text-primary);
+}
+
+.matchup-memory__summary {
+  cursor: pointer;
+}
+
+.matchup-memory:not([open]) > :not(summary) {
+  display: none;
+}
+
+.matchup-memory__idea p {
+  margin: 0;
+}
+
+.matchup-memory__idea p + p {
+  margin-top: 0.25rem;
+}
+
+.matchup-memory__sets {
+  min-width: 0;
+}
+
+.matchup-memory__table {
+  width: 100%;
+}
+
+/* The facts of a set and its sentences read as one block: the line is under the sentences. */
+.matchup-memory__set > tr:first-child > * {
+  border-bottom: 0;
+  padding-bottom: 0.1rem;
+}
+
+.matchup-memory__set-word {
+  display: none;
+}
+
+.matchup-memory__notes {
+  margin-top: 0.5rem;
+  font-size: var(--font-size-sm);
+}
+
+.matchup-memory__notes p {
+  margin: 0;
+}
+
+.matchup-memory__notes p + p {
+  margin-top: 0.25rem;
+}
+
+/* Points in a row on one serve: listed apart from the sentences of the rotations. */
+.matchup-now__runs {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--slate-300);
+}
+
+.matchup-now__runs-title {
+  margin: 0 0 0.3rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text-secondary);
+}
+
+/* Phones: each set is a small card, every fact on its own line with its name; no sideways scroll. */
+@media (max-width: 600px) {
+  .matchup-memory__table,
+  .matchup-memory__table tbody,
+  .matchup-memory__table tr,
+  .matchup-memory__table th,
+  .matchup-memory__table td {
+    display: block;
+    width: auto;
+  }
+
+  .matchup-memory__table thead {
+    display: none;
+  }
+
+  .matchup-memory__set {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--slate-200);
+  }
+
+  .matchup-memory__set-word {
+    display: inline;
+  }
+
+  .matchup-memory__table .matchup-memory__set th,
+  .matchup-memory__table .matchup-memory__set td {
+    padding: 0.1rem 0;
+    border-bottom: 0;
+  }
+
+  .matchup-memory__table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--color-text-secondary);
+  }
+
+  .matchup-memory__table .matchup-memory__set .matchup-memory__idea {
+    padding-top: 0.3rem;
   }
 }

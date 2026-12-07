@@ -1,9 +1,11 @@
 import { matchupUiTr } from './matchup-ui-tr';
 import { matchupReportTr } from './matchup-report-tr';
+import { matchupHistoryTr } from './matchup-history-tr';
 
 export const tr = {
   ...matchupUiTr,
   ...matchupReportTr,
+  ...matchupHistoryTr,
   videoPlaylistLocalInstructions: '.ovsp dosyasını gönderin ve alıcının maçın orijinal videosuna da sahip olduğundan emin olun. Aksiyonları izlemek için {{url}} adresine gidin, oynatma listesini yükleyin ve gerekli videoyu seçin veya sürükleyin.',
   videoPlaylistLocalTitle: 'Maç videosunu seçin',
   videoPlaylistLocalPrompt: 'Bu oynatma listesi maçın orijinal video dosyasını da gerektirir. Aksiyonları izlemek için dosyanız varsa buraya sürükleyin veya cihazınızdan seçin.',

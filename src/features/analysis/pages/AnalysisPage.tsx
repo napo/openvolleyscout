@@ -56,13 +56,14 @@ import { RefertoAnalysisPanel } from '@src/features/analytics/referto/RefertoAna
 import { refertoOwnSide } from '@src/features/analytics/referto/referto-analysis';
 import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { StatsTabBar, type StatsTabId } from '@src/features/analytics/stats-tabs/StatsTabBar';
+import { CurrentMatchMatchup } from '@src/features/analytics/matchup/components/CurrentMatchMatchup';
 import '@src/features/scouting/scouting-screen.css';
 
 const statsViewTitles: Record<StatsView, TranslationKey> = {
   'play-by-play': 'pbpTitle', report: 'matchReport', 'team-performance': 'performanceTeams',
   'player-performance': 'performancePlayer', 'sideout-study': 'sideOutStudy',
   'zone-analysis': 'zoneAnalysis', 'cross-rotation': 'crossRotationAnalysis', trends: 'trendsTitle', 'video-analysis': 'videoAnalysis',
-  notes: 'pointNoteTab', 'referto-analysis': 'refertoAnalysis',
+  notes: 'pointNoteTab', 'referto-analysis': 'refertoAnalysis', matchup: 'matchupTabTitle',
 };
 
 type StatsView = Exclude<StatsTabId, 'review'>;
@@ -442,6 +443,7 @@ export function AnalysisPage() {
                   ...(hasSideOutStudy ? [{ id: 'sideout-study' as const, label: t('sideOutStudy') }] : []),
                   ...(hasZoneAnalysis ? [{ id: 'zone-analysis' as const, label: t('zoneAnalysis') }] : []),
                   { id: 'cross-rotation', label: t('crossRotationAnalysis') },
+                  { id: 'matchup', label: t('matchupTabTitle') },
                   ...(hasReferto ? [{ id: 'referto-analysis' as const, label: t('refertoAnalysis') }] : []),
                   ...(trendsEnabled ? [{ id: 'trends' as const, label: t('trendsTitle') }] : []),
                   {
@@ -456,7 +458,7 @@ export function AnalysisPage() {
                 ]}
               />
 
-              {statsView !== 'video-analysis' && statsView !== 'referto-analysis' ? <TabExportControl
+              {statsView !== 'video-analysis' && statsView !== 'referto-analysis' && statsView !== 'matchup' ? <TabExportControl
                 panelRef={exportPanelRef}
                 tabId={statsView}
                 title={t(statsViewTitles[statsView])}
@@ -538,6 +540,11 @@ export function AnalysisPage() {
               ) : statsView === 'cross-rotation' ? (
                 <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
                   <CrossRotationAnalysisPanel stats={matchStats} refertoRallies={refertoRallies} />
+                </div>
+              ) : statsView === 'matchup' ? (
+                // Built only while this tab is open: the other tabs never pay for it.
+                <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">
+                  <CurrentMatchMatchup key={activeProject.metadata.id} project={activeProject} />
                 </div>
               ) : statsView === 'referto-analysis' && hasReferto ? (
                 <div className="stats-view-tabs__panel analysis-page__charts-panel" role="tabpanel">

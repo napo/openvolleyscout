@@ -947,6 +947,23 @@ describe('buildRecommendation: constraints', () => {
     expect(buildRecommendation({ evaluations: alone, params: exact, profileA: A, profileB: B }).alternative?.ra0).toBe(list[1].ra0);
   });
 
+  it('the sentence that compares two win chances is neutral when the two whole numbers it shows are the same', () => {
+    const evaluations = starts(A, B);
+    const winReason = (winProbabilities: number[]) => {
+      const list = evaluations.slice(0, 3).map((evaluation, index) => crafted(evaluation, { winProbA: winProbabilities[index], paretoOptimal: index === 0 }));
+      const result = buildRecommendation({ evaluations: list, params: exact, profileA: A, profileB: B });
+      return { recommended: result.recommended!.reasons[0], alternative: result.alternative!.reasons[0] };
+    };
+    // 87.4 against 86.6: the coach reads "87 and 87". Not bad news for the alternative, not good news for the best.
+    const close = winReason([0.874, 0.866, 0.5]);
+    expect(close.alternative).toMatchObject({ key: 'matchup.diagnosis.reason.winProbability', tone: 'info', params: { winProbability: 86.6, otherWinProbability: 87.4 } });
+    expect(close.recommended).toMatchObject({ key: 'matchup.diagnosis.reason.winProbability', tone: 'info' });
+    // 60 against 55: the numbers shown differ, the tone says which side they favour.
+    const apart = winReason([0.6, 0.55, 0.5]);
+    expect(apart.alternative.tone).toBe('con');
+    expect(apart.recommended.tone).toBe('pro');
+  });
+
   it('never recommends a start that another one equals on the win probability shown and beats on a constraint', () => {
     // Two starts read 37.3%: the one with the higher exact value is dominated (fewer rallies of the constraint).
     const evaluations = starts(A, B, { constraints: [attack] });
