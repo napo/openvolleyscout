@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.68.2 - 2026-12-07
+
+### Fixed
+- Tactical report, Attackers sheet: athletes you unticked no longer come back after you change the attacker views, and athletes that the list does not show (no attacks in the chosen matches) can no longer stay in the sheet by mistake. Before any choice, the list now shows the same athletes the preview prints.
+- Tactical report, Attackers sheet: when the sheet has several views, the list of athletes for the whole sheet now applies to every view as soon as you tick or untick, with no "Apply to all views" button. You can still change a single view below.
+
 ## 0.68.1 - 2026-12-07
 
 ### Fixed
