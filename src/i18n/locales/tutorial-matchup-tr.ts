@@ -12,8 +12,7 @@ export const tutorialMatchupTr = {
   tutorialMatchup05: "Aşama çubuğu çarkın 6 aşamasını sıralar (P1 P6 P5 P4 P3 P2), altlarında S (servis) ve R (karşılama). Birine dokun: çarkın yanındaki saha iki takımın o aşamada nerede durduğunu gösterir.",
   tutorialMatchup06: "Bu başlangıç neden: kısa bir kart hangi başlangıcın önerildiğini ve 100 setin kaçını kazandığını söyler; veriler daha iyi bir seçim göstermiyorsa bunu açıkça belirtir.",
   tutorialMatchup07: "Yazılacak diziliş: önerilen başlangıç için diziliş kâğıdına yazılacak sırayla altı sporcu.",
-  tutorialMatchup08: "İstekler: ne istediğini yaz, örneğin rakibin en tehlikeli servisini en zayıf karşılama rotasyonundan uzak tutmak. Önerilenleri kabul et, değiştir veya at: altı başlangıç isteklerinle karşılaştırılır.",
   tutorialMatchup09: "Bir maç sırasında Maç istatistikleri içinde de Matchup sekmesi var. Yalnızca biten setleri okur, bir sonraki seti hazırlamak için.",
   tutorialMatchup10: "Matchup, Davide Mazzanti'nin dahiyane bir fikrinden doğdu: her takım için bir tane, iki eş merkezli altıgen; rotasyonların nasıl birbirine oturduğunu okumak için.",
-  tutorialMatchup11: "Diziliş nasıl seçilir: senin için önemli ölçütleri işaretle (servis, karşılama, hücum, blok, zayıf rotasyon, rakip) ve bir strateji seç. Altı başlangıç ölçüt ölçüt karşılaştırılır ve biri gerekçesi ve ödünleriyle önerilir.",
+  tutorialMatchup11: "Diziliş nasıl seçilir: senin için önemli olanı işaretle (servis, karşılama, hücum, blok, zayıf rotasyon, rakip), sporcuları seç (verimlilikle birlikte listeden servis atanı, rakiplerle eşleşmelerini, kaçınılacak rakip servisçiyi) ve bir strateji belirle. Öneri ve çark seçimini izler: önerilen başlangıç takımın için ayarlanır.",
 };

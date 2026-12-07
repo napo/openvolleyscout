@@ -12,8 +12,7 @@ export const tutorialMatchupSl = {
   tutorialMatchup05: "Vrstica faz našteje 6 faz kolesa (P1 P6 P5 P4 P3 P2), pod njimi S (servis) in R (sprejem). Tapni eno: igrišče ob kolesu pokaže, kje sta ekipi v tej fazi.",
   tutorialMatchup06: "Zakaj ta štart: kratka kartica pove, kateri štart je predlagan in koliko setov od 100 zmaga, in jasno pove, kadar podatki ne kažejo boljše izbire.",
   tutorialMatchup07: "Postava za vpis: šest športnic v vrstnem redu, v katerem jih vpišeš na list postave za predlagani štart.",
-  tutorialMatchup08: "Zahteve: napiši, kaj želiš doseči, na primer njihov najnevarnejši servis držati stran od svoje rotacije z najšibkejšim sprejemom. Predlagane zahteve sprejmi, spremeni ali opusti: šest štartov se primerja z njimi.",
   tutorialMatchup09: "Med tekmo ima tudi Statistika tekme zavihek Matchup. Bere samo že končane sete, da pripraviš naslednjega.",
   tutorialMatchup10: "Matchup izhaja iz genialne zamisli Davideja Mazzantija: dva koncentrična šestkotnika, po eden za ekipo, da vidiš, kako se rotacije ujemajo.",
-  tutorialMatchup11: "Kako izbrati postavo: obkljukaj merila, ki so ti pomembna (servis, sprejem, napad, blok, šibka rotacija, nasprotnik), in izberi strategijo. Šest začetkov je primerjanih po merilih, enega predlagamo, z razlogom in kompromisi.",
+  tutorialMatchup11: "Kako izbrati postavo: obkljukaj, kar ti je pomembno (servis, sprejem, napad, blok, šibka rotacija, nasprotnik), izberi športnike (svojega serverja s seznama z učinkovitostjo, svoje dvoboje proti njim, njihovega serverja, ki se mu izogneš) in strategijo. Predlog in kolo sledita tvoji izbiri: predlagani začetek se nastavi za tvojo ekipo.",
 };

@@ -156,7 +156,8 @@ if (ONLY === 'all' || ONLY === 'matchup') {
     await shot(name); await unring();
   });
   await view('mu-03-hexagons', stage.nth(0));
-  await view('mu-05-phase', stage.nth(1), [], 90);
+  // The wheel scrolled up: the indicator under it (success over a set) and the one of the phase beside it.
+  await view('mu-05-phase', stage.nth(0).locator('[data-indicator-label]').first(), [], 150);
   await view('mu-06-why', stage.nth(2), ['.matchup__stage > :nth-child(3)'], 90);
   await view('mu-07-lineup', stage.nth(3), ['.matchup__stage > :nth-child(4)'], 90);
   await step('mu-04-turn', async () => {
@@ -171,14 +172,15 @@ if (ONLY === 'all' || ONLY === 'matchup') {
   await step('mu-11-criteria', async () => {
     const sec = page.locator('details[data-section="criteria"]');
     if (!(await sec.evaluate((e) => e.open))) await sec.locator('summary').click();
-    for (const id of ['server', 'receive', 'block']) { const c = sec.locator(`[data-criterion="${id}"]`); if (!(await c.isChecked())) await c.check(); }
+    for (const id of ['server', 'receive']) { const c = sec.locator(`[data-criterion="${id}"]`); if (!(await c.isChecked())) await c.check(); }
+    // My server is picked from the efficiency list (not the first one), so the suggestion and the wheel follow it.
+    const mine = sec.locator('[data-criterion-params="server"] select').first();
+    if (await mine.count()) await mine.selectOption({ index: 1 });
     await page.waitForTimeout(800);
-    await view('mu-11-criteria', sec, [], 90);
-  });
-  await step('mu-08-requests', async () => {
-    const sec = page.locator('details[data-section="requests"]');
-    if (!(await sec.evaluate((e) => e.open))) await sec.locator('summary').click();
-    await view('mu-08-requests', sec, [], 90);
+    // Taller window for this one, so that the choice and the suggestion sentence below it are both in the picture.
+    await page.setViewportSize({ width: 1280, height: 1350 });
+    await view('mu-11-criteria', sec.locator('.matchup-criteria__group').first(), [], 110);
+    await page.setViewportSize({ width: 1280, height: 860 });
   });
   await view('mu-10-credit', page.locator('.matchup__header'), ['[data-matchup-credit]'], 120);
   await step('mu-09-analysis', async () => {

@@ -12,8 +12,7 @@ export const tutorialMatchupRo = {
   tutorialMatchup05: "Bara fazelor enumeră cele 6 faze ale roții (P1 P6 P5 P4 P3 P2), cu dedesubt S (serviciu) și R (primire). Atinge una: terenul de lângă roată arată unde stau cele două echipe în acea fază.",
   tutorialMatchup06: "De ce acest start: un card scurt spune ce start este sugerat și câte seturi din 100 câștigă, și spune clar când datele nu arată o alegere mai bună.",
   tutorialMatchup07: "Formația de trecut pe foaie: cele șase sportive în ordinea în care se scriu pe foaia de formație pentru startul sugerat.",
-  tutorialMatchup08: "Cereri: scrie ce vrei să obții, de exemplu să ții cel mai periculos serviciu al lor departe de rotația ta cu primirea cea mai slabă. Acceptă, schimbă sau respinge cererile sugerate: cele șase starturi se compară cu cererile tale.",
   tutorialMatchup09: "În timpul unui meci, Statistici meci are și fila Matchup. Citește doar seturile deja încheiate, ca să pregătești setul următor.",
   tutorialMatchup10: "Matchup-ul vine dintr-o idee genială a lui Davide Mazzanti: două hexagoane concentrice, unul pentru fiecare echipă, ca să citești cum se potrivesc rotațiile.",
-  tutorialMatchup11: "Cum alegi formația: bifează criteriile care contează pentru tine (serviciu, preluare, atac, blocaj, rotație slabă, adversar) și alege o strategie. Cele șase starturi sunt comparate criteriu cu criteriu și unul este sugerat, cu motivul și compromisurile.",
+  tutorialMatchup11: "Cum alegi formația: bifează ce contează pentru tine (serviciu, preluare, atac, bloc, rotație slabă, adversar), alege sportivii (servantul tău din listă, cu eficiența, confruntările tale cu adversarii, servantul lor de evitat) și o strategie. Sugestia și roata urmează alegerea ta: startul sugerat este setat pentru echipa ta.",
 };
