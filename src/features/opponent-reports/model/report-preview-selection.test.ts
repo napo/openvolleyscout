@@ -8,7 +8,7 @@ import { computeAttackingReportMetrics } from './attacking-metrics';
 import { DEFAULT_THRESHOLDS } from './traffic-light';
 import { buildReportView, type ViewT } from './report-view';
 import { buildReportBooklet, DEFAULT_BOOKLET } from './report-booklet';
-import { isPieceOnBoard, setSelectedAttackers, toggleBoardPiece } from './board-pieces';
+import { boardPieceIdsForAttackerViews, isPieceOnBoard, resolveActiveBoardPieceIds, selectedAttackers, setSelectedAttackers, toggleBoardPiece } from './board-pieces';
 
 const t: ViewT = (key, params) => ((en as Record<string, string>)[key] ?? key).replace(/{{(\w+)}}/g, (_, name) => String(params?.[name] ?? name));
 /** The same overrides the editor's preview and exports use. */
@@ -93,5 +93,29 @@ describe('the preview prints the athletes the coach picked', () => {
     const plan = previewPlan(picked, view);
     expect(mentions(plan, 'Player 7')).toBe(true);
     expect(mentions(plan, 'Player 1')).toBe(false);
+  });
+  it('an athlete unticked from the default attackers leaves the preview, and stays out', () => {
+    const { report, view } = fixture();
+    const base = { ...report, booklet: { ...DEFAULT_BOOKLET, includeServe: false } };
+    // The preview prints all eight before any choice, so the picker shows all eight ticked.
+    expect(mentions(previewPlan(base, view), 'Player 1')).toBe(true);
+    expect(selectedAttackers(base, view, undefined).size).toBe(8);
+    const off = setSelectedAttackers(base, view, [undefined], [...selectedAttackers(base, view, undefined)].filter((key) => key !== '1'));
+    expect(mentions(previewPlan(off, view), 'Player 1')).toBe(false);
+    expect(mentions(previewPlan(off, view), 'Player 2')).toBe(true);
+    expect(selectedAttackers(setSelectedAttackers(base, view, [undefined], ['7']), view, undefined).size).toBe(1);
+  });
+  it('picking athletes removes the cards of athletes the picker does not list (no attacks)', () => {
+    const { report, view } = fixture();
+    view.attackers[0].attempts = 0;
+    const picked = setSelectedAttackers({ ...report, booklet: { ...DEFAULT_BOOKLET, includeServe: false } }, view, [undefined], ['7', '8']);
+    expect(resolveActiveBoardPieceIds(picked, view)).not.toContain('attacker:1');
+  });
+  it('changing the attacker views keeps the athletes the coach picked and does not bring the others back', () => {
+    const { report, view } = fixture();
+    const picked = setSelectedAttackers({ ...report, booklet: { ...DEFAULT_BOOKLET, includeServe: false } }, view, [undefined], ['7', '8']);
+    const ids = boardPieceIdsForAttackerViews(picked, view, ['a', 'b']) ?? [];
+    expect(ids.filter((id) => id.startsWith('attacker:')).sort()).toEqual(['attacker:7:a', 'attacker:7:b', 'attacker:8:a', 'attacker:8:b']);
+    expect(boardPieceIdsForAttackerViews(report, view, ['a'])).toBeUndefined();
   });
 });

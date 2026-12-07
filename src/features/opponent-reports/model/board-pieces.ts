@@ -769,9 +769,15 @@ export function attackerBoardViews(view: ReportView): Array<{ id?: string; label
     : [{ attackers: athletes(view.attackers) }];
 }
 
+/** Before the coach makes a choice the preview prints every attacker, so the lists show them all as chosen. */
+function withDefaultAttackers(report: OpponentReport, view: ReportView, ids: string[]): string[] {
+  if (report.boardPieceIds) return ids;
+  return [...ids, ...getPieceIdsForSheet('attackers', report, view).filter((id) => !ids.includes(id))];
+}
+
 /** Athletes whose card of this attacker view is in the report. */
 export function selectedAttackers(report: OpponentReport, view: ReportView, viewId?: string): Set<string> {
-  const active = new Set(resolveActiveBoardPieceIds(report, view));
+  const active = new Set(withDefaultAttackers(report, view, resolveActiveBoardPieceIds(report, view)));
   const entry = attackerBoardViews(view).find((candidate) => candidate.id === viewId);
   return new Set((entry?.attackers ?? []).filter((attacker) => active.has(attackerPieceId(attacker.key, viewId))).map((attacker) => attacker.key));
 }
@@ -779,10 +785,32 @@ export function selectedAttackers(report: OpponentReport, view: ReportView, view
 /** Prints exactly these athletes in the given attacker views; the other attackers of those views leave the report. */
 export function setSelectedAttackers(report: OpponentReport, view: ReportView, viewIds: ReadonlyArray<string | undefined>, keys: ReadonlyArray<string>): OpponentReport {
   const views = attackerBoardViews(view).filter((entry) => viewIds.includes(entry.id));
-  const remove = new Set(views.flatMap((entry) => entry.attackers.map((attacker) => attackerPieceId(attacker.key, entry.id))));
+  // Every card of these views leaves first, also the ones the picker does not list (no attacks), so none stays by default.
+  const everyone = (list: ReadonlyArray<{ player: { key: string } }>, id: string | undefined) => list.map((attacker) => attackerPieceId(attacker.player.key, id));
+  const remove = new Set([
+    ...views.flatMap((entry) => entry.attackers.map((attacker) => attackerPieceId(attacker.key, entry.id))),
+    ...(viewIds.includes(undefined) ? everyone(view.attackers, undefined) : []),
+    ...(view.attackerViews ?? []).filter((entry) => viewIds.includes(entry.id)).flatMap((entry) => everyone(entry.attackers, entry.id)),
+  ]);
   const add = views.flatMap((entry) => entry.attackers.filter((attacker) => keys.includes(attacker.key)).map((attacker) => attackerPieceId(attacker.key, entry.id)));
-  const kept = resolveActiveBoardPieceIds(report, view).filter((id) => !remove.has(id));
+  const kept = withDefaultAttackers(report, view, resolveActiveBoardPieceIds(report, view)).filter((id) => !remove.has(id));
   return { ...report, boardPieceIds: [...kept, ...add.filter((id) => !kept.includes(id))] };
+}
+
+/**
+ * The attacker views of the coach changed: the athletes she picked stay picked in the new views (the cards of an
+ * athlete she took out do not come back); with no explicit choice yet the board is left to its default.
+ */
+export function boardPieceIdsForAttackerViews(report: OpponentReport, view: ReportView, nextViewIds: ReadonlyArray<string>): string[] | undefined {
+  const current = report.boardPieceIds;
+  if (!current) return undefined;
+  const picked = new Set(current.filter((id) => id.startsWith('attacker:')).map(attackerPlayerKeyFromPieceId));
+  const keys = view.attackers.map((attacker) => attacker.player.key).filter((key) => picked.has(key));
+  const ids = nextViewIds.length ? nextViewIds : [undefined];
+  return [
+    ...current.filter((id) => !id.startsWith('attacker:')),
+    ...ids.flatMap((viewId) => keys.map((key) => attackerPieceId(key, viewId))),
+  ];
 }
 
 /** Servers drawn on the "How they serve" page: the coach's choice, else the six main ones (or all, old switch). */

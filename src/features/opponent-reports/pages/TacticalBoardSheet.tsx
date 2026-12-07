@@ -3,7 +3,7 @@ import { nextChartRotation } from '@src/lib/utils/chart-rotation';
 import { expandAttackerViews, expandSetterViews } from '../model/split-views';
 import { BookletSettings } from './BookletSettings';
 import { chartedServerKeys, chartedSetterKeys, DEFAULT_BOOKLET, rankSetterGroups, TEAM_CHART_BAR, TEAM_CHART_HIGHLIGHT, teamStartsElements, type ReportBookletPlan, type ReportStaffNote } from '../model/report-booklet';
-import { applyReportZoneViews, attackerBoardViews, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTS, selectedAttackers, setSelectedAttackers } from '../model/board-pieces';
+import { applyReportZoneViews, attackerBoardViews, boardPieceIdsForAttackerViews, PIECE_TEAM_LINEUP, PIECE_TEAM_STARTS, selectedAttackers, setSelectedAttackers } from '../model/board-pieces';
 import { AthleteChecks, AttackerPicker } from './AttackerPicker';
 import { TeamLineupEditor } from './TeamLineupEditor';
 import { playerLabel } from '../model/report-keys';
@@ -699,15 +699,11 @@ export function TacticalBoardSheet({
               setterCallCodes={attackCodeOptions.setterCalls}
               combinationCodes={attackCodeOptions.combinationCodes}
               onChange={(nextViews) => update((current) => {
-                const attackerPlayerKeys = view.attackers.map((a) => a.player.key);
-                const nextAttackerPieceIds = nextViews && nextViews.length > 0
-                  ? expandAttackerViews(nextViews, () => '').flatMap((v) => attackerPlayerKeys.map((playerKey) => `attacker:${playerKey}:${v.id}`))
-                  : attackerPlayerKeys.map((playerKey) => `attacker:${playerKey}`);
-                let nextBoardPieceIds = current.boardPieceIds;
-                if (nextBoardPieceIds) {
-                  const nonAttacker = nextBoardPieceIds.filter((id) => !id.startsWith('attacker:'));
-                  nextBoardPieceIds = [...nonAttacker, ...nextAttackerPieceIds];
-                }
+                const nextBoardPieceIds = boardPieceIdsForAttackerViews(
+                  current,
+                  view,
+                  nextViews && nextViews.length > 0 ? expandAttackerViews(nextViews, () => '').map((v) => v.id) : [],
+                );
                 return {
                   ...current,
                   attackerViews: nextViews,
