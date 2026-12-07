@@ -64,4 +64,5 @@ export const matchupCriteriaZh = {
   matchupRequestSeekServerOfRotations: "{{server}} 对对方的 {{rotations}} 轮次发球",
   matchupRequestSeekServerRotations: "你最好的发球队员对对方的 {{rotations}} 轮次",
   matchupCriteriaSuggestedWinFirst: "建议的首发：{{start}}。使用“统计”策略时，先看赢下一局的概率：勾选的标准只在条件相同的首发之间起决定作用。想让标准更有分量，请选择其他策略。",
+  matchupCriteriaMinAttacks: "推荐攻手所需的最少进攻次数（默认 5）",
 };

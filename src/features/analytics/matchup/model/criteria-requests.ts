@@ -74,7 +74,7 @@ export function blockerChoicesOf(profile: TeamProfile): PlayerChoice[] {
  * The request a criterion starts with when it is ticked: the best athlete of the profile is
  * already picked. Null when the criterion has no request, or the data to start one is missing.
  */
-export function defaultRequestFor(criterion: StartCriterionId, profiles: { A: TeamProfile; B: TeamProfile }, constraints: readonly Constraint[]): Constraint | null {
+export function defaultRequestFor(criterion: StartCriterionId, profiles: { A: TeamProfile; B: TeamProfile }, constraints: readonly Constraint[], minAttacks?: number): Constraint | null {
   const id = nextConstraintId(constraints);
   const priority = DEFAULT_REQUEST_PRIORITY;
   if (criterion === 'server') {
@@ -86,7 +86,7 @@ export function defaultRequestFor(criterion: StartCriterionId, profiles: { A: Te
     return theirServerKey ? { id, priority, kind: 'avoidServer', theirServerKey, against: { weakestN: 2 } } : null;
   }
   if (criterion === 'pairings') {
-    const myPlayerKey = defaultAttackerKey(profiles.A) ?? courtPlayersOf(profiles.A)[0]?.key;
+    const myPlayerKey = defaultAttackerKey(profiles.A, minAttacks) ?? courtPlayersOf(profiles.A)[0]?.key;
     const theirPlayerKey = blockerChoicesOf(profiles.B)[0]?.playerKey;
     return myPlayerKey && theirPlayerKey ? { id, priority, kind: 'attack', role: 'attacker', myPlayerKey, theirPlayerKey } : null;
   }

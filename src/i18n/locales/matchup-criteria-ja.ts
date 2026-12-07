@@ -64,4 +64,5 @@ export const matchupCriteriaJa = {
   matchupRequestSeekServerOfRotations: "{{server}} のサーブを、相手の {{rotations}} に当てる",
   matchupRequestSeekServerRotations: "自チームの一番良いサーバーを、相手の {{rotations}} に当てる",
   matchupCriteriaSuggestedWinFirst: "おすすめのスタート: {{start}}。「統計」戦略ではセットに勝つ確率が最優先で、チェックした基準は同等のスタートの間でのみ決め手になります。基準をより重視するには別の戦略を選んでください。",
+  matchupCriteriaMinAttacks: "アタッカーを提案する最小アタック数（既定 5）",
 };

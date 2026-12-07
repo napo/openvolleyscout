@@ -64,4 +64,5 @@ export const matchupCriteriaDe = {
   matchupRequestSeekServerOfRotations: "{{server}} schlägt gegen ihre {{rotations}} auf",
   matchupRequestSeekServerRotations: "Dein bester Aufschläger gegen ihre {{rotations}}",
   matchupCriteriaSuggestedWinFirst: "Vorgeschlagener Start: {{start}}. Bei der Strategie Statistisch zählt zuerst die Chance, den Satz zu gewinnen: Die angehakten Kriterien entscheiden nur zwischen gleichwertigen Starts. Wähle eine andere Strategie, damit die Kriterien mehr zählen.",
+  matchupCriteriaMinAttacks: "Mindestzahl Angriffe für einen Vorschlag (Standard 5)",
 };

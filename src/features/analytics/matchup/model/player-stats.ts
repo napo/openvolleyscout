@@ -80,7 +80,7 @@ export function attackerStatsOf(profile: TeamProfile): PlayerEfficiency[] {
 }
 
 /** The attacker suggested first: the most efficient one with enough attacks, else the first of the list. */
-export function defaultAttackerKey(profile: TeamProfile): string | null {
+export function defaultAttackerKey(profile: TeamProfile, minAttacks: number = MIN_ATTACKS_FOR_DEFAULT): string | null {
   const list = attackerStatsOf(profile);
-  return (list.find((entry) => entry.efficiency !== null && entry.n >= MIN_ATTACKS_FOR_DEFAULT) ?? list[0])?.playerKey ?? null;
+  return (list.find((entry) => entry.efficiency !== null && entry.n >= minAttacks) ?? list[0])?.playerKey ?? null;
 }

@@ -64,4 +64,5 @@ export const matchupCriteriaIt = {
   matchupRequestSeekServerOfRotations: "{{server}} batte contro {{rotations}} loro",
   matchupRequestSeekServerRotations: "Il tuo servizio migliore contro {{rotations}} loro",
   matchupCriteriaSuggestedWinFirst: "Partenza suggerita: {{start}}. Con la strategia Statistica conta prima la probabilità di vincere il set: i criteri spuntati decidono solo tra partenze pari. Scegli un'altra strategia per far pesare di più i criteri.",
+  matchupCriteriaMinAttacks: "Minimo di attacchi per proporre un attaccante (base 5)",
 };

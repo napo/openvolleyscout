@@ -71,6 +71,8 @@ export const CRITERION_UNIT: Record<StartCriterionId, CriterionUnit> = {
 export interface StartCriteriaChoice {
   criteria: StartCriterionId[];
   strategy: StartStrategy;
+  /** Fewest attacks an athlete needs to be proposed first as my attacker of a pairing (default 5). */
+  minAttacks?: number;
 }
 
 /** The choice of the "Suggest for me" button. */
@@ -274,8 +276,9 @@ const isStrategy = (value: unknown): value is StartStrategy => START_STRATEGIES.
 /** Reads a stored choice; anything unexpected gives the empty choice. */
 export function parseStartCriteriaChoice(raw: unknown): StartCriteriaChoice {
   if (typeof raw !== 'object' || raw === null) return EMPTY_CHOICE;
-  const { criteria, strategy } = raw as { criteria?: unknown; strategy?: unknown };
+  const { criteria, strategy, minAttacks } = raw as { criteria?: unknown; strategy?: unknown; minAttacks?: unknown };
   return {
+    ...(typeof minAttacks === 'number' && Number.isFinite(minAttacks) && minAttacks >= 1 && minAttacks <= 100 ? { minAttacks: Math.round(minAttacks) } : {}),
     // 'block' (the old criterion of the middle blockers) is now one of the pairings.
     criteria: Array.isArray(criteria) ? START_CRITERIA.filter((id) => (criteria.includes(id) || (id === 'pairings' && criteria.includes('block'))) && isCriterion(id)) : [],
     strategy: isStrategy(strategy) ? strategy : EMPTY_CHOICE.strategy,

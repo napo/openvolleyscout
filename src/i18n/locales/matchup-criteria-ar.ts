@@ -64,4 +64,5 @@ export const matchupCriteriaAr = {
   matchupRequestSeekServerOfRotations: "يرسل {{server}} ضد دوراناتهم {{rotations}}",
   matchupRequestSeekServerRotations: "أفضل مرسل لديك ضد دوراناتهم {{rotations}}",
   matchupCriteriaSuggestedWinFirst: "البداية المقترحة: {{start}}. مع الاستراتيجية الإحصائية تأتي أولاً فرصة الفوز بالشوط: المعايير المحددة تحسم فقط بين بدايات متساوية. اختر استراتيجية أخرى ليكون للمعايير وزن أكبر.",
+  matchupCriteriaMinAttacks: "أقل عدد من الهجمات لاقتراح مهاجم (الافتراضي 5)",
 };

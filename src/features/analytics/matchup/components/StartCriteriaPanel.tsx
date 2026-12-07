@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { evaluateStarts, normalizeRbDistribution } from '../model/constraints';
 import type { Constraint, RbWeight, StartEvaluation } from '../model/constraints';
+import { MIN_ATTACKS_FOR_DEFAULT } from '../model/player-stats';
 import { defaultRequestFor } from '../model/criteria-requests';
 import type { MatchupDataset } from '../model/dataset';
 import {
@@ -141,7 +142,7 @@ export function StartCriteriaPanel({
       const has = nextConstraints.some((constraint) => constraint.kind === kind);
       if (has && !nextCriteria.includes(id)) nextCriteria = START_CRITERIA.filter((entry) => entry === id || nextCriteria.includes(entry));
       if (!has && nextCriteria.includes(id)) {
-        const first = defaultRequestFor(id, profiles, nextConstraints);
+        const first = defaultRequestFor(id, profiles, nextConstraints, choice.minAttacks);
         if (first) nextConstraints = [...nextConstraints, first];
       }
     }
@@ -156,7 +157,7 @@ export function StartCriteriaPanel({
     const kind = (CRITERION_REQUEST_KIND as Partial<Record<StartCriterionId, Constraint['kind']>>)[id];
     if (kind !== undefined) {
       if (on && !constraints.some((constraint) => constraint.kind === kind)) {
-        const first = defaultRequestFor(id, profiles, constraints);
+        const first = defaultRequestFor(id, profiles, constraints, choice.minAttacks);
         if (first) onConstraintsChange([...constraints, first]);
       }
       if (!on) onConstraintsChange(constraints.filter((constraint) => constraint.kind !== kind));
@@ -168,7 +169,7 @@ export function StartCriteriaPanel({
   };
   const setStrategy = (next: StartStrategy) => setChoice((current) => ({ ...current, strategy: next }));
   const addRequest = (id: StartCriterionId) => {
-    const next = defaultRequestFor(id, profiles, constraints);
+    const next = defaultRequestFor(id, profiles, constraints, choice.minAttacks);
     if (next) onConstraintsChange([...constraints, next]);
   };
   const changeRequest = (next: Constraint) => onConstraintsChange(constraints.map((constraint) => (constraint.id === next.id ? next : constraint)));
@@ -236,6 +237,22 @@ export function StartCriteriaPanel({
                 <div className="matchup-criteria__params" data-criterion-params={id}>
                   <p className="matchup-muted">{t(HELP_KEYS[id])}</p>
                   {id !== 'opponent' && <p className="matchup-muted">{t('matchupCriteriaPickHint')}</p>}
+                  {id === 'pairings' && (
+                    <label className="matchup-field">
+                      <span>{t('matchupCriteriaMinAttacks')}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={choice.minAttacks ?? MIN_ATTACKS_FOR_DEFAULT}
+                        onChange={(event) => {
+                          const value = Math.round(Number(event.target.value));
+                          if (Number.isFinite(value) && value >= 1 && value <= 100) setChoice((current) => ({ ...current, minAttacks: value }));
+                        }}
+                        data-criteria-field="min-attacks"
+                      />
+                    </label>
+                  )}
                   {asked.map((constraint, index) => {
                     const result = current?.constraints.find((entry) => entry.constraint.id === constraint.id);
                     return (
@@ -277,7 +294,7 @@ export function StartCriteriaPanel({
             const added: Constraint[] = [];
             for (const id of SUGGESTED_CHOICE.criteria) {
               if ((CRITERION_REQUEST_KIND as Partial<Record<StartCriterionId, string>>)[id] === undefined || requestsOf(id).length > 0) continue;
-              const first = defaultRequestFor(id, profiles, [...kept, ...added]);
+              const first = defaultRequestFor(id, profiles, [...kept, ...added], choice.minAttacks);
               if (first) added.push(first);
             }
             onConstraintsChange([...kept, ...added]);

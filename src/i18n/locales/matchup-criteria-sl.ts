@@ -64,4 +64,5 @@ export const matchupCriteriaSl = {
   matchupRequestSeekServerOfRotations: "{{server}} servira proti njihovim rotacijam {{rotations}}",
   matchupRequestSeekServerRotations: "Tvoj najboljši server proti njihovim rotacijam {{rotations}}",
   matchupCriteriaSuggestedWinFirst: "Predlagani začetek: {{start}}. Pri strategiji Statistična šteje najprej verjetnost zmage v setu: obkljukani kriteriji odločajo le med enakovrednimi začetki. Izberi drugo strategijo, da kriteriji več štejejo.",
+  matchupCriteriaMinAttacks: "Najmanj napadov za predlog napadalca (privzeto 5)",
 };

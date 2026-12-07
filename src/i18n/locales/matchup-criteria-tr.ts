@@ -64,4 +64,5 @@ export const matchupCriteriaTr = {
   matchupRequestSeekServerOfRotations: "{{server}}, onların {{rotations}} rotasyonlarına karşı servis atar",
   matchupRequestSeekServerRotations: "En iyi servisçin, onların {{rotations}} rotasyonlarına karşı",
   matchupCriteriaSuggestedWinFirst: "Önerilen başlangıç: {{start}}. İstatistiksel stratejide önce seti kazanma olasılığı gelir: işaretlenen ölçütler yalnızca eşit başlangıçlar arasında karar verir. Ölçütlere daha çok ağırlık vermek için başka bir strateji seç.",
+  matchupCriteriaMinAttacks: "Smaç oyuncusu önermek için en az hücum sayısı (varsayılan 5)",
 };

@@ -64,4 +64,5 @@ export const matchupCriteriaRo = {
   matchupRequestSeekServerOfRotations: "{{server}} servește împotriva rotațiilor lor {{rotations}}",
   matchupRequestSeekServerRotations: "Cel mai bun server al tău împotriva rotațiilor lor {{rotations}}",
   matchupCriteriaSuggestedWinFirst: "Start sugerat: {{start}}. Cu strategia Statistic contează mai întâi probabilitatea de a câștiga setul: criteriile bifate decid doar între starturi egale. Alege altă strategie pentru ca criteriile să conteze mai mult.",
+  matchupCriteriaMinAttacks: "Număr minim de atacuri pentru a propune un atacant (implicit 5)",
 };
