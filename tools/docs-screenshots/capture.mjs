@@ -156,8 +156,10 @@ if (ONLY === 'all' || ONLY === 'matchup') {
     await shot(name); await unring();
   });
   await view('mu-03-hexagons', stage.nth(0));
-  // The wheel scrolled up: the indicator under it (success over a set) and the one of the phase beside it.
-  await view('mu-05-phase', stage.nth(0).locator('[data-indicator-label]').first(), [], 150);
+  // The wheel with the indicator under it (success over a set) and the court beside it with its own indicator: a taller window holds both.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await view('mu-05-phase', stage.nth(0), [], 70);
+  await page.setViewportSize({ width: 1280, height: 860 });
   await view('mu-06-why', stage.nth(2), ['.matchup__stage > :nth-child(3)'], 90);
   await view('mu-07-lineup', stage.nth(3), ['.matchup__stage > :nth-child(4)'], 90);
   await step('mu-04-turn', async () => {
