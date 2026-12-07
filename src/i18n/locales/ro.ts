@@ -3,6 +3,7 @@ import { matchupReportRo } from './matchup-report-ro';
 import { matchupHistoryRo } from './matchup-history-ro';
 import { matchupDesignRo } from './matchup-design-ro';
 import { matchupStudyRo } from './matchup-study-ro';
+import { tutorialMatchupRo } from './tutorial-matchup-ro';
 import { matchupTipsRo } from './matchup-tips-ro';
 
 export const ro = {
@@ -11,6 +12,7 @@ export const ro = {
   ...matchupHistoryRo,
   ...matchupDesignRo,
   ...matchupStudyRo,
+  ...tutorialMatchupRo,
   ...matchupTipsRo,
   videoPlaylistLocalInstructions: 'Trimite fișierul .ovsp și asigură-te că destinatarul are și videoclipul original al meciului. Pentru a vedea acțiunile: accesează {{url}}, încarcă lista de redare, apoi alege sau trage videoclipul necesar.',
   videoPlaylistLocalTitle: 'Selectează videoclipul meciului',
@@ -434,11 +436,11 @@ export const ro = {
   tutorialVideoStart1: "Se pornește din meniul de sus: deschide Date (evidențiat).",
   tutorialTacticalStart1: "Pentru a încerca imediat există meciul exemplu Melodic Spikers - Hollywood Blockers, deja în Date (evidențiat). Cu meciurile tale drumul este același.",
   tutorialTactical01: "Pentru meciurile tale: în Date alege fișierele de importat, verifică previzualizarea și confirmă importul.",
-  tutorialTactical02: "Din meniul de sus deschide Rapoarte tactice (evidențiat) și apasă Creează raport tactic.",
-  tutorialTactical03: "Alege echipa de studiat, competiția și meciurile, apoi formatul broșurii. Jos vezi eșantionul de date; apasă Creează schiță.",
+  tutorialTactical02: "Din meniul de sus deschide Studiu tactic (evidențiat), alege echipa de studiat și meciurile ei, apoi în fila Rapoarte tactice apasă Creează raport tactic.",
+  tutorialTactical03: "Echipa și meciurile alese în Studiul tactic sunt deja aici: le poți schimba, inclusiv competiția. Apoi alege formatul broșurii. Jos vezi eșantionul de date; apasă Creează schiță.",
   tutorialTactical04: "Editorul: în stânga lista foilor (trage-le pentru a le reordona), în dreapta foaia aleasă. Orice text se poate edita și se salvează singur. Priorități tactice: primele trei se tipăresc ca prioritare, maximum cinci.",
   tutorialTactical05: "Unde să servești: pentru fiecare rotație preluatorii colorați după calitate (verde bună, galben medie, roșu slabă). Inelul punctat marchează ridicătorul.",
-  tutorialTactical06: "Blocaj și apărare: pentru fiecare atacant direcțiile de atac (roșu cea preferată), direcția cu cele mai multe puncte și eficiența pe situații.",
+  tutorialTactical06: "Direcții de atac: pentru fiecare atacant direcțiile de atac (roșu cea preferată), direcția cu cele mai multe puncte și eficiența pe situații.",
   tutorialTactical07: "Distribuția ridicării: cui ridică ridicătorul în fiecare rotație, după preluare bună și după preluare dificilă. Deasupra fiecărui teren, previzibilitatea.",
   tutorialTactical08: "Cum servesc: pentru fiecare servant tipul de serviciu, traiectoria cea mai frecventă, greșelile și ași.",
   tutorialTactical09: "Editează desenul SVG deschide editorul: mută marcajele, adaugă săgeți, zone, conuri și texte; schimbă culorile și grosimea din panoul Proprietăți.",

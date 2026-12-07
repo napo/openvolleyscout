@@ -4,4 +4,9 @@
 
 export const matchupTipsTr = {
   matchupTipRotation: "{{team}}: rotasyon {{rotation}} (pasör {{position}}. pozisyonda)",
+  matchupSetIndicatorLabel: "Set başına başarı",
+  matchupSetIndicatorLine: "{{aRotation}} ile {{bRotation}} karşısında başlarsanız: seti 100 üzerinden yaklaşık {{wins}} kez kazanırsınız",
+  matchupPhaseIndicatorLabel: "Bu fazdaki başarı",
+  matchupPhaseIndicatorLine: "{{aRotation}} karşı {{bRotation}}: 100 ralliden yaklaşık {{wins}} tanesini kazanırsınız",
+  matchupCourtRotate: "Sahayı döndür",
 };

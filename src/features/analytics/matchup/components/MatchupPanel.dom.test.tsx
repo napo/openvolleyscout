@@ -96,7 +96,9 @@ describe('MatchupPanel', () => {
     const indicator = document.querySelector('[data-indicator]') as HTMLElement;
     const value = indicator.querySelector('strong')?.textContent ?? '';
     expect(value).toMatch(/^\d+\.\d$/);
-    expect(indicator.textContent).toContain(`Out of 100 rallies of this phase, Alfa wins about ${Math.round(Number(value))}.`);
+    expect(indicator.querySelector('[data-indicator-label]')?.textContent).toBe('Success in this phase');
+    expect(indicator.querySelector('[data-indicator-line]')?.textContent).toMatch(new RegExp(`you win about ${Math.round(Number(value))} rallies out of 100$`));
+    expect(document.querySelector('[data-set-indicator] [data-indicator-label]')?.textContent).toBe('Success over a set');
     expect(indicator.querySelector('[data-reliability="high"]')?.textContent).toBe('A safe estimate (based on 20 rallies).');
   });
 

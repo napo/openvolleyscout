@@ -3,6 +3,7 @@ import { matchupReportDe } from './matchup-report-de';
 import { matchupHistoryDe } from './matchup-history-de';
 import { matchupDesignDe } from './matchup-design-de';
 import { matchupStudyDe } from './matchup-study-de';
+import { tutorialMatchupDe } from './tutorial-matchup-de';
 import { matchupTipsDe } from './matchup-tips-de';
 
 export const de = {
@@ -11,6 +12,7 @@ export const de = {
   ...matchupHistoryDe,
   ...matchupDesignDe,
   ...matchupStudyDe,
+  ...tutorialMatchupDe,
   ...matchupTipsDe,
   videoPlaylistLocalInstructions: 'Sende die .ovsp-Datei und stelle sicher, dass der Empfänger auch das Originalvideo des Spiels hat. Um die Aktionen anzusehen: rufe {{url}} auf, lade die Playlist und wähle anschließend das benötigte Video aus oder ziehe es hinein.',
   videoPlaylistLocalTitle: 'Spielvideo auswählen',
@@ -434,11 +436,11 @@ export const de = {
   tutorialVideoStart1: "Los geht es im Menü oben: Daten öffnen (hervorgehoben).",
   tutorialTacticalStart1: "Zum direkten Ausprobieren gibt es das Beispielspiel Melodic Spikers - Hollywood Blockers, schon unter Daten (hervorgehoben). Mit eigenen Spielen ist der Weg derselbe.",
   tutorialTactical01: "Für eigene Spiele: unter Daten Dateien zum Import wählen, Vorschau prüfen und Import bestätigen.",
-  tutorialTactical02: "Im Menü oben Taktikberichte öffnen (hervorgehoben) und Taktikbericht erstellen drücken.",
-  tutorialTactical03: "Wähle die zu analysierende Mannschaft, den Wettbewerb und die Spiele, dann das Heftformat. Unten steht die Datenmenge; drücke Entwurf erstellen.",
+  tutorialTactical02: "Im Menü oben Taktikstudie öffnen (hervorgehoben), die zu analysierende Mannschaft und ihre Spiele wählen, dann im Reiter Taktikberichte Taktikbericht erstellen drücken.",
+  tutorialTactical03: "Mannschaft und Spiele aus der Taktikstudie sind schon eingetragen: du kannst sie ändern, auch den Wettbewerb. Dann das Heftformat wählen. Unten steht die Datenmenge; drücke Entwurf erstellen.",
   tutorialTactical04: "Der Editor: links die Liste der Blätter (zum Umsortieren ziehen), rechts das gewählte Blatt. Jeder Text ist bearbeitbar und wird automatisch gespeichert. Taktische Prioritäten: die ersten drei werden als vorrangig gedruckt, höchstens fünf.",
   tutorialTactical05: "Wohin aufschlagen: für jede Rotation die Annahmespieler:innen nach Qualität gefärbt (grün gut, gelb mittel, rot schwach). Der gestrichelte Ring markiert die Zuspieler:in.",
-  tutorialTactical06: "Block und Abwehr: für jede Angreifer:in die Angriffsrichtungen (rot die bevorzugte), die punktstärkste Richtung und die Effizienz je Situation.",
+  tutorialTactical06: "Angriffsrichtungen: für jede Angreifer:in die Angriffsrichtungen (rot die bevorzugte), die punktstärkste Richtung und die Effizienz je Situation.",
   tutorialTactical07: "Zuspielverteilung: wen die Zuspieler:in in jeder Rotation anspielt, nach guter und nach schwieriger Annahme. Über jedem Feld die Vorhersehbarkeit.",
   tutorialTactical08: "Wie sie aufschlagen: für jede Aufschläger:in Aufschlagart, häufigste Flugbahn, Fehler und Asse.",
   tutorialTactical09: "SVG-Zeichnung bearbeiten öffnet den Editor: Markierungen verschieben, Pfeile, Bereiche, Kegel und Text hinzufügen; Farben und Stärke im Bereich Eigenschaften ändern.",

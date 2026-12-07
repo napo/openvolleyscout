@@ -57,3 +57,26 @@ export function courtRotationLabels(phase: MatchupPhase, names: { A: string; B: 
   const tip = (team: 'A' | 'B') => text.t('matchupTipRotation', { team: names[team], rotation: tag(team), position: phase.sides[team].setterPosition });
   return { rotations: { A: tag('A'), B: tag('B') }, rotationTips: { A: tip('A'), B: tip('B') } };
 }
+
+/** The level of the success over a whole set: how far the chance of winning it is from 50 out of 100 (steps of 5, 15 and 30 points). */
+export function setLevelOf(winProbA: number): { tone: 'positive' | 'neutral' | 'negative'; level: 1 | 2 | 3 } {
+  const gap = winProbA * 100 - 50;
+  const size = Math.abs(gap);
+  const level = size > 30 ? 3 : size > 15 ? 2 : 1;
+  if (size < 5) return { tone: 'neutral', level: 1 };
+  return { tone: gap > 0 ? 'positive' : 'negative', level };
+}
+
+/** "Starting from P6 against P1: you win the set about 50 times out of 100". */
+export function setIndicatorLine(analysis: MatchupAnalysis, aRotation: string, bRotation: string, text: MatchupText): string {
+  return text.t('matchupSetIndicatorLine', { aRotation, bRotation, wins: text.formatNumber(analysis.winProbA * 100, 0) });
+}
+
+/** "P6 against P1: you win about 52 rallies out of 100". */
+export function phaseIndicatorLine(phase: MatchupPhase, text: MatchupText): string {
+  return text.t('matchupPhaseIndicatorLine', {
+    aRotation: text.rotationLabel(phase.sides.A.setterPosition),
+    bRotation: text.rotationLabel(phase.sides.B.setterPosition),
+    wins: text.formatNumber(phase.successA, 0),
+  });
+}

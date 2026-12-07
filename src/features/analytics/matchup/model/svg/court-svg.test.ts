@@ -426,3 +426,31 @@ describe('renderSuccessIndicatorSvg', () => {
     expect(parseSvg(svg).querySelector('[data-indicator-value]')?.textContent).toBe('<7> - A&B "x"');
   });
 });
+
+describe('horizontal court', () => {
+  const horizontal = (extra: Partial<CourtSvgInput> = {}) => parseSvg(renderCourtSvg(inputOf(plain, 0, { orientation: 'horizontal', ...extra })));
+
+  it('is wider than tall, with A on the left of a vertical net and B on the right', () => {
+    const document = horizontal();
+    const root = document.querySelector('svg')!;
+    const box = (root.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    expect(box[2]).toBeGreaterThan(box[3]);
+    expect(root.getAttribute('data-orientation')).toBe('horizontal');
+    const net = document.querySelector('[data-net="true"]')!;
+    expect(numberAttr(net, 'x1')).toBe(numberAttr(net, 'x2'));
+    const centre = (team: 'A' | 'B') => {
+      const xs = all(document, `[data-side="${team}"] [data-player] circle:last-of-type`).map((node) => numberAttr(node, 'cx'));
+      return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+    };
+    expect(centre('A')).toBeLessThan(numberAttr(net, 'x1'));
+    expect(centre('B')).toBeGreaterThan(numberAttr(net, 'x1'));
+  });
+
+  it('keeps the six players of each team, the texts upright and the rotation tags', () => {
+    const document = horizontal({ labels: { ...labels, rotations: { A: 'P5', B: 'P2' } } });
+    expect(all(document, '[data-side="A"] [data-player]')).toHaveLength(6);
+    expect(all(document, '[data-side="B"] [data-player]')).toHaveLength(6);
+    expect(all(document, 'text[transform]')).toHaveLength(0);
+    expect(document.querySelector('[data-rotation-tag="A"] text')?.textContent).toBe('P5');
+  });
+});

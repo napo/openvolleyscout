@@ -3,6 +3,7 @@ import { matchupReportJa } from './matchup-report-ja';
 import { matchupHistoryJa } from './matchup-history-ja';
 import { matchupDesignJa } from './matchup-design-ja';
 import { matchupStudyJa } from './matchup-study-ja';
+import { tutorialMatchupJa } from './tutorial-matchup-ja';
 import { matchupTipsJa } from './matchup-tips-ja';
 
 export const ja = {
@@ -11,6 +12,7 @@ export const ja = {
   ...matchupHistoryJa,
   ...matchupDesignJa,
   ...matchupStudyJa,
+  ...tutorialMatchupJa,
   ...matchupTipsJa,
   videoPlaylistLocalInstructions: ".ovspファイルを送信し、受信者が試合の元動画も持っていることを確認してください。プレーを見るには、{{url}}を開いてプレイリストを読み込み、必要な動画を選択するかドラッグしてください。",
   videoPlaylistLocalTitle: "試合動画を選択",
@@ -434,11 +436,11 @@ export const ja = {
   tutorialVideoStart1: "上部メニューから始めます：「データ」を開きます（強調表示）。",
   tutorialTacticalStart1: "すぐに試せるよう、サンプル試合 Melodic Spikers - Hollywood Blockers が「データ」に入っています（強調表示）。自分の試合でも手順は同じです。",
   tutorialTactical01: "自分の試合を使うには「データ」で取り込むファイルを選び、プレビューを確認して取り込みを確定します。",
-  tutorialTactical02: "上部メニューで「戦術レポート」を開き（強調表示）、「戦術レポートを作成」を押します。",
-  tutorialTactical03: "分析するチーム、大会、試合、冊子の形式を選びます。下にデータ量が表示されます。「下書きを作成」を押します。",
+  tutorialTactical02: "上部メニューで「戦術スタディ」を開き（強調表示）、分析するチームとその試合を選び、「戦術レポート」タブで「戦術レポートを作成」を押します。",
+  tutorialTactical03: "戦術スタディで選んだチームと試合がすでに入っています。大会も含めて変更できます。次に冊子の形式を選びます。下にデータ量が表示されます。「下書きを作成」を押します。",
   tutorialTactical04: "エディター：左にシート一覧（ドラッグで並べ替え）、右に選んだシート。文章はすべて編集でき、自動で保存されます。戦術上の優先事項は最初の3つが最優先として印刷され、最大5つです。",
   tutorialTactical05: "サーブの狙い所：ローテーションごとにレシーバーを質で色分け（緑＝良い、黄＝普通、赤＝弱い）。破線の輪はセッターです。",
-  tutorialTactical06: "ブロックとディフェンス：アタッカーごとの攻撃方向（赤が最も多い方向）、最も得点する方向、状況別の効果率。",
+  tutorialTactical06: "攻撃方向：アタッカーごとの攻撃方向（赤が最も多い方向）、最も得点する方向、状況別の効果率。",
   tutorialTactical07: "トス配分：各ローテーションでセッターが誰に上げるか、良いレセプション後と苦しいレセプション後。各コートの上に予測しやすさ。",
   tutorialTactical08: "サーブの傾向：サーバーごとのサーブの種類、最も多い軌道、ミスとエース。",
   tutorialTactical09: "「SVG図を編集」でエディターが開きます。マーカーを動かし、矢印・エリア・コーン・文字を追加し、プロパティで色と太さを変えます。",

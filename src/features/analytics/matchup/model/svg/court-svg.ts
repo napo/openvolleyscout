@@ -114,6 +114,8 @@ export interface CourtSvgInput {
   labels?: CourtLabels;
   /** Draws the attack/block pairs at the net. Default true. */
   highlightPairs?: boolean;
+  /** Vertical (default): the net runs across, A below and B above. Horizontal: the court is redrawn with the net running up and down, A on the left and B on the right; every text stays upright. */
+  orientation?: 'vertical' | 'horizontal';
   theme?: Partial<MatchupSvgTheme> | null;
 }
 
@@ -183,7 +185,7 @@ function placeSide(
   });
 }
 
-function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted: boolean): string {
+function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted: boolean, horizontal = false): string {
   const { dotRadius } = COURT_LAYOUT;
   const { point, team } = player;
   const filled = team === 'A';
@@ -197,9 +199,17 @@ function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted:
     parts.push(`<circle data-setter-ring="true" cx="${num(point.x)}" cy="${num(point.y)}" r="${num(dotRadius + 3.5)}" fill="none" stroke="${theme.ink}" stroke-width="1.6"/>`);
   }
   if (player.isBackRowAttacker) {
-    const tipY = point.y + toNet * (dotRadius + 12);
-    const baseY = point.y + toNet * (dotRadius + 5);
-    parts.push(`<path data-back-row-arrow="true" d="M ${num(point.x - 5)} ${num(baseY)} L ${num(point.x + 5)} ${num(baseY)} L ${num(point.x)} ${num(tipY)} Z" fill="${theme.accent}"/>`);
+    if (horizontal) {
+      // A looks to the right and B to the left.
+      const toNetX = team === 'A' ? 1 : -1;
+      const tipX = point.x + toNetX * (dotRadius + 12);
+      const baseX = point.x + toNetX * (dotRadius + 5);
+      parts.push(`<path data-back-row-arrow="true" d="M ${num(baseX)} ${num(point.y - 5)} L ${num(baseX)} ${num(point.y + 5)} L ${num(tipX)} ${num(point.y)} Z" fill="${theme.accent}"/>`);
+    } else {
+      const tipY = point.y + toNet * (dotRadius + 12);
+      const baseY = point.y + toNet * (dotRadius + 5);
+      parts.push(`<path data-back-row-arrow="true" d="M ${num(point.x - 5)} ${num(baseY)} L ${num(point.x + 5)} ${num(baseY)} L ${num(point.x)} ${num(tipY)} Z" fill="${theme.accent}"/>`);
+    }
   }
   parts.push(`<circle cx="${num(point.x)}" cy="${num(point.y)}" r="${dotRadius}" fill="${filled ? theme.ink : theme.paper}" stroke="${theme.ink}" stroke-width="${filled ? 1 : 2}"/>`);
   if (player.jersey) {
@@ -212,21 +222,23 @@ function playerMarkup(player: PlacedPlayer, theme: MatchupSvgTheme, highlighted:
     // Away from the net, so that the net tags and the arrows stay free.
     const ring = player.isSetter ? 4 : 0;
     const labelY = team === 'A' ? point.y + dotRadius + 14 + ring : point.y - dotRadius - 4 - ring;
-    if (player.isServer) {
+    if (player.isServer && !horizontal) {
       // Beside the server, on the side away from the ball: the header of the team is right there.
       const side = team === 'A' ? 1 : -1;
       parts.push(textEl(point.x + side * (dotRadius + 7 + ring), point.y + 3, fitText(player.roleLabel, 30, 12.5), {
         size: 12.5, fill: theme.text, anchor: team === 'A' ? 'start' : 'end', attrs: 'data-role-label="true"',
       }));
     } else {
-      parts.push(textEl(point.x, labelY, fitText(player.roleLabel, 54, 12.5), { size: 12.5, fill: theme.text, anchor: 'middle', attrs: 'data-role-label="true"' }));
+      const rowY = horizontal ? point.y + dotRadius + 14 + ring : labelY;
+      parts.push(textEl(point.x, rowY, fitText(player.roleLabel, 54, 12.5), { size: 12.5, fill: theme.text, anchor: 'middle', attrs: 'data-role-label="true"' }));
     }
   }
   if (player.isServer) {
     // The ball, on the side of the court centre.
-    const ballX = point.x + (team === 'A' ? -1 : 1) * (dotRadius + 8);
-    parts.push(`<circle data-server-ball="true" cx="${num(ballX)}" cy="${num(point.y)}" r="4.5" fill="${theme.paper}" stroke="${theme.ink}" stroke-width="1.4"/>`);
-    parts.push(`<path d="M ${num(ballX - 4.5)} ${num(point.y)} L ${num(ballX + 4.5)} ${num(point.y)}" stroke="${theme.ink}" stroke-width="1"/>`);
+    const ballX = horizontal ? point.x : point.x + (team === 'A' ? -1 : 1) * (dotRadius + 8);
+    const ballY = horizontal ? point.y + (team === 'A' ? -1 : 1) * (dotRadius + 8) : point.y;
+    parts.push(`<circle data-server-ball="true" cx="${num(ballX)}" cy="${num(ballY)}" r="4.5" fill="${theme.paper}" stroke="${theme.ink}" stroke-width="1.4"/>`);
+    parts.push(`<path d="M ${num(ballX - 4.5)} ${num(ballY)} L ${num(ballX + 4.5)} ${num(ballY)}" stroke="${theme.ink}" stroke-width="1"/>`);
   }
   const attrs = [
     `data-player="${team}:${escapeXml(player.slot.playerKey ?? '')}"`,
@@ -246,12 +258,23 @@ function pairMarkup(
   labels: CourtLabels,
   theme: MatchupSvgTheme,
   netY: number,
+  horizontal?: { netX: number; map: (point: CourtPoint) => CourtPoint },
 ): string {
   const netX = courtPoint('A', NET_X[pair.aPos], 0, netY).x;
   const dotOf = (team: TeamId, key: string | null) => (key ? placed[team].find((player) => player.slot.playerKey === key) : undefined);
   const a = dotOf('A', pair.aKey);
   const b = dotOf('B', pair.bKey);
   const parts: string[] = [];
+  if (horizontal) {
+    // The net runs up and down: A is on its left and B on its right, the tag sits where the two meet.
+    const centre = horizontal.map({ x: netX, y: netY });
+    const tag = (player: PlacedPlayer | undefined, role: RoleGroup) => player?.jersey || labels.roles?.[role] || '';
+    parts.push(`<rect x="${num(centre.x - 24)}" y="${num(centre.y - 14)}" width="48" height="28" rx="5" fill="${theme.paper}" stroke="${theme.accent}" stroke-width="2"/>`);
+    parts.push(`<line x1="${num(centre.x)}" y1="${num(centre.y - 14)}" x2="${num(centre.x)}" y2="${num(centre.y + 14)}" stroke="${theme.ink}" stroke-width="1.5"/>`);
+    parts.push(textEl(centre.x - 12, centre.y + 4, fitText(tag(a, pair.aRole), 20, 11, true), { size: 11, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-pair-tag="A"' }));
+    parts.push(textEl(centre.x + 12, centre.y + 4, fitText(tag(b, pair.bRole), 20, 11, true), { size: 11, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-pair-tag="B"' }));
+    return `<g data-pair="A${pair.aPos}:B${pair.bPos}">${parts.join('')}</g>`;
+  }
   const tagOf = (player: PlacedPlayer | undefined, role: RoleGroup) => player?.jersey || labels.roles?.[role] || '';
   parts.push(`<rect x="${num(netX - 14)}" y="${num(netY - PAIR_TAG_HALF_HEIGHT)}" width="28" height="${PAIR_TAG_HALF_HEIGHT * 2}" rx="5" fill="${theme.paper}" stroke="${theme.accent}" stroke-width="2"/>`);
   parts.push(`<line x1="${num(netX - 14)}" y1="${num(netY)}" x2="${num(netX + 14)}" y2="${num(netY)}" stroke="${theme.ink}" stroke-width="1.5"/>`);
@@ -267,8 +290,9 @@ function headerMarkup(
   labels: CourtLabels,
   theme: MatchupSvgTheme,
   top: number,
+  frame: { left: number; courtWidth: number } = COURT_LAYOUT,
 ): string {
-  const { left, courtWidth } = COURT_LAYOUT;
+  const { left, courtWidth } = frame;
   const action = labels.actions?.[side.action] ?? '';
   const actionWidth = action ? Math.min(courtWidth * 0.45, estimateTextWidth(action, 12) + 4) : 0;
   const rotation = labels.rotations?.[side.team] ?? '';
@@ -318,7 +342,7 @@ export function buildCourtFragment(input: CourtSvgInput): SvgFragment {
   const height = courtBottom + serviceDepth + headerHeight;
 
   const showPairs = input.highlightPairs !== false;
-  const netClearance = showPairs && phase.pairs.length > 0 ? PAIR_TAG_HALF_HEIGHT + 2 : 2;
+  const netClearance = showPairs && phase.pairs.length > 0 ? (input.orientation === 'horizontal' ? 26 : PAIR_TAG_HALF_HEIGHT + 2) : 2;
   const placed = {
     A: placeSide(phase.sides.A, input.players?.A, labels, netY, netClearance),
     B: placeSide(phase.sides.B, input.players?.B, labels, netY, netClearance),
@@ -331,6 +355,45 @@ export function buildCourtFragment(input: CourtSvgInput): SvgFragment {
     }
   }
   const isPaired = (player: PlacedPlayer) => player.slot.playerKey !== null && paired.has(`${player.team}:${player.slot.playerKey}`);
+
+  if (input.orientation === 'horizontal') {
+    // The same court turned a quarter: the end line of A is on the left, the net in the middle, B on the right.
+    const courtLeftH = serviceDepth;
+    const courtTopH = titleOffset + headerHeight;
+    const widthH = serviceDepth * 2 + halfHeight * 2;
+    const heightH = courtTopH + courtWidth + 16;
+    const netXH = courtLeftH + halfHeight;
+    const map = (point: CourtPoint): CourtPoint => ({ x: courtLeftH + (courtBottom - point.y), y: courtTopH + (point.x - left) });
+    const placedH = { A: placed.A.map((player) => ({ ...player, point: map(player.point) })), B: placed.B.map((player) => ({ ...player, point: map(player.point) })) };
+    const thirdH = halfHeight / 3;
+    const bodyH: string[] = [
+      labels.description ? `<title>${escapeXml(labels.description)}</title>` : '',
+      `<rect width="${widthH}" height="${num(heightH)}" fill="${theme.paper}"/>`,
+    ];
+    titleRows.forEach((row, index) => {
+      bodyH.push(textEl(widthH / 2, 15 + index * 14, row, { size: 11.5, fill: theme.ink, anchor: 'middle', bold: true, attrs: 'data-court-title="true"' }));
+    });
+    bodyH.push(
+      headerMarkup(phase.sides.A, input.names.A, placedH.A, labels, theme, titleOffset, { left: courtLeftH, courtWidth: halfHeight - 12 }),
+      headerMarkup(phase.sides.B, input.names.B, placedH.B, labels, theme, titleOffset, { left: netXH + 12, courtWidth: halfHeight - 12 }),
+      `<rect data-court="true" x="${courtLeftH}" y="${num(courtTopH)}" width="${halfHeight * 2}" height="${courtWidth}" fill="${theme.soft}" stroke="${theme.ink}" stroke-width="1.5"/>`,
+      `<line data-attack-line="A" x1="${num(netXH - thirdH)}" y1="${num(courtTopH)}" x2="${num(netXH - thirdH)}" y2="${num(courtTopH + courtWidth)}" stroke="${theme.ink}" stroke-width="1" stroke-dasharray="4 3"/>`,
+      `<line data-attack-line="B" x1="${num(netXH + thirdH)}" y1="${num(courtTopH)}" x2="${num(netXH + thirdH)}" y2="${num(courtTopH + courtWidth)}" stroke="${theme.ink}" stroke-width="1" stroke-dasharray="4 3"/>`,
+      `<rect data-team-contour="A" pointer-events="none" x="${courtLeftH}" y="${num(courtTopH)}" width="${halfHeight}" height="${courtWidth}" fill="none" ${teamStrokeAttrs('A', 3.5)}/>`,
+      `<rect data-team-contour="B" pointer-events="none" x="${num(netXH)}" y="${num(courtTopH)}" width="${halfHeight}" height="${courtWidth}" fill="none" ${teamStrokeAttrs('B', 3.5)}/>`,
+      `<line data-net="true" x1="${num(netXH)}" y1="${num(courtTopH - 8)}" x2="${num(netXH)}" y2="${num(courtTopH + courtWidth + 8)}" stroke="${theme.ink}" stroke-width="4"/>`,
+    );
+    if (labels.net) {
+      bodyH.push(textEl(netXH, courtTopH + courtWidth + 14, fitText(labels.net, 80, 9), { size: 9, fill: theme.muted, anchor: 'middle', attrs: 'data-net-label="true"' }));
+    }
+    if (showPairs) {
+      for (const pair of phase.pairs) bodyH.push(pairMarkup(pair, placed, labels, theme, netY, { netX: netXH, map }));
+    }
+    for (const team of ['A', 'B'] as const) {
+      bodyH.push(`<g data-side="${team}" data-action="${phase.sides[team].action}" data-scheme="${phase.sides[team].scheme?.kind ?? 'none'}">${placedH[team].map((player) => playerMarkup(player, theme, showPairs && isPaired(player), true)).join('')}</g>`);
+    }
+    return { width: widthH, height: heightH, body: bodyH.join('') };
+  }
 
   const third = halfHeight / 3;
   const body: string[] = [
@@ -366,7 +429,7 @@ export function buildCourtFragment(input: CourtSvgInput): SvgFragment {
 /** The court of one phase as a standalone SVG string. */
 export function renderCourtSvg(input: CourtSvgInput): string {
   const theme = matchupSvgTheme(input.theme);
-  return fragmentToSvg(buildCourtFragment(input), theme, `data-matchup-court="true" data-phase="${input.phase.index}" role="img"`);
+  return fragmentToSvg(buildCourtFragment(input), theme, `data-matchup-court="true" data-orientation="${input.orientation === 'horizontal' ? 'horizontal' : 'vertical'}" data-phase="${input.phase.index}" role="img"`);
 }
 
 export interface SuccessIndicatorInput {

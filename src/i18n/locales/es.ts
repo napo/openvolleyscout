@@ -3,6 +3,7 @@ import { matchupReportEs } from "./matchup-report-es";
 import { matchupHistoryEs } from "./matchup-history-es";
 import { matchupDesignEs } from "./matchup-design-es";
 import { matchupStudyEs } from "./matchup-study-es";
+import { tutorialMatchupEs } from "./tutorial-matchup-es";
 import { matchupTipsEs } from "./matchup-tips-es";
 
 export const es = {
@@ -11,6 +12,7 @@ export const es = {
   ...matchupReportEs,
   ...matchupDesignEs,
   ...matchupStudyEs,
+  ...tutorialMatchupEs,
   ...matchupTipsEs,
   videoPlaylistLocalInstructions: 'Envía el archivo .ovsp y asegúrate de que el destinatario también tenga el vídeo original del partido. Para ver las acciones: abre {{url}}, carga la lista y elige o arrastra el vídeo necesario.',
   videoPlaylistLocalTitle: 'Selecciona el vídeo del partido',
@@ -434,11 +436,11 @@ export const es = {
   tutorialVideoStart1: "Se empieza por el menú superior: abre Datos (resaltado).",
   tutorialTacticalStart1: "Para probar enseguida está el partido de ejemplo Melodic Spikers - Hollywood Blockers, ya en Datos (resaltado). Con tus partidos el camino es el mismo.",
   tutorialTactical01: "Para usar tus partidos: en Datos pulsa Elegir archivos para importar, revisa la vista previa y pulsa Confirmar importación.",
-  tutorialTactical02: "En el menú superior abre Informes tácticos (resaltado) y pulsa Crear informe táctico.",
-  tutorialTactical03: "Elige el equipo que estudiar, la competición y los partidos, luego el formato del cuadernillo. Abajo ves la muestra de datos; pulsa Crear borrador.",
+  tutorialTactical02: "En el menú superior abre Estudio táctico (resaltado), elige el equipo que estudiar y sus partidos, y en la pestaña Informes tácticos pulsa Crear informe táctico.",
+  tutorialTactical03: "El equipo y los partidos elegidos en el Estudio táctico ya están aquí: puedes cambiarlos, también la competición. Luego elige el formato del cuadernillo. Abajo ves la muestra de datos; pulsa Crear borrador.",
   tutorialTactical04: "El editor: a la izquierda la lista de hojas (arrástralas para reordenar), a la derecha la hoja elegida. Todo texto es editable y se guarda solo. Prioridades tácticas: las tres primeras se imprimen como prioritarias, cinco como máximo.",
   tutorialTactical05: "Dónde sacar: en cada rotación los receptores coloreados por calidad (verde buena, amarillo media, rojo débil). El anillo discontinuo marca al colocador.",
-  tutorialTactical06: "Bloqueo y defensa: para cada atacante las direcciones de ataque (en rojo la preferida), la dirección que más puntúa y la eficacia por situación.",
+  tutorialTactical06: "Direcciones de ataque: para cada atacante las direcciones de ataque (en rojo la preferida), la dirección que más puntúa y la eficacia por situación.",
   tutorialTactical07: "Distribución de colocación: a quién coloca el colocador en cada rotación, tras recepción buena y tras recepción difícil. Encima de cada campo, la previsibilidad.",
   tutorialTactical08: "Cómo sacan: para cada sacador tipo de saque, trayectoria más frecuente, errores y aces.",
   tutorialTactical09: "Editar dibujo SVG abre el editor: mueve los marcadores, añade flechas, zonas, conos y textos; cambia colores y grosores en el panel Propiedades.",

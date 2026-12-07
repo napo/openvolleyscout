@@ -3,6 +3,7 @@ import { matchupReportZh } from './matchup-report-zh';
 import { matchupHistoryZh } from './matchup-history-zh';
 import { matchupDesignZh } from './matchup-design-zh';
 import { matchupStudyZh } from './matchup-study-zh';
+import { tutorialMatchupZh } from './tutorial-matchup-zh';
 import { matchupTipsZh } from './matchup-tips-zh';
 export const zh = {
   ...matchupUiZh,
@@ -10,6 +11,7 @@ export const zh = {
   ...matchupHistoryZh,
   ...matchupDesignZh,
   ...matchupStudyZh,
+  ...tutorialMatchupZh,
   ...matchupTipsZh,
   videoPlaylistLocalInstructions: '发送 .ovsp 文件，并确保接收者也有比赛原始视频。观看动作：打开 {{url}}，加载播放列表，然后选择或拖入所需视频。',
   videoPlaylistLocalTitle: '选择比赛视频',
@@ -433,11 +435,11 @@ export const zh = {
   tutorialVideoStart1: "从顶部菜单开始：打开“数据”（高亮）。",
   tutorialTacticalStart1: "为了马上试用，示例比赛 Melodic Spikers - Hollywood Blockers 已在“数据”中（高亮）。使用自己的比赛步骤相同。",
   tutorialTactical01: "使用自己的比赛：在“数据”中选择要导入的文件，检查预览后确认导入。",
-  tutorialTactical02: "在顶部菜单打开“战术报告”（高亮），点击“创建战术报告”。",
-  tutorialTactical03: "选择要分析的球队、赛事和比赛，再选择小册子格式。下方显示数据量；点击“创建草稿”。",
+  tutorialTactical02: "在顶部菜单打开“战术研究”（高亮），选择要分析的球队及其比赛，然后在“战术报告”标签页点击“创建战术报告”。",
+  tutorialTactical03: "在“战术研究”中选择的球队和比赛已在此处，赛事也可以更改。然后选择小册子格式。下方显示数据量；点击“创建草稿”。",
   tutorialTactical04: "编辑器：左侧是页面列表（拖动可调整顺序），右侧是所选页面。所有文字都可编辑并自动保存。战术重点：前三条作为首要内容打印，最多五条。",
   tutorialTactical05: "发球目标：每个轮转的接发球队员按质量着色（绿色好，黄色一般，红色弱）。虚线圆圈表示二传。",
-  tutorialTactical06: "拦网与防守：每名攻手的进攻方向（红色为最常用方向）、得分最多的方向以及各种情况下的效率。",
+  tutorialTactical06: "进攻方向：每名攻手的进攻方向（红色为最常用方向）、得分最多的方向以及各种情况下的效率。",
   tutorialTactical07: "二传分配：二传在每个轮转把球传给谁，分为好的接发球后和困难的接发球后。每个场地上方显示可预测性。",
   tutorialTactical08: "发球情况：每名发球员的发球类型、最常见路线、失误和发球得分。",
   tutorialTactical09: "“编辑 SVG 图”打开编辑器：移动标记，添加箭头、区域、扇形和文字；在“属性”面板中修改颜色和粗细。",

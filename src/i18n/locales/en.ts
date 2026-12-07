@@ -3,6 +3,7 @@ import { matchupReportEn } from './matchup-report-en';
 import { matchupHistoryEn } from './matchup-history-en';
 import { matchupDesignEn } from './matchup-design-en';
 import { matchupStudyEn } from './matchup-study-en';
+import { tutorialMatchupEn } from './tutorial-matchup-en';
 import { matchupTipsEn } from './matchup-tips-en';
 
 export const en = {
@@ -11,6 +12,7 @@ export const en = {
   ...matchupHistoryEn,
   ...matchupDesignEn,
   ...matchupStudyEn,
+  ...tutorialMatchupEn,
   ...matchupTipsEn,
   settingsTabDisplay: "Display",
   settingsTabPrint: "Reports and exports",
@@ -465,11 +467,11 @@ export const en = {
   tutorialVideoStart1: "Start from the menu at the top: open Data (highlighted).",
   tutorialTacticalStart1: "To try it right away there is the sample match Melodic Spikers - Hollywood Blockers, already in Data (highlighted). With your own matches the path is the same.",
   tutorialTactical01: "To use your own matches: in Data press Choose files to import, check the preview and press Confirm import.",
-  tutorialTactical02: "From the menu at the top open Tactical reports (highlighted) and press Create tactical report.",
-  tutorialTactical03: "Choose the team to study, the competition and the matches, then the booklet format. The data sample is shown at the bottom; press Create draft.",
+  tutorialTactical02: "From the menu at the top open Tactical study (highlighted), choose the team to study and its matches, then on the Tactical reports tab press Create tactical report.",
+  tutorialTactical03: "The team and matches chosen in the Tactical study are already here: you can still change them, competition included. Then choose the booklet format. The data sample is shown at the bottom; press Create draft.",
   tutorialTactical04: "The editor: the list of sheets on the left (drag to reorder), the chosen sheet on the right. Every text can be edited and is saved automatically. Tactical priorities: the first three print as primary, five at most in all.",
   tutorialTactical05: "Where to serve: for each rotation, the receivers coloured by quality (green good, yellow average, red weak). The dashed ring marks the setter.",
-  tutorialTactical06: "Block and defence: for each attacker the attack directions (red is the preferred one), the direction that scores most and the efficiency by situation.",
+  tutorialTactical06: "Attack directions: for each attacker the attack directions (red is the preferred one), the direction that scores most and the efficiency by situation.",
   tutorialTactical07: "Setting distribution: who the setter sets in each rotation, after a good and after a difficult reception. Predictability is shown above each court.",
   tutorialTactical08: "How they serve: for each server the serve type, the most frequent trajectory, errors and aces.",
   tutorialTactical09: "Edit SVG drawing opens the editor: move the markers, add arrows, areas, cones and text; change colours and thickness in the Properties panel and rotate courts by 90° individually or for the whole sheet.",

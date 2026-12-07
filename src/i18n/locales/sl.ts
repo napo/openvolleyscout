@@ -3,6 +3,7 @@ import { matchupReportSl } from './matchup-report-sl';
 import { matchupHistorySl } from './matchup-history-sl';
 import { matchupDesignSl } from './matchup-design-sl';
 import { matchupStudySl } from './matchup-study-sl';
+import { tutorialMatchupSl } from './tutorial-matchup-sl';
 import { matchupTipsSl } from './matchup-tips-sl';
 
 export const sl = {
@@ -11,6 +12,7 @@ export const sl = {
   ...matchupHistorySl,
   ...matchupDesignSl,
   ...matchupStudySl,
+  ...tutorialMatchupSl,
   ...matchupTipsSl,
   videoPlaylistLocalInstructions: 'Pošlji datoteko .ovsp in preveri, da ima prejemnik tudi izvirni videoposnetek tekme. Za ogled akcij odpri {{url}}, naloži seznam predvajanja in izberi ali povleci zahtevani videoposnetek.',
   videoPlaylistLocalTitle: 'Izberi videoposnetek tekme',
@@ -434,11 +436,11 @@ export const sl = {
   tutorialVideoStart1: "Začne se v zgornjem meniju: odpri Podatki (poudarjeno).",
   tutorialTacticalStart1: "Za takojšen preizkus je tu primer tekme Melodic Spikers - Hollywood Blockers, že v Podatkih (poudarjeno). S tvojimi tekmami je pot enaka.",
   tutorialTactical01: "Za svoje tekme: v Podatkih izberi datoteke za uvoz, preveri predogled in potrdi uvoz.",
-  tutorialTactical02: "V zgornjem meniju odpri Taktična poročila (poudarjeno) in pritisni Ustvari taktično poročilo.",
-  tutorialTactical03: "Izberi ekipo za analizo, tekmovanje in tekme, nato obliko knjižice. Spodaj je vzorec podatkov; pritisni Ustvari osnutek.",
+  tutorialTactical02: "V zgornjem meniju odpri Taktična študija (poudarjeno), izberi ekipo za analizo in njene tekme, nato na zavihku Taktična poročila pritisni Ustvari taktično poročilo.",
+  tutorialTactical03: "Ekipa in tekme, izbrane v Taktični študiji, so že tu: spremeniš jih lahko, tudi tekmovanje. Nato izberi obliko knjižice. Spodaj je vzorec podatkov; pritisni Ustvari osnutek.",
   tutorialTactical04: "Urejevalnik: levo seznam listov (povleci za spremembo vrstnega reda), desno izbrani list. Vsako besedilo je urejljivo in se samo shrani. Taktične prioritete: prve tri se natisnejo kot prednostne, največ pet.",
   tutorialTactical05: "Kam servirati: za vsako rotacijo sprejemalci, obarvani po kakovosti (zelena dobro, rumena srednje, rdeča slabo). Črtkani obroč označuje podajalca.",
-  tutorialTactical06: "Blok in obramba: za vsakega napadalca smeri napada (rdeča priljubljena), smer z največ točkami in učinkovitost po situacijah.",
+  tutorialTactical06: "Smeri napada: za vsakega napadalca smeri napada (rdeča priljubljena), smer z največ točkami in učinkovitost po situacijah.",
   tutorialTactical07: "Razdelitev podaj: komu podaja podajalec v vsaki rotaciji, po dobrem in po težkem sprejemu. Nad vsakim igriščem predvidljivost.",
   tutorialTactical08: "Kako servirajo: za vsakega serverja vrsta servisa, najpogostejša pot, napake in asi.",
   tutorialTactical09: "Uredi risbo SVG odpre urejevalnik: premikaj oznake, dodaj puščice, območja, stožce in besedila; barve in debelino spremeni v plošči Lastnosti.",

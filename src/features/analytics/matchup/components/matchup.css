@@ -1425,3 +1425,46 @@
   font-style: italic;
   color: var(--color-text-muted, #475569);
 }
+
+/* The two success indicators carry a short label that says what the number is about. */
+.matchup-indicator__label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold, 600);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+}
+
+.matchup-indicator--set {
+  margin-top: 0.5rem;
+}
+
+/* The court and its turn button: the button sits to the right of the drawing. */
+.matchup-court__frame {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.matchup-court__frame .matchup-court__drawing {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.matchup-court__turn {
+  flex: 0 0 auto;
+}
+
+/* Turned court: it fills the width of its card and stays centred, whatever the height. */
+@media (min-width: 901px) {
+  .matchup__stage .matchup-court__frame--horizontal .matchup-court__drawing svg {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+}
+
+.matchup-court__frame--horizontal .matchup-court__drawing svg {
+  max-width: 100%;
+  margin: 0 auto;
+}

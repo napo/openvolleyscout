@@ -3,6 +3,7 @@ import { matchupReportIt } from './matchup-report-it';
 import { matchupHistoryIt } from './matchup-history-it';
 import { matchupDesignIt } from './matchup-design-it';
 import { matchupStudyIt } from './matchup-study-it';
+import { tutorialMatchupIt } from './tutorial-matchup-it';
 import { matchupTipsIt } from './matchup-tips-it';
 
 export const it = {
@@ -11,6 +12,7 @@ export const it = {
   ...matchupHistoryIt,
   ...matchupDesignIt,
   ...matchupStudyIt,
+  ...tutorialMatchupIt,
   ...matchupTipsIt,
   settingsTabDisplay: "Aspetto",
   settingsTabPrint: "Report ed esportazioni",
@@ -465,8 +467,8 @@ export const it = {
   tutorialVideoStart1: "Si parte dal menu in alto: apri Dati (in evidenza).",
   tutorialTacticalStart1: "Per provare subito c'è la partita d'esempio Melodic Spikers - Hollywood Blockers, già caricata in Dati (in evidenza). Con le tue partite il percorso è lo stesso.",
   tutorialTactical01: "Per usare le tue partite: in Dati premi Scegli i file da importare, controlla l'anteprima e premi Conferma import.",
-  tutorialTactical02: "Dal menu in alto apri Report tattici (in evidenza) e premi Crea report tattico.",
-  tutorialTactical03: "Scegli la squadra da studiare, il campionato e le partite, poi il formato del booklet. In fondo vedi il campione di dati; premi Crea bozza.",
+  tutorialTactical02: "Dal menu in alto apri Studio tattico (in evidenza), scegli la squadra da studiare e le sue partite, poi nella scheda Report tattici premi Crea report tattico.",
+  tutorialTactical03: "Squadra e partite scelte nello Studio tattico sono già qui: puoi cambiarle, campionato compreso. Poi scegli il formato del booklet. In fondo vedi il campione di dati; premi Crea bozza.",
   tutorialTactical04: "L'editor: a sinistra l'elenco dei fogli (trascinali per cambiare l'ordine), a destra il foglio scelto. Ogni testo è modificabile e si salva da solo. Le priorità tattiche: le prime tre si stampano come prioritarie, al massimo cinque in tutto.",
   tutorialTactical05: "Dove battere: per ogni rotazione chi riceve, colorato per qualità (verde buona, giallo media, rosso debole). L'anello tratteggiato indica il palleggiatore.",
   tutorialTactical06: "Direzioni di attacco: per ogni attaccante le direzioni d'attacco (in rosso la preferita), la direzione che fa più punti e l'efficienza per situazione.",

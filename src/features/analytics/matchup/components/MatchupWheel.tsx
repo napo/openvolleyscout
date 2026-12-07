@@ -6,7 +6,7 @@ import { MATCHUP_LEVEL_SCALE, aStartAfterTurn, angleToStep, phaseOfWheelHalf, po
 import { ROTATION_INDEXES, type RotationIndex, type TeamId } from '../model/types';
 import { levelLabel, levelStyleVars, useLevelPalette } from './level-style';
 import type { MatchupText } from './matchup-text';
-import { phaseTip, phaseTitle } from './phase-tip';
+import { phaseTip, phaseTitle, setIndicatorLine, setLevelOf } from './phase-tip';
 
 export { phaseTitle };
 
@@ -113,12 +113,15 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
       cp: t('matchupTagReceiveLetter'),
       bp: t('matchupTagServeLetter'),
       phaseTitles: analysis.phases.map((entry) => phaseTip(entry, text)),
-      center: text.formatNumber(analysis.winProbA * 100, 0),
-      centerCaption: t('matchupWheelCenterCaption'),
       title: t('matchupWheelDescription', { aName, bName }),
     },
   // `palette` is not read in the memo: the colours come from the scale module, which follows the same choice.
   }), [analysis, selectedPhase, aStart, bStart, dragDegrees, settleDegrees, text, t, aName, bName, palette]);
+
+  const setLevel = setLevelOf(analysis.winProbA);
+  const setLine = setIndicatorLine(analysis, text.rotationOf(aStart), text.rotationOf(bStart), text);
+  const setTip = `${t('matchupSetIndicatorLabel')}\n${levelLabel(setLevel, text)} - ${setLine}`;
+  const setAria = setTip.replace('\n', '. ');
 
   const stopSettling = () => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
@@ -263,6 +266,10 @@ export function MatchupWheel({ analysis, aStart, bStart, selectedPhase, text, on
         <button type="button" className="btn-secondary matchup-wheel__turn-button" onClick={() => onAStartChange(aStartAfterTurn(aStart, 1))} data-turn="forward" title={t('matchupWheelTurnForward')} aria-label={t('matchupWheelTurnForward')}>
           <TurnIcon direction="forward" />
         </button>
+      </div>
+      <div role="group" className="matchup-indicator matchup-indicator--set" style={levelStyleVars(setLevel)} title={setTip} aria-label={setAria} data-set-indicator={setLevel.tone}>
+        <p className="matchup-indicator__label" data-indicator-label="true">{t('matchupSetIndicatorLabel')}</p>
+        <p className="matchup-indicator__caption" data-indicator-line="true">{setLine}</p>
       </div>
       {/* The text alternative of the drawing: what it says is on the screen already (starts, centre of the wheel, court of the phase). */}
       <p className="matchup-wheel__summary visually-hidden" aria-live="polite" data-wheel-summary="true">

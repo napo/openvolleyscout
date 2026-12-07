@@ -3,6 +3,7 @@ import { matchupReportTr } from './matchup-report-tr';
 import { matchupHistoryTr } from './matchup-history-tr';
 import { matchupDesignTr } from './matchup-design-tr';
 import { matchupStudyTr } from './matchup-study-tr';
+import { tutorialMatchupTr } from './tutorial-matchup-tr';
 import { matchupTipsTr } from './matchup-tips-tr';
 
 export const tr = {
@@ -11,6 +12,7 @@ export const tr = {
   ...matchupHistoryTr,
   ...matchupDesignTr,
   ...matchupStudyTr,
+  ...tutorialMatchupTr,
   ...matchupTipsTr,
   videoPlaylistLocalInstructions: '.ovsp dosyasını gönderin ve alıcının maçın orijinal videosuna da sahip olduğundan emin olun. Aksiyonları izlemek için {{url}} adresine gidin, oynatma listesini yükleyin ve gerekli videoyu seçin veya sürükleyin.',
   videoPlaylistLocalTitle: 'Maç videosunu seçin',
@@ -434,11 +436,11 @@ export const tr = {
   tutorialVideoStart1: "Üst menüden başla: Veriler'i aç (vurgulu).",
   tutorialTacticalStart1: "Hemen denemek için örnek maç Melodic Spikers - Hollywood Blockers zaten Veriler'de (vurgulu). Kendi maçlarında yol aynıdır.",
   tutorialTactical01: "Kendi maçların için: Veriler'de içe aktarılacak dosyaları seç, önizlemeyi kontrol et ve içe aktarmayı onayla.",
-  tutorialTactical02: "Üst menüden Taktik raporlar'ı aç (vurgulu) ve Taktik rapor oluştur'a bas.",
-  tutorialTactical03: "İncelenecek takımı, ligi ve maçları, sonra kitapçık biçimini seç. Altta veri örneklemi görünür; Taslak oluştur'a bas.",
+  tutorialTactical02: "Üst menüden Taktik çalışma'yı aç (vurgulu), incelenecek takımı ve maçlarını seç, sonra Taktik raporlar sekmesinde Taktik rapor oluştur'a bas.",
+  tutorialTactical03: "Taktik çalışmada seçilen takım ve maçlar burada hazır: lig dahil değiştirebilirsin. Sonra kitapçık biçimini seç. Altta veri örneklemi görünür; Taslak oluştur'a bas.",
   tutorialTactical04: "Düzenleyici: solda sayfa listesi (sıralamak için sürükle), sağda seçili sayfa. Her metin düzenlenebilir ve kendiliğinden kaydedilir. Taktik öncelikler: ilk üçü öncelikli basılır, en fazla beş.",
   tutorialTactical05: "Nereye servis: her rotasyonda karşılayanlar kaliteye göre renkli (yeşil iyi, sarı orta, kırmızı zayıf). Kesikli halka pasörü gösterir.",
-  tutorialTactical06: "Blok ve savunma: her hücumcu için hücum yönleri (kırmızı tercih edilen), en çok sayı getiren yön ve duruma göre verim.",
+  tutorialTactical06: "Hücum yönleri: her hücumcu için hücum yönleri (kırmızı tercih edilen), en çok sayı getiren yön ve duruma göre verim.",
   tutorialTactical07: "Pas dağılımı: pasörün her rotasyonda kime pas verdiği, iyi ve zor karşılamadan sonra. Her sahanın üstünde tahmin edilebilirlik.",
   tutorialTactical08: "Nasıl servis atıyorlar: her servisçi için servis türü, en sık yörünge, hatalar ve asılar.",
   tutorialTactical09: "SVG çizimini düzenle düzenleyiciyi açar: işaretleri taşı, oklar, alanlar, koniler ve metin ekle; renkleri ve kalınlığı Özellikler panelinden değiştir.",

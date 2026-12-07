@@ -4,4 +4,9 @@
 
 export const matchupTipsSl = {
   matchupTipRotation: "{{team}}: rotacija {{rotation}} (podajalec je na položaju {{position}})",
+  matchupSetIndicatorLabel: "Uspeh v setu",
+  matchupSetIndicatorLine: "Začetek iz {{aRotation}} proti {{bRotation}}: set dobite približno {{wins}}-krat od 100",
+  matchupPhaseIndicatorLabel: "Uspeh v tej fazi",
+  matchupPhaseIndicatorLine: "{{aRotation}} proti {{bRotation}}: dobite približno {{wins}} izmenjav od 100",
+  matchupCourtRotate: "Zavrti igrišče",
 };
