@@ -36,9 +36,9 @@ describe('attacker picker', () => {
     await user.click(within(dig).getByText('After dig'));
     await user.click(within(dig).getByRole('checkbox', { name: /#2 Bea/ }));
     expect(JSON.parse(screen.getByTestId('chosen').textContent!)).toEqual({ rec: ['a', 'b'], dig: ['a'] });
-    // The section list is the first group of checkboxes: untick Ada there and apply to all.
+    // The section list is the first group of checkboxes: untick Ada there and every view follows at once.
     await user.click(screen.getAllByRole('checkbox', { name: /#1 Ada/ })[0]);
-    await user.click(screen.getByRole('button', { name: 'Apply to all views' }));
+    expect(screen.queryByRole('button', { name: 'Apply to all views' })).toBeNull();
     expect(JSON.parse(screen.getByTestId('chosen').textContent!)).toEqual({ rec: ['b'], dig: ['b'] });
   });
 });

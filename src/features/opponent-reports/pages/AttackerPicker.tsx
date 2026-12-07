@@ -13,7 +13,7 @@ interface AttackerPickerProps {
   /** Athletes in the report for a view. */
   selected: (viewId: string | undefined) => ReadonlySet<string>;
   onChangeView: (viewId: string | undefined, keys: string[]) => void;
-  /** Puts the same athletes in every view, replacing what each view had. */
+  /** Puts the same athletes in every view, replacing what each view had; called at every tick of the section list. */
   onApplyAll: (keys: string[]) => void;
 }
 
@@ -66,10 +66,16 @@ export function AttackerPicker({ views, selected, onChangeView, onApplyAll }: At
       ) : (
         <>
           <p className="opponent-report__hint">{t('attackerPickerSectionHint')}</p>
-          <AthleteChecks athletes={athletes} chosen={sectionChoice} onToggle={(key) => setSectionChoice((current) => toggle(current, key))} />
-          <button type="button" className="btn-primary btn-small" onClick={() => onApplyAll([...sectionChoice])}>
-            {t('attackerPickerApplyAll')}
-          </button>
+          <AthleteChecks
+            athletes={athletes}
+            chosen={sectionChoice}
+            onToggle={(key) => {
+              // The choice of the section goes to every view at once.
+              const next = toggle(sectionChoice, key);
+              setSectionChoice(next);
+              onApplyAll([...next]);
+            }}
+          />
           {views.map((view) => (
             <details key={view.id ?? 'all'} className="attacker-picker__view">
               <summary>{view.label} <small>{t('attackerPickerChosenCount', { n: selected(view.id).size, total: view.attackers.length })}</small></summary>
