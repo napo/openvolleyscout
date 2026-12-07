@@ -71,10 +71,14 @@ export interface AvoidServerConstraint extends ConstraintBase {
   against: ConstraintRotations;
 }
 
-/** My best server (see bestServerOf) against their N weakest reception rotations. */
+/**
+ * My server against their reception rotations (their N weakest, or the ones chosen). The server is
+ * the one the coach picked (`myServerKey`), else my best server (see bestServerOf).
+ */
 export interface SeekServerConstraint extends ConstraintBase {
   kind: 'seekServer';
-  against: { weakestN: number };
+  against: ConstraintRotations;
+  myServerKey?: string;
 }
 
 export type Constraint = AttackConstraint | AvoidServerConstraint | SeekServerConstraint;
@@ -274,11 +278,19 @@ function measureAvoidServer(analysis: MatchupAnalysis, constraint: AvoidServerCo
 }
 
 function measureSeekServer(analysis: MatchupAnalysis, constraint: SeekServerConstraint, ctx: ConstraintContext): ConstraintMeasure {
-  const server = bestServerOf(ctx.A);
   const target = resolveRotations(constraint.against, ctx.B, ctx.params);
   const targetRotations = 'rotations' in target ? target.rotations : [];
-  if (server === null) return unresolved('maximize', 'noQualifiedServer', { targetRotations });
-  const serverKey = server.playerKey;
+  let serverKey: string;
+  if (constraint.myServerKey !== undefined) {
+    serverKey = constraint.myServerKey;
+    if (!ctx.A.rotations.some((rotation) => rotation.server?.playerKey === serverKey)) {
+      return unresolved('maximize', 'unknownServer', { serverKey, targetRotations });
+    }
+  } else {
+    const server = bestServerOf(ctx.A);
+    if (server === null) return unresolved('maximize', 'noQualifiedServer', { targetRotations });
+    serverKey = server.playerKey;
+  }
   if ('reason' in target) return unresolved('maximize', target.reason, { serverKey });
   const phases = analysis.phases.filter((phase) =>
     phase.aServes && phase.sides.A.serverKey === serverKey && targetRotations.includes(phase.rb));

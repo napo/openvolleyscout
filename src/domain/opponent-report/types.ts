@@ -499,6 +499,8 @@ export interface OpponentReportMatchupRequest {
   theirPlayerKey?: string;
   role?: 'attacker' | 'blocker';
   theirServerKey?: string;
+  /** seekServer only: the server of the own team the coach picked (absent = the best one). */
+  myServerKey?: string;
   against?: { rotations: number[] } | { weakestN: number };
 }
 

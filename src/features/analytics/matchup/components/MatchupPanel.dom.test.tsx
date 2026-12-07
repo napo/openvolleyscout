@@ -389,53 +389,75 @@ describe('MatchupPanel', () => {
     expect(bStart()).toBe(0);
   });
 
-  it('adds, changes and removes a request, and shows it in the table of the six starts', async () => {
+  it('a ticked criterion shows its own parameters: a pairing is picked from lists, and the suggestion and the wheel follow', async () => {
     const user = userEvent.setup();
     renderPanel();
-    expect(screen.getByText('No request. Add one, or accept a suggestion of the diagnosis.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Add a request' }));
-    const form = screen.getByRole('form', { name: 'New request' });
-    await user.selectOptions(within(form).getByLabelText('What do you want?'), 'attacker');
-    await user.selectOptions(within(form).getByLabelText('Who attacks for Alfa'), 'aOPP');
-    await user.selectOptions(within(form).getByLabelText('Who blocks for Beta'), 'bS');
-    await user.selectOptions(within(form).getByLabelText('How much it matters'), '1');
-    await user.click(within(form).getByRole('button', { name: 'Save the request' }));
-    expect(requests()).toEqual(['request-1']);
-    const item = document.querySelector('[data-request-id="request-1"]') as HTMLElement;
-    expect(item.textContent).toContain('#9 Rossi attacks in front of #1 Bianchi');
-    expect(item.textContent).toContain('Matters a lot');
-    expect(item.querySelector('[data-request-measure]')?.textContent).toMatch(/^Starting in P1 it (happens in about \d+ rall(y|ies) of the set|never happens)\.$/);
-    const table = document.querySelector('[data-starts-table]') as HTMLElement;
-    expect(within(table).getByRole('columnheader', { name: 'Request 1' })).toBeTruthy();
-    expect(table.querySelectorAll('tbody tr').length).toBe(6);
-
-    await user.click(screen.getByRole('button', { name: 'Change request 1' }));
-    const edit = screen.getByRole('form', { name: 'Change the request' });
-    await user.selectOptions(within(edit).getByLabelText('What do you want?'), 'seekServer');
-    await user.click(within(edit).getByRole('button', { name: 'Save the request' }));
-    expect(requests()).toEqual(['request-1']);
-    expect(document.querySelector('[data-request-id="request-1"]')?.textContent).toContain('Your best server against their 2 rotations that receive worst');
-
-    await user.click(screen.getByRole('button', { name: 'Remove request 1' }));
+    const panelEl = () => document.querySelector('[data-start-criteria]') as HTMLElement;
+    expect(within(panelEl()).getByText('Tick at least one criterion to compare the starts.')).toBeTruthy();
     expect(requests()).toEqual([]);
-    expect(within(table).queryByRole('columnheader', { name: 'Request 1' })).toBeNull();
+    await user.click(within(panelEl()).getByLabelText(/Block and attack - who against whom/));
+    // Ticking starts one pairing with the best athlete already picked.
+    expect(requests()).toEqual(['request-1']);
+    const params = document.querySelector('[data-criterion-params="pairings"]') as HTMLElement;
+    const mine = within(params).getByLabelText('Who attacks for Alfa') as HTMLSelectElement;
+    expect(mine.options[0].value).toBe(mine.value);
+    expect(mine.options[0].textContent).toMatch(/efficiency -?\d+%, \d+ attacks|no data/);
+    await user.selectOptions(mine, 'aOPP');
+    await user.selectOptions(within(params).getByLabelText('Who blocks for Beta'), 'bS');
+    await user.selectOptions(within(params).getByLabelText('How much it matters'), '1');
+    const item = document.querySelector('[data-request-id="request-1"]') as HTMLElement;
+    expect(item.querySelector('.matchup-requests__measure, .matchup-notice')?.textContent).toMatch(/^Starting in P\d it (happens in about \d+ rall(y|ies) of the set|never happens)\.$/);
+    const table = document.querySelector('.matchup-criteria__table') as HTMLElement;
+    expect(within(table).getByRole('columnheader', { name: '#9 Rossi attacks in front of #1 Bianchi' })).toBeTruthy();
+    expect(table.querySelectorAll('tbody tr').length).toBe(6);
+    const suggestion = () => document.querySelector('[data-criteria-suggestion]') as HTMLElement;
+    expect(suggestion().textContent).toMatch(/^Suggested start: P\d\./);
+    // A second pairing is another column; the athlete of the first one can be changed to a blocker.
+    await user.click(within(params).getByRole('button', { name: 'Add a pairing' }));
+    expect(requests()).toEqual(['request-1', 'request-2']);
+    await user.click(within(params).getByRole('button', { name: 'Remove request 2' }));
+    expect(requests()).toEqual(['request-1']);
+    // Taking the criterion off takes its requests away.
+    await user.click(within(panelEl()).getByLabelText(/Block and attack - who against whom/));
+    expect(requests()).toEqual([]);
+  });
+
+  it('the suggested start follows the choices: the wheel is set when a choice changes, and a start picked later stays', async () => {
+    const user = userEvent.setup();
+    renderPanel({ aStart: 3 });
+    expect(aStart()).toBe(3);
+    const panelEl = () => document.querySelector('[data-start-criteria]') as HTMLElement;
+    await user.click(within(panelEl()).getByLabelText(/Serve - pick my server/));
+    const suggested = () => Number(document.querySelector('[data-criteria-suggestion]')?.getAttribute('data-criteria-suggestion'));
+    expect(aStart()).toBe(suggested());
+    expect((document.querySelector('[data-criteria-suggestion]') as HTMLElement).textContent).toMatch(/^Suggested start: P\d\. It is the best for:|^Suggested start: P\d\. The ticked criteria/);
+    const picked = aStart() === 5 ? 1 : 5;
+    await user.click(within(panelEl().querySelector(`tr[data-start="${picked}"]`) as HTMLElement).getByRole('button'));
+    expect(aStart()).toBe(picked);
+    // Nothing changed in the choices: the picked start is not taken back.
+    await user.click(within(panelEl()).getByLabelText(/Receive - best side-out/));
+    await user.click(within(panelEl()).getByLabelText(/Receive - best side-out/));
+    expect(requests().length).toBe(1);
+    expect(aStart()).toBe(suggested());
   });
 
   it('a row of the table of the six starts selects that start', async () => {
     const user = userEvent.setup();
     renderPanel();
-    const table = document.querySelector('[data-starts-table]') as HTMLElement;
-    expect(table.querySelector('tr[aria-current="true"]')?.getAttribute('data-start')).toBe('0');
-    await user.click(within(table.querySelector('tr[data-start="4"]') as HTMLElement).getByRole('button', { name: 'P3' }));
-    expect(aStart()).toBe(4);
-    expect(table.querySelector('tr[aria-current="true"]')?.getAttribute('data-start')).toBe('4');
-    // Sets won out of 100 are whole numbers, and exactly one start (or a tie) is "The best".
+    await user.click(screen.getByLabelText(/Receive - best side-out/));
+    const table = document.querySelector('.matchup-criteria__table') as HTMLElement;
+    const picked = Number(document.querySelector('[data-criteria-suggestion]')?.getAttribute('data-criteria-suggestion'));
+    expect(table.querySelector('tr[aria-current="true"]')?.getAttribute('data-start')).toBe(String(picked));
+    const other = picked === 4 ? 2 : 4;
+    await user.click(within(table.querySelector(`tr[data-start="${other}"]`) as HTMLElement).getAllByRole('button')[0]);
+    expect(aStart()).toBe(other);
+    expect(table.querySelector('tr[aria-current="true"]')?.getAttribute('data-start')).toBe(String(other));
+    // Sets won out of 100 are whole numbers.
     const cells = Array.from(table.querySelectorAll('tbody tr')).map((row) => row.querySelectorAll('td')[0].textContent ?? '');
     expect(cells.every((cell) => /^\d+$/.test(cell))).toBe(true);
-    expect(within(table).getAllByText('The best').length).toBeGreaterThan(0);
   });
 
-  it('accepts, changes and drops the suggested requests', async () => {
+  it('accepts and drops the suggested requests, and changes an accepted one in its criterion', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn<(selection: MatchupSelection) => void>();
     renderPanel({ onSelectionChange });
@@ -448,27 +470,43 @@ describe('MatchupPanel', () => {
     await user.click(within(proposal).getByRole('button', { name: 'Accept' }));
     expect(requests()).toEqual(['avoid-server-bS']);
     expect(document.querySelector('[data-proposal="avoid-server-bS"]')?.getAttribute('data-proposal-status')).toBe('accepted');
+    // The request ticks its criterion and shows its parameters.
+    expect((document.querySelector('[data-criterion="opponent"]') as HTMLInputElement).checked).toBe(true);
     expect(onSelectionChange).toHaveBeenLastCalledWith(expect.objectContaining({
-      aStart: 0, bStart: 0, firstServe: 'A', target: 25,
       constraints: [expect.objectContaining({ id: 'avoid-server-bS', kind: 'avoidServer', theirServerKey: 'bS' })],
     }));
 
     // Removing the request makes the suggestion available again; then it is dropped and brought back.
     await user.click(screen.getByRole('button', { name: 'Remove request 1' }));
     expect(requests()).toEqual([]);
+    expect((document.querySelector('[data-criterion="opponent"]') as HTMLInputElement).checked).toBe(false);
     await user.click(within(document.querySelector('[data-proposal="avoid-server-bS"]') as HTMLElement).getByRole('button', { name: 'Drop' }));
     expect(document.querySelector('[data-proposal="avoid-server-bS"]')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Show the dropped suggestions again (1)' }));
 
-    // "Change" opens the form on the suggestion; saving it keeps its identity.
-    await user.click(within(document.querySelector('[data-proposal="avoid-server-bS"]') as HTMLElement).getByRole('button', { name: 'Change' }));
-    const form = await screen.findByRole('form', { name: 'Change the request' });
-    expect((within(form).getByLabelText('Who serves for Beta') as HTMLSelectElement).value).toBe('bS');
-    await user.click(within(form).getByLabelText('The ones that receive worst'));
-    await user.selectOptions(within(form).getByLabelText('How many rotations to protect'), '1');
-    await user.click(within(form).getByRole('button', { name: 'Save the request' }));
+    await user.click(within(document.querySelector('[data-proposal="avoid-server-bS"]') as HTMLElement).getByRole('button', { name: 'Accept' }));
+    const params = document.querySelector('[data-criterion-params="opponent"]') as HTMLElement;
+    expect((within(params).getByLabelText('Who serves for Beta') as HTMLSelectElement).value).toBe('bS');
+    await user.click(within(params).getByLabelText('The ones that receive worst'));
+    await user.selectOptions(within(params).getByLabelText('How many rotations to protect'), '1');
     expect(requests()).toEqual(['avoid-server-bS']);
-    expect(document.querySelector('[data-request-id="avoid-server-bS"]')?.textContent).toContain('must not serve against your rotation that receives worst');
+    expect(within(document.querySelector('.matchup-criteria__table') as HTMLElement).getByRole('columnheader', { name: /must not serve against your rotation that receives worst/ })).toBeTruthy();
+  });
+
+  it('my server is picked from a list with the efficiency, the best one first, and the old requests are read into the panel', async () => {
+    const user = userEvent.setup();
+    renderPanel({ initialConstraints: [{ id: 'seek-old', kind: 'seekServer', priority: 1, against: { weakestN: 2 } }] });
+    // A saved request ticks its criterion, with no server picked: the best one is shown.
+    expect((document.querySelector('[data-criterion="server"]') as HTMLInputElement).checked).toBe(true);
+    const params = document.querySelector('[data-criterion-params="server"]') as HTMLElement;
+    const mine = within(params).getByLabelText('Your server') as HTMLSelectElement;
+    expect(mine.options[0].textContent).toMatch(/efficiency -?\d+%, \d+ serves/);
+    expect(requests()).toEqual(['seek-old']);
+    await user.selectOptions(mine, mine.options[mine.options.length - 1].value);
+    expect(document.querySelector('[data-request-id="seek-old"] select[data-request-field="mine"]')).toBeTruthy();
+    await user.click(within(params).getByLabelText('I choose them'));
+    await user.click(within(params).getByLabelText('P1'));
+    expect(within(document.querySelector('.matchup-criteria__table') as HTMLElement).getAllByRole('columnheader').some((head) => /serves against their P1/.test(head.textContent ?? ''))).toBe(true);
   });
 
   it('starts from the recommended start and the most likely start of the other team when none is given', () => {
@@ -645,33 +683,6 @@ describe('fixes seen in the running app', () => {
     expect(aStart()).toBe(start);
   });
 
-  it('a request opened and switched to another kind can be saved with what the form shows', async () => {
-    const user = userEvent.setup();
-    renderPanel();
-    // The suggestion is "keep their serve away": it has no athlete of the attack kinds.
-    await user.click(within(document.querySelector('[data-proposal="avoid-server-bS"]') as HTMLElement).getByRole('button', { name: 'Change' }));
-    const form = await screen.findByRole('form', { name: 'Change the request' });
-    await user.selectOptions(within(form).getByLabelText('What do you want?'), 'attacker');
-    const mine = within(form).getByLabelText('Who attacks for Alfa') as HTMLSelectElement;
-    const theirs = within(form).getByLabelText('Who blocks for Beta') as HTMLSelectElement;
-    expect(mine.value).toBe(mine.options[0].value);
-    expect(theirs.value).toBe(theirs.options[0].value);
-    expect(within(form).queryByText('Complete the request to save it.')).toBeNull();
-    const save = within(form).getByRole('button', { name: 'Save the request' }) as HTMLButtonElement;
-    expect(save.disabled).toBe(false);
-    await user.click(save);
-    expect(requests()).toEqual(['avoid-server-bS']);
-    expect(document.querySelector('[data-request-id="avoid-server-bS"]')?.textContent).toContain('attacks in front of');
-
-    // And back: an attack request switched to "keep their serve away" takes the first server shown.
-    await user.click(screen.getByRole('button', { name: 'Change request 1' }));
-    const again = screen.getByRole('form', { name: 'Change the request' });
-    await user.selectOptions(within(again).getByLabelText('What do you want?'), 'avoidServer');
-    const server = within(again).getByLabelText('Who serves for Beta') as HTMLSelectElement;
-    expect(server.value).toBe(server.options[0].value);
-    expect((within(again).getByRole('button', { name: 'Save the request' }) as HTMLButtonElement).disabled).toBe(false);
-  });
-
   it('a row of "who serves against whom" shows its phase on the court', async () => {
     const user = userEvent.setup();
     renderPanel();
@@ -766,18 +777,19 @@ describe('first view and detail sections', () => {
   it('everything else is a detail section, closed at first, with one line that says what is inside', () => {
     renderPanel();
     const ids = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
-    expect(ids).toEqual(['diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data']);
+    expect(ids).toEqual(['diagnosis', 'encounters', 'criteria', 'servers', 'data']);
     expect(openSections()).toEqual([]);
     const summaryOf = (id: string) => section(id).querySelector('[data-section-summary]')?.textContent ?? '';
     expect(summaryOf('diagnosis')).toMatch(/^Strong points: us \d+, them \d+\. Weak points: us \d+, them \d+\.$/);
     expect(summaryOf('encounters')).toMatch(/^Meetings to watch: \d+\.$/);
-    expect(summaryOf('requests')).toBe('Active requests: 0. Suggested: 1.');
+    expect(summaryOf('criteria')).toBe('No criterion ticked. Active requests: 0. Suggested: 1.');
     expect(summaryOf('servers')).toMatch(/^Alfa serves first with #\d+.*, from rotation P1\.$/);
     expect(summaryOf('data')).toMatch(/^Alfa: \d+ rallies\. Beta: \d+ rallies\.$/);
-    // Each block is in its section: the suggested requests are beside the requests of the coach.
+    // Each block is in its section: the suggested requests are beside the criteria and their parameters.
     expect(section('diagnosis').querySelector('[data-diagnosis-team="A"]')).toBeTruthy();
-    expect(section('requests').querySelector('[data-proposal]')).toBeTruthy();
-    expect(section('requests').querySelector('[data-starts-table]')).toBeTruthy();
+    expect(section('criteria').querySelector('[data-proposal]')).toBeTruthy();
+    expect(section('criteria').querySelector('[data-start-criteria]')).toBeTruthy();
+    expect(section('requests')).toBeNull();
     expect(section('servers').querySelector('[data-server-table="A"]')).toBeTruthy();
     expect(section('encounters').querySelector('.matchup-encounters')).toBeTruthy();
     expect(section('diagnosis').querySelector('[data-proposal]')).toBeNull();
@@ -787,23 +799,23 @@ describe('first view and detail sections', () => {
     const user = userEvent.setup();
     renderPanel();
     await user.click(within(document.querySelector('[data-proposal="avoid-server-bS"]') as HTMLElement).getByRole('button', { name: 'Accept' }));
-    expect(section('requests').querySelector('[data-section-summary]')?.textContent).toBe('Active requests: 1. Suggested: 0.');
+    expect(section('criteria').querySelector('[data-section-summary]')?.textContent).toBe('Criteria ticked: 1. Active requests: 1. Suggested: 0.');
   });
 
   it('a section opens from its header, and the open ones are remembered for the screen', async () => {
     const user = userEvent.setup();
     const key = matchupSectionsStorageKey('test');
     const first = renderPanel({ sectionsScreen: 'test' });
-    await user.click(header('requests'));
-    expect(openSections()).toEqual(['requests']);
+    await user.click(header('criteria'));
+    expect(openSections()).toEqual(['criteria']);
     // The header is a native summary: it takes the focus, and Enter or Space press it as a click does.
     header('servers').focus();
     expect(document.activeElement).toBe(header('servers'));
     expect(header('servers').tagName).toBe('SUMMARY');
     fireEvent.click(header('servers'));
-    expect(openSections()).toEqual(['requests', 'servers']);
-    expect(JSON.parse(window.localStorage.getItem(key) ?? '[]')).toEqual(['requests', 'servers']);
-    await user.click(header('requests'));
+    expect(openSections()).toEqual(['criteria', 'servers']);
+    expect(JSON.parse(window.localStorage.getItem(key) ?? '[]')).toEqual(['criteria', 'servers']);
+    await user.click(header('criteria'));
     expect(openSections()).toEqual(['servers']);
     first.unmount();
 
@@ -837,7 +849,7 @@ describe('first view and detail sections', () => {
       ],
     });
     const ids = Array.from(document.querySelectorAll('details[data-section]')).map((item) => item.getAttribute('data-section'));
-    expect(ids).toEqual(['before', 'diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data', 'after']);
+    expect(ids).toEqual(['before', 'diagnosis', 'encounters', 'criteria', 'servers', 'data', 'after']);
     expect(section('before').getAttribute('data-own-mark')).toBe('yes');
     expect(section('after').querySelector('[data-section-summary]')?.textContent).toBe('One line');
     const strip = document.querySelector('[data-test-strip]') as HTMLElement;
@@ -952,7 +964,7 @@ describe('first view and detail sections', () => {
     expect(document.querySelector('[data-first-serve-caption]')?.textContent).toBe('Cominciamo al servizio: batte per prima Alfa.');
     expect(screen.getByRole('heading', { name: 'Perché questa partenza' })).toBeTruthy();
     expect(document.querySelector('[data-summary-line]')?.textContent).toMatch(/vinci il set circa \d+ volte su 100\.$/);
-    expect(document.querySelector('[data-section="requests"] [data-section-summary]')?.textContent).toBe('Richieste attive: 0. Suggerite: 1.');
+    expect(document.querySelector('[data-section="criteria"] [data-section-summary]')?.textContent).toBe('Nessun criterio spuntato. Richieste attive: 0. Suggerite: 1.');
     const text = panel().textContent ?? '';
     expect(text).not.toMatch(/matchup[A-Z]\w+|matchupMsg_|{{/);
     expect(text).not.toContain(String.fromCharCode(0x2014));

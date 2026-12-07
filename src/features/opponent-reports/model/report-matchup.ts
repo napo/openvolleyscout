@@ -78,9 +78,10 @@ export function sanitizeMatchupRequest(value: unknown): Constraint | null {
     return { id, priority, ...label, kind: 'avoidServer', theirServerKey, against };
   }
   if (value.kind === 'seekServer') {
-    const against = rotationsOf(value.against, false);
-    if (!against || !('weakestN' in against)) return null;
-    return { id, priority, ...label, kind: 'seekServer', against };
+    const against = rotationsOf(value.against, true);
+    if (!against) return null;
+    const myServerKey = textOf(value.myServerKey);
+    return { id, priority, ...label, kind: 'seekServer', against, ...(myServerKey ? { myServerKey } : {}) };
   }
   return null;
 }

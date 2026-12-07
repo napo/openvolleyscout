@@ -43,6 +43,17 @@ export function describeConstraint(constraint: Constraint, text: MatchupText): s
     const count = constraint.against.weakestN;
     return t(count === 1 ? 'matchupRequestAvoidServerWeakest_one' : 'matchupRequestAvoidServerWeakest_other', { server, count });
   }
+  if (constraint.myServerKey !== undefined) {
+    const server = text.playerLabel('A', constraint.myServerKey);
+    if ('rotations' in constraint.against) {
+      return t('matchupRequestSeekServerOfRotations', { server, rotations: rotationNames(constraint.against.rotations, text) });
+    }
+    const count = constraint.against.weakestN;
+    return t(count === 1 ? 'matchupRequestSeekServerOf_one' : 'matchupRequestSeekServerOf_other', { server, count });
+  }
+  if ('rotations' in constraint.against) {
+    return t('matchupRequestSeekServerRotations', { rotations: rotationNames(constraint.against.rotations, text) });
+  }
   const count = constraint.against.weakestN;
   return t(count === 1 ? 'matchupRequestSeekServer_one' : 'matchupRequestSeekServer_other', { count });
 }

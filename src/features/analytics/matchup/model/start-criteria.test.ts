@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { evaluateStarts } from './constraints';
+import type { Constraint } from './constraints';
 import { buildTeamProfile } from './profile';
 import {
   EMPTY_CHOICE,
   SUGGESTED_CHOICE,
+  criteriaColumns,
   measureStartCriteria,
   parseStartCriteriaChoice,
   suggestFixedStart,
   suggestStart,
   type CriterionCell,
   type StartCriteriaRow,
-  type StartCriterionId,
 } from './start-criteria';
 import { ROTATION_INDEXES, createMatchupParams, type RotationIndex } from './types';
 
-const cell = (value: number, isBest: boolean, gap = 0): CriterionCell => ({ resolved: true, value, rotation: null, playerKey: null, compared: true, isBest, gap });
-const row = (ra0: RotationIndex, winProbA: number, bestFor: StartCriterionId[], cells: StartCriteriaRow['cells'] = {}): StartCriteriaRow => ({ ra0, winProbA, cells, bestFor });
+const cell = (value: number, isBest: boolean, gap = 0): CriterionCell => ({ resolved: true, value, rotation: null, playerKey: null, compared: true, isBest, minimize: false, gap });
+const row = (ra0: RotationIndex, winProbA: number, bestFor: string[], cells: StartCriteriaRow['cells'] = {}): StartCriteriaRow => ({ ra0, winProbA, cells, bestFor });
 
 describe('suggestStart', () => {
   it('takes the start that is best for the most criteria', () => {
@@ -78,5 +79,42 @@ describe('measureStartCriteria', () => {
       expect(entry.cells.attack?.compared).toBe(false);
       expect(entry.cells.weakRotation?.compared).toBe(false);
     }
+  });
+});
+
+describe('parseStartCriteriaChoice (old choices)', () => {
+  it('reads the old block criterion as the pairings', () => {
+    expect(parseStartCriteriaChoice({ criteria: ['attack', 'block'], strategy: 'fixed' })).toEqual({ criteria: ['attack', 'pairings'], strategy: 'fixed' });
+  });
+});
+
+describe('criteriaColumns', () => {
+  const pair = (id: string, priority: 1 | 2 | 3): Constraint => ({ id, priority, kind: 'attack', role: 'attacker', myPlayerKey: 'a', theirPlayerKey: 'b' });
+  const seek: Constraint = { id: 's', priority: 2, kind: 'seekServer', against: { weakestN: 2 }, myServerKey: 'x' };
+  it('gives one column to each request of a ticked criterion, by priority, and one to the others', () => {
+    const columns = criteriaColumns(['pairings', 'receive', 'server'], [pair('p2', 2), seek, pair('p1', 1)]);
+    expect(columns.map((column) => column.id)).toEqual(['server'].map(() => 'request:s').concat(['receive', 'request:p1', 'request:p2']));
+  });
+  it('gives no column to a ticked criterion without request, nor to a request of a criterion not ticked', () => {
+    expect(criteriaColumns(['pairings'], [seek])).toEqual([]);
+  });
+});
+
+describe('measureStartCriteria with requests', () => {
+  const params = createMatchupParams({ referenceCp: 0.6, shrinkageK: 0, efficiency: { serve: () => 0, receive: () => 0, attack: () => 0, block: () => 0 } });
+  const A = buildTeamProfile([], {}, params);
+  const B = buildTeamProfile([], {}, params);
+  const constraints: Constraint[] = [{ id: 'q', priority: 1, kind: 'seekServer', against: { weakestN: 2 }, myServerKey: 'nobody' }];
+  const evaluations = evaluateStarts({ A, B, rb0: 0, aServesFirst: true, constraints, params });
+  it('puts a request in a column of its own, not compared when it cannot be measured', () => {
+    const rows = measureStartCriteria({ evaluations, A, B, params, aServesFirst: true, criteria: ['server'], constraints });
+    for (const entry of rows) {
+      expect(entry.cells['request:q']?.resolved).toBe(false);
+      expect(entry.cells['request:q']?.compared).toBe(false);
+    }
+  });
+  it('keeps the lowest value as the best for a request to minimize', () => {
+    const rows = [row(0, 0.5, ['request:a'], { 'request:a': { ...cell(1, true), minimize: true } }), row(1, 0.5, [], { 'request:a': { ...cell(4, false, -3), minimize: true } })];
+    expect(suggestStart(rows, 'fixed')?.ra0).toBe(0);
   });
 });

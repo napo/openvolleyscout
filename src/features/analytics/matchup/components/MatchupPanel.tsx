@@ -12,7 +12,6 @@ import {
   buildStartSummary, dataSectionSummary, diagnosisSectionSummary, encountersSectionSummary, requestsSectionSummary, serversSectionSummary,
 } from '../model/summary';
 import type { RotationIndex, TeamId } from '../model/types';
-import { ConstraintsPanel, type ConstraintEditRequest } from './ConstraintsPanel';
 import { FirstServeSwitch } from './FirstServeSwitch';
 import { KeyEncountersList } from './KeyEncountersList';
 import { LineupToTranscribe } from './LineupToTranscribe';
@@ -130,7 +129,6 @@ export function MatchupPanel({
   const [bStart, setBStart] = useState<RotationIndex>(() => initialBStart ?? mostLikelyStart(opponentStartDistribution));
   const [constraints, setConstraints] = useState<Constraint[]>(() => [...(initialConstraints ?? [])]);
   const [droppedProposals, setDroppedProposals] = useState<string[]>([]);
-  const [editRequest, setEditRequest] = useState<ConstraintEditRequest | null>(null);
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [criteriaChoice, setCriteriaChoice] = useStartCriteriaChoice(sectionsScreen);
 
@@ -209,9 +207,6 @@ export function MatchupPanel({
   const acceptProposal = (proposal: AvoidProposal) => {
     setConstraints((current) => (current.some((constraint) => constraint.id === proposal.constraint.id) ? current : [...current, proposal.constraint]));
   };
-  const editProposal = (proposal: AvoidProposal) => {
-    setEditRequest((current) => ({ constraint: proposal.constraint, token: (current?.token ?? 0) + 1 }));
-  };
   const dropProposal = (proposal: AvoidProposal) => {
     setDroppedProposals((current) => (current.includes(proposal.constraint.id) ? current : [...current, proposal.constraint.id]));
   };
@@ -280,28 +275,7 @@ export function MatchupPanel({
     {
       id: 'criteria',
       title: t('matchupCriteriaTitle'),
-      summary: criteriaChoice.criteria.length === 0 ? t('matchupCriteriaSummaryNone') : t('matchupCriteriaSummary', { count: criteriaChoice.criteria.length }),
-      content: (
-        <StartCriteriaPanel
-          dataset={dataset}
-          evaluations={evaluations}
-          aServesFirst={aServesFirst}
-          bStart={bStart}
-          target={target}
-          opponentStartDistribution={opponentStartDistribution}
-          names={{ A: nameA, B: nameB }}
-          selectedStart={aStart}
-          onSelectStart={setAStart}
-          text={text}
-          choice={criteriaChoice}
-          onChoiceChange={setCriteriaChoice}
-        />
-      ),
-    },
-    {
-      id: 'requests',
-      title: t('matchupSectionRequests'),
-      summary: text.text(requestsSectionSummary({ active: constraints.length, suggested: pendingProposals })),
+      summary: `${criteriaChoice.criteria.length === 0 ? t('matchupCriteriaSummaryNone') : t('matchupCriteriaSummary', { count: criteriaChoice.criteria.length })}. ${text.text(requestsSectionSummary({ active: constraints.length, suggested: pendingProposals }))}`,
       content: (
         <>
           <MatchupDiagnosis
@@ -311,20 +285,25 @@ export function MatchupPanel({
             parts={['proposals']}
             proposalStatus={proposalStatus}
             onAcceptProposal={acceptProposal}
-            onEditProposal={editProposal}
             onDropProposal={dropProposal}
             onRestoreProposals={() => setDroppedProposals([])}
             text={text}
           />
-          <ConstraintsPanel
-            constraints={constraints}
-            onChange={setConstraints}
+          <StartCriteriaPanel
+            dataset={dataset}
             evaluations={evaluations}
-            profiles={profiles}
+            aServesFirst={aServesFirst}
+            bStart={bStart}
+            target={target}
+            opponentStartDistribution={opponentStartDistribution}
+            names={{ A: nameA, B: nameB }}
             selectedStart={aStart}
             onSelectStart={setAStart}
             text={text}
-            editRequest={editRequest}
+            choice={criteriaChoice}
+            onChoiceChange={setCriteriaChoice}
+            constraints={constraints}
+            onConstraintsChange={setConstraints}
           />
         </>
       ),

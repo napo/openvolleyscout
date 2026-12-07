@@ -107,7 +107,10 @@ describe('sanitizeReportMatchup', () => {
       { id: 'b', kind: 'avoidServer', priority: 3, theirServerKey: 's', against: { rotations: [0, 5] } },
       { id: 'c', kind: 'avoidServer', priority: 2, theirServerKey: 's', against: { weakestN: 2 } },
       { id: 'd', kind: 'seekServer', priority: 2, against: { weakestN: 3 } },
+      { id: 'g', kind: 'seekServer', priority: 1, against: { rotations: [0] } },
     ]);
+    expect(sanitizeMatchupRequest({ id: 'k', kind: 'seekServer', priority: 1, against: { weakestN: 2 }, myServerKey: 'm7' }))
+      .toEqual({ id: 'k', kind: 'seekServer', priority: 1, against: { weakestN: 2 }, myServerKey: 'm7' });
     expect(sanitizeMatchupRequest({ id: 'x', kind: 'attack', priority: 1, myPlayerKey: 'm', theirPlayerKey: '', role: 'attacker' })).toBeNull();
   });
 

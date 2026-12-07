@@ -90,10 +90,10 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
     expect(all('[data-review] [data-message-key^="matchup.streak."]')).toEqual([]);
     expect(one('[data-section="streaks"] [data-section-summary]').textContent).toMatch(/^Runs against you: \d+\. Runs you made: \d+\. The longest: \d+ points in a row\.$/);
     expect(all('[data-review-badly] [data-message-key^="matchup.retro.rotation."]').every((item) => item.closest('[data-runs]') === null)).toBe(true);
-    // The request comes with the same three choices as in the tactical report.
+    // The request is accepted or dropped here; an accepted one is changed under its criterion.
     const proposal = one('[data-proposal^="avoid-server-"]');
     expect(proposal).toBeTruthy();
-    expect(within(proposal).getAllByRole('button').length).toBe(3);
+    expect(within(proposal).getAllByRole('button').length).toBe(2);
     // A request that covers more rotations than the run gives every reason, not only the sentence of the run.
     const reasons = all('[data-proposal-reason]', proposal).map((item) => item.getAttribute('data-proposal-reason'));
     expect(reasons[0]).toBe('matchup.streak.proposal.avoidServer');
@@ -221,7 +221,7 @@ describe('CurrentMatchMatchup: the Matchup tab of one match', () => {
 
     const sections = all('details[data-section]') as HTMLDetailsElement[];
     expect(sections.map((item) => item.getAttribute('data-section')))
-      .toEqual(['next-set', 'diagnosis', 'encounters', 'criteria', 'requests', 'servers', 'data', 'last-set', 'review', 'set-starts', 'streaks']);
+      .toEqual(['next-set', 'diagnosis', 'encounters', 'criteria', 'servers', 'data', 'last-set', 'review', 'set-starts', 'streaks']);
     expect(sections.every((item) => !item.open)).toBe(true);
     const line = (id: string) => one(`[data-section="${id}"] [data-section-summary]`).textContent ?? '';
     expect(line('next-set')).toMatch(/your best start is P[1-6]|for now the starts are worth the same/);

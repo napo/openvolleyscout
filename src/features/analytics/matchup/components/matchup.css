@@ -1523,3 +1523,24 @@
   padding-inline-start: 1.2rem;
 }
 .matchup-criteria__table .matchup-badge { white-space: nowrap; }
+.matchup-criteria__item { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.matchup-criteria__params {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-inline-start: 1.2rem;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--color-primary);
+}
+.matchup-criteria__request {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+}
+.matchup-criteria__params select, .matchup-criteria__request .matchup-field { max-width: 100%; min-width: 0; }
+.matchup-criteria__table th[scope='col'] { white-space: normal; max-width: 14rem; }

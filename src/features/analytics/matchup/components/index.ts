@@ -4,7 +4,6 @@ export { MatchupDiagnosis, type DiagnosisPart, type ProposalStatus } from './Mat
 export { FirstServeSwitch } from './FirstServeSwitch';
 export { MatchupSections, matchupSectionsStorageKey, readOpenSections, type MatchupSection } from './MatchupSections';
 export { MatchupSummaryCard } from './MatchupSummaryCard';
-export { ConstraintsPanel, type ConstraintEditRequest } from './ConstraintsPanel';
 export { KeyEncountersList } from './KeyEncountersList';
 export { ServerTable } from './ServerTable';
 export { LineupToTranscribe } from './LineupToTranscribe';

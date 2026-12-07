@@ -293,6 +293,17 @@ describe('measureConstraint: seekServer', () => {
     // With all six rotations as the target: every rally he serves.
     expect(measureConstraint(analyze(1, 3, true), { ...SEEK, against: { weakestN: 6 } }, ctx).phases).toEqual([2]);
   });
+
+  it('the server the coach picked is the one measured, against the rotations he chose', () => {
+    const analysis = analyze(0, 3, true);
+    // The picked server is the best one: same as without a choice.
+    expect(measureConstraint(analysis, { ...SEEK, myServerKey: 'aMB2' }, ctx)).toMatchObject({ resolved: true, phases: [4], serverKey: 'aMB2' });
+    // Chosen rotations of theirs instead of the weakest ones.
+    expect(measureConstraint(analysis, { ...SEEK, myServerKey: 'aMB2', against: { rotations: [5] } }, ctx)).toMatchObject({ resolved: true, phases: [4], targetRotations: [5] });
+    expect(measureConstraint(analysis, { ...SEEK, myServerKey: 'aMB2', against: { rotations: [0] } }, ctx)).toMatchObject({ resolved: true, phases: [] });
+    // An athlete who serves in no rotation cannot be followed.
+    expect(measureConstraint(analysis, { ...SEEK, myServerKey: 'nobody' }, ctx)).toMatchObject({ resolved: false, unresolvedReason: 'unknownServer' });
+  });
 });
 
 describe('measureConstraint: missing data', () => {
