@@ -226,7 +226,7 @@ export const ja = {
   setupRefertoRenumbered: "{{name}} changes number: {{from}} in the saved team, {{to}} on the scoresheet (the scoresheet number is used).",
   refertoChoiceQuestion: "Do you want to scout a match already played, from its scoresheet?",
   refertoChoiceFromScoresheet: "Scout a played match from its scoresheet (Italy)",
-  refertoChoiceNormal: "New match as usual",
+  refertoChoiceNormal: "New match",
   refertoWizardTitle: "Match from the scoresheet (Italy, experimental)",
   refertoWizardHint: "Choose the PDF of the FIPAV scoresheet. The app reads it, fills in the match and the athletes, and starts scouting set 1 with the lineups, the serve, the substitutions and the time-outs written on the scoresheet.",
   refertoWizardRead: "Scoresheet read: {{team}} - {{opponent}}.",

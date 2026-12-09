@@ -185,3 +185,53 @@
 .setup-referto-wizard__legend span {
   font-weight: 700;
 }
+
+.setup-referto-wizard figure.setup-referto-wizard__lineup {
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+}
+
+.setup-referto-wizard__court {
+  width: 100%;
+  max-width: 15rem;
+}
+
+.setup-referto-wizard__court-floor {
+  fill: var(--color-surface-muted, #fdf0dc);
+  stroke: var(--color-border, #94a3b8);
+  stroke-width: 2;
+}
+
+.setup-referto-wizard__court-net {
+  stroke: var(--color-text-primary, #0f172a);
+  stroke-width: 4;
+}
+
+.setup-referto-wizard__court-line {
+  stroke: var(--color-border, #94a3b8);
+  stroke-width: 1.5;
+}
+
+.setup-referto-wizard__dot {
+  fill: var(--color-primary, #2563eb);
+}
+
+.setup-referto-wizard__dot.is-serving {
+  stroke: #f59e0b;
+  stroke-width: 4;
+}
+
+.setup-referto-wizard__dot-number {
+  fill: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.setup-referto-wizard__lineup figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+}

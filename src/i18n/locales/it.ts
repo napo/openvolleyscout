@@ -257,7 +257,7 @@ export const it = {
   setupRefertoRenumbered: "{{name}} cambia numero: {{from}} nella squadra salvata, {{to}} sul referto (vale il numero del referto).",
   refertoChoiceQuestion: "Vuoi rilevare una partita già giocata, partendo dal suo referto?",
   refertoChoiceFromScoresheet: "Rileva una partita giocata dal referto (Italia)",
-  refertoChoiceNormal: "Nuova gara come sempre",
+  refertoChoiceNormal: "Nuova gara",
   refertoWizardTitle: "Gara dal referto (Italia, sperimentale)",
   refertoWizardHint: "Scegli il PDF del referto FIPAV. L'app lo legge, compila la gara e gli atleti e inizia la rilevazione del set 1 con formazioni, battuta, cambi e time-out scritti sul referto.",
   refertoWizardRead: "Referto letto: {{team}} - {{opponent}}.",

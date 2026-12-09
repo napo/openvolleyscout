@@ -44,6 +44,25 @@ function TypedInput({ value, format, parse, placeholder, onChange }: {
   );
 }
 
+/** Half court seen from above, net at the top: the six starters on their positions (I serves, back right). */
+function HalfCourt({ lineup, serving, label }: { lineup: ReadonlyArray<number | string>; serving: boolean; label: string }) {
+  // Positions I-VI on a court whose net is at the top: front row IV III II, back row V VI I.
+  const spots = [[150, 120], [150, 30], [90, 30], [30, 30], [30, 120], [90, 120]] as const;
+  return (
+    <svg className="setup-referto-wizard__court" viewBox="0 0 180 150" role="img" aria-label={label}>
+      <rect x="2" y="2" width="176" height="146" className="setup-referto-wizard__court-floor" />
+      <line x1="2" y1="2" x2="178" y2="2" className="setup-referto-wizard__court-net" />
+      <line x1="2" y1="50" x2="178" y2="50" className="setup-referto-wizard__court-line" />
+      {spots.map(([x, y], index) => (
+        <g key={index}>
+          <circle cx={x} cy={y} r="17" className={index === 0 && serving ? 'setup-referto-wizard__dot is-serving' : 'setup-referto-wizard__dot'} />
+          <text x={x} y={y + 5} textAnchor="middle" className="setup-referto-wizard__dot-number">{String(lineup[index] ?? '')}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 type Scout = 'both' | 'own' | 'other';
 
 /**
@@ -82,6 +101,7 @@ export function RefertoMatchWizard({
   const [readError, setReadError] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [hasVideo, setHasVideo] = useState(false);
+  const [setIndex, setSetIndex] = useState(0);
 
   const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -178,13 +198,6 @@ export function RefertoMatchWizard({
                     </button>
                   </h2>
                   {scouted(column.team) ? null : <p className="form-hint">{t('refertoWizardNotScouted')}</p>}
-                  {data.sets[0] ? (
-                    <p className="setup-referto-wizard__lineup">
-                      <strong>{t('refertoWizardStartingLineup')}</strong>{' '}
-                      {(column.team === 'own' ? data.sets[0].lineup : data.sets[0].opponentLineup).map((number, position) => `${['I', 'II', 'III', 'IV', 'V', 'VI'][position]} ${number}`).join(' · ')}
-                      {setRallies(data.sets[0]).servesFirst === column.team ? ` - ${t('refertoSetStartServes')}` : ''}
-                    </p>
-                  ) : null}
                   {scouted(column.team) ? <p className="setup-referto-wizard__legend"><span>{t('refertoWizardSetterShort')}</span> = {t('refertoWizardSetter')}</p> : null}
                   <ul className="setup-referto-wizard__athletes">
                     {column.roster.map((entry) => {
@@ -200,6 +213,20 @@ export function RefertoMatchWizard({
                       );
                     })}
                   </ul>
+                  {data.sets[setIndex] ? (
+                    <figure className="setup-referto-wizard__lineup">
+                      <HalfCourt
+                        lineup={column.team === 'own' ? data.sets[setIndex].lineup : data.sets[setIndex].opponentLineup}
+                        serving={setRallies(data.sets[setIndex]).servesFirst === column.team}
+                        label={`${column.name} - ${t('refertoWizardStartingLineup')}`}
+                      />
+                      <figcaption>
+                        <button type="button" className="btn-primary btn-small" aria-label={t('back')} disabled={setIndex === 0} onClick={() => setSetIndex(setIndex - 1)}>&lArr;</button>
+                        <span>{t('setLabel', { setNumber: setIndex + 1 })}</span>
+                        <button type="button" className="btn-primary btn-small" aria-label={t('next')} disabled={setIndex >= data.sets.length - 1} onClick={() => setSetIndex(setIndex + 1)}>&rArr;</button>
+                      </figcaption>
+                    </figure>
+                  ) : null}
                   {report[index]?.notes.length ? <ul>{report[index].notes.map((note) => <li key={note}>{note}</li>)}</ul> : null}
                   <p className="form-hint">{t(report[index]?.archived ? 'setupRefertoTeamKnown' : 'setupRefertoTeamNew', { team: report[index]?.name ?? column.name, count: report[index]?.athletes ?? column.roster.length })}</p>
                 </section>
