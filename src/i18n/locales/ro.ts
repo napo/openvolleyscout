@@ -209,6 +209,8 @@ export const ro = {
   setupRefertoMismatch: "#{{number}}: {{known}} in the saved team, {{read}} on the scoresheet.",
   setupRefertoNewAthlete: "#{{number}} {{name}} is not in the saved team.",
   setupRefertoScoutWho: "Which team do you scout?",
+  refertoWizardStartingLineup: "Set 1 lineup:",
+  refertoWizardSetterShort: "P",
   refertoWizardVideo: "Video",
   refertoWizardHasVideo: "I have the video of this match (the usual search for the actions and the dead time is offered)",
   refertoScoreDiffers: "The score {{score}} is not on the scoresheet. The scoresheet is the official document.",

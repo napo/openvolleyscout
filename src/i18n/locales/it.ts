@@ -240,6 +240,8 @@ export const it = {
   setupRefertoMismatch: "N. {{number}}: {{known}} nella squadra salvata, {{read}} sul referto.",
   setupRefertoNewAthlete: "N. {{number}} {{name}} non è nella squadra salvata.",
   setupRefertoScoutWho: "Quale squadra rilevi?",
+  refertoWizardStartingLineup: "Formazione iniziale set 1:",
+  refertoWizardSetterShort: "P",
   refertoWizardVideo: "Video",
   refertoWizardHasVideo: "Ho il video di questa partita (viene proposta la solita ricerca delle azioni e dei tempi morti)",
   refertoScoreDiffers: "Il punteggio {{score}} non è sul referto. Il referto è il documento ufficiale.",

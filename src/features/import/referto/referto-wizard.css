@@ -171,3 +171,17 @@
 .setup-referto-wizard__progress p:last-child {
   font-weight: 600;
 }
+
+.setup-referto-wizard__athletes input[type='checkbox'] {
+  margin-left: auto;
+}
+
+.setup-referto-wizard__lineup,
+.setup-referto-wizard__legend {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.setup-referto-wizard__legend span {
+  font-weight: 700;
+}

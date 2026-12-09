@@ -3,6 +3,7 @@ import { useState, type ChangeEvent, type ReactNode } from 'react';
 import type { MatchReferto } from '@src/domain/match/referto';
 import { useTranslation } from '@src/i18n';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
+import { setRallies } from '@src/vendor/referto/rallies.js';
 import { toMatchReferto } from './referto-record';
 import { formatDateInput, formatTimeInput, parseDateInput, parseTimeInput } from '@src/lib/utils/locale-input';
 import './referto-wizard.css';
@@ -70,7 +71,7 @@ export function RefertoMatchWizard({
   onField: (field: keyof RefertoWizardForm, value: string) => void;
   onLoaded: (referto: MatchReferto) => void;
   onScoutChange: (mode: Scout) => void;
-  onSetterChange: (team: 'own' | 'other', number: number) => void;
+  onSetterChange: (team: 'own' | 'other', number: number, checked: boolean) => void;
   onStart: () => void;
   onBack: () => void;
 }) {
@@ -176,7 +177,15 @@ export function RefertoMatchWizard({
                       {scouted(column.team) ? '✓ ' : ''}{column.name}
                     </button>
                   </h2>
-                  {scouted(column.team) ? <p className="form-hint">{t('refertoWizardSetterHint')}</p> : <p className="form-hint">{t('refertoWizardNotScouted')}</p>}
+                  {scouted(column.team) ? null : <p className="form-hint">{t('refertoWizardNotScouted')}</p>}
+                  {data.sets[0] ? (
+                    <p className="setup-referto-wizard__lineup">
+                      <strong>{t('refertoWizardStartingLineup')}</strong>{' '}
+                      {(column.team === 'own' ? data.sets[0].lineup : data.sets[0].opponentLineup).map((number, position) => `${['I', 'II', 'III', 'IV', 'V', 'VI'][position]} ${number}`).join(' · ')}
+                      {setRallies(data.sets[0]).servesFirst === column.team ? ` - ${t('refertoSetStartServes')}` : ''}
+                    </p>
+                  ) : null}
+                  {scouted(column.team) ? <p className="setup-referto-wizard__legend"><span>{t('refertoWizardSetterShort')}</span> = {t('refertoWizardSetter')}</p> : null}
                   <ul className="setup-referto-wizard__athletes">
                     {column.roster.map((entry) => {
                       const isLibero = /\s*-\s*L[12]?\s*$/i.test(entry.name);
@@ -185,9 +194,7 @@ export function RefertoMatchWizard({
                         <li key={entry.number}>
                           <span>{entry.number}</span> {entry.name.replace(/\s*-\s*L[12]?\s*$/i, '')}{isLibero ? ' (L)' : ''}
                           {scouted(column.team) && !isLibero ? (
-                            <label>
-                              {' '}<input type="radio" name={`setter-${column.side}`} checked={marked} onChange={() => onSetterChange(column.team, entry.number)} /> {t('refertoWizardSetter')}
-                            </label>
+                            <input type="checkbox" aria-label={t('refertoWizardSetter')} title={t('refertoWizardSetter')} checked={marked} onChange={(event) => onSetterChange(column.team, entry.number, event.target.checked)} />
                           ) : null}
                         </li>
                       );

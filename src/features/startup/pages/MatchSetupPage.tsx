@@ -561,12 +561,12 @@ export function MatchSetupPage() {
     setRefertoScout('both');
   };
 
-  /** The setter of a team of the scoresheet, asked once here and kept on the scoresheet data of the match. */
-  const chooseRefertoSetter = (team: 'own' | 'other', number: number) => {
+  /** Marks or unmarks a setter of a team of the scoresheet (a team may have several), kept on the scoresheet data of the match. */
+  const chooseRefertoSetter = (team: 'own' | 'other', number: number, checked: boolean) => {
     setReferto((current) => {
       if (!current) return current;
       const data = current.data as RefertoMatch;
-      const mark = (roster: typeof data.roster) => roster.map((entry) => ({ ...entry, isSetter: number > 0 && entry.number === number }));
+      const mark = (roster: typeof data.roster) => roster.map((entry) => (entry.number === number ? { ...entry, isSetter: checked } : entry));
       return { ...current, data: team === 'own' ? { ...data, roster: mark(data.roster) } : { ...data, opponentRoster: mark(data.opponentRoster) } };
     });
   };

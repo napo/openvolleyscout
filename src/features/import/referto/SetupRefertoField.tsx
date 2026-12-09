@@ -20,8 +20,8 @@ export function SetupRefertoField({ referto, report, scout, ownTeamName, otherTe
   ownTeamName: string;
   otherTeamName: string;
   onScoutChange: (mode: 'both' | 'own' | 'other') => void;
-  /** The setter of a team, by jersey number (0 = none): kept on the scoresheet data of the match. */
-  onSetterChange: (team: 'own' | 'other', number: number) => void;
+  /** Marks or unmarks a setter of a team (several are possible): kept on the scoresheet data of the match. */
+  onSetterChange: (team: 'own' | 'other', number: number, checked: boolean) => void;
   onLoaded: (referto: MatchReferto) => void;
   onClear: () => void;
 }) {
@@ -78,15 +78,15 @@ export function SetupRefertoField({ referto, report, scout, ownTeamName, otherTe
           {(['own', 'other'] as const).filter((team) => scout === 'both' || scout === team).map((team) => {
             const data = referto.data as RefertoMatch;
             const roster = (team === 'own' ? data.roster : data.opponentRoster).filter((entry) => !/\s*-\s*L[12]?\s*$/i.test(entry.name));
-            const marked = roster.find((entry) => (entry as { isSetter?: boolean }).isSetter)?.number ?? 0;
             return (
-              <label key={team} className="setup-referto__setter">
-                {t('setupRefertoSetter', { team: team === 'own' ? ownTeamName : otherTeamName })}{' '}
-                <select value={marked} onChange={(event) => onSetterChange(team, Number(event.target.value))}>
-                  <option value={0}>-</option>
-                  {roster.map((entry) => <option key={entry.number} value={entry.number}>{entry.number} {entry.name}</option>)}
-                </select>
-              </label>
+              <fieldset key={team} className="setup-referto__setter">
+                <legend>{t('setupRefertoSetter', { team: team === 'own' ? ownTeamName : otherTeamName })}</legend>
+                {roster.map((entry) => (
+                  <label key={entry.number}>
+                    <input type="checkbox" checked={Boolean((entry as { isSetter?: boolean }).isSetter)} onChange={(event) => onSetterChange(team, entry.number, event.target.checked)} /> {entry.number}{' '}
+                  </label>
+                ))}
+              </fieldset>
             );
           })}
         </>
