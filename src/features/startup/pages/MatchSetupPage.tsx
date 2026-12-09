@@ -490,7 +490,9 @@ export function MatchSetupPage() {
     // The own team of the scoresheet is the home team unless the away team already has its name.
     const swapped = squash(current.awayTeam.teamName) === squash(data.team) && squash(current.homeTeam.teamName) !== squash(data.team);
     const report: RefertoImportReport = [];
-    const build = async (team: TeamSelectionState, name: string, roster: typeof data.roster): Promise<TeamSelectionState> => {
+    // Setters already recorded in the saved teams are proposed as marked.
+    const savedSetters: Record<'own' | 'other', Set<number>> = { own: new Set(), other: new Set() };
+    const build = async (team: TeamSelectionState, name: string, roster: typeof data.roster, which: 'own' | 'other'): Promise<TeamSelectionState> => {
       const notes: string[] = [];
       let base = team;
       const wanted = team.teamName || name;
@@ -540,11 +542,14 @@ export function MatchSetupPage() {
           isCaptain: false,
         }, { isSelectedForMatch: true }));
       }
+      for (const player of players) {
+        if (player.isSelectedForMatch && !player.isLibero && (player.role as string | undefined) === 'setter') savedSetters[which].add(player.jerseyNumber);
+      }
       report.push({ name: base.teamName || wanted, athletes: roster.length, archived, notes });
       return { ...base, teamName: base.teamName || name, players };
     };
-    const homeTeam = swapped ? await build(current.homeTeam, data.opponent, data.opponentRoster) : await build(current.homeTeam, data.team, data.roster);
-    const awayTeam = swapped ? await build(current.awayTeam, data.team, data.roster) : await build(current.awayTeam, data.opponent, data.opponentRoster);
+    const homeTeam = swapped ? await build(current.homeTeam, data.opponent, data.opponentRoster, 'other') : await build(current.homeTeam, data.team, data.roster, 'own');
+    const awayTeam = swapped ? await build(current.awayTeam, data.team, data.roster, 'own') : await build(current.awayTeam, data.opponent, data.opponentRoster, 'other');
     // The scoresheet is the official source: it replaces what the form had for these fields.
     const place = [data.venue, data.location].filter(Boolean).map(String).join(', ');
     setFormData((form) => ({
@@ -558,6 +563,10 @@ export function MatchSetupPage() {
       homeTeam,
       awayTeam,
     }));
+    if (savedSetters.own.size > 0 || savedSetters.other.size > 0) {
+      const mark = (roster: typeof data.roster, saved: Set<number>) => roster.map((entry) => ({ ...entry, isSetter: Boolean((entry as { isSetter?: boolean }).isSetter) || saved.has(entry.number) }));
+      setReferto({ ...loaded, data: { ...data, roster: mark(data.roster, savedSetters.own), opponentRoster: mark(data.opponentRoster, savedSetters.other) } });
+    }
     setRefertoReport(swapped ? [report[1], report[0]] : report);
     setRefertoOwnIsHome(!swapped);
     setRefertoScout('both');
