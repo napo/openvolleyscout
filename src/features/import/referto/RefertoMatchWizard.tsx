@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { MatchReferto } from '@src/domain/match/referto';
 import { useTranslation } from '@src/i18n';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
@@ -73,7 +73,7 @@ type Scout = 'both' | 'own' | 'other';
  */
 export function RefertoMatchWizard({
   referto, report, form, scout, ownIsHome, homeName, awayName, error, isSubmitting,
-  videoSlot, onField, onLoaded, onScoutChange, onSetterChange, onStart, onBack,
+  initialFile, videoSlot, onField, onLoaded, onScoutChange, onSetterChange, onStart, onBack,
 }: {
   referto: MatchReferto | null;
   report: RefertoImportReport;
@@ -87,6 +87,8 @@ export function RefertoMatchWizard({
   isSubmitting: boolean;
   /** The usual video field of the match setup (file or link, with the search for dead time). */
   videoSlot?: ReactNode;
+  /** The PDF already chosen on the first screen: it is read as soon as this one opens. */
+  initialFile?: File | null;
   onField: (field: keyof RefertoWizardForm, value: string) => void;
   onLoaded: (referto: MatchReferto) => void;
   onScoutChange: (mode: Scout) => void;
@@ -103,9 +105,7 @@ export function RefertoMatchWizard({
   const [hasVideo, setHasVideo] = useState(false);
   const [setIndex, setSetIndex] = useState(0);
 
-  const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const readPdf = async (file: File) => {
     setReadError(''); setNotices([]); setConfirmed(false);
     try {
       setProgress([t('refertoImportWorking')]);
@@ -122,6 +122,20 @@ export function RefertoMatchWizard({
       setInputKey((key) => key + 1);
     }
   };
+
+  const readFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) void readPdf(file);
+  };
+
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (initialFile && !referto && !startedRef.current) {
+      startedRef.current = true;
+      void readPdf(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const data = referto?.data as RefertoMatch | undefined;
   // Read by OCR (TieBreakTech): the scout confirms the content before going on.
@@ -149,7 +163,7 @@ export function RefertoMatchWizard({
         <button type="button" className="btn-primary btn-small" onClick={onBack}>{t('back')}</button>
 
         {!data ? (
-          <input key={inputKey} type="file" accept="application/pdf,.pdf" aria-label={t('refertoImportChoose')} onChange={(event) => void readFile(event)} />
+          <input key={inputKey} type="file" accept="application/pdf,.pdf" aria-label={t('refertoImportChoose')} onChange={readFile} />
         ) : null}
         {progress.length > 0 ? <div role="status" className="setup-referto-wizard__progress">{progress.map((step, index) => <p key={index}>{step}</p>)}</div> : null}
         {notices.map((notice) => <p key={notice}>{notice}</p>)}

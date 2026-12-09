@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createDefaultMatchVideoAnalysis, type MatchVideoSource } from '@src/domain/video/types';
 import { rememberSessionVideoFile, saveVideoFileHandle } from '@src/features/analysis/video/file-handle-store';
 import { checkReplacedVideo } from '@src/features/sync/cloud/video-upload';
@@ -238,6 +238,8 @@ export function MatchSetupPage() {
   const [refertoReport, setRefertoReport] = useState<RefertoImportReport>([]);
   const [refertoScout, setRefertoScout] = useState<'both' | 'own' | 'other'>('both');
   const [refertoOwnIsHome, setRefertoOwnIsHome] = useState(true);
+  const [refertoFile, setRefertoFile] = useState<File | null>(null);
+  const refertoPickerRef = useRef<HTMLInputElement>(null);
   // New match with the scoresheet feature on: first ask whether to scout a match already played from its scoresheet.
   const incomingState = useLocation().state as { referto?: MatchReferto } | null;
   const [refertoEntry, setRefertoEntry] = useState<'ask' | 'referto' | 'normal'>(() => (incomingState?.referto ? 'referto' : 'ask'));
@@ -972,8 +974,20 @@ export function MatchSetupPage() {
       <main className="match-setup-page match-setup-page--with-nav">
         <section className="setup-referto-choice">
           <h1>{t('matchSetup')}</h1>
-          <p>{t('refertoChoiceQuestion')}</p>
-          <button type="button" className="btn-primary" onClick={() => setRefertoEntry('referto')}>{t('refertoChoiceFromScoresheet')}</button>
+          <input
+            ref={refertoPickerRef}
+            type="file"
+            accept="application/pdf,.pdf"
+            hidden
+            aria-label={t('refertoImportChoose')}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              setRefertoFile(file);
+              setRefertoEntry('referto');
+            }}
+          />
+          <button type="button" className="btn-primary" onClick={() => refertoPickerRef.current?.click()}>{t('refertoChoiceFromScoresheet')}</button>
           <button type="button" className="btn-primary" onClick={() => setRefertoEntry('normal')}>{t('refertoChoiceNormal')}</button>
         </section>
       </main>
@@ -983,6 +997,7 @@ export function MatchSetupPage() {
   if (!activeProject && refertoEnabled && refertoEntry === 'referto') {
     return (
       <RefertoMatchWizard
+        initialFile={refertoFile}
         referto={referto}
         report={refertoReport}
         form={formData}
@@ -1012,7 +1027,7 @@ export function MatchSetupPage() {
         onScoutChange={chooseRefertoScout}
         onSetterChange={chooseRefertoSetter}
         onStart={() => void persistProject({ refertoStart: true })}
-        onBack={() => { setReferto(null); setRefertoReport([]); setRefertoEntry('ask'); }}
+        onBack={() => { setReferto(null); setRefertoReport([]); setRefertoFile(null); setRefertoEntry('ask'); }}
       />
     );
   }
