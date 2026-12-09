@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.69.0 - 2026-12-09
+
+### Changed
+- Scoresheet (Italy, experimental): loading the PDF while preparing a match now reads both teams without asking anything. It shows what it read for each team and, if the team is already saved, tells you which athletes differ from the saved ones. Championship, match number, venue and date are taken from the scoresheet, even when the form already had other values.
+- Scoresheet (Italy, experimental): you choose whether to scout both teams or only one of them, and the setter of each team, once.
+- Scoresheet (Italy, experimental): every set starts by itself with the lineup and first serve written on the scoresheet, so the lineup step is skipped. When the score reaches a substitution of the scoresheet, the change is made for you and a short notice tells you who went out and who came in. If a lineup cannot be read, the usual lineup step opens.
+
 ## 0.68.2 - 2026-12-07
 
 ### Fixed

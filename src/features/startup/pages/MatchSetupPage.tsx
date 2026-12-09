@@ -49,7 +49,7 @@ import { findReceptionSystemForTeam, useReceptionSystemStore } from '@src/featur
 import type { MatchReferto } from '@src/domain/match/referto';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
-import { SetupRefertoField } from '@src/features/import/referto/SetupRefertoField';
+import { SetupRefertoField, type RefertoImportReport } from '@src/features/import/referto/SetupRefertoField';
 
 type MatchWizardStep = 'match_info' | 'home_team' | 'away_team';
 
@@ -233,6 +233,9 @@ export function MatchSetupPage() {
   // Experimental, Italy only: the scoresheet of this match, kept on it and used for the athletes.
   const refertoEnabled = useIsRefertoEnabled();
   const [referto, setReferto] = useState<MatchReferto | null>(null);
+  const [refertoReport, setRefertoReport] = useState<RefertoImportReport>([]);
+  const [refertoScout, setRefertoScout] = useState<'both' | 'own' | 'other'>('both');
+  const [refertoOwnIsHome, setRefertoOwnIsHome] = useState(true);
   // Experimental: the search for the actions of the video, started here and kept through the steps.
   const sceneSearch = useSetupSceneSearch(videoFile);
   const autoSearchEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
@@ -467,67 +470,119 @@ export function MatchSetupPage() {
     }));
   };
 
-  /** The scoresheet names both teams, the match details and the athletes (numbers, names, liberos). */
-  const applyReferto = (loaded: MatchReferto) => {
+  /**
+   * The scoresheet gives everything of the match: both teams with their athletes, the championship, the
+   * venue, the date and the match number. A team already in the archive is used (and compared with the
+   * scoresheet); nothing is asked. Which team is scouted is chosen afterwards.
+   */
+  const applyReferto = async (loaded: MatchReferto) => {
     const squash = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
     const data = loaded.data as RefertoMatch;
     setReferto(loaded);
-    setFormData((current) => {
-      // The own team of the scoresheet is the home team unless the away team already has its name.
-      const swapped = squash(current.awayTeam.teamName) === squash(data.team) && squash(current.homeTeam.teamName) !== squash(data.team);
-      const fill = (team: TeamSelectionState, name: string, roster: typeof data.roster): TeamSelectionState => {
-        const players = [...team.players];
-        for (const entry of roster) {
-          const isLibero = /\s*-\s*L[12]?\s*$/i.test(entry.name);
-          const fullName = entry.name.replace(/\s*-\s*L[12]?\s*$/i, '').trim();
-          const index = players.findIndex((player) => player.jerseyNumber === entry.number);
-          if (index >= 0) {
-            const known = players[index];
-            players[index] = {
-              ...known,
-              isSelectedForMatch: true,
-              isLibero: known.isLibero || isLibero,
-              lastName: known.lastName || fullName,
-            };
-            continue;
-          }
-          players.push(createMatchRosterSelectionPlayer({
-            id: crypto.randomUUID(),
-            jerseyNumber: entry.number,
-            firstName: '',
-            lastName: fullName,
-            shortName: fullName,
-            playerCode: `#${entry.number}`,
-            isLibero,
-            isCaptain: false,
-          }, { isSelectedForMatch: true }));
+    const current = formData;
+    // The own team of the scoresheet is the home team unless the away team already has its name.
+    const swapped = squash(current.awayTeam.teamName) === squash(data.team) && squash(current.homeTeam.teamName) !== squash(data.team);
+    const report: RefertoImportReport = [];
+    const build = async (team: TeamSelectionState, name: string, roster: typeof data.roster): Promise<TeamSelectionState> => {
+      const notes: string[] = [];
+      let base = team;
+      const wanted = team.teamName || name;
+      let archived = false;
+      if (!team.archivedTeam) {
+        const existing = await teamRepository.getByName(wanted).catch(() => null) ?? await teamRepository.getByName(name).catch(() => null);
+        if (existing) {
+          const stored = await loadArchivedRoster(existing.team.id);
+          base = { teamName: existing.team.name, archivedTeam: existing.team, staff: existing.team.staff, players: stored.map((player) => ({ ...player, isSelectedForMatch: false })) };
+          archived = true;
         }
-        return { ...team, teamName: team.teamName || name, players };
-      };
-      const ownRoster = data.roster;
-      const otherRoster = data.opponentRoster;
-      return {
-        ...current,
-        competitionName: current.competitionName || String(data.championship ?? ''),
-        matchNumber: current.matchNumber || (data.number ? String(data.number) : ''),
-        venue: current.venue || [data.venue, data.location].filter(Boolean).map(String).join(', '),
-        matchDate: /^\d{4}-\d{2}-\d{2}$/.test(String(data.date ?? '')) ? String(data.date) : current.matchDate,
-        homeTeam: swapped ? fill(current.homeTeam, data.opponent, otherRoster) : fill(current.homeTeam, data.team, ownRoster),
-        awayTeam: swapped ? fill(current.awayTeam, data.team, ownRoster) : fill(current.awayTeam, data.opponent, otherRoster),
-      };
+      } else {
+        archived = true;
+      }
+      const onSheet = new Set(roster.map((entry) => entry.number));
+      const players = base.players.map((player) => (onSheet.has(player.jerseyNumber) ? player : { ...player, isSelectedForMatch: false }));
+      for (const entry of roster) {
+        const isLibero = /\s*-\s*L[12]?\s*$/i.test(entry.name);
+        const fullName = entry.name.replace(/\s*-\s*L[12]?\s*$/i, '').trim();
+        const index = players.findIndex((player) => player.jerseyNumber === entry.number);
+        if (index >= 0) {
+          const known = players[index];
+          const knownName = squash(`${known.lastName}${known.firstName}`);
+          const readName = squash(fullName);
+          if (archived && knownName && readName && !knownName.includes(readName) && !readName.includes(knownName)) {
+            notes.push(t('setupRefertoMismatch', { number: entry.number, known: `${known.lastName} ${known.firstName}`.trim(), read: fullName }));
+          }
+          players[index] = { ...known, isSelectedForMatch: true, isLibero: known.isLibero || isLibero, lastName: known.lastName || fullName };
+          continue;
+        }
+        if (archived) notes.push(t('setupRefertoNewAthlete', { number: entry.number, name: fullName }));
+        players.push(createMatchRosterSelectionPlayer({
+          id: crypto.randomUUID(),
+          jerseyNumber: entry.number,
+          firstName: '',
+          lastName: fullName,
+          shortName: fullName,
+          playerCode: `#${entry.number}`,
+          isLibero,
+          isCaptain: false,
+        }, { isSelectedForMatch: true }));
+      }
+      report.push({ name: base.teamName || wanted, athletes: roster.length, archived, notes });
+      return { ...base, teamName: base.teamName || name, players };
+    };
+    const homeTeam = swapped ? await build(current.homeTeam, data.opponent, data.opponentRoster) : await build(current.homeTeam, data.team, data.roster);
+    const awayTeam = swapped ? await build(current.awayTeam, data.team, data.roster) : await build(current.awayTeam, data.opponent, data.opponentRoster);
+    // The scoresheet is the official source: it replaces what the form had for these fields.
+    const place = [data.venue, data.location].filter(Boolean).map(String).join(', ');
+    setFormData((form) => ({
+      ...form,
+      competitionName: String(data.championship ?? '') || form.competitionName,
+      matchNumber: data.number ? String(data.number) : form.matchNumber,
+      venue: place || form.venue,
+      matchDate: /^\d{4}-\d{2}-\d{2}$/.test(String(data.date ?? '')) ? String(data.date) : form.matchDate,
+      homeTeam,
+      awayTeam,
+    }));
+    setRefertoReport(swapped ? [report[1], report[0]] : report);
+    setRefertoOwnIsHome(!swapped);
+    setRefertoScout('both');
+  };
+
+  /** The setter of a team of the scoresheet, asked once here and kept on the scoresheet data of the match. */
+  const chooseRefertoSetter = (team: 'own' | 'other', number: number) => {
+    setReferto((current) => {
+      if (!current) return current;
+      const data = current.data as RefertoMatch;
+      const mark = (roster: typeof data.roster) => roster.map((entry) => ({ ...entry, isSetter: number > 0 && entry.number === number }));
+      return { ...current, data: team === 'own' ? { ...data, roster: mark(data.roster) } : { ...data, opponentRoster: mark(data.opponentRoster) } };
     });
+  };
+
+  /** Which team(s) of the scoresheet are scouted: the other one stays a name, with no athletes. */
+  const chooseRefertoScout = (mode: 'both' | 'own' | 'other') => {
+    if (!referto) return;
+    const data = referto.data as RefertoMatch;
+    setRefertoScout(mode);
+    const select = (team: TeamSelectionState, roster: typeof data.roster, scouted: boolean): TeamSelectionState => {
+      const onSheet = new Set(roster.map((entry) => entry.number));
+      return { ...team, players: team.players.map((player) => ({ ...player, isSelectedForMatch: scouted && onSheet.has(player.jerseyNumber) })) };
+    };
+    setFormData((form) => ({
+      ...form,
+      homeTeam: refertoOwnIsHome ? select(form.homeTeam, data.roster, mode !== 'other') : select(form.homeTeam, data.opponentRoster, mode !== 'own'),
+      awayTeam: refertoOwnIsHome ? select(form.awayTeam, data.opponentRoster, mode !== 'own') : select(form.awayTeam, data.roster, mode !== 'other'),
+    }));
   };
 
   // A scoresheet read on the Data page that matches no saved match starts this one, already filled.
   const location = useLocation();
   useEffect(() => {
     const incoming = (location.state as { referto?: MatchReferto } | null)?.referto;
-    if (incoming && !activeProject) applyReferto(incoming);
+    if (incoming && !activeProject) void applyReferto(incoming);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const refertoSlot = refertoEnabled
-    ? <SetupRefertoField referto={referto} onLoaded={applyReferto} onClear={() => setReferto(null)} />
+    ? <SetupRefertoField referto={referto} report={refertoReport} scout={refertoScout} ownTeamName={refertoOwnIsHome ? formData.homeTeam.teamName : formData.awayTeam.teamName} otherTeamName={refertoOwnIsHome ? formData.awayTeam.teamName : formData.homeTeam.teamName} onScoutChange={chooseRefertoScout} onSetterChange={chooseRefertoSetter} onLoaded={(loaded) => void applyReferto(loaded)} onClear={() => { setReferto(null); setRefertoReport([]); }} />
     : null;
 
   const handleAddPlayer = (teamType: 'home' | 'away') => {

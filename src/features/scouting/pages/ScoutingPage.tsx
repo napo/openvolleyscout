@@ -63,6 +63,7 @@ import { getInputModeTutorial } from '@src/features/landing/tutorials/image-tuto
 import { ScoutingOnboardingCard } from '../components/ScoutingOnboardingCard';
 import { InputLevelChooser, type InputLevel } from '../components/InputLevelChooser';
 import { buildQuickStartLineups, type QuickStartRequest } from '../model/quick-start';
+import { buildRefertoSetPlan, dueRefertoChanges } from '../model/referto-set-plan';
 import { isUnscoutedTeam } from '../model/unscouted-team';
 import { TagZonePicker } from '../tagging/TagZonePicker';
 import { OpponentAttackPanel, extractAttackStats, extractAttackEntries, extractServeStats } from '../components/OpponentAttackPanel';
@@ -3082,6 +3083,63 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       servingTeam: request.servingTeam,
     });
     navigate(location.pathname, { replace: true, state: null });
+  });
+
+  // Experimental, Italy only: a match with a scoresheet knows the lineup of every set and its
+  // substitutions. The set starts by itself with that lineup; if it cannot be read (an unknown
+  // jersey), the normal lineup step opens instead.
+  const refertoPlan = useMemo(
+    () => (activeProject?.referto
+      ? buildRefertoSetPlan(
+        activeProject,
+        currentSetNumber,
+        homeTeam,
+        awayTeam,
+        teamRoleSequences,
+        stageSummary.latestCompletedSet ? nextSetPrefillConfig : null,
+      )
+      : null),
+    [activeProject, currentSetNumber, homeTeam, awayTeam, teamRoleSequences, stageSummary.latestCompletedSet, nextSetPrefillConfig],
+  );
+  const refertoStartedSetRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!refertoPlan || !activeProject || activeStage !== 'set_setup' || liveMatch?.isSetStarted || isCorrectingSetStart) return;
+    if (quickStartRef.current) return;
+    const key = `${activeProject.metadata.id}:${currentSetNumber}`;
+    if (refertoStartedSetRef.current === key) return;
+    refertoStartedSetRef.current = key;
+    handleSetStarted({
+      homeStartingLineup: refertoPlan.home,
+      awayStartingLineup: refertoPlan.away,
+      servingTeam: refertoPlan.servingTeam,
+    });
+  });
+
+  // The substitutions of the scoresheet are made, with a notice, when the score reaches theirs.
+  const refertoFailedChangesRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (!refertoPlan || !liveMatch?.isSetStarted || liveMatch.isRallyActive || refertoPlan.changes.length === 0) return;
+    for (const teamSide of ['home', 'away'] as const) {
+      const lineup = teamSide === 'home' ? liveMatch.homeActiveLineup : liveMatch.awayActiveLineup;
+      const team = teamSide === 'home' ? homeTeam : awayTeam;
+      if (!lineup) continue;
+      const jerseyOf = new Map(team.players.map((player) => [player.id, player.jerseyNumber]));
+      const onCourt = new Set(lineup.slots.map((slot) => jerseyOf.get(slot.playerId)).filter((number): number is number => number !== undefined));
+      const own = teamSide === 'home' ? liveMatch.homeScore : liveMatch.awayScore;
+      const other = teamSide === 'home' ? liveMatch.awayScore : liveMatch.homeScore;
+      const [due] = dueRefertoChanges(refertoPlan.changes, teamSide, own, other, onCourt);
+      if (!due) continue;
+      const key = `${currentSetNumber}:${teamSide}:${due.outJersey}:${due.inJersey}:${own}-${other}`;
+      if (refertoFailedChangesRef.current.has(key)) continue;
+      const out = team.players.find((player) => player.jerseyNumber === due.outJersey);
+      const incoming = team.players.find((player) => player.jerseyNumber === due.inJersey);
+      if (!out || !incoming || !recordSubstitutionBeforeRally(teamSide, out.id, incoming.id)) {
+        refertoFailedChangesRef.current.add(key);
+        continue;
+      }
+      showTransientCourtMessage(t('refertoAutoChange', { score: `${own}-${other}`, out: due.outJersey, in: due.inJersey }));
+      break;
+    }
   });
 
   const liveExtras = (
