@@ -163,3 +163,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.setup-referto-wizard__progress p {
+  margin: 0.15rem 0;
+}
+
+.setup-referto-wizard__progress p:last-child {
+  font-weight: 600;
+}

@@ -4,6 +4,7 @@ import type { MatchReferto } from '@src/domain/match/referto';
 import { useTranslation } from '@src/i18n';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { toMatchReferto } from './referto-record';
+import { formatDateInput, formatTimeInput, parseDateInput, parseTimeInput } from '@src/lib/utils/locale-input';
 import './referto-wizard.css';
 import type { RefertoImportReport } from './SetupRefertoField';
 
@@ -13,6 +14,33 @@ export interface RefertoWizardForm {
   matchDate: string;
   startTime: string;
   venue: string;
+}
+
+/** A date or time typed in the format of the app language; the value goes up as ISO when it is valid. */
+function TypedInput({ value, format, parse, placeholder, onChange }: {
+  value: string;
+  format: (iso: string) => string;
+  parse: (text: string) => string | null;
+  placeholder: string;
+  onChange: (iso: string) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? format(value);
+  const invalid = text !== null && parse(text) === null;
+  return (
+    <input
+      value={shown}
+      inputMode="numeric"
+      placeholder={placeholder}
+      aria-invalid={invalid}
+      onChange={(event) => {
+        setText(event.target.value);
+        const parsed = parse(event.target.value);
+        if (parsed !== null) onChange(parsed);
+      }}
+      onBlur={() => setText(null)}
+    />
+  );
 }
 
 type Scout = 'both' | 'own' | 'other';
@@ -46,9 +74,9 @@ export function RefertoMatchWizard({
   onStart: () => void;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [inputKey, setInputKey] = useState(0);
-  const [progress, setProgress] = useState('');
+  const [progress, setProgress] = useState<string[]>([]);
   const [notices, setNotices] = useState<string[]>([]);
   const [readError, setReadError] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -59,18 +87,17 @@ export function RefertoMatchWizard({
     if (!file) return;
     setReadError(''); setNotices([]); setConfirmed(false);
     try {
-      const working = t('refertoImportWorking');
-      setProgress(working);
+      setProgress([t('refertoImportWorking')]);
       const { importPdf } = await import('@src/vendor/referto/pdf.js');
       const data = await importPdf(file, {
-        onProgress: (step: string) => setProgress(`${working} ${step}`),
+        onProgress: (step: string) => setProgress((current) => (current.at(-1) === step ? current : [...current, step])),
         onNotice: (notice: string) => setNotices((current) => [...current, notice]),
       });
       onLoaded(toMatchReferto(data));
     } catch (failure) {
       setReadError(`${t('refertoImportNotFipav')} ${failure instanceof Error ? failure.message : ''}`.trim());
     } finally {
-      setProgress('');
+      setProgress([]);
       setInputKey((key) => key + 1);
     }
   };
@@ -103,7 +130,7 @@ export function RefertoMatchWizard({
         {!data ? (
           <input key={inputKey} type="file" accept="application/pdf,.pdf" aria-label={t('refertoImportChoose')} onChange={(event) => void readFile(event)} />
         ) : null}
-        {progress ? <p role="status">{progress}</p> : null}
+        {progress.length > 0 ? <div role="status" className="setup-referto-wizard__progress">{progress.map((step, index) => <p key={index}>{step}</p>)}</div> : null}
         {notices.map((notice) => <p key={notice}>{notice}</p>)}
         {readError ? <p role="alert">{readError}</p> : null}
 
@@ -127,8 +154,8 @@ export function RefertoMatchWizard({
               <label>{t('competition')} <input value={form.competitionName} onChange={(event) => onField('competitionName', event.target.value)} /></label>
               <label>{t('matchNumber')} <input value={form.matchNumber} onChange={(event) => onField('matchNumber', event.target.value)} /></label>
               <label>{t('venue')} <input value={form.venue} onChange={(event) => onField('venue', event.target.value)} /></label>
-              <label>{t('matchDate')} <input type="date" value={form.matchDate} onChange={(event) => onField('matchDate', event.target.value)} /></label>
-              <label>{t('startTime')} ({t('optional')}) <input type="time" value={form.startTime} onChange={(event) => onField('startTime', event.target.value)} /></label>
+              <label>{t('matchDate')} <TypedInput value={form.matchDate} format={(iso) => formatDateInput(iso, locale)} parse={(text) => parseDateInput(text, locale)} placeholder={formatDateInput('2026-11-25', locale)} onChange={(iso) => onField('matchDate', iso)} /></label>
+              <label>{t('startTime')} ({t('optional')}) <TypedInput value={form.startTime} format={formatTimeInput} parse={parseTimeInput} placeholder="HH:MM" onChange={(iso) => onField('startTime', iso)} /></label>
               <p>{t('refertoWizardScore')}: {data.sets.map((set) => `${set.scoreOwn}-${set.scoreOther}`).join(', ')}</p>
             </fieldset>
 
