@@ -45,7 +45,7 @@ function TypedInput({ value, format, parse, placeholder, onChange }: {
 }
 
 /** Half court seen from above, net at the top: the six starters on their positions (I serves, back right). */
-function HalfCourt({ lineup, serving, label }: { lineup: ReadonlyArray<number | string>; serving: boolean; label: string }) {
+function HalfCourt({ lineup, serving, setters, label }: { lineup: ReadonlyArray<number | string>; serving: boolean; setters: ReadonlySet<number>; label: string }) {
   // Positions I-VI on a court whose net is at the top: front row IV III II, back row V VI I.
   const spots = [[150, 120], [150, 30], [90, 30], [30, 30], [30, 120], [90, 120]] as const;
   return (
@@ -55,6 +55,7 @@ function HalfCourt({ lineup, serving, label }: { lineup: ReadonlyArray<number | 
       <line x1="2" y1="50" x2="178" y2="50" className="setup-referto-wizard__court-line" />
       {spots.map(([x, y], index) => (
         <g key={index}>
+          {setters.has(Number(lineup[index])) ? <circle cx={x} cy={y} r="23" className="setup-referto-wizard__setter-ring" /> : null}
           <circle cx={x} cy={y} r="17" className={index === 0 && serving ? 'setup-referto-wizard__dot is-serving' : 'setup-referto-wizard__dot'} />
           <text x={x} y={y + 5} textAnchor="middle" className="setup-referto-wizard__dot-number">{String(lineup[index] ?? '')}</text>
         </g>
@@ -160,9 +161,9 @@ export function RefertoMatchWizard({
       <section className="setup-referto-wizard">
         <h1>{t('refertoWizardTitle')}</h1>
         <p className="form-hint">{t('refertoWizardHint')}</p>
-        <button type="button" className="btn-primary btn-small" onClick={onBack}>{t('back')}</button>
+        {!data && progress.length === 0 ? <button type="button" className="btn-primary btn-small" onClick={onBack}>{t('back')}</button> : null}
 
-        {!data ? (
+        {!data && progress.length === 0 && (!initialFile || readError) ? (
           <input key={inputKey} type="file" accept="application/pdf,.pdf" aria-label={t('refertoImportChoose')} onChange={readFile} />
         ) : null}
         {progress.length > 0 ? <div role="status" className="setup-referto-wizard__progress">{progress.map((step, index) => <p key={index}>{step}</p>)}</div> : null}
@@ -212,8 +213,8 @@ export function RefertoMatchWizard({
                     </button>
                   </h2>
                   {scouted(column.team) ? null : <p className="form-hint">{t('refertoWizardNotScouted')}</p>}
-                  {scouted(column.team) ? <p className="setup-referto-wizard__legend"><span>{t('refertoWizardSetterShort')}</span> = {t('refertoWizardSetter')}</p> : null}
                   <ul className="setup-referto-wizard__athletes">
+                    {scouted(column.team) ? <li className="setup-referto-wizard__athletes-head" aria-hidden="true"><abbr title={t('refertoWizardSetter')}>{t('refertoWizardSetterShort')}</abbr></li> : null}
                     {column.roster.map((entry) => {
                       const isLibero = /\s*-\s*L[12]?\s*$/i.test(entry.name);
                       const marked = Boolean((entry as { isSetter?: boolean }).isSetter);
@@ -227,23 +228,30 @@ export function RefertoMatchWizard({
                       );
                     })}
                   </ul>
-                  {data.sets[setIndex] ? (
-                    <figure className="setup-referto-wizard__lineup">
-                      <HalfCourt
-                        lineup={column.team === 'own' ? data.sets[setIndex].lineup : data.sets[setIndex].opponentLineup}
-                        serving={setRallies(data.sets[setIndex]).servesFirst === column.team}
-                        label={`${column.name} - ${t('refertoWizardStartingLineup')}`}
-                      />
-                      <figcaption>
-                        <button type="button" className="btn-primary btn-small" aria-label={t('back')} disabled={setIndex === 0} onClick={() => setSetIndex(setIndex - 1)}>&lArr;</button>
-                        <span>{t('setLabel', { setNumber: setIndex + 1 })}</span>
-                        <button type="button" className="btn-primary btn-small" aria-label={t('next')} disabled={setIndex >= data.sets.length - 1} onClick={() => setSetIndex(setIndex + 1)}>&rArr;</button>
-                      </figcaption>
-                    </figure>
-                  ) : null}
                   {report[index]?.notes.length ? <ul>{report[index].notes.map((note) => <li key={note}>{note}</li>)}</ul> : null}
                   <p className="form-hint">{t(report[index]?.archived ? 'setupRefertoTeamKnown' : 'setupRefertoTeamNew', { team: report[index]?.name ?? column.name, count: report[index]?.athletes ?? column.roster.length })}</p>
                 </section>
+              ))}
+            </div>
+            <div className="setup-referto-wizard__teams setup-referto-wizard__courts">
+              {columns.map((column) => (
+                <div key={column.side}>
+                  {data.sets[setIndex] ? (
+                  <figure className="setup-referto-wizard__lineup">
+                    <HalfCourt
+                      lineup={column.team === 'own' ? data.sets[setIndex].lineup : data.sets[setIndex].opponentLineup}
+                      serving={setRallies(data.sets[setIndex]).servesFirst === column.team}
+                      setters={new Set(column.roster.filter((entry) => (entry as { isSetter?: boolean }).isSetter).map((entry) => Number(entry.number)))}
+                      label={`${column.name} - ${t('refertoWizardStartingLineup')}`}
+                    />
+                    <figcaption>
+                      <button type="button" className="btn-primary btn-small" aria-label={t('back')} disabled={setIndex === 0} onClick={() => setSetIndex(setIndex - 1)}>&lArr;</button>
+                      <span>{t('setLabel', { setNumber: setIndex + 1 })}</span>
+                      <button type="button" className="btn-primary btn-small" aria-label={t('next')} disabled={setIndex >= data.sets.length - 1} onClick={() => setSetIndex(setIndex + 1)}>&rArr;</button>
+                    </figcaption>
+                  </figure>
+                ) : null}
+                </div>
               ))}
             </div>
             {error ? <p role="alert">{error}</p> : null}

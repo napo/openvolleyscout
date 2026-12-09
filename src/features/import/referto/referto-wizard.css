@@ -235,3 +235,24 @@
   gap: 0.75rem;
   font-weight: 600;
 }
+
+.setup-referto-wizard__courts {
+  align-items: start;
+}
+
+.setup-referto-wizard__courts > div {
+  display: grid;
+  justify-items: center;
+}
+
+.setup-referto-wizard__athletes li.setup-referto-wizard__athletes-head {
+  justify-content: flex-end;
+  background: none;
+  font-weight: 700;
+}
+
+.setup-referto-wizard__setter-ring {
+  fill: none;
+  stroke: #16a34a;
+  stroke-width: 3;
+}
