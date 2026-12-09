@@ -6,6 +6,7 @@ import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { setRallies } from '@src/vendor/referto/rallies.js';
 import { toMatchReferto } from './referto-record';
 import { formatDateInput, formatTimeInput, parseDateInput, parseTimeInput } from '@src/lib/utils/locale-input';
+import { HalfCourt } from './HalfCourt';
 import './referto-wizard.css';
 import type { RefertoImportReport } from './SetupRefertoField';
 
@@ -41,26 +42,6 @@ function TypedInput({ value, format, parse, placeholder, onChange }: {
       }}
       onBlur={() => setText(null)}
     />
-  );
-}
-
-/** Half court seen from above, net at the top: the six starters on their positions (I serves, back right). */
-function HalfCourt({ lineup, serving, setters, label }: { lineup: ReadonlyArray<number | string>; serving: boolean; setters: ReadonlySet<number>; label: string }) {
-  // Positions I-VI on a court whose net is at the top: front row IV III II, back row V VI I.
-  const spots = [[150, 120], [150, 30], [90, 30], [30, 30], [30, 120], [90, 120]] as const;
-  return (
-    <svg className="setup-referto-wizard__court" viewBox="0 0 180 150" role="img" aria-label={label}>
-      <rect x="2" y="2" width="176" height="146" className="setup-referto-wizard__court-floor" />
-      <line x1="2" y1="2" x2="178" y2="2" className="setup-referto-wizard__court-net" />
-      <line x1="2" y1="50" x2="178" y2="50" className="setup-referto-wizard__court-line" />
-      {spots.map(([x, y], index) => (
-        <g key={index}>
-          {setters.has(Number(lineup[index])) ? <circle cx={x} cy={y} r="23" className="setup-referto-wizard__setter-ring" /> : null}
-          <circle cx={x} cy={y} r="17" className={index === 0 && serving ? 'setup-referto-wizard__dot is-serving' : 'setup-referto-wizard__dot'} />
-          <text x={x} y={y + 5} textAnchor="middle" className="setup-referto-wizard__dot-number">{String(lineup[index] ?? '')}</text>
-        </g>
-      ))}
-    </svg>
   );
 }
 
@@ -209,7 +190,7 @@ export function RefertoMatchWizard({
                 <section key={column.side} aria-label={column.name}>
                   <h2>
                     <button type="button" className="btn-primary" aria-pressed={scouted(column.team)} onClick={() => toggleTeam(column.team)}>
-                      {scouted(column.team) ? '✓ ' : ''}{column.name}
+                      {column.name}
                     </button>
                   </h2>
                   {scouted(column.team) ? null : <p className="form-hint">{t('refertoWizardNotScouted')}</p>}
@@ -238,9 +219,9 @@ export function RefertoMatchWizard({
                 <div key={column.side}>
                   {data.sets[setIndex] ? (
                   <figure className="setup-referto-wizard__lineup">
+                    <p className="setup-referto-wizard__phase">{t(setRallies(data.sets[setIndex]).servesFirst === column.team ? 'serve' : 'receive')}</p>
                     <HalfCourt
                       lineup={column.team === 'own' ? data.sets[setIndex].lineup : data.sets[setIndex].opponentLineup}
-                      serving={setRallies(data.sets[setIndex]).servesFirst === column.team}
                       setters={new Set(column.roster.filter((entry) => (entry as { isSetter?: boolean }).isSetter).map((entry) => Number(entry.number)))}
                       label={`${column.name} - ${t('refertoWizardStartingLineup')}`}
                     />

@@ -256,3 +256,20 @@
   stroke: #16a34a;
   stroke-width: 3;
 }
+
+.setup-referto-wizard__phase {
+  margin: 0;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* The team buttons are toggles: the chosen ones look pressed, the others are paler. */
+.setup-referto-wizard__teams h2 button[aria-pressed='false'] {
+  opacity: 0.5;
+}
+
+.setup-referto-wizard__teams h2 button[aria-pressed='true'] {
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+}
