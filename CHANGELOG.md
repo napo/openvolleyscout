@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.70.1 - 2026-12-10
+
+### Changed
+- Match from the scoresheet (Italy, experimental): the first screen of "New match" now opens the PDF choice directly, and each step of the reading is shown on its own line. Date and time are typed in the format of the app language (in Italian DD/MM/YYYY and 24-hour HH:MM).
+- Match from the scoresheet (Italy, experimental): the two teams are shown side by side with a half court under each list. The court shows the starting lineup of the set you choose with the arrows, "Serve" or "Receive", and a green circle on the setter. You tick the setters with a box in the "P" column (a team can have several), and the setters already saved in the team are proposed ticked. To choose the team to scout you press its name.
+- Match from the scoresheet (Italy, experimental): the screen that opens each set shows the two half courts with the starters, who serves or receives, and the setter.
+
 ## 0.70.0 - 2026-12-10
 
 ### Added
