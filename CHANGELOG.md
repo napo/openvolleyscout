@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.70.0 - 2026-12-10
+
+### Added
+- Scoresheet (Italy, experimental): "New match" now first asks whether you want to scout a match already played from its scoresheet. After reading the PDF (with a check of the contents when it was read from an image) you see the match details and the athletes of the two teams side by side, mark the setter, press a team name to scout it or not, and say whether you have the video. Teams already saved are compared with the scoresheet and take its jersey numbers.
+- Scoresheet (Italy, experimental): each set opens with the two starting lineups and the first serve from the scoresheet, ready to start. Substitutions and time-outs are made for you when the score reaches the one written on the scoresheet, with a short notice.
+- Scoresheet (Italy, experimental): if the points you record leave the ones on the scoresheet, you are told that the scoresheet is the official document. "Close the set from the scoresheet" gives the teams the missing points, without actions.
+
+### Changed
+- Scoresheet (Italy, experimental): the start time is optional when the match comes from a scoresheet.
+
 ## 0.69.0 - 2026-12-09
 
 ### Changed

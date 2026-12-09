@@ -63,6 +63,8 @@ import { getInputModeTutorial } from '@src/features/landing/tutorials/image-tuto
 import { ScoutingOnboardingCard } from '../components/ScoutingOnboardingCard';
 import { InputLevelChooser, type InputLevel } from '../components/InputLevelChooser';
 import { buildQuickStartLineups, type QuickStartRequest } from '../model/quick-start';
+import { dueRefertoTimeout } from '../model/referto-set-plan';
+import { RefertoSetStartPanel } from '../components/RefertoSetStartPanel';
 import { buildRefertoSetPlan, dueRefertoChanges } from '../model/referto-set-plan';
 import { isUnscoutedTeam } from '../model/unscouted-team';
 import { TagZonePicker } from '../tagging/TagZonePicker';
@@ -3101,24 +3103,62 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       : null),
     [activeProject, currentSetNumber, homeTeam, awayTeam, teamRoleSequences, stageSummary.latestCompletedSet, nextSetPrefillConfig],
   );
-  const refertoStartedSetRef = useRef<string | null>(null);
+  const [refertoManualSet, setRefertoManualSet] = useState<number | null>(null);
+
+  // From the scoresheet wizard: the rules take their defaults, no configuration step.
+  const refertoStartRef = useRef<boolean>(Boolean((location.state as { refertoStart?: boolean } | null)?.refertoStart));
   useEffect(() => {
-    if (!refertoPlan || !activeProject || activeStage !== 'set_setup' || liveMatch?.isSetStarted || isCorrectingSetStart) return;
-    if (quickStartRef.current) return;
-    const key = `${activeProject.metadata.id}:${currentSetNumber}`;
-    if (refertoStartedSetRef.current === key) return;
-    refertoStartedSetRef.current = key;
-    handleSetStarted({
-      homeStartingLineup: refertoPlan.home,
-      awayStartingLineup: refertoPlan.away,
-      servingTeam: refertoPlan.servingTeam,
-    });
+    if (!refertoStartRef.current || !activeProject) return;
+    if (activeStage === 'pre_match_config') {
+      if (quickStartSavingRef.current) return;
+      quickStartSavingRef.current = true;
+      void handleSaveConfig(scoutingConfig);
+      return;
+    }
+    refertoStartRef.current = false;
+    navigate(location.pathname, { replace: true, state: null });
   });
+
+  // The scoresheet is the official document: when the points recorded leave its path, the scout is told, and
+  // "close the set from the scoresheet" gives the teams the points still missing (no actions for them).
+  const refertoDifference = refertoPlan && liveMatch?.isSetStarted
+    ? !refertoPlan.reachedScores.has(`${liveMatch.homeScore}-${liveMatch.awayScore}`)
+    : false;
+  const refertoWarnedRef = useRef('');
+  useEffect(() => {
+    if (!refertoPlan || !liveMatch?.isSetStarted || !refertoDifference) return;
+    const key = `${currentSetNumber}:${liveMatch.homeScore}-${liveMatch.awayScore}`;
+    if (refertoWarnedRef.current === key) return;
+    refertoWarnedRef.current = key;
+    showTransientCourtMessage(t('refertoScoreDiffers', { score: `${liveMatch.homeScore}-${liveMatch.awayScore}` }));
+  });
+  const closeSetFromReferto = async () => {
+    if (!refertoPlan || !liveMatch || liveMatch.isRallyActive) return;
+    const missingHome = refertoPlan.finalScore.home - liveMatch.homeScore;
+    const missingAway = refertoPlan.finalScore.away - liveMatch.awayScore;
+    if (missingHome < 0 || missingAway < 0) {
+      showTransientCourtMessage(t('refertoCloseTooMany', { score: `${refertoPlan.finalScore.home}-${refertoPlan.finalScore.away}` }));
+      return;
+    }
+    const message = t('refertoCloseConfirm', {
+      recorded: `${liveMatch.homeScore}-${liveMatch.awayScore}`,
+      official: `${refertoPlan.finalScore.home}-${refertoPlan.finalScore.away}`,
+    });
+    if (!(await confirmAction(message))) return;
+    // Alternate the teams so the set does not end before the last point.
+    let home = missingHome;
+    let away = missingAway;
+    while (home > 0 || away > 0) {
+      const side: TeamSide = home >= away ? 'home' : 'away';
+      handleManualPoint(side);
+      if (side === 'home') home -= 1; else away -= 1;
+    }
+  };
 
   // The substitutions of the scoresheet are made, with a notice, when the score reaches theirs.
   const refertoFailedChangesRef = useRef(new Set<string>());
   useEffect(() => {
-    if (!refertoPlan || !liveMatch?.isSetStarted || liveMatch.isRallyActive || refertoPlan.changes.length === 0) return;
+    if (!refertoPlan || !liveMatch?.isSetStarted || liveMatch.isRallyActive || (refertoPlan.changes.length === 0 && refertoPlan.timeouts.length === 0)) return;
     for (const teamSide of ['home', 'away'] as const) {
       const lineup = teamSide === 'home' ? liveMatch.homeActiveLineup : liveMatch.awayActiveLineup;
       const team = teamSide === 'home' ? homeTeam : awayTeam;
@@ -3127,6 +3167,20 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       const onCourt = new Set(lineup.slots.map((slot) => jerseyOf.get(slot.playerId)).filter((number): number is number => number !== undefined));
       const own = teamSide === 'home' ? liveMatch.homeScore : liveMatch.awayScore;
       const other = teamSide === 'home' ? liveMatch.awayScore : liveMatch.homeScore;
+      const recordedTimeouts = latestEventLog.filter((event) => event.type === 'timeout_called' && event.setNumber === currentSetNumber && event.teamSide === teamSide).length;
+      const dueTimeout = dueRefertoTimeout(refertoPlan.timeouts, teamSide, own, other, recordedTimeouts);
+      const timeoutKey = `${currentSetNumber}:${teamSide}:timeout:${recordedTimeouts}`;
+      if (dueTimeout && !refertoFailedChangesRef.current.has(timeoutKey)) {
+        const timeoutEvent = buildTimeoutCalledEvent(liveMatch, teamSide);
+        const { eventLog, insertedAt } = insertBetweenRallies(liveMatch, [timeoutEvent]);
+        if (replaceLiveMatchEvents(eventLog)) {
+          if (insertedAt !== null) useScoutingStore.getState().shiftUndoStackForInsertion(insertedAt);
+          syncCourtStateFromLiveMatch();
+          showTransientCourtMessage(t('refertoAutoTimeout', { team: team.name, score: `${own}-${other}` }));
+          break;
+        }
+        refertoFailedChangesRef.current.add(timeoutKey);
+      }
       const [due] = dueRefertoChanges(refertoPlan.changes, teamSide, own, other, onCourt);
       if (!due) continue;
       const key = `${currentSetNumber}:${teamSide}:${due.outJersey}:${due.inJersey}:${own}-${other}`;
@@ -3144,6 +3198,13 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
 
   const liveExtras = (
     <>
+            {refertoPlan && liveMatch?.isSetStarted && !liveMatch.isRallyActive
+              && (liveMatch.homeScore !== refertoPlan.finalScore.home || liveMatch.awayScore !== refertoPlan.finalScore.away) ? (
+              <div className="referto-set-close" role="status">
+                {refertoDifference ? <p>{t('refertoScoreDiffersNote')}</p> : null}
+                <button type="button" className="btn-secondary btn-small" onClick={() => void closeSetFromReferto()}>{t('refertoCloseSet')}</button>
+              </div>
+            ) : null}
             {latestZoneEvent ? (
               <TagZonePicker
                 variant={zonePickerVariant}
@@ -3167,7 +3228,19 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
         />
       )}
 
-      {activeStage === 'set_setup' && (
+      {activeStage === 'set_setup' && refertoPlan && !isCorrectingSetStart && refertoManualSet !== currentSetNumber && !liveMatch?.isSetStarted && (
+        <RefertoSetStartPanel
+          setNumber={currentSetNumber}
+          homeTeam={homeTeam}
+          awayTeam={awayTeam}
+          home={refertoPlan.home}
+          away={refertoPlan.away}
+          servingTeam={refertoPlan.servingTeam}
+          onStart={() => handleSetStarted({ homeStartingLineup: refertoPlan.home, awayStartingLineup: refertoPlan.away, servingTeam: refertoPlan.servingTeam })}
+          onManual={() => setRefertoManualSet(currentSetNumber)}
+        />
+      )}
+      {activeStage === 'set_setup' && !(refertoPlan && !isCorrectingSetStart && refertoManualSet !== currentSetNumber && !liveMatch?.isSetStarted) && (
         <SetSetupStage
           matchSummary={matchSummaryParts.join(' | ')}
           setNumber={currentSetNumber}

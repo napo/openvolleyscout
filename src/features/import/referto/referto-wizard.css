@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.setup-referto-choice,
+.setup-referto-wizard,
+.referto-set-start {
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  box-sizing: border-box;
+  display: grid;
+  gap: 1rem;
+}
+
+.setup-referto-choice h1,
+.setup-referto-wizard h1,
+.referto-set-start h1 {
+  margin: 0;
+}
+
+.setup-referto-choice {
+  max-width: 32rem;
+  text-align: center;
+}
+
+.setup-referto-choice button {
+  width: 100%;
+  padding: 0.9rem 1rem;
+}
+
+.setup-referto-wizard > button,
+.setup-referto-wizard > .btn-primary:last-child {
+  justify-self: start;
+}
+
+.setup-referto-wizard fieldset,
+.setup-referto-wizard__teams section,
+.referto-set-start__team {
+  min-width: 0;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border, var(--slate-200));
+  border-radius: 14px;
+  background: var(--color-surface, var(--surface-0));
+}
+
+.setup-referto-wizard legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+
+.setup-referto-wizard__event {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.setup-referto-wizard__event label,
+.setup-referto-wizard__video label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.setup-referto-wizard__event input {
+  padding: 0.45rem 0.6rem;
+}
+
+.setup-referto-wizard__event p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+
+.setup-referto-wizard__video label:has(input[type='checkbox']),
+.setup-referto-wizard__confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.setup-referto-wizard__teams,
+.referto-set-start__teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.setup-referto-wizard__teams h2,
+.referto-set-start__team h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.setup-referto-wizard__teams h2 button {
+  width: 100%;
+}
+
+.setup-referto-wizard__athletes,
+.referto-set-start__lineup {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-referto-wizard__athletes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 8px;
+}
+
+.setup-referto-wizard__athletes li:nth-child(odd),
+.referto-set-start__lineup li:nth-child(odd) {
+  background: var(--color-surface-muted, var(--slate-50));
+}
+
+.setup-referto-wizard__athletes li > span:first-child {
+  min-width: 1.8rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.setup-referto-wizard__athletes label {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.referto-set-start__lineup {
+  list-style: none;
+}
+
+.referto-set-start__lineup li {
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+}
+
+.referto-set-start > button {
+  justify-self: start;
+}
+
+.referto-set-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+
+.referto-set-close p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .setup-referto-wizard__teams,
+  .referto-set-start__teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

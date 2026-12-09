@@ -33,7 +33,20 @@ export interface RefertoPlannedChange {
   otherPoints: number;
 }
 
+/** A time-out of the scoresheet: called by `teamSide` at `teamPoints`-`otherPoints`; `order` = nth of that team in the set. */
+export interface RefertoPlannedTimeout {
+  teamSide: TeamSide;
+  teamPoints: number;
+  otherPoints: number;
+  order: number;
+}
+
 export interface RefertoSetPlan {
+  /** Final score of the set on the scoresheet, by side. */
+  finalScore: { home: number; away: number };
+  /** Every score ("home-away") the scoresheet went through in the set, 0-0 included. */
+  reachedScores: ReadonlySet<string>;
+  timeouts: RefertoPlannedTimeout[];
   servingTeam: TeamSide;
   home: StartingLineup;
   away: StartingLineup;
@@ -150,7 +163,23 @@ export function buildRefertoSetPlan(
     built[side] = buildStartingLineup(side, lineup, team);
     changes.push(...plannedChanges(set, referto, side));
   }
-  return { servingTeam, home: built.home, away: built.away, changes };
+  const timeouts: RefertoPlannedTimeout[] = [];
+  for (const side of [ownSide, otherSide] as const) {
+    const cells = (side === ownSide ? set.timeouts : set.opponentTimeouts) ?? [];
+    let order = 0;
+    for (const cell of cells) {
+      const pair = parsePair(cell);
+      if (!pair) continue;
+      timeouts.push({ teamSide: side, teamPoints: pair[0], otherPoints: pair[1], order });
+      order += 1;
+    }
+  }
+  const reachedScores = new Set<string>(['0-0']);
+  for (const rally of rallies.rallies as Array<{ own: number; other: number }>) {
+    reachedScores.add(ownSide === 'home' ? `${rally.own}-${rally.other}` : `${rally.other}-${rally.own}`);
+  }
+  const finalScore = ownSide === 'home' ? { home: set.scoreOwn, away: set.scoreOther } : { home: set.scoreOther, away: set.scoreOwn };
+  return { servingTeam, home: built.home, away: built.away, changes, timeouts, finalScore, reachedScores };
 }
 
 /**
@@ -170,5 +199,21 @@ export function dueRefertoChanges(
     && change.otherPoints === otherPoints
     && onCourtJerseys.has(change.outJersey)
     && !onCourtJerseys.has(change.inJersey)
+  ));
+}
+
+/** The time-out due at this score for `teamSide` that is not yet recorded (`recorded` = time-outs of the team so far in the set). */
+export function dueRefertoTimeout(
+  timeouts: readonly RefertoPlannedTimeout[],
+  teamSide: TeamSide,
+  teamPoints: number,
+  otherPoints: number,
+  recorded: number,
+): RefertoPlannedTimeout | undefined {
+  return timeouts.find((timeout) => (
+    timeout.teamSide === teamSide
+    && timeout.teamPoints === teamPoints
+    && timeout.otherPoints === otherPoints
+    && timeout.order === recorded
   ));
 }

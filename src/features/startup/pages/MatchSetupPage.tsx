@@ -50,6 +50,8 @@ import type { MatchReferto } from '@src/domain/match/referto';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store';
 import { SetupRefertoField, type RefertoImportReport } from '@src/features/import/referto/SetupRefertoField';
+import '@src/features/import/referto/referto-wizard.css';
+import { RefertoMatchWizard } from '@src/features/import/referto/RefertoMatchWizard';
 
 type MatchWizardStep = 'match_info' | 'home_team' | 'away_team';
 
@@ -236,6 +238,9 @@ export function MatchSetupPage() {
   const [refertoReport, setRefertoReport] = useState<RefertoImportReport>([]);
   const [refertoScout, setRefertoScout] = useState<'both' | 'own' | 'other'>('both');
   const [refertoOwnIsHome, setRefertoOwnIsHome] = useState(true);
+  // New match with the scoresheet feature on: first ask whether to scout a match already played from its scoresheet.
+  const incomingState = useLocation().state as { referto?: MatchReferto } | null;
+  const [refertoEntry, setRefertoEntry] = useState<'ask' | 'referto' | 'normal'>(() => (incomingState?.referto ? 'referto' : 'ask'));
   // Experimental: the search for the actions of the video, started here and kept through the steps.
   const sceneSearch = useSetupSceneSearch(videoFile);
   const autoSearchEnabled = useExperimentalFeaturesStore((state) => state.scoutingFeatures['video-auto-sync']);
@@ -514,6 +519,13 @@ export function MatchSetupPage() {
           players[index] = { ...known, isSelectedForMatch: true, isLibero: known.isLibero || isLibero, lastName: known.lastName || fullName };
           continue;
         }
+        // The scoresheet decides the number: an archived athlete with the same name takes the number read.
+        const sameName = players.findIndex((player) => squash(`${player.lastName}${player.firstName}`) === squash(fullName) && !onSheet.has(player.jerseyNumber));
+        if (archived && sameName >= 0 && squash(fullName)) {
+          notes.push(t('setupRefertoRenumbered', { name: fullName, from: players[sameName].jerseyNumber, to: entry.number }));
+          players[sameName] = { ...players[sameName], jerseyNumber: entry.number, isSelectedForMatch: true, isLibero: players[sameName].isLibero || isLibero };
+          continue;
+        }
         if (archived) notes.push(t('setupRefertoNewAthlete', { number: entry.number, name: fullName }));
         players.push(createMatchRosterSelectionPlayer({
           id: crypto.randomUUID(),
@@ -539,6 +551,8 @@ export function MatchSetupPage() {
       matchNumber: data.number ? String(data.number) : form.matchNumber,
       venue: place || form.venue,
       matchDate: /^\d{4}-\d{2}-\d{2}$/.test(String(data.date ?? '')) ? String(data.date) : form.matchDate,
+      // The start time is on the scoresheet but not read yet: midnight until the scout types it (optional).
+      startTime: '00:00',
       homeTeam,
       awayTeam,
     }));
@@ -581,7 +595,7 @@ export function MatchSetupPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const refertoSlot = refertoEnabled
+  const refertoSlot = refertoEnabled && activeProject
     ? <SetupRefertoField referto={referto} report={refertoReport} scout={refertoScout} ownTeamName={refertoOwnIsHome ? formData.homeTeam.teamName : formData.awayTeam.teamName} otherTeamName={refertoOwnIsHome ? formData.awayTeam.teamName : formData.homeTeam.teamName} onScoutChange={chooseRefertoScout} onSetterChange={chooseRefertoSetter} onLoaded={(loaded) => void applyReferto(loaded)} onClear={() => { setReferto(null); setRefertoReport([]); }} />
     : null;
 
@@ -800,7 +814,7 @@ export function MatchSetupPage() {
     return archivedTeam;
   };
 
-  const persistProject = async (scoutingState?: { quickStart: QuickStartRequest }, options?: { stay?: boolean }) => {
+  const persistProject = async (scoutingState?: { quickStart?: QuickStartRequest; refertoStart?: boolean }, options?: { stay?: boolean }) => {
     if (!validateBeforeReview()) {
       return false;
     }
@@ -895,6 +909,7 @@ export function MatchSetupPage() {
   /** Leaves the open match (it stays saved) and starts an empty new one. */
   const handleStartNewMatch = () => {
     closeProject();
+    setRefertoEntry('ask');
     setSetupMode('quick');
     setCurrentStep('match_info');
   };
@@ -951,6 +966,56 @@ export function MatchSetupPage() {
       setCurrentStep(targetStep);
     }
   };
+
+  if (!activeProject && refertoEnabled && refertoEntry === 'ask') {
+    return (
+      <main className="match-setup-page match-setup-page--with-nav">
+        <section className="setup-referto-choice">
+          <h1>{t('matchSetup')}</h1>
+          <p>{t('refertoChoiceQuestion')}</p>
+          <button type="button" className="btn-primary" onClick={() => setRefertoEntry('referto')}>{t('refertoChoiceFromScoresheet')}</button>
+          <button type="button" className="btn-primary" onClick={() => setRefertoEntry('normal')}>{t('refertoChoiceNormal')}</button>
+        </section>
+      </main>
+    );
+  }
+
+  if (!activeProject && refertoEnabled && refertoEntry === 'referto') {
+    return (
+      <RefertoMatchWizard
+        referto={referto}
+        report={refertoReport}
+        form={formData}
+        scout={refertoScout}
+        ownIsHome={refertoOwnIsHome}
+        homeName={formData.homeTeam.teamName}
+        awayName={formData.awayTeam.teamName}
+        error={errors.startTime}
+        isSubmitting={isSubmitting}
+        videoSlot={(
+          <>
+            <SetupVideoField
+              url={formData.videoUrl}
+              file={videoFile}
+              error={errors.videoUrl}
+              inputClassName={`form-input ${errors.videoUrl ? 'form-input-error' : ''}`}
+              onUrlChange={(value) => handleInputChange('videoUrl', value)}
+              onFileChange={(file) => { setVideoFile(file); if (file) handleInputChange('videoUrl', ''); }}
+              onModeChange={setVideoMode}
+            />
+            {sceneSearch && explainsSearch ? <SetupSceneSearch candidates={sceneSearch} /> : null}
+            {!sceneSearch && explainsSearch ? <span className="form-hint">{t('setupSceneSearchHint')}</span> : null}
+          </>
+        )}
+        onField={(field, value) => handleInputChange(field, value)}
+        onLoaded={(loaded) => void applyReferto(loaded)}
+        onScoutChange={chooseRefertoScout}
+        onSetterChange={chooseRefertoSetter}
+        onStart={() => void persistProject({ refertoStart: true })}
+        onBack={() => { setReferto(null); setRefertoReport([]); setRefertoEntry('ask'); }}
+      />
+    );
+  }
 
   if (setupMode === 'quick') {
     const homeTeamProps = {
