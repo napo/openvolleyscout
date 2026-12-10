@@ -6,6 +6,7 @@ import type { MatchVideoSource } from '@src/domain/video/types';
 import { analysisSecondsLeft, formatClock } from '@src/features/analysis/video/auto-sync/SceneAnalysisControls';
 import { useSceneCandidates, type SceneCandidates } from '@src/features/analysis/video/auto-sync/useSceneCandidates';
 import type { SetupVideoFile } from './SetupVideoField';
+import { compareActionsWithRecord, type RecordedPlay } from '@src/features/analysis/video/auto-sync/record-comparison';
 import { CourtCheck } from '@src/features/analysis/video/auto-sync/CourtCheck';
 
 /**
@@ -33,7 +34,7 @@ export function useSetupSceneSearch(file: SetupVideoFile | null): SceneCandidate
 }
 
 /** The buttons to start the search, and what it has found so far. */
-export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }) {
+export function SetupSceneSearch({ candidates, recordedPlay }: { candidates: SceneCandidates; /** The points of the scoresheet, when the match comes from one: the search is checked against them. */ recordedPlay?: RecordedPlay | null }) {
   const { t } = useTranslation();
   const { state, progress, times, complete } = candidates;
   const [now, setNow] = useState(() => Date.now());
@@ -64,6 +65,11 @@ export function SetupSceneSearch({ candidates }: { candidates: SceneCandidates }
         </>
       ) : null}
       {state === 'ready' && complete ? <p className="quick-start__video-hint" role="status">{candidates.ranHere ? t('liveVideoAutoDone', { count: String(times.length) }) : t('liveVideoAutoAlreadyDone', { count: String(times.length) })}</p> : null}
+      {state === 'ready' && complete && recordedPlay ? (() => {
+        const verdict = compareActionsWithRecord(times.length, recordedPlay);
+        const key = verdict === 'enough' ? 'videoActionsEnough' : 'videoActionsFewer';
+        return <p className="quick-start__video-hint" role="status">{t(key, { found: String(times.length), points: String(recordedPlay.points), source: t(recordedPlay.source === 'referto' ? 'videoActionsSourceReferto' : 'videoActionsSourceRecord') })}</p>;
+      })() : null}
       {candidates.court || candidates.outdatedCourt ? (
         <p className="quick-start__video-hint" role="status">{candidates.court ? t('courtSetNote') : ''}{candidates.outdatedCourt ? ` ${t('courtOutdated')}` : ''}</p>
       ) : null}

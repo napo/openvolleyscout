@@ -52,6 +52,7 @@ import { useIsRefertoEnabled } from '@src/app/store/experimental-features-store'
 import { SetupRefertoField, type RefertoImportReport } from '@src/features/import/referto/SetupRefertoField';
 import '@src/features/import/referto/referto-wizard.css';
 import { refertoOwnSide } from '@src/features/analytics/referto/referto-analysis';
+import { recordedPlayFromReferto } from '@src/features/analysis/video/auto-sync/record-comparison';
 import { RefertoMatchWizard } from '@src/features/import/referto/RefertoMatchWizard';
 
 type MatchWizardStep = 'match_info' | 'home_team' | 'away_team';
@@ -1040,7 +1041,7 @@ export function MatchSetupPage() {
               onFileChange={(file) => { setVideoFile(file); if (file) handleInputChange('videoUrl', ''); }}
               onModeChange={setVideoMode}
             />
-            {sceneSearch && explainsSearch ? <SetupSceneSearch candidates={sceneSearch} /> : null}
+            {sceneSearch && explainsSearch ? <SetupSceneSearch candidates={sceneSearch} recordedPlay={recordedPlayFromReferto(referto?.data as RefertoMatch | undefined)} /> : null}
             {!sceneSearch && explainsSearch ? <span className="form-hint">{t('setupSceneSearchHint')}</span> : null}
           </>
         )}

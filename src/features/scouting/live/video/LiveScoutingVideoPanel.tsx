@@ -75,6 +75,7 @@ import { useExperimentalFeaturesStore } from '@src/app/store/experimental-featur
 import { CourtCheck } from '@src/features/analysis/video/auto-sync/CourtCheck';
 import { useSceneCandidates } from '@src/features/analysis/video/auto-sync/useSceneCandidates';
 import { ACTION_JUMP_LEAD_SECONDS, adjacentActionSeconds } from '@src/features/analysis/video/auto-sync/scene-motion';
+import { compareActionsWithRecord, recordedPlayOf } from '@src/features/analysis/video/auto-sync/record-comparison';
 import './live-scouting-video-panel.css';
 
 const DECLINED_KEY = 'openvolleyscout.sceneAnalysisDeclined.';
@@ -903,6 +904,14 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       try { window.sessionStorage.setItem(DECLINED_KEY + sourceKey, '1'); } catch { /* asked again next time */ }
     };
     const unfinished = sceneCandidates.state === 'idle' || (sceneCandidates.state === 'ready' && !sceneCandidates.complete && sceneCandidates.reliableUntil > 0);
+    // The count is checked against the points of the scoresheet (or of the recorded match): the same or more.
+    const recordedPlay = recordedPlayOf(project);
+    const actionsCheck = recordedPlay ? (() => {
+      const found = sceneCandidates.times.length;
+      const verdict = compareActionsWithRecord(found, recordedPlay, playerRef.current?.getDuration?.());
+      const key = verdict === 'enough' ? 'videoActionsEnough' : verdict === 'fewer-short-video' ? 'videoActionsFewerShort' : 'videoActionsFewer';
+      return <span className={`live-video-panel__auto-check live-video-panel__auto-check--${verdict}`}>{t(key, { found: String(found), points: String(recordedPlay.points), source: t(recordedPlay.source === 'referto' ? 'videoActionsSourceReferto' : 'videoActionsSourceRecord') })}</span>;
+    })() : null;
     const analysisBanner = !autoSyncEnabled || source?.kind !== 'file' ? null : sceneCandidates.state === 'running' ? (
       <div className="live-video-panel__auto" role="status" aria-live="polite">
         <progress max={1} value={sceneCandidates.progress} />
@@ -914,11 +923,13 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     ) : sceneCandidates.state === 'ready' && sceneCandidates.complete && (analysisMode === 'wait' || analysisMode === 'background') ? (
       <div className="live-video-panel__auto" role="status">
         <span>{t('liveVideoAutoDone', { count: String(sceneCandidates.times.length) })}</span>
+        {actionsCheck}
         <button type="button" className="live-video-panel__speed-btn" onClick={() => setAnalysisMode('hidden')}>{t('liveVideoActionsClose')}</button>
       </div>
     ) : sceneCandidates.state === 'ready' && sceneCandidates.complete && !sceneCandidates.ranHere && analysisMode === 'offer' ? (
       <div className="live-video-panel__auto" role="status">
         <span>{t('liveVideoAutoAlreadyDone', { count: String(sceneCandidates.times.length) })}</span>
+        {actionsCheck}
         <button type="button" className="live-video-panel__speed-btn" onClick={() => startAnalysis('wait', true)}>{t('liveVideoAutoRedo')}</button>
         <button type="button" className="live-video-panel__speed-btn" onClick={declineAnalysis}>{t('liveVideoAutoNoThanks')}</button>
       </div>
