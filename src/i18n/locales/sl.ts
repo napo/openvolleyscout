@@ -1196,6 +1196,7 @@ export const sl = {
   manageAction: 'Upravljanje dejanj',
   manageActionShort: 'Več',
   manageRotationSteps: "Število rotacij",
+  aceFlashWord: "ACE",
   phoneSetRally: 'Niz {{set}} · Izmenjava {{rally}}',
   toggleCourtOrientation: 'Zavrti igrišče',
   appMenu: 'Meni',

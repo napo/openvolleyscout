@@ -460,6 +460,18 @@ input {
     gap: 0.7rem;
 }
 
+/* Wide screens: a slimmer header, so the page keeps its height. */
+@media (min-width: 1100px) {
+    .app-header:not(.app-header--compact) .app-header__inner {
+        padding: 0.5rem var(--space-xl);
+        gap: var(--space-md);
+    }
+
+    .app-header:not(.app-header--compact) .app-header__link {
+        padding: 0.35rem 0.6rem;
+    }
+}
+
 .app-header__panel {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

@@ -1237,6 +1237,7 @@ export const it = {
   manageAction: 'Gestisci azione',
   manageActionShort: 'Altro',
   manageRotationSteps: "Di quanti passi ruotare",
+  aceFlashWord: "ACE",
   phoneSetRally: 'Set {{set}} · Rally {{rally}}',
   toggleCourtOrientation: 'Ruota campo',
   appMenu: 'Menu',

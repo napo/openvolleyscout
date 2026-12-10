@@ -339,6 +339,26 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   // Rotation correction: how many steps the team is rotated at once (1 to 5).
   const [rotationSteps, setRotationSteps] = useState(1);
   useEffect(() => { if (!manageActionDraft) setRotationSteps(1); }, [manageActionDraft]);
+  // Immediate feedback on an ace: the word grows at the centre of the screen for a second.
+  const [aceFlash, setAceFlash] = useState(0);
+  const eventCountRef = useRef<number | null>(null);
+  const liveEvents = liveMatch?.eventLog;
+  useEffect(() => {
+    if (!liveEvents) return;
+    const previous = eventCountRef.current;
+    eventCountRef.current = liveEvents.length;
+    // Only events just appended count: not a load, not an undo.
+    if (previous === null || liveEvents.length <= previous || liveEvents.length - previous > 4) return;
+    const added = liveEvents.slice(previous);
+    if (added.some((event) => event.type === 'touch_recorded' && event.touch.skill === 'serve' && event.touch.evaluation === '#')) {
+      setAceFlash((current) => current + 1);
+    }
+  }, [liveEvents]);
+  useEffect(() => {
+    if (aceFlash === 0) return undefined;
+    const timer = window.setTimeout(() => setAceFlash(0), 1100);
+    return () => window.clearTimeout(timer);
+  }, [aceFlash]);
   // Re-opening the current set's setup to fix its starting lineups (0-0, no rally played).
   const [isCorrectingSetStart, setIsCorrectingSetStart] = useState(false);
   const [isAceVictimSelection, setIsAceVictimSelection] = useState(false);
@@ -3364,7 +3384,6 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                       onEditNote={(note) => setPointNoteModal({ mode: 'edit', note })}
                       onDeleteNote={handleDeletePointNote}
                       isCollapsed={false}
-                      onToggleCollapsed={() => undefined}
                       onReplaceEvents={replaceLiveMatchEventsFromCodeList}
                     />
                   )}
@@ -3564,6 +3583,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   return (
     <>
       <ScoutingLockGate project={activeProject} />
+      {aceFlash > 0 ? <div key={aceFlash} className="ace-flash" aria-hidden="true">{t('aceFlashWord')}</div> : null}
       <main className={scoutingScreenClassName}>
         <div className={scoutingContainerClassName}>
         {isPreMatchStage ? (

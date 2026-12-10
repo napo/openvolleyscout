@@ -1198,6 +1198,7 @@ export const ja = {
   manageAction: "その他の操作",
   manageActionShort: 'その他',
   manageRotationSteps: "ローテーションの回数",
+  aceFlashWord: "ACE",
   phoneSetRally: '第{{set}}セット · ラリー {{rally}}',
   toggleCourtOrientation: "コートを回転",
   appMenu: 'メニュー',

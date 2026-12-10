@@ -29,6 +29,8 @@ type DvwRow = {
   kind: 'touch' | 'auto' | 'note';
   /** What an automatic row is, to know what can be deleted or edited. */
   autoKind?: 'point' | 'substitution' | 'timeout';
+  /** Substitution: who comes in and who goes out, as `#in <=> #out`. */
+  detail?: string;
   touchId?: string;
   note?: PointNote;
   eventIndex?: number;
@@ -196,6 +198,7 @@ function buildLiveDvwRows(
           code: `${marker}c${padTwo(outJersey)}:${padTwo(inJersey)}`,
           kind: 'auto',
           autoKind: 'substitution',
+          detail: `#${inJersey} <=> #${outJersey}`,
           eventIndex,
           isRallyEnd: false,
           setNumber: event.setNumber,
@@ -286,6 +289,11 @@ export function MatchCodeListPanel({
     if (!body || isCollapsed) return;
     if (prevCount === null) {
       body.scrollTop = body.scrollHeight;
+      // Also scroll the ancestors (the panel can sit in a scrolling pad), once the layout is done.
+      requestAnimationFrame(() => {
+        body.scrollTop = body.scrollHeight;
+        body.lastElementChild?.scrollIntoView?.({ block: 'end' });
+      });
       return;
     }
     if (rows.length > prevCount && !editingRowId && !insertState && !selectedRowId) {
@@ -675,6 +683,7 @@ export function MatchCodeListPanel({
                       >
                         {row.code}
                       </button>
+                      {row.detail ? <span className="match-code-list-panel__detail">{row.detail}</span> : null}
                       {onJumpToVideo && row.videoTimeSeconds !== undefined ? (
                         <button
                           type="button"

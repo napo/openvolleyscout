@@ -8493,3 +8493,45 @@
   color: var(--color-success, #1f9d55);
   font-size: 0.8em;
 }
+
+/* Ace feedback: the word grows at the centre of the screen and fades out. */
+.ace-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-size: clamp(3rem, 14vw, 9rem);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow: 0 4px 24px rgba(15, 23, 42, 0.7), 0 0 0 #0f172a;
+    -webkit-text-stroke: 2px rgba(15, 23, 42, 0.55);
+    animation: ace-flash 1s ease-out forwards;
+}
+
+@keyframes ace-flash {
+    0% { transform: scale(0.3); opacity: 0; }
+    25% { opacity: 1; }
+    70% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ace-flash { animation-duration: 1s; animation-name: ace-flash-still; }
+    @keyframes ace-flash-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+/* Automatic messages: a short highlight each time the text changes. */
+.live-rally-stage__suggestion > span:first-child {
+    animation: suggestion-flash 1s ease-out;
+    border-radius: 999px;
+    padding: 0 0.25rem;
+}
+
+@keyframes suggestion-flash {
+    0%, 40% { background: #facc15; color: #0f172a; }
+    100% { background: transparent; }
+}

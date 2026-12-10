@@ -1237,6 +1237,7 @@ export const en = {
   manageAction: 'Manage action',
   manageActionShort: 'More',
   manageRotationSteps: "Steps to rotate",
+  aceFlashWord: "ACE",
   phoneSetRally: 'Set {{set}} · Rally {{rally}}',
   toggleCourtOrientation: 'Rotate court',
   appMenu: 'Menu',

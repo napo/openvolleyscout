@@ -1195,6 +1195,7 @@ export const zh = {
   manageAction: '管理行动',
   manageActionShort: '更多',
   manageRotationSteps: "轮转步数",
+  aceFlashWord: "ACE",
   phoneSetRally: '第 {{set}} 局 · 回合 {{rally}}',
   toggleCourtOrientation: '旋转球场',
   appMenu: '菜单',

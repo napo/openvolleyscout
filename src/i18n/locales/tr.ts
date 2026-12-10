@@ -1196,6 +1196,7 @@ export const tr = {
   manageAction: 'Eylemi Yönet',
   manageActionShort: 'Diğer',
   manageRotationSteps: "Rotasyon adımı",
+  aceFlashWord: "ACE",
   phoneSetRally: 'Set {{set}} · Ralli {{rally}}',
   toggleCourtOrientation: 'Sahayı döndür',
   appMenu: 'Menü',

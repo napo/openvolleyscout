@@ -1198,6 +1198,7 @@ export const ar = {
   manageAction: 'إدارة الإجراء',
   manageActionShort: 'المزيد',
   manageRotationSteps: "عدد خطوات التدوير",
+  aceFlashWord: "ACE",
   phoneSetRally: 'الشوط {{set}} · التبادل {{rally}}',
   toggleCourtOrientation: 'تدوير الملعب',
   appMenu: 'القائمة',

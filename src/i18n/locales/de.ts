@@ -1196,6 +1196,7 @@ export const de = {
   manageAction: 'Aktion verwalten',
   manageActionShort: 'Mehr',
   manageRotationSteps: "Anzahl Rotationsschritte",
+  aceFlashWord: "ACE",
   phoneSetRally: 'Satz {{set}} · Ballwechsel {{rally}}',
   toggleCourtOrientation: 'Spielfeld drehen',
   appMenu: 'Menü',

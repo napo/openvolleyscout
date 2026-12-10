@@ -289,3 +289,12 @@
   }
 }
 
+
+.match-code-list-panel__detail {
+    flex: 0 0 auto;
+    padding: 0 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}

@@ -1198,6 +1198,7 @@ export const ro = {
   manageAction: 'Gestionează acțiunea',
   manageActionShort: 'Mai mult',
   manageRotationSteps: "Pași de rotație",
+  aceFlashWord: "ACE",
   phoneSetRally: 'Set {{set}} · Fază {{rally}}',
   toggleCourtOrientation: 'Rotește terenul',
   appMenu: 'Meniu',
