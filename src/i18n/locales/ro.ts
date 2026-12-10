@@ -2033,6 +2033,8 @@ export const ro = {
   videoRapidSyncTap: "Serviciul este ACUM",
   videoRapidSyncSkip: "Sari peste acest serviciu",
   videoRapidSyncUndo: "Anulează ultimul",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "Serviciul {{current}} din {{total}}",
   videoRapidSyncFinished: "Servicii terminate.",
   videoAlignDone: 'Gata',

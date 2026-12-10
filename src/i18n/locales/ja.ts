@@ -2029,6 +2029,8 @@ export const ja = {
   videoRapidSyncTap: "サーブは今",
   videoRapidSyncSkip: "このサーブをスキップ",
   videoRapidSyncUndo: "最後を取り消す",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "サーブ {{current}} / {{total}}",
   videoRapidSyncFinished: "すべてのサーブが完了しました。",
   videoAlignDone: "完了",

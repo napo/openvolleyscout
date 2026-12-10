@@ -524,7 +524,10 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   const rapidQueue = useMemo(() => buildRapidSyncQueue(eventIndex.entries), [eventIndex.entries]);
   const rapidEntry = isRapidSync ? rapidQueue[rapidIndex] ?? null : null;
   const rapidUndoStackRef = useRef<Array<{ index: number; syncPoints: typeof videoAnalysis.syncPoints }>>([]);
+  // The sync points as they were when the session began: "discard" goes back to them.
+  const rapidStartSyncPointsRef = useRef<typeof videoAnalysis.syncPoints>(undefined);
   const startRapidSync = () => {
+    rapidStartSyncPointsRef.current = latestSyncPointsRef.current;
     rapidUndoStackRef.current = [];
     setRapidUndoCount(0);
     setRapidIndex(getRapidSyncStartIndex(rapidQueue, latestSyncPointsRef.current, selectedEntry));
@@ -561,6 +564,14 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     // The action is not selected: selecting scrolls the list into view and
     // would take the video off screen while the scout is watching it.
     setRapidIndex(rapidIndex + 1);
+  };
+  const discardRapidSync = () => {
+    const start = rapidStartSyncPointsRef.current ?? latestSyncPointsRef.current;
+    latestSyncPointsRef.current = start;
+    persistVideoAnalysis({ syncPoints: start });
+    rapidUndoStackRef.current = [];
+    setRapidUndoCount(0);
+    setIsRapidSync(false);
   };
   const undoRapidSync = () => {
     const previous = rapidUndoStackRef.current.pop();
@@ -858,6 +869,9 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             </button>
             <button type="button" className="btn-secondary" onClick={() => setIsRapidSync(false)}>
               {t('videoAlignDone')}
+            </button>
+            <button type="button" className="btn-secondary" onClick={discardRapidSync} title={t('videoRapidSyncDiscardHint')}>
+              {t('videoRapidSyncDiscard')}
             </button>
           </div>
           <p className="video-analysis__hint">

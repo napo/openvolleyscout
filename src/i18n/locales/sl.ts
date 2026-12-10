@@ -2031,6 +2031,8 @@ export const sl = {
   videoRapidSyncTap: "Servis je ZDAJ",
   videoRapidSyncSkip: "Preskoči ta servis",
   videoRapidSyncUndo: "Razveljavi zadnjega",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "Servis {{current}} od {{total}}",
   videoRapidSyncFinished: "Servisi končani.",
   videoAlignDone: 'Končano',

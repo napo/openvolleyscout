@@ -2031,6 +2031,8 @@ export const de = {
   videoRapidSyncTap: "Der Aufschlag ist JETZT",
   videoRapidSyncSkip: "Diesen Aufschlag überspringen",
   videoRapidSyncUndo: "Letzten rückgängig",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "Aufschlag {{current}} von {{total}}",
   videoRapidSyncFinished: "Alle Aufschläge erledigt.",
   videoAlignDone: 'Fertig',

@@ -2033,6 +2033,8 @@ export const ar = {
   videoRapidSyncTap: "الإرسال الآن",
   videoRapidSyncSkip: "تخطَّ هذا الإرسال",
   videoRapidSyncUndo: "تراجع عن الأخير",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "الإرسال {{current}} من {{total}}",
   videoRapidSyncFinished: "انتهت الإرسالات.",
   videoAlignDone: 'تم',

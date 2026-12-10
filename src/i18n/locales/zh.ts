@@ -2030,6 +2030,8 @@ export const zh = {
   videoRapidSyncTap: "发球就是现在",
   videoRapidSyncSkip: "跳过此发球",
   videoRapidSyncUndo: "撤销上一次",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "发球 {{current}} / {{total}}",
   videoRapidSyncFinished: "发球已全部完成。",
   videoAlignDone: '完成',

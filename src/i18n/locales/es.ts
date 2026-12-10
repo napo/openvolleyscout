@@ -2033,6 +2033,8 @@ export const es = {
   videoRapidSyncTap: "El saque es AHORA",
   videoRapidSyncSkip: "Saltar este saque",
   videoRapidSyncUndo: "Deshacer el último",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "Saque {{current}} de {{total}}",
   videoRapidSyncFinished: "Saques terminados.",
   videoAlignDone: 'Hecho',

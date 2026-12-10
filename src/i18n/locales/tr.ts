@@ -2027,6 +2027,8 @@ export const tr = {
   videoRapidSyncTap: "Servis ŞİMDİ",
   videoRapidSyncSkip: "Bu servisi atla",
   videoRapidSyncUndo: "Sonuncuyu geri al",
+  videoRapidSyncDiscard: "Discard synchronization",
+  videoRapidSyncDiscardHint: "Removes every tap of this synchronization and goes back to how it was before.",
   videoRapidSyncProgress: "Servis {{current}} / {{total}}",
   videoRapidSyncFinished: "Servisler bitti.",
   videoAlignDone: 'Tamam',
