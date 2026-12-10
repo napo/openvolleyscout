@@ -76,6 +76,8 @@ interface VideoPlayerViewProps {
   mediaStream?: MediaStream | null;
   /** Show the native <video> transport controls. Defaults to true; set false when a caller renders its own transport bar. */
   controls?: boolean;
+  /** Silences the sound of a video file or link. */
+  muted?: boolean;
   /** `errorCode`: YouTube player error when the video cannot be played (100 private or removed, 101/150 embedding not allowed). */
   onPlayable?: (playable: boolean, errorCode?: number, failure?: VideoPlaybackFailure) => void;
 }
@@ -148,7 +150,7 @@ export const VideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewProp
 );
 
 const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewProps>(
-  function EmbeddedVideoPlayerView({ source, fileObjectUrl, mediaStream, controls = true, onPlayable }, ref) {
+  function EmbeddedVideoPlayerView({ source, fileObjectUrl, mediaStream, controls = true, muted = false, onPlayable }, ref) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     // Frame duration, measured from consecutive frames while the video plays.
     const frameSamplesRef = useRef<number[]>([]);
@@ -469,7 +471,7 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
         className="video-analysis__player-frame"
         src={isLiveStream ? undefined : fileUrl ?? undefined}
         autoPlay={isLiveStream}
-        muted={isLiveStream}
+        muted={isLiveStream || muted}
         controls={!isLiveStream && controls}
         playsInline
         preload="metadata"

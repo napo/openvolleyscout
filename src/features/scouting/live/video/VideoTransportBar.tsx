@@ -35,6 +35,9 @@ interface VideoTransportBarProps {
   onNextAction?: () => void;
   /** Opens the list of detected actions. */
   onOpenActionList?: () => void;
+  /** Sound on/off; the button is shown only when a handler is given. */
+  isMuted?: boolean;
+  onToggleMute?: () => void;
 }
 
 const TIME_POLL_MS = 250;
@@ -115,6 +118,8 @@ export function VideoTransportBar({
   onPreviousAction,
   onNextAction,
   onOpenActionList,
+  isMuted = false,
+  onToggleMute,
 }: VideoTransportBarProps) {
   const { t } = useTranslation();
   const shortcut = useVideoShortcutStore((state) => state.shortcut);
@@ -191,6 +196,18 @@ export function VideoTransportBar({
           onClick={onOpenActionList}
         >
           ≡
+        </button>
+      ) : null}
+      {onToggleMute ? (
+        <button
+          type="button"
+          className={`live-video-panel__speed-btn live-video-panel__skip-btn${isMuted ? ' is-active' : ''}`}
+          title={t(isMuted ? 'liveVideoPanelUnmute' : 'liveVideoPanelMute')}
+          aria-label={t(isMuted ? 'liveVideoPanelUnmute' : 'liveVideoPanelMute')}
+          aria-pressed={isMuted}
+          onClick={onToggleMute}
+        >
+          {isMuted ? '🔇' : '🔊'}
         </button>
       ) : null}
       <div className="live-video-panel__speed-group">

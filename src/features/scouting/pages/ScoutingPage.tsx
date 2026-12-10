@@ -3265,7 +3265,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
         />
       )}
       {/* The video stays at hand while the lineup is entered: the lineup is read from it. */}
-      {activeStage === 'set_setup' && activeProject?.videoAnalysis?.source && hasVideoSidebarSpace && !isSmartphoneLandscape && !isSmartphonePortrait ? (
+      {activeStage === 'set_setup' && !(refertoPlan && !isCorrectingSetStart && !liveMatch?.isSetStarted) && activeProject?.videoAnalysis?.source && hasVideoSidebarSpace && !isSmartphoneLandscape && !isSmartphonePortrait ? (
         <LiveScoutingVideoPanel
           ref={liveVideoPanelRef}
           project={activeProject}

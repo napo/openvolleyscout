@@ -87,6 +87,8 @@ export function RefertoMatchWizard({
   const [readError, setReadError] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [hasVideo, setHasVideo] = useState(false);
+  // No team is selected until the scout presses one: both buttons start unpressed.
+  const [teamsChosen, setTeamsChosen] = useState(false);
   const [setIndex, setSetIndex] = useState(0);
 
   const readPdf = async (file: File) => {
@@ -124,16 +126,21 @@ export function RefertoMatchWizard({
   const data = referto?.data as RefertoMatch | undefined;
   // Read by OCR (TieBreakTech): the scout confirms the content before going on.
   const needsConfirm = data?.sourceFormat === 'TBT';
-  const canStart = Boolean(data) && (!needsConfirm || confirmed) && !isSubmitting;
+  const canStart = Boolean(data) && (!needsConfirm || confirmed) && teamsChosen && !isSubmitting;
 
   // Left column = home team, right column = away team.
   const columns = data ? ([
     { side: 'home' as const, name: homeName, team: ownIsHome ? 'own' as const : 'other' as const, roster: ownIsHome ? data.roster : data.opponentRoster },
     { side: 'away' as const, name: awayName, team: ownIsHome ? 'other' as const : 'own' as const, roster: ownIsHome ? data.opponentRoster : data.roster },
   ]) : [];
-  const scouted = (team: 'own' | 'other') => scout === 'both' || scout === team;
+  const scouted = (team: 'own' | 'other') => teamsChosen && (scout === 'both' || scout === team);
   const toggleTeam = (team: 'own' | 'other') => {
     const other = team === 'own' ? 'other' : 'own';
+    if (!teamsChosen) {
+      setTeamsChosen(true);
+      onScoutChange(team);
+      return;
+    }
     if (scout === 'both') onScoutChange(other);
     else if (scout === other) onScoutChange('both');
     // Pressing the only scouted team keeps it: at least one team is scouted.
@@ -195,16 +202,16 @@ export function RefertoMatchWizard({
                       {column.name}
                     </button>
                   </h2>
-                  {scouted(column.team) ? null : <p className="form-hint">{t('refertoWizardNotScouted')}</p>}
+                  {teamsChosen && !scouted(column.team) ? <p className="form-hint">{t('refertoWizardNotScouted')}</p> : null}
                   <ul className="setup-referto-wizard__athletes">
-                    {scouted(column.team) ? <li className="setup-referto-wizard__athletes-head" aria-hidden="true"><abbr title={t('refertoWizardSetter')}>{t('refertoWizardSetterShort')}</abbr></li> : null}
+                    <li className="setup-referto-wizard__athletes-head" aria-hidden="true"><abbr title={t('refertoWizardSetter')}>{t('refertoWizardSetterShort')}</abbr></li>
                     {column.roster.map((entry) => {
                       const isLibero = /\s*-\s*L[12]?\s*$/i.test(entry.name);
                       const marked = Boolean((entry as { isSetter?: boolean }).isSetter);
                       return (
                         <li key={entry.number}>
                           <span>{entry.number}</span> {entry.name.replace(/\s*-\s*L[12]?\s*$/i, '')}{isLibero ? ' (L)' : ''}
-                          {scouted(column.team) && !isLibero ? (
+                          {!isLibero ? (
                             <input type="checkbox" aria-label={t('refertoWizardSetter')} title={t('refertoWizardSetter')} checked={marked} onChange={(event) => onSetterChange(column.team, entry.number, event.target.checked)} />
                           ) : null}
                         </li>

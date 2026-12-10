@@ -227,6 +227,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     const [geometry, setGeometry] = useState<PanelGeometry>(readStoredGeometry);
     const [dragState, setDragState] = useState<DragState | null>(null);
     const [fileObjectUrl, setFileObjectUrl] = useState<string | null>(null);
+    const [soundOff, setSoundOff] = useState(false);
     /** Browser: the remembered file still needs the user's OK to be read again. */
     const [storedHandle, setStoredHandle] = useState<FileSystemFileHandle | null>(null);
     const relinkInputRef = useRef<HTMLInputElement>(null);
@@ -868,6 +869,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
           fileObjectUrl={fileObjectUrl}
           mediaStream={isWebcamSource ? webcamStream.stream : isRtspSource ? rtspStream.stream : undefined}
           controls={!showTransportControls}
+          muted={soundOff}
           onPlayable={handlePlayable}
         />
       </div>
@@ -971,6 +973,8 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
         onPreviousAction={detectedActions.length > 0 ? () => jumpToAction('previous') : undefined}
         onNextAction={detectedActions.length > 0 ? () => jumpToAction('next') : undefined}
         onOpenActionList={detectedActions.length > 0 ? () => setActionListOpen(true) : undefined}
+        isMuted={soundOff}
+        onToggleMute={source?.kind === 'file' || source?.kind === 'url' ? () => setSoundOff((current) => !current) : undefined}
       />
     ) : null;
 
