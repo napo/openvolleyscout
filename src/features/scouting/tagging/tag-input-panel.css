@@ -1285,3 +1285,100 @@
     grid-template-rows: repeat(2, calc(var(--tzp-h) * 0.85));
     grid-template-columns: repeat(2, calc(var(--tzp-h) * 0.85));
 }
+
+/*
+  Two teams upright, like the real court: a long narrow rectangle (9 m by 18 m), the opponent at
+  the top, the net across the middle, the scouted team below. The court keeps that 1:2 shape and
+  takes the height of the pad; the liberos and the bench of each team stand beside their own half.
+*/
+.tag-input__who:has(> .tag-court--vertical) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    row-gap: 0.4rem;
+    align-content: stretch;
+}
+
+.tag-input__who:has(> .tag-court--vertical) > .tag-input__topbar,
+.tag-input__who:has(> .tag-court--vertical) > .tag-input__footer,
+.tag-input__who:has(> .tag-court--vertical) > .tag-input__confirm {
+    grid-column: 1 / -1;
+}
+
+.tag-input__who:has(> .tag-court--vertical) > .tag-court--vertical {
+    grid-column: 1;
+    grid-row: 2;
+    height: 100%;
+    width: auto;
+    aspect-ratio: 1 / 1.85;
+    max-width: 100%;
+    min-height: 0;
+    /* The two halves share the height; the net is a thin strip between them. */
+    grid-template-rows: minmax(0, 1fr) 0.35rem minmax(0, 1fr);
+}
+
+.tag-input__who:has(> .tag-court--vertical) > .tag-court__extras-row {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Players are keys taller than wide, as the zones of the real court are. */
+.tag-input .tag-court--vertical .tag-court__half {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.tag-input .tag-court--vertical .tag-court__player {
+    min-height: 0;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+/* Upright phone: the court cannot take the whole height (the skills and grades go below it), so it
+   keeps its 1:2 shape at a third of the screen and the liberos and the bench stand beside it. */
+@media (max-width: 640px) and (orientation: portrait) {
+    .tag-input__who:has(> .tag-court--vertical) {
+        grid-template-rows: auto auto auto;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-court--vertical {
+        height: 31dvh;
+        min-height: 13rem;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-court__extras-row {
+        height: 31dvh;
+        min-height: 13rem;
+    }
+}
+
+/* Names under the numbers: two small lines on a roomy key, left out where the keys are narrow. */
+.tag-input .tag-court--vertical .tag-court__player span {
+    white-space: normal;
+    font-size: 0.66rem;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+@media (max-width: 640px), (max-height: 520px) {
+    .tag-input .tag-court--vertical .tag-court__player span {
+        display: none;
+    }
+}
+
+/* Beside the court the liberos and the bench wrap instead of being cut. */
+.tag-input__who:has(> .tag-court--vertical) .tag-court__extras > .tag-input__player,
+.tag-input__who:has(> .tag-court--vertical) .tag-court__extras > .tag-input__bench-toggle {
+    flex: 1 1 5.2rem;
+}

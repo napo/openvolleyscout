@@ -331,16 +331,11 @@ export function TagInputPanel({
     setAttackSubtype('H');
   }, [currentRallyTouches.length, servingTeam]);
 
-  // Both teams: side by side when the screen is wide enough, else one above the other (or as chosen).
-  const [isNarrow, setIsNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 900);
-  useEffect(() => {
-    const onResize = () => setIsNarrow(window.innerWidth < 900);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  const courtLayout: 'horizontal' | 'vertical' = tagCourtLayout === 'auto' ? (isNarrow ? 'vertical' : 'horizontal') : tagCourtLayout;
+  // Both teams: the court is upright by default, as the real one seen from the bench (or as chosen).
+  const courtLayout: 'horizontal' | 'vertical' = tagCourtLayout === 'auto' ? 'vertical' : tagCourtLayout;
 
-  const recordedSides: TeamSide[] = recordTeams === 'both' ? [leftTeamSide, rightTeamSide] : [recordTeams];
+  // Upright court: the opponent (away) above the net, the home team below; the extras follow the halves.
+  const recordedSides: TeamSide[] = recordTeams === 'both' ? (courtLayout === 'vertical' ? ['away', 'home'] : [leftTeamSide, rightTeamSide]) : [recordTeams];
   const ownSide: TeamSide | null = recordTeams === 'both' ? null : recordTeams;
   const isRecorded = (side: TeamSide) => recordedSides.includes(side);
 
