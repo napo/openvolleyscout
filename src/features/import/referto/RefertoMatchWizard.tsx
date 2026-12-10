@@ -57,7 +57,7 @@ type Scout = 'both' | 'own' | 'other';
  */
 export function RefertoMatchWizard({
   referto, report, form, scout, ownIsHome, homeName, awayName, error, isSubmitting,
-  initialFile, videoSlot, onField, onLoaded, onScoutChange, onSetterChange, onStart, onBack,
+  initialFile, editing = false, hasVideoAlready = false, videoSlot, onField, onLoaded, onScoutChange, onSetterChange, onStart, onBack,
 }: {
   referto: MatchReferto | null;
   report: RefertoImportReport;
@@ -71,6 +71,9 @@ export function RefertoMatchWizard({
   isSubmitting: boolean;
   /** The usual video field of the match setup (file or link, with the search for dead time). */
   videoSlot?: ReactNode;
+  /** The match already exists (back from the set start): teams are fixed, only setters, details and video change. */
+  editing?: boolean;
+  hasVideoAlready?: boolean;
   /** The PDF already chosen on the first screen: it is read as soon as this one opens. */
   initialFile?: File | null;
   onField: (field: keyof RefertoWizardForm, value: string) => void;
@@ -88,7 +91,7 @@ export function RefertoMatchWizard({
   const [confirmed, setConfirmed] = useState(false);
   const [hasVideo, setHasVideo] = useState(false);
   // No team is selected until the scout presses one: both buttons start unpressed.
-  const [teamsChosen, setTeamsChosen] = useState(false);
+  const [teamsChosen, setTeamsChosen] = useState(editing);
   const [setIndex, setSetIndex] = useState(0);
 
   const readPdf = async (file: File) => {
@@ -113,6 +116,8 @@ export function RefertoMatchWizard({
     const file = event.target.files?.[0];
     if (file) void readPdf(file);
   };
+
+  useEffect(() => { if (hasVideoAlready) setHasVideo(true); }, [hasVideoAlready]);
 
   const startedRef = useRef(false);
   useEffect(() => {
@@ -198,7 +203,7 @@ export function RefertoMatchWizard({
               {columns.map((column, index) => (
                 <section key={column.side} aria-label={column.name}>
                   <h2>
-                    <button type="button" className="btn-primary" aria-pressed={scouted(column.team)} onClick={() => toggleTeam(column.team)}>
+                    <button type="button" className="btn-primary" aria-pressed={scouted(column.team)} disabled={editing} onClick={() => toggleTeam(column.team)}>
                       {column.name}
                     </button>
                   </h2>
@@ -247,6 +252,7 @@ export function RefertoMatchWizard({
             </div>
             {error ? <p role="alert">{error}</p> : null}
             <button type="button" className="btn-primary" disabled={!canStart} onClick={onStart}>{isSubmitting ? t('creating') : t('refertoWizardStart')}</button>
+            {editing ? <button type="button" className="btn-secondary" onClick={onBack}>{t('back')}</button> : null}
           </>
         ) : null}
       </section>

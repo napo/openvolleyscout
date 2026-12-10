@@ -3238,7 +3238,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           away={refertoPlan.away}
           servingTeam={refertoPlan.servingTeam}
           onStart={() => handleSetStarted({ homeStartingLineup: refertoPlan.home, awayStartingLineup: refertoPlan.away, servingTeam: refertoPlan.servingTeam })}
-          onBack={() => navigate('/match')}
+          onBack={() => navigate('/match', { state: { refertoEdit: true } })}
         />
       )}
       {activeStage === 'set_setup' && !(refertoPlan && !isCorrectingSetStart && !liveMatch?.isSetStarted) && (
