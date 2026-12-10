@@ -72,6 +72,7 @@ import {
   annotateVideoEntries,
   availableCombinationCodes,
   availableSetterCalls,
+  availableVideoFilters,
   applyVideoChainFilters,
   createDefaultVideoChainFilters,
   pruneVideoChainPlayers,
@@ -288,6 +289,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   );
   const chainEntries = useMemo(() => annotateVideoEntries(allEntries), [allEntries]);
   const setterCalls = useMemo(() => availableSetterCalls(chainEntries), [chainEntries]);
+  const availableFilters = useMemo(() => availableVideoFilters(chainEntries), [chainEntries]);
   const combinationCodes = useMemo(() => availableCombinationCodes(chainEntries), [chainEntries]);
   // Rallies in which each athlete touched the ball, over the matches shown.
   const ralliesByPlayer = useMemo(() => {
@@ -895,6 +897,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
         setNumbers={filters.opponentProjectId !== 'all' ? availableSetNumbers : []}
         setterCalls={setterCalls}
         combinationCodes={combinationCodes}
+        available={availableFilters}
       />
       <label className="video-analysis__auto-advance">
         <input

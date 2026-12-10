@@ -89,6 +89,7 @@ import {
   annotateVideoEntries,
   availableCombinationCodes,
   availableSetterCalls,
+  availableVideoFilters,
   applyVideoChainFilters,
   createDefaultVideoChainFilters,
   isDefaultVideoChainFilters,
@@ -248,6 +249,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   // Phase, attack description and set target, derived once per index for the chain filters.
   const chainEntries = useMemo(() => annotateVideoEntries(eventIndex.entries), [eventIndex.entries]);
   const setterCalls = useMemo(() => availableSetterCalls(chainEntries), [chainEntries]);
+  const availableFilters = useMemo(() => availableVideoFilters(chainEntries), [chainEntries]);
   const combinationCodes = useMemo(() => availableCombinationCodes(chainEntries), [chainEntries]);
   // Rallies in which each athlete touched the ball, for the athlete list.
   const ralliesByPlayer = useMemo(() => {
@@ -1108,6 +1110,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
         setNumbers={eventIndex.setNumbers}
         setterCalls={setterCalls}
         combinationCodes={combinationCodes}
+        available={availableFilters}
       />
       <label className="video-analysis__auto-advance">
         <input

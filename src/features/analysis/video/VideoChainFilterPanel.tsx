@@ -17,6 +17,7 @@ import {
   createDefaultVideoChainFilters,
   isDefaultVideoChainFilters,
   type VideoChainFilters,
+  type VideoFilterAvailability,
   type VideoSkillAttributes,
   type VideoTeamScope,
 } from './video-chain-filters';
@@ -84,13 +85,15 @@ export interface VideoChainFilterPanelProps {
   setterCalls?: readonly string[];
   /** Combination codes found in the attacks of the matches (X5, V6, ...). */
   combinationCodes?: readonly string[];
+  /** What the matches hold: a filter with nothing to choose from (and no choice active) is hidden. */
+  available?: VideoFilterAvailability;
 }
 
 /**
  * The contextual video filters: team, phase, a chain of skills with each skill's
  * attributes, then the rally context. Built from the shared filter chips.
  */
-export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOptions, setNumbers, setterCalls = [], combinationCodes = [] }: VideoChainFilterPanelProps) {
+export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOptions, setNumbers, setterCalls = [], combinationCodes = [], available }: VideoChainFilterPanelProps) {
   const { t } = useTranslation();
   const all = t('setterViewReceptionAll');
   // A team or chain change can hide chosen players: drop them so nothing hidden keeps filtering.
@@ -113,6 +116,9 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
     onChange({ ...filters, attributes: { ...filters.attributes, [key]: { ...filters.attributes[key], ...next } } });
   };
 
+  // Shown when the data has values, or while a choice is still active, so nothing hidden keeps filtering.
+  const has = (name: keyof VideoFilterAvailability, chosen: readonly unknown[] | undefined) => !available || available[name] || (chosen?.length ?? 0) > 0;
+
   const skillCard = (key: SkillType | 'any') => {
     const attributes = filters.attributes[key] ?? {};
     const skill = key === 'any' ? null : key;
@@ -123,24 +129,24 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
       <FilterGroup key={key} title={key === 'any' ? t('videoChainAnySkill') : t(SKILL_LABELS[key] ?? 'videoChainAnySkill')} active={active} wide>
         {key === 'serve' ? (
           <>
-            <ChipSelect
+            {has('serveTypes', attributes.serveTypes) ? <ChipSelect
               label={t('sideOutFilterServeType')}
               allLabel={all}
               options={VIDEO_FILTER_SERVE_TYPES.map((value) => ({ value, label: t(SERVE_TYPE_LABELS[value]) }))}
               selected={attributes.serveTypes ?? []}
               onChange={(serveTypes) => patchAttributes(key, { serveTypes })}
-            />
-            <ChipSelect
+            /> : null}
+            {has('serveStartZones', attributes.serveStartZones) ? <ChipSelect
               label={t('videoFilterServeStartZone')}
               allLabel={all}
               layout="baseline"
             options={VIDEO_FILTER_SERVE_START_ZONES.map((value) => ({ value, label: value }))}
               selected={attributes.serveStartZones ?? []}
               onChange={(serveStartZones) => patchAttributes(key, { serveStartZones })}
-            />
+            /> : null}
           </>
         ) : null}
-        {key === 'serve' || key === 'receive' ? (
+        {(key === 'serve' || key === 'receive') && has(key === 'serve' ? 'serveTargetZones' : 'receiveTargetZones', attributes.targetZones) ? (
           <ChipSelect
             label={t('sideOutFilterReceptionZone')}
             allLabel={all}
@@ -152,31 +158,31 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
         ) : null}
         {key === 'attack' ? (
           <>
-            <ChipSelect
+            {has('attackSituations', attributes.attackSituations) ? <ChipSelect
               label={t('videoAttackSituation')}
               allLabel={all}
               options={ATTACK_SITUATIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
               selected={attributes.attackSituations ?? []}
               onChange={(attackSituations) => patchAttributes(key, { attackSituations })}
-            />
-            <ChipSelect
+            /> : null}
+            {has('attackZones', attributes.attackZones) ? <ChipSelect
               label={t('opponentReportAttackZone')}
               allLabel={all}
               layout="court"
             options={ATTACK_ZONES.map((value) => ({ value, label: value }))}
               selected={attributes.attackZones ?? []}
               onChange={(attackZones) => patchAttributes(key, { attackZones })}
-            />
-            <ChipSelect
+            /> : null}
+            {has('blockers', attributes.blockers) ? <ChipSelect
               label={t('opponentReportAttackBlockers')}
               allLabel={all}
               options={BLOCKERS.map((value) => ({ value, label: String(value), title: t(`blockerCountTip${value}` as TranslationKey) }))}
               selected={attributes.blockers ?? []}
               onChange={(blockers) => patchAttributes(key, { blockers })}
-            />
+            /> : null}
           </>
         ) : null}
-        {key === 'attack' ? (
+        {key === 'attack' && has('attackBallTypes', attributes.attackBallTypes) ? (
           <AttackBallTypeChips
             label={t('attackerViewAttackBallTypeLabel')}
             allLabel={all}
@@ -292,6 +298,7 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
             />
           </FilterGroup>
         ) : null}
+        {has('rotations', filters.rotations) ? (
         <FilterGroup title={t('opponentReportColRotation')} active={filters.rotations.length > 0}>
           <ChipSelect
             allLabel={all}
@@ -300,6 +307,7 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
             onChange={(rotations) => patch({ rotations })}
           />
         </FilterGroup>
+        ) : null}
         <FilterGroup title={t('filterScoreRange')} active={filters.scoreSituations.length > 0}>
           <ChipSelect
             allLabel={all}

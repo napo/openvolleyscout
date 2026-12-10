@@ -226,6 +226,43 @@ export function availableCombinationCodes(entries: readonly VideoChainEntry[]): 
   return sortAttackCodes(entries.flatMap((item) => (item.entry.skill === 'attack' && item.combinationCode ? [item.combinationCode] : [])));
 }
 
+/** Which attribute filters have anything to choose from in the entries (a dvw without directions has no zones). */
+export interface VideoFilterAvailability {
+  serveTypes: boolean;
+  serveStartZones: boolean;
+  serveTargetZones: boolean;
+  receiveTargetZones: boolean;
+  attackSituations: boolean;
+  attackZones: boolean;
+  blockers: boolean;
+  attackBallTypes: boolean;
+  rotations: boolean;
+}
+
+export function availableVideoFilters(entries: readonly VideoChainEntry[]): VideoFilterAvailability {
+  const found: VideoFilterAvailability = {
+    serveTypes: false, serveStartZones: false, serveTargetZones: false, receiveTargetZones: false,
+    attackSituations: false, attackZones: false, blockers: false, attackBallTypes: false, rotations: false,
+  };
+  for (const item of entries) {
+    const { entry } = item;
+    if (entry.setterPosition) found.rotations = true;
+    if (entry.skill === 'serve') {
+      if (entry.serveType) found.serveTypes = true;
+      if (entry.serveStartZone) found.serveStartZones = true;
+      if (entry.serveTargetZone) found.serveTargetZones = true;
+    }
+    if (entry.skill === 'receive' && entry.serveTargetZone) found.receiveTargetZones = true;
+    if (item.attack) {
+      if (item.attack.situations.length > 0) found.attackSituations = true;
+      if (item.attack.zone) found.attackZones = true;
+      if (item.attack.blockers !== null) found.blockers = true;
+      if (item.attack.ballType) found.attackBallTypes = true;
+    }
+  }
+  return found;
+}
+
 function includesOrEmpty<T>(selected: readonly T[] | undefined, value: T | null | undefined): boolean {
   if (!selected || selected.length === 0) return true;
   return value !== null && value !== undefined && selected.includes(value);
