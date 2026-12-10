@@ -3237,7 +3237,14 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           home={refertoPlan.home}
           away={refertoPlan.away}
           servingTeam={refertoPlan.servingTeam}
-          onStart={() => handleSetStarted({ homeStartingLineup: refertoPlan.home, awayStartingLineup: refertoPlan.away, servingTeam: refertoPlan.servingTeam })}
+          onStart={() => {
+            // The Tags pad records the team(s) scouted by player: the one left as a name has no athletes to show.
+            const homeScouted = !isUnscoutedTeam(homeTeam);
+            const awayScouted = !isUnscoutedTeam(awayTeam);
+            if (homeScouted !== awayScouted) setTagRecordTeams(homeScouted ? 'home' : 'away');
+            else setTagRecordTeams('both');
+            handleSetStarted({ homeStartingLineup: refertoPlan.home, awayStartingLineup: refertoPlan.away, servingTeam: refertoPlan.servingTeam });
+          }}
           onBack={() => navigate('/match', { state: { refertoEdit: true } })}
         />
       )}
