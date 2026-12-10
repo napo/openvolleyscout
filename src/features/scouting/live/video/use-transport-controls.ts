@@ -24,7 +24,10 @@ export function useTransportControls(
   const handleSkip = (seconds: number) => {
     const player = playerRef.current;
     if (!player) return;
-    const current = clockRef.current.getCurrentTime() ?? 0;
+    // The player's own position (the polled clock lags up to 250 ms, so quick presses did not add up);
+    // when neither is known, do nothing rather than jump to 0.
+    const current = player.getCurrentTime() ?? clockRef.current.getCurrentTime();
+    if (current === null || current === undefined) return;
     player.seekTo(getSkipTarget(current, seconds, player.getDuration?.() ?? null), isPlaying);
   };
 
