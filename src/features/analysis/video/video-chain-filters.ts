@@ -52,6 +52,12 @@ export type VideoTeamScope = 'all' | TeamSide | 'focus' | 'opponent';
 
 export interface VideoSkillAttributes {
   playerIds?: string[];
+  /** Athletes who must be on court when the action happens (any of them), whether or not they touched the ball. */
+  presentPlayerIds?: string[];
+  /** Whose court the present athletes are looked for on: the team of the action (default) or the opponent. */
+  presentTeam?: 'same' | 'opposite';
+  /** Only count the present athletes in the front row (P2, P3, P4: at the net). */
+  presentFrontRow?: boolean;
   evaluations?: SkillEvaluation[];
   /** Serve: serve type groups. */
   serveTypes?: SetterDistributionServeType[];
@@ -273,6 +279,13 @@ export function matchesSkillAttributes(item: VideoChainEntry, attributes: VideoS
   if (!attributes) return true;
   const { entry } = item;
   if (!includesOrEmpty(attributes.playerIds, entry.playerId)) return false;
+  if (attributes.presentPlayerIds?.length) {
+    const side = attributes.presentTeam === 'opposite' ? (entry.teamSide === 'home' ? 'away' : 'home') : entry.teamSide;
+    const order = (side === 'home' ? entry.homeOnCourt : entry.awayOnCourt) ?? [];
+    // The acting athlete is on court too (a libero in a dvw is never in the recorded lineup).
+    const onCourt = attributes.presentFrontRow ? order.slice(1, 4) : [...order, ...(side === entry.teamSide && entry.playerId ? [entry.playerId] : [])];
+    if (!attributes.presentPlayerIds.some((id) => onCourt.includes(id))) return false;
+  }
   if (!includesOrEmpty(attributes.evaluations, entry.evaluation)) return false;
   if (!includesOrEmpty(attributes.serveTypes, entry.serveType)) return false;
   if (!includesOrEmpty(attributes.serveStartZones, entry.serveStartZone)) return false;
@@ -414,13 +427,20 @@ export function pruneVideoChainPlayers(
   let changed = false;
   const attributes: VideoChainFilters['attributes'] = {};
   for (const [key, value] of Object.entries(filters.attributes) as Array<[SkillType | 'any', VideoSkillAttributes | undefined]>) {
-    if (!value?.playerIds?.length) {
+    if (!value?.playerIds?.length && !value?.presentPlayerIds?.length) {
       attributes[key] = value;
       continue;
     }
+    if (value && !value.playerIds?.length) {
+      const allPlayers = playerIdsFor('all');
+      const presentPlayerIds = (value.presentPlayerIds ?? []).filter((id) => allPlayers.has(id));
+      if (presentPlayerIds.length !== value.presentPlayerIds?.length) changed = true;
+      attributes[key] = { ...value, presentPlayerIds };
+      continue;
+    }
     const allowed = playerIdsFor(key === 'any' || key === target ? filters.team : 'all');
-    const playerIds = value.playerIds.filter((id) => allowed.has(id));
-    if (playerIds.length !== value.playerIds.length) changed = true;
+    const playerIds = (value.playerIds ?? []).filter((id) => allowed.has(id));
+    if (playerIds.length !== (value.playerIds ?? []).length) changed = true;
     attributes[key] = { ...value, playerIds };
   }
   return changed ? { ...filters, attributes } : filters;

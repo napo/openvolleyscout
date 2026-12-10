@@ -260,4 +260,21 @@ describe('choosing the skill shown in the chain', () => {
     expect(items.filter((item) => item.entry.skill === 'set').every((item) => item.attack === undefined)).toBe(true);
   });
 
+  it('filters by an athlete being on court, even without touching the ball', () => {
+    const setterId = entries.find((entry) => entry.skill === 'set' && entry.playerId)!.playerId!;
+    const kept = filter({ chain: ['attack'], attributes: { attack: { presentPlayerIds: [setterId] } } });
+    const attacks = filter({ chain: ['attack'] });
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.length).toBeLessThan(attacks.length);
+    // Every kept attack has the athlete in its team's court order (or is theirs).
+    expect(kept.every((entry) => (entry.teamSide === 'home' ? entry.homeOnCourt : entry.awayOnCourt)?.includes(setterId) || entry.playerId === setterId)).toBe(true);
+    // Looked for on the opposing court (a blocker present while the other team attacks): different actions.
+    const against = filter({ chain: ['attack'], attributes: { attack: { presentPlayerIds: [setterId], presentTeam: 'opposite' } } });
+    expect(against.every((entry) => (entry.teamSide === 'home' ? entry.awayOnCourt : entry.homeOnCourt)?.includes(setterId))).toBe(true);
+    expect(against.length).toBeGreaterThan(0);
+    // Front row only is never wider than on court.
+    const front = filter({ chain: ['attack'], attributes: { attack: { presentPlayerIds: [setterId], presentFrontRow: true } } });
+    expect(front.length).toBeLessThanOrEqual(kept.length);
+  });
+
 });

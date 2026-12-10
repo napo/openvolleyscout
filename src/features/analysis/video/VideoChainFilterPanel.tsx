@@ -124,6 +124,7 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
     const skill = key === 'any' ? null : key;
     // Players of the actions shown follow the team filter; a previous link may be either team.
     const players = playerOptions(key === 'any' || key === target ? filters.team : 'all');
+    const presentOptions = playerOptions('all');
     const active = Object.values(attributes).some((value) => Array.isArray(value) && value.length > 0);
     return (
       <FilterGroup key={key} title={key === 'any' ? t('videoChainAnySkill') : t(SKILL_LABELS[key] ?? 'videoChainAnySkill')} active={active} wide>
@@ -218,6 +219,36 @@ export function VideoChainFilterPanel({ filters, onChange, teamOptions, playerOp
             selected={attributes.playerIds ?? []}
             onChange={(playerIds) => patchAttributes(key, { playerIds })}
           />
+        ) : null}
+        {presentOptions.length > 0 ? (
+          <>
+            <VideoPlayerPicker
+              label={t('videoFilterPresent')}
+              options={presentOptions}
+              selected={attributes.presentPlayerIds ?? []}
+              onChange={(presentPlayerIds) => patchAttributes(key, { presentPlayerIds })}
+            />
+            {(attributes.presentPlayerIds?.length ?? 0) > 0 ? (
+              <>
+                <ChipSelect
+                  single
+                  label={t('videoFilterPresentOn')}
+                  allLabel={t('videoPresentSameTeam')}
+                  options={[{ value: 'opposite', label: t('videoPresentOppTeam') }]}
+                  selected={attributes.presentTeam === 'opposite' ? ['opposite'] : []}
+                  onChange={(next) => patchAttributes(key, { presentTeam: next[0] === 'opposite' ? 'opposite' : 'same' })}
+                />
+                <label className="filter-chips__check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(attributes.presentFrontRow)}
+                    onChange={(event) => patchAttributes(key, { presentFrontRow: event.target.checked })}
+                  />
+                  <span>{t('videoPresentFrontRow')}</span>
+                </label>
+              </>
+            ) : null}
+          </>
         ) : null}
         <EvaluationChips
           skill={skill}

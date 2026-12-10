@@ -53,6 +53,9 @@ export interface VideoEventEntry {
   serveType?: SetterDistributionServeType;
   /** DataVolley zone (1-9) the rally's serve went to: where it was received. */
   serveTargetZone?: string;
+  /** Players on court (P1..P6) of each team when the touch happened. */
+  homeOnCourt?: string[];
+  awayOnCourt?: string[];
   /** The player who received the rally's serve. */
   receiverPlayerId?: string;
   eventClockSeconds: number | null;
@@ -494,6 +497,8 @@ export function buildVideoEventIndex(
           homeSetterPosition,
           awaySetterPosition,
           setterPosition: touch.teamSide === 'home' ? homeSetterPosition : awaySetterPosition,
+          homeOnCourt: rotations.home.order.length > 0 ? [...rotations.home.order] : undefined,
+          awayOnCourt: rotations.away.order.length > 0 ? [...rotations.away.order] : undefined,
           eventClockSeconds: getTouchEventClockSeconds(touch, clockDomain),
           touch,
         };
