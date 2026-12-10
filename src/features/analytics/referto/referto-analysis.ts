@@ -35,9 +35,14 @@ export function refertoOwnSide(project: MatchProject): TeamSide | null {
   const referto = project.referto?.data as RefertoMatch | undefined;
   if (!referto) return null;
   const ownNumbers = jerseys(referto.roster);
+  const otherNumbers = jerseys(referto.opponentRoster ?? []);
+  // How much a side looks like the own team rather than the other one. A team entered by name only
+  // (empty roster, a team not scouted by player) scores 0, so it never looks like the team whose
+  // numbers happen to appear in the other roster.
   const overlap = (side: TeamSide): number => {
     const roster = project[side === 'home' ? 'homeSelection' : 'awaySelection'].roster;
-    return roster.filter((player) => ownNumbers.has(player.jerseyNumber)).length;
+    return roster.filter((player) => ownNumbers.has(player.jerseyNumber)).length
+      - roster.filter((player) => otherNumbers.has(player.jerseyNumber)).length;
   };
   const home = overlap('home');
   const away = overlap('away');
