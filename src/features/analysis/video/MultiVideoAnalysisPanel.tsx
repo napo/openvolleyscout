@@ -47,7 +47,7 @@ import {
   type VideoEventSortKey,
 } from './video-filters';
 import { VideoFilterPresets } from './VideoFilterPresets';
-import { AnalysisTransportBar } from './AnalysisTransportBar';
+import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
 import { FineTuningBar } from './FineTuningBar';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { cycleSyncPointScope, formatVideoSeconds, isAnchorSyncPoint } from './video-sync';
@@ -417,7 +417,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     },
   });
   const { fileObjectUrl, isPlayable, isPlayableRef, showMissingResource } = video;
-  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current));
+  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef));
 
   // Another match on screen: a calibration under way belonged to the previous one.
   useEffect(() => {

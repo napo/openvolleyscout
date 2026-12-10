@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useCallback, useEffect, useState } from 'react';
 import type { RefObject } from 'react';
+import type { VideoControlKeys } from '@src/features/scouting/live/video/use-video-playback-shortcut';
 import { VideoTransportBar, stepPlaybackRate } from '@src/features/scouting/live/video/VideoTransportBar';
 import { getSkipTarget } from '@src/features/scouting/live/video/use-transport-controls';
 import type { VideoPlayerHandle } from './VideoPlayerView';
@@ -72,4 +73,22 @@ export function AnalysisTransportBar({ player, onPreviousAction, onNextAction, i
   );
 }
 
-export { stepPlaybackRate };
+/**
+ * Arrow keys over the analysis player, as in the scouting video: Left / Right jump 5 s (back /
+ * forward), Up / Down change the speed. Shift + arrows step frames here (fine tuning), so they stay free.
+ */
+export function playerControlKeys(player: RefObject<VideoPlayerHandle | null>): VideoControlKeys {
+  return {
+    ignoreShiftSideArrows: true,
+    skip: (seconds) => {
+      const handle = player.current;
+      const current = handle?.getCurrentTime();
+      if (!handle || current === null || current === undefined) return;
+      handle.seekTo(getSkipTarget(current, seconds, handle.getDuration?.() ?? null), !handle.isPaused());
+    },
+    stepRate: (direction) => {
+      const handle = player.current;
+      if (handle) handle.setPlaybackRate(stepPlaybackRate(handle.getPlaybackRate?.() ?? 1, direction));
+    },
+  };
+}

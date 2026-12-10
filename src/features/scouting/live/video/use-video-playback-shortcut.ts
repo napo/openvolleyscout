@@ -55,6 +55,8 @@ export interface VideoControlKeys {
   skip: (seconds: number) => void;
   /** Moves to the next faster (+1) or slower (-1) speed. */
   stepRate: (direction: 1 | -1) => void;
+  /** Leave Shift + Left / Right to another feature (frame stepping in the video analysis). */
+  ignoreShiftSideArrows?: boolean;
 }
 
 /**
@@ -72,6 +74,7 @@ export function handleVideoControlKeys(event: KeyboardEvent, controls: VideoCont
     if (!event.repeat) controls.stepRate(event.key === 'ArrowUp' ? 1 : -1);
     return;
   }
+  if (event.shiftKey && controls.ignoreShiftSideArrows) return;
   event.preventDefault();
   event.stopPropagation();
   const seconds = event.shiftKey ? 10 : 5;

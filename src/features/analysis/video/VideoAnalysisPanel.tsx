@@ -5,7 +5,7 @@ import { createPlayerRoleLookup } from '@src/features/scouting/model/player-role
 import { SkillOffsetsControl } from './SkillOffsetsControl';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
-import { AnalysisTransportBar } from './AnalysisTransportBar';
+import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
 import { FineTuningBar } from './FineTuningBar';
 import { SyncPointsTable } from './SyncPointsTable';
 import { addRapidSyncPoint, buildRapidSyncQueue, compensateRapidSyncVideoSeconds, getRallyScopeEndClock, getRapidSyncStartIndex } from './rapid-sync';
@@ -206,7 +206,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     onSyncKept: () => startAligning(),
   });
   const { source, fileObjectUrl, isPlayable, videoError, youtubeErrorCode, cloudCopy, showMissingResource } = video;
-  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current));
+  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef));
 
   useEffect(() => {
     if (!isPlayable || initialSeekSeconds === null || initialSeekSeconds === undefined) return;
@@ -466,6 +466,14 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   // The video bar's previous / next action: the neighbour of the selected action in the filtered list.
   const [soundOff, setSoundOff] = useState(false);
   const stepEntry = (direction: -1 | 1) => {
+    // While synchronizing with the detected actions, the bar jumps from one detected action to the next.
+    if ((isRapidSync || isCalibrating || isAligning) && sceneCandidates.times.length > 0) {
+      const now = playerRef.current?.getCurrentTime() ?? 0;
+      const times = [...sceneCandidates.times].sort((left, right) => left - right);
+      const target = direction === 1 ? times.find((time) => time > now + 0.5) : [...times].reverse().find((time) => time < now - 0.5);
+      if (target !== undefined) playerRef.current?.seekTo(Math.max(0, target - 1), !(playerRef.current?.isPaused() ?? true));
+      return;
+    }
     const list = filteredEntriesRef.current.filter((entry) => (entryTimesRef.current.get(entry.touchId)?.seconds ?? getEntryVideoSeconds(entry)) != null);
     if (list.length === 0) return;
     const at = selectedTouchId ? list.findIndex((entry) => entry.touchId === selectedTouchId) : -1;
@@ -1243,6 +1251,9 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                 onToggleMute={() => setSoundOff((current) => !current)}
               />
             ) : null}
+            {/* Synchronizing: the controls sit right under the player bar, as the scout works on both. */}
+            {renderCalibrationActive()}
+            {isRapidSync ? renderRapidSync() : null}
             {videoError && (source.kind === 'url' || source.kind === 'youtube') ? (
               <RemoteVideoErrorHelp source={source} youtubeErrorCode={youtubeErrorCode} />
             ) : null}
@@ -1261,8 +1272,6 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               </label>
             </section>
             {renderFineTuning()}
-            {renderCalibrationActive()}
-            {isRapidSync ? renderRapidSync() : null}
             <div className="video-analysis__source-bar">
               <span
                 className="video-analysis__source-label"
