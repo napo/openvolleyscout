@@ -45,6 +45,8 @@ function TypedInput({ value, format, parse, placeholder, onChange }: {
   );
 }
 
+const LIBERO_SUFFIX = /\s*-\s*L[12]?\s*$/i;
+
 type Scout = 'both' | 'own' | 'other';
 
 /**
@@ -222,7 +224,8 @@ export function RefertoMatchWizard({
                     <p className="setup-referto-wizard__phase">{t(setRallies(data.sets[setIndex]).servesFirst === column.team ? 'serve' : 'receive')}</p>
                     <HalfCourt
                       lineup={column.team === 'own' ? data.sets[setIndex].lineup : data.sets[setIndex].opponentLineup}
-                      setters={new Set(column.roster.filter((entry) => (entry as { isSetter?: boolean }).isSetter).map((entry) => Number(entry.number)))}
+                      setters={new Map(column.roster.filter((entry) => (entry as { isSetter?: boolean }).isSetter).map((entry) => [Number(entry.number), entry.name.replace(LIBERO_SUFFIX, '')]))}
+                      liberos={new Map(column.roster.filter((entry) => LIBERO_SUFFIX.test(entry.name)).map((entry) => [Number(entry.number), entry.name.replace(LIBERO_SUFFIX, '')]))}
                       label={`${column.name} - ${t('refertoWizardStartingLineup')}`}
                     />
                     <figcaption>

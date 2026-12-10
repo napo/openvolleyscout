@@ -3103,7 +3103,6 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       : null),
     [activeProject, currentSetNumber, homeTeam, awayTeam, teamRoleSequences, stageSummary.latestCompletedSet, nextSetPrefillConfig],
   );
-  const [refertoManualSet, setRefertoManualSet] = useState<number | null>(null);
 
   // From the scoresheet wizard: the rules take their defaults, no configuration step.
   const refertoStartRef = useRef<boolean>(Boolean((location.state as { refertoStart?: boolean } | null)?.refertoStart));
@@ -3228,7 +3227,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
         />
       )}
 
-      {activeStage === 'set_setup' && refertoPlan && !isCorrectingSetStart && refertoManualSet !== currentSetNumber && !liveMatch?.isSetStarted && (
+      {activeStage === 'set_setup' && refertoPlan && !isCorrectingSetStart && !liveMatch?.isSetStarted && (
         <RefertoSetStartPanel
           setNumber={currentSetNumber}
           homeTeam={homeTeam}
@@ -3237,10 +3236,10 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           away={refertoPlan.away}
           servingTeam={refertoPlan.servingTeam}
           onStart={() => handleSetStarted({ homeStartingLineup: refertoPlan.home, awayStartingLineup: refertoPlan.away, servingTeam: refertoPlan.servingTeam })}
-          onManual={() => setRefertoManualSet(currentSetNumber)}
+          onBack={() => navigate('/match')}
         />
       )}
-      {activeStage === 'set_setup' && !(refertoPlan && !isCorrectingSetStart && refertoManualSet !== currentSetNumber && !liveMatch?.isSetStarted) && (
+      {activeStage === 'set_setup' && !(refertoPlan && !isCorrectingSetStart && !liveMatch?.isSetStarted) && (
         <SetSetupStage
           matchSummary={matchSummaryParts.join(' | ')}
           setNumber={currentSetNumber}

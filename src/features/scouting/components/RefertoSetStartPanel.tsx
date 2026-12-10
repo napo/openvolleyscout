@@ -13,14 +13,17 @@ function LineupColumn({ team, lineup, serving }: { team: Team; lineup: StartingL
     const slot = lineup.slots.find((entry) => entry.courtPosition === position);
     return team.players.find((player) => player.id === slot?.playerId)?.jerseyNumber ?? '';
   });
-  const setter = team.players.find((player) => player.id === lineup.setterPlayerId)?.jerseyNumber;
+  const setterPlayer = team.players.find((player) => player.id === lineup.setterPlayerId);
+  const nameOf = (player: { firstName?: string; lastName?: string }) => `${player.lastName ?? ''} ${player.firstName ?? ''}`.trim();
+  const setters = new Map<number, string>(setterPlayer ? [[setterPlayer.jerseyNumber, nameOf(setterPlayer)]] : []);
+  const liberos = new Map<number, string>(team.players.filter((player) => player.isLibero).map((player) => [player.jerseyNumber, nameOf(player)]));
   return (
     <section aria-label={team.name} className="referto-set-start__team">
       <h2>{team.name}</h2>
       {isUnscoutedTeam(team) ? <p className="form-hint">{t('refertoWizardNotScouted')}</p> : (
         <figure className="setup-referto-wizard__lineup">
           <p className="setup-referto-wizard__phase">{t(serving ? 'serve' : 'receive')}</p>
-          <HalfCourt lineup={jerseys} setters={new Set(setter === undefined ? [] : [setter])} label={`${team.name} - ${t(serving ? 'serve' : 'receive')}`} />
+          <HalfCourt lineup={jerseys} setters={setters} liberos={liberos} label={`${team.name} - ${t(serving ? 'serve' : 'receive')}`} />
         </figure>
       )}
     </section>
@@ -28,7 +31,7 @@ function LineupColumn({ team, lineup, serving }: { team: Team; lineup: StartingL
 }
 
 /** The set starts from the scoresheet: both starting lineups and the first serve are shown, the scout starts. */
-export function RefertoSetStartPanel({ setNumber, homeTeam, awayTeam, home, away, servingTeam, onStart, onManual }: {
+export function RefertoSetStartPanel({ setNumber, homeTeam, awayTeam, home, away, servingTeam, onStart, onBack }: {
   setNumber: number;
   homeTeam: Team;
   awayTeam: Team;
@@ -36,7 +39,7 @@ export function RefertoSetStartPanel({ setNumber, homeTeam, awayTeam, home, away
   away: StartingLineup;
   servingTeam: 'home' | 'away';
   onStart: () => void;
-  onManual: () => void;
+  onBack: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -48,7 +51,7 @@ export function RefertoSetStartPanel({ setNumber, homeTeam, awayTeam, home, away
         <LineupColumn team={awayTeam} lineup={away} serving={servingTeam === 'away'} />
       </div>
       <button type="button" className="btn-primary" onClick={onStart}>{t('refertoSetStartButton')}</button>
-      <button type="button" className="btn-secondary" onClick={onManual}>{t('refertoSetStartManual')}</button>
+      <button type="button" className="btn-secondary" onClick={onBack}>{t('back')}</button>
     </section>
   );
 }

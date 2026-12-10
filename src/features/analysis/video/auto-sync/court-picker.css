@@ -57,12 +57,18 @@
 }
 
 .court-picker__area {
-  fill: rgba(34, 197, 94, 0.18);
+  /* No fill by default, so the lines of the court stay visible; the outline is dashed. */
+  fill: transparent;
+  stroke-dasharray: 9 6;
   stroke: #22c55e;
   /* The lines keep their width in screen pixels (non-scaling), so the width is in pixels too. */
   stroke-width: 2.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+
+.court-picker__area.is-filled {
+  fill: rgba(34, 197, 94, 0.18);
 }
 
 .court-picker__moment {

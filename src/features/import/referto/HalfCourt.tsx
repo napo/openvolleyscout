@@ -5,10 +5,14 @@ import { useTranslation } from "@src/i18n";
 export function HalfCourt({
   lineup,
   setters,
+  liberos,
   label,
 }: {
   lineup: ReadonlyArray<number | string>;
-  setters: ReadonlySet<number>;
+  /** Jersey number to name of the setters marked on the scoresheet (green ring, listed in the legend). */
+  setters: ReadonlyMap<number, string>;
+  /** Jersey number to name of the liberos: shown outside the court, listed in the legend. */
+  liberos: ReadonlyMap<number, string>;
   label: string;
 }) {
   // Positions I-VI on a court whose net is at the top: front row IV III II, back row V VI I.
@@ -25,10 +29,11 @@ export function HalfCourt({
     <>
       <svg
         className="setup-referto-wizard__court"
-        viewBox="0 0 180 150"
+        viewBox="0 0 180 190"
         role="img"
         aria-label={label}
       >
+        <rect x="0" y="0" width="180" height="190" className="setup-referto-wizard__court-surround" />
         <rect
           x="2"
           y="2"
@@ -50,6 +55,12 @@ export function HalfCourt({
           y2="50"
           className="setup-referto-wizard__court-line"
         />
+        {[...liberos.keys()].slice(0, 2).map((number, index) => (
+          <g key={`libero-${number}`}>
+            <circle cx={30 + index * 40} cy={170} r="14" className="setup-referto-wizard__libero" />
+            <text x={30 + index * 40} y={175} textAnchor="middle" className="setup-referto-wizard__libero-number">{number}</text>
+          </g>
+        ))}
         {spots.map(([x, y], index) => (
           <g key={index}>
             {setters.has(Number(lineup[index])) ? (
@@ -77,10 +88,21 @@ export function HalfCourt({
           </g>
         ))}
       </svg>
-      {setters.size > 0 ? (
-        <small className="setup-referto-wizard__court-note">
-          {t("refertoCourtSetter", { numbers: [...setters].join(", ") })}
-        </small>
+      {setters.size > 0 || liberos.size > 0 ? (
+        <ul className="setup-referto-wizard__court-legend">
+          {[...setters].map(([number, name]) => (
+            <li key={`setter-${number}`}>
+              <span className="setup-referto-wizard__swatch setup-referto-wizard__swatch--setter" aria-hidden="true" />
+              {t("refertoWizardSetter")}: {number} {name}
+            </li>
+          ))}
+          {[...liberos].map(([number, name]) => (
+            <li key={`libero-${number}`}>
+              <span className="setup-referto-wizard__swatch setup-referto-wizard__swatch--libero" aria-hidden="true" />
+              {t("refertoCourtLibero")}: {number} {name}
+            </li>
+          ))}
+        </ul>
       ) : null}
     </>
   );

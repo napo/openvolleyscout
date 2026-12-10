@@ -198,20 +198,64 @@
   max-width: 15rem;
 }
 
+/* The colours of the OVS scouting court: dark surround, blue floor, white lines. */
+.setup-referto-wizard__court-surround {
+  fill: #0f172a;
+}
+
 .setup-referto-wizard__court-floor {
-  fill: var(--color-surface-muted, #fdf0dc);
-  stroke: var(--color-border, #94a3b8);
+  fill: #2563eb;
+  stroke: rgba(255, 255, 255, 0.9);
   stroke-width: 2;
 }
 
 .setup-referto-wizard__court-net {
-  stroke: var(--color-text-primary, #0f172a);
+  stroke: #fff;
   stroke-width: 4;
 }
 
 .setup-referto-wizard__court-line {
-  stroke: var(--color-border, #94a3b8);
+  stroke: rgba(255, 255, 255, 0.9);
   stroke-width: 1.5;
+}
+
+.setup-referto-wizard__libero {
+  fill: #f59e0b;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.setup-referto-wizard__libero-number {
+  fill: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.setup-referto-wizard__court-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.setup-referto-wizard__swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.1rem;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.setup-referto-wizard__swatch--setter {
+  border: 3px solid #16a34a;
+}
+
+.setup-referto-wizard__swatch--libero {
+  background: #f59e0b;
 }
 
 .setup-referto-wizard__dot {

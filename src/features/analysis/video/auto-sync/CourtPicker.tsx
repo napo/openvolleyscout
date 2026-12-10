@@ -92,6 +92,7 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
   const [zoom, setZoom] = useState(1);
   const [shift, setShift] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [netAcross, setNetAcross] = useState(true);
+  const [fillArea, setFillArea] = useState(false);
   const net = netLine(corners as unknown as CourtCorners, netAcross);
 
   // The picture is enlarged around its middle, or around the pointer (the wheel), so what is looked at stays under it.
@@ -330,7 +331,7 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
                     />
                   ) : null}
                   <svg viewBox={`${-COURT_MARGIN} ${-COURT_MARGIN} ${SPAN} ${SPAN}`} preserveAspectRatio="none">
-                    <polygon points={corners.map(([x, y]) => `${x},${y}`).join(' ')} className="court-picker__area" />
+                    <polygon points={corners.map(([x, y]) => `${x},${y}`).join(' ')} className={`court-picker__area${fillArea ? ' is-filled' : ''}`} />
                     {net ? <line x1={net[0][0]} y1={net[0][1]} x2={net[1][0]} y2={net[1][1]} className="court-picker__net" /> : null}
                   </svg>
                   {corners.map(([x, y], index) => (
@@ -432,6 +433,7 @@ export function CourtPicker({ initial, grabFrame, videoUrl = null, onSave, onClo
           <button type="button" className="btn-secondary" onClick={() => { touched.current = false; setCorners([...(recognised ?? initial ?? DEFAULT_COURT)]); }}>{t('courtReset')}</button>
           {initial && !confirm ? <button type="button" className="btn-secondary" onClick={() => { onSave(null); onClose(); }}>{t('courtRemove')}</button> : null}
           <button type="button" className="btn-secondary" onClick={onClose}>{t('cancel')}</button>
+          <label><input type="checkbox" checked={fillArea} onChange={(event) => setFillArea(event.target.checked)} /> {t('courtFillArea')}</label>
         </div>
       </div>
     </Modal>
