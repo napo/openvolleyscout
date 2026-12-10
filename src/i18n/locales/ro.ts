@@ -1854,6 +1854,7 @@ export const ro = {
   codeListInsertLaterSubstitutionConflict: "Mai târziu în set, schimbarea {{code}} scoate un jucător care nu mai este pe teren: este păstrată, dar nu schimbă formația.",
   codeListInsertLaterTouchesOffCourt: "{{n}} acțiuni ulterioare sunt înregistrate pentru nr. {{jersey}}, care nu mai este pe teren după această schimbare. Rămân neschimbate.",
   codeListDeleteConfirm: "Ștergi codul {{code}}?",
+  codeListDeletePointOnlyLast: "Se poate șterge doar ultimul punct al meciului.",
   videoCalibrationNoVideo: 'Videoclipul nu este încă încărcat. Conectează mai întâi fișierul video, apoi confirmă.',
   videoCalibrationInstructions: 'Redă videoclipul și pune-l pe pauză exact în momentul acțiunii {{code}}, apoi confirmă.',
   videoCalibrationNeeded: 'Sincronizează videoclipul la primul serviciu pentru a activa reluarea acțiunilor.',

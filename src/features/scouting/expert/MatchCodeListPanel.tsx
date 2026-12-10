@@ -9,6 +9,8 @@ import { buildDataVolleyTouchCode } from '../model/datavolley-code';
 import { parseDataVolleyInput, parseSingleCode } from './code-parser';
 import {
   checkInsertedCodeRallyFit,
+  deleteBreakEventFromEventLog,
+  deletePointFromEventLog,
   deleteTouchFromEventLog,
   insertAutomaticCodeInEventLog,
   insertCodeInEventLog,
@@ -25,6 +27,8 @@ type DvwRow = {
   id: string;
   code: string;
   kind: 'touch' | 'auto' | 'note';
+  /** What an automatic row is, to know what can be deleted or edited. */
+  autoKind?: 'point' | 'substitution' | 'timeout';
   touchId?: string;
   note?: PointNote;
   eventIndex?: number;
@@ -159,7 +163,7 @@ function buildLiveDvwRows(
       const marker = event.teamSide === 'home' ? '*' : 'a';
       const code = `${marker}p${padTwo(homeScore)}:${padTwo(awayScore)}`;
       lastPointRowIndex = rows.length;
-      rows.push({ id: nextId(eventIndex), code, kind: 'auto', eventIndex, isRallyEnd: false, setNumber: event.setNumber, rallyNumber: event.rallyNumber });
+      rows.push({ id: nextId(eventIndex), code, kind: 'auto', autoKind: 'point', eventIndex, isRallyEnd: false, setNumber: event.setNumber, rallyNumber: event.rallyNumber });
       return;
     }
 
@@ -191,6 +195,8 @@ function buildLiveDvwRows(
           id: nextId(eventIndex),
           code: `${marker}c${padTwo(outJersey)}:${padTwo(inJersey)}`,
           kind: 'auto',
+          autoKind: 'substitution',
+          eventIndex,
           isRallyEnd: false,
           setNumber: event.setNumber,
           rallyNumber: event.rallyNumber ?? 0,
@@ -201,7 +207,7 @@ function buildLiveDvwRows(
 
     if (event.type === 'timeout_called') {
       const marker = event.teamSide === 'home' ? '*' : 'a';
-      rows.push({ id: nextId(eventIndex), code: `${marker}T`, kind: 'auto', isRallyEnd: false, setNumber: event.setNumber, rallyNumber: event.rallyNumber ?? 0 });
+      rows.push({ id: nextId(eventIndex), code: `${marker}T`, kind: 'auto', autoKind: 'timeout', eventIndex, isRallyEnd: false, setNumber: event.setNumber, rallyNumber: event.rallyNumber ?? 0 });
       return;
     }
 
@@ -287,8 +293,13 @@ export function MatchCodeListPanel({
     }
   }, [rows.length, isCollapsed, editingRowId, insertState, selectedRowId]);
 
+  const canDelete = (row: DvwRow) => row.eventIndex !== undefined
+    && (row.kind === 'touch' || row.autoKind === 'point' || row.autoKind === 'substitution' || row.autoKind === 'timeout');
+  const canEdit = (row: DvwRow) => row.eventIndex !== undefined
+    && (row.kind === 'touch' || row.autoKind === 'substitution' || row.autoKind === 'timeout');
+
   const startEdit = (row: DvwRow) => {
-    if (row.kind !== 'touch' || !onReplaceEvents) return;
+    if (!canEdit(row) || !onReplaceEvents) return;
     setSelectedRowId(row.id);
     setEditingRowId(row.id);
     setEditValue(row.code);
@@ -305,9 +316,18 @@ export function MatchCodeListPanel({
   };
 
   const handleDeleteRow = async (row: DvwRow) => {
-    if (row.kind !== 'touch' || row.eventIndex === undefined || !onReplaceEvents) return;
+    if (!canDelete(row) || row.eventIndex === undefined || !onReplaceEvents) return;
+    const nextLog = row.kind === 'touch'
+      ? deleteTouchFromEventLog(eventLog, row.eventIndex)
+      : row.autoKind === 'point'
+        ? deletePointFromEventLog(eventLog, row.eventIndex)
+        : deleteBreakEventFromEventLog(eventLog, row.eventIndex);
+    if (!nextLog) {
+      setSelectedRowId(null);
+      window.alert(t('codeListDeletePointOnlyLast'));
+      return;
+    }
     if (!(await confirmAction(t('codeListDeleteConfirm', { code: row.code })))) return;
-    const nextLog = deleteTouchFromEventLog(eventLog, row.eventIndex);
     if (onReplaceEvents(nextLog)) {
       setSelectedRowId(null);
       cancelEdit();
@@ -315,7 +335,7 @@ export function MatchCodeListPanel({
   };
 
   const parsedInsert = useMemo(
-    () => (insertState && insertState.draft.trim() ? parseSingleCode(insertState.draft.trim()) : null),
+    () => (insertState && insertState.draft.trim() ? parseDataVolleyInput(insertState.draft.trim(), {})[0] ?? null : null),
     [insertState],
   );
 
@@ -362,42 +382,35 @@ export function MatchCodeListPanel({
       setInsertState({ ...insertState, error: t('expertModeCodePlaceholder', { defaultValue: 'Enter a DataVolley code' }) });
       return;
     }
-    const parsed = parseSingleCode(trimmed);
-    if (parsed.valid && parsed.isAutomatic) {
-      const result = insertAutomaticCodeInEventLog({
-        eventLog,
-        targetEventIndex: insertState.targetEventIndex,
-        parsed,
-        homePlayers,
-        awayPlayers,
-      });
-      if (!result.ok) {
-        setInsertState({ ...insertState, error: automaticInsertErrorText(result.error) });
-        return;
-      }
-      if (onReplaceEvents(result.eventLog)) {
-        setInsertState(null);
+    // One code, or several: compound codes (`5SQ1.3-5`, `*7S+.a3R!`) and codes separated by spaces,
+    // inserted one after the other in the order typed.
+    const codes = parseDataVolleyInput(trimmed, {});
+    const wrong = codes.find((code) => !code.valid || (!code.isAutomatic && !code.skill));
+    if (codes.length === 0 || wrong) {
+      setInsertState({ ...insertState, error: wrong?.error ?? 'Invalid DataVolley code' });
+      return;
+    }
+    let log: readonly MatchEvent[] = eventLog;
+    const firstAt = resolveCodeListInsertionContext(eventLog, insertState.targetEventIndex).insertAt;
+    let placed = 0;
+    for (const parsed of codes) {
+      const target = insertState.targetEventIndex === null ? null : (firstAt + placed < log.length ? firstAt + placed : null);
+      if (parsed.isAutomatic) {
+        const result = insertAutomaticCodeInEventLog({ eventLog: log, targetEventIndex: target, parsed, homePlayers, awayPlayers });
+        if (!result.ok) {
+          setInsertState({ ...insertState, error: codes.length > 1 ? `${parsed.rawCode}: ${automaticInsertErrorText(result.error)}` : automaticInsertErrorText(result.error) });
+          return;
+        }
+        log = result.eventLog;
       } else {
-        setInsertState({ ...insertState, error: t('codeListInsertCannotPlace') });
+        log = insertCodeInEventLog({ eventLog: log, targetEventIndex: target, parsed, homePlayers, awayPlayers });
       }
-      return;
+      placed += 1;
     }
-    if (!parsed.valid || !parsed.skill) {
-      setInsertState({
-        ...insertState,
-        error: parsed.error ?? 'Invalid DataVolley code',
-      });
-      return;
-    }
-    const nextLog = insertCodeInEventLog({
-      eventLog,
-      targetEventIndex: insertState.targetEventIndex,
-      parsed,
-      homePlayers,
-      awayPlayers,
-    });
-    if (onReplaceEvents(nextLog)) {
+    if (onReplaceEvents([...log])) {
       setInsertState(null);
+    } else {
+      setInsertState({ ...insertState, error: t('codeListInsertCannotPlace') });
     }
   };
 
@@ -413,13 +426,27 @@ export function MatchCodeListPanel({
     }
 
     const targetEvent = eventLog[row.eventIndex];
-    if (!targetEvent || targetEvent.type !== 'touch_recorded') {
+    const trimmed = editValue.trim();
+    if (!targetEvent || !trimmed) {
       cancelEdit();
       return;
     }
 
-    const trimmed = editValue.trim();
-    if (!trimmed) {
+    // A substitution or a time-out: the old one goes, the typed one takes its place.
+    if (targetEvent.type === 'substitution_made' || targetEvent.type === 'timeout_called') {
+      if (trimmed !== row.code) {
+        const typed = parseSingleCode(trimmed);
+        const without = deleteBreakEventFromEventLog(eventLog, row.eventIndex);
+        const result = typed.valid && typed.isAutomatic
+          ? insertAutomaticCodeInEventLog({ eventLog: without, targetEventIndex: row.eventIndex, parsed: typed, homePlayers, awayPlayers })
+          : null;
+        if (result?.ok) onReplaceEvents(result.eventLog);
+        else window.alert(result && !result.ok ? automaticInsertErrorText(result.error) : t('codeListInsertUnsupportedCode'));
+      }
+      cancelEdit();
+      return;
+    }
+    if (targetEvent.type !== 'touch_recorded') {
       cancelEdit();
       return;
     }
@@ -470,10 +497,10 @@ export function MatchCodeListPanel({
       return;
     }
     if (!selectedRow) return;
-    if (event.key === 'Enter' && selectedRow.kind === 'touch') {
+    if (event.key === 'Enter' && canEdit(selectedRow)) {
       event.preventDefault();
       startEdit(selectedRow);
-    } else if (event.key === 'Delete' && selectedRow.kind === 'touch') {
+    } else if (event.key === 'Delete' && canDelete(selectedRow)) {
       event.preventDefault();
       handleDeleteRow(selectedRow);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -526,24 +553,24 @@ export function MatchCodeListPanel({
               >
                 {t('codeListInsert')}
               </button>
-              {selectedRow.kind === 'touch' ? (
+              {canEdit(selectedRow) || canDelete(selectedRow) ? (
                 <>
-                  <button
+                  {canEdit(selectedRow) ? <button
                     type="button"
                     className="btn-secondary btn-small match-code-list-panel__action-btn"
                     onClick={() => startEdit(selectedRow)}
                     title="Enter"
                   >
                     {t('codeListEdit')}
-                  </button>
-                  <button
+                  </button> : null}
+                  {canDelete(selectedRow) ? <button
                     type="button"
                     className="btn-secondary btn-small match-code-list-panel__action-btn match-code-list-panel__action-btn--danger"
                     onClick={() => handleDeleteRow(selectedRow)}
                     title="Del"
                   >
                     {t('codeListDelete')}
-                  </button>
+                  </button> : null}
                 </>
               ) : null}
             </>
@@ -638,7 +665,7 @@ export function MatchCodeListPanel({
                         className="match-code-list-panel__code-btn"
                         onClick={() => {
                           if (row.eventIndex === undefined) return;
-                          if (isSelected && row.kind === 'touch') {
+                          if (isSelected && canEdit(row)) {
                             startEdit(row);
                           } else {
                             setSelectedRowId(row.id);

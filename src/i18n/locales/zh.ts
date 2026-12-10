@@ -1851,6 +1851,7 @@ export const zh = {
   codeListInsertLaterSubstitutionConflict: "本局稍后，换人 {{code}} 换下了一名已不在场上的球员：该记录保留，但不改变阵容。",
   codeListInsertLaterTouchesOffCourt: "此次换人后已不在场上的 {{jersey}} 号球员之后还有 {{n}} 个动作记录。它们保持不变。",
   codeListDeleteConfirm: "删除代码 {{code}}？",
+  codeListDeletePointOnlyLast: "只能删除比赛中的最后一分。",
   videoCalibrationNoVideo: '视频尚未加载。请先链接视频文件，然后再确认。',
   videoCalibrationInstructions: '播放视频并在动作 {{code}} 的确切时刻暂停，然后确认。',
   videoCalibrationNeeded: '请以第一个发球同步视频，以启用动作回放。',

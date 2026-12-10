@@ -1848,6 +1848,7 @@ export const tr = {
   codeListInsertLaterSubstitutionConflict: "Setin ilerleyen bölümünde {{code}} değişikliği artık sahada olmayan bir oyuncuyu çıkarıyor: korunur ama dizilişi değiştirmez.",
   codeListInsertLaterTouchesOffCourt: "Bu değişiklikten sonra sahada olmayan {{jersey}} numara için {{n}} sonraki aksiyon kayıtlı. Oldukları gibi korunur.",
   codeListDeleteConfirm: "{{code}} kodu silinsin mi?",
+  codeListDeletePointOnlyLast: "Yalnızca maçın son sayısı kaldırılabilir.",
   videoCalibrationNoVideo: 'Video henüz yüklenmedi. Önce video dosyasını bağlayın, sonra onaylayın.',
   videoCalibrationInstructions: 'Videoyu oynatın ve tam olarak {{code}} aksiyonu anında durdurun, sonra onaylayın.',
   videoCalibrationNeeded: 'Aksiyon oynatmayı etkinleştirmek için videoyu ilk serviste senkronize edin.',

@@ -1852,6 +1852,7 @@ export const de = {
   codeListInsertLaterSubstitutionConflict: "Später im Satz nimmt der Wechsel {{code}} eine Person heraus, die nicht mehr auf dem Feld ist: Er bleibt erhalten, ändert aber die Aufstellung nicht.",
   codeListInsertLaterTouchesOffCourt: "{{n}} spätere Aktionen sind für Nr. {{jersey}} erfasst, die nach diesem Wechsel nicht mehr auf dem Feld ist. Sie bleiben unverändert.",
   codeListDeleteConfirm: "Code {{code}} löschen?",
+  codeListDeletePointOnlyLast: "Nur der letzte Punkt des Spiels kann entfernt werden.",
   videoCalibrationNoVideo: 'Das Video ist noch nicht geladen. Verknüpfen Sie zuerst die Videodatei, dann bestätigen.',
   videoCalibrationInstructions: 'Spielen Sie das Video ab und pausieren Sie es genau im Moment der Aktion {{code}}, dann bestätigen.',
   videoCalibrationNeeded: 'Synchronisieren Sie das Video auf den ersten Aufschlag, um die Wiedergabe der Aktionen zu aktivieren.',

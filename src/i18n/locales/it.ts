@@ -1893,6 +1893,7 @@ export const it = {
   codeListInsertLaterSubstitutionConflict: "Più avanti nel set, la sostituzione {{code}} fa uscire chi non è più in campo: viene mantenuta, ma non cambia la formazione.",
   codeListInsertLaterTouchesOffCourt: "{{n}} azioni successive sono registrate per il n. {{jersey}}, che dopo questa sostituzione non è più in campo. Restano come sono.",
   codeListDeleteConfirm: "Eliminare il codice {{code}}?",
+  codeListDeletePointOnlyLast: "Si può togliere solo l'ultimo punto della partita.",
   videoCalibrationNoVideo: 'Il video non è ancora caricato. Prima collega il file video, poi conferma.',
   videoCalibrationInstructions: "Fai scorrere il video e mettilo in pausa nel momento esatto dell'azione {{code}}, poi conferma.",
   videoCalibrationNeeded: 'Sincronizza il video sul primo servizio per abilitare la riproduzione delle azioni.',

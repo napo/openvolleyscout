@@ -1852,6 +1852,7 @@ export const sl = {
   codeListInsertLaterSubstitutionConflict: "Kasneje v nizu menjava {{code}} odstrani igralca, ki ni več na igrišču: ostane zapisana, a ne spremeni postave.",
   codeListInsertLaterTouchesOffCourt: "{{n}} kasnejših akcij je zapisanih za št. {{jersey}}, ki po tej menjavi ni več na igrišču. Ostanejo nespremenjene.",
   codeListDeleteConfirm: "Izbrišem kodo {{code}}?",
+  codeListDeletePointOnlyLast: "Odstraniti je mogoče le zadnjo točko tekme.",
   videoCalibrationNoVideo: 'Video še ni naložen. Najprej povežite videodatoteko, nato potrdite.',
   videoCalibrationInstructions: 'Predvajajte video in ga ustavite točno v trenutku akcije {{code}}, nato potrdite.',
   videoCalibrationNeeded: 'Sinhronizirajte video na prvi servis, da omogočite predvajanje akcij.',

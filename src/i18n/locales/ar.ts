@@ -1854,6 +1854,7 @@ export const ar = {
   codeListInsertLaterSubstitutionConflict: "لاحقًا في الشوط، التبديل {{code}} يُخرج لاعبًا لم يعد في الملعب: يُحتفظ به لكنه لا يغيّر التشكيلة.",
   codeListInsertLaterTouchesOffCourt: "هناك {{n}} إجراءات لاحقة مسجلة للرقم {{jersey}} الذي لم يعد في الملعب بعد هذا التبديل. تبقى كما هي.",
   codeListDeleteConfirm: "حذف الرمز {{code}}؟",
+  codeListDeletePointOnlyLast: "يمكن حذف آخر نقطة في المباراة فقط.",
   videoCalibrationNoVideo: 'لم يُحمَّل الفيديو بعد. اربط ملف الفيديو أولًا، ثم أكّد.',
   videoCalibrationInstructions: 'شغّل الفيديو وأوقفه مؤقتًا عند اللحظة الدقيقة للإجراء {{code}}، ثم أكّد.',
   videoCalibrationNeeded: 'زامن الفيديو مع أول إرسال لتفعيل تشغيل الإجراءات.',

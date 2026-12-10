@@ -1854,6 +1854,7 @@ export const es = {
   codeListInsertLaterSubstitutionConflict: "Más adelante en el set, la sustitución {{code}} saca a un jugador que ya no está en la cancha: se mantiene, pero no cambia la formación.",
   codeListInsertLaterTouchesOffCourt: "Hay {{n}} acciones posteriores del n.º {{jersey}}, que ya no está en la cancha tras esta sustitución. Se mantienen tal cual.",
   codeListDeleteConfirm: "¿Eliminar el código {{code}}?",
+  codeListDeletePointOnlyLast: "Solo se puede quitar el último punto del partido.",
   videoCalibrationNoVideo: 'El vídeo todavía no está cargado. Primero enlaza el archivo de vídeo y luego confirma.',
   videoCalibrationInstructions: 'Avanza el vídeo y ponlo en pausa en el momento exacto de la acción {{code}}, luego confirma.',
   videoCalibrationNeeded: 'Sincroniza el vídeo con el primer saque para habilitar la reproducción de las acciones.',

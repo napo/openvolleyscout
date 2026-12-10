@@ -1850,6 +1850,7 @@ export const ja = {
   codeListInsertLaterSubstitutionConflict: "このセットの後半で、交代 {{code}} はすでにコートにいない選手を下げています。記録は残りますが、ラインナップは変わりません。",
   codeListInsertLaterTouchesOffCourt: "この交代の後コートにいない {{jersey}} 番の後続アクションが {{n}} 件あります。そのまま残ります。",
   codeListDeleteConfirm: "コード {{code}} を削除しますか？",
+  codeListDeletePointOnlyLast: "取り消せるのは試合の最後の得点だけです。",
   videoCalibrationNoVideo: "動画がまだ読み込まれていません。先に動画をつないでから確定してください。",
   videoCalibrationInstructions: "動画を再生し、プレー {{code}} の瞬間で一時停止してから確定してください。",
   videoCalibrationNeeded: "プレーを動画で見るには、最初のサーブで動画を同期してください。",

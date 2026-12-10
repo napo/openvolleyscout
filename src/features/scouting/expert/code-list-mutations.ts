@@ -221,6 +221,31 @@ export function deleteTouchFromEventLog(
   return renumberRallySequences(nextLog);
 }
 
+/** Removes a substitution or a time-out typed or recorded earlier; later events are kept (the lineup is not rechecked). */
+export function deleteBreakEventFromEventLog(
+  eventLog: readonly MatchEvent[],
+  eventIndex: number,
+): MatchEvent[] {
+  const event = eventLog[eventIndex];
+  if (!event || (event.type !== 'substitution_made' && event.type !== 'timeout_called')) return [...eventLog];
+  return [...eventLog.slice(0, eventIndex), ...eventLog.slice(eventIndex + 1)];
+}
+
+/**
+ * Takes a point back: only the latest one, when nothing but the end of its rally follows. The rally then
+ * stays open and the scout can go on (the same as pressing Undo on the point).
+ */
+export function deletePointFromEventLog(
+  eventLog: readonly MatchEvent[],
+  eventIndex: number,
+): MatchEvent[] | null {
+  const event = eventLog[eventIndex];
+  if (!event || event.type !== 'point_awarded') return null;
+  const later = eventLog.slice(eventIndex + 1);
+  if (!later.every((entry) => entry.type === 'rally_ended' || entry.type === 'rally_started')) return null;
+  return eventLog.slice(0, eventIndex);
+}
+
 export type AutomaticCodeInsertError =
   | 'unsupported_code'
   | 'invalid_code'

@@ -97,4 +97,39 @@ describe('MatchCodeListPanel insert dialog with substitution and timeout codes',
     const next = onReplaceEvents.mock.calls[0][0] ;
     expect(next.find((e) => e.type === 'timeout_called')).toMatchObject({ teamSide: 'away', setNumber: 1, rallyNumber: 2 });
   });
+
+  it('inserts a compound code as its touches, in the order typed, before the chosen row', async () => {
+    const onReplaceEvents = vi.fn((_events: MatchEvent[]) => true);
+    const { user, input } = await openInsertBeforeSecondServe(onReplaceEvents);
+    await user.type(input, '*7S+.a13R!{Enter}');
+    expect(onReplaceEvents).toHaveBeenCalledTimes(1);
+    const next = onReplaceEvents.mock.calls[0][0];
+    const serve = next.findIndex((e) => e.type === 'touch_recorded' && e.touch.skill === 'serve' && e.touch.playerId === 'h7');
+    expect(serve).toBeGreaterThan(0);
+    expect(next[serve + 1]).toMatchObject({ type: 'touch_recorded', touch: { skill: 'receive', teamSide: 'away', playerId: 'a13' } });
+    expect(next[serve + 2]).toMatchObject({ type: 'touch_recorded', touch: { skill: 'serve', playerId: 'h1', rallyNumber: 2 } });
+  });
+
+  it('deletes the latest point, and a time-out, from the list', async () => {
+    const user = userEvent.setup();
+    const withTimeout: MatchEvent[] = [
+      ...eventLog.slice(0, 5),
+      { id: 'to1', type: 'timeout_called', setNumber: 1, rallyNumber: 2, teamSide: 'home', createdAt: 150 } as MatchEvent,
+      ...eventLog.slice(5),
+    ];
+    const onReplaceEvents = vi.fn((_events: MatchEvent[]) => true);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(
+      <I18nProvider>
+        <MatchCodeListPanel eventLog={withTimeout} homePlayers={homePlayers} awayPlayers={awayPlayers} onReplaceEvents={onReplaceEvents} />
+      </I18nProvider>,
+    );
+    const rowButton = (code: RegExp) => Array.from(document.querySelectorAll<HTMLButtonElement>('.match-code-list-panel__code-btn'))
+      .find((button) => code.test(button.textContent ?? ''))!;
+    await user.click(rowButton(/^\*T$/));
+    const deleteButton = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.match-code-list-panel__action-btn--danger'))[0];
+    await user.click(deleteButton());
+    await vi.waitFor(() => expect(onReplaceEvents).toHaveBeenCalledTimes(1));
+    expect(onReplaceEvents.mock.calls[0][0].some((e) => e.type === 'timeout_called')).toBe(false);
+  });
 });

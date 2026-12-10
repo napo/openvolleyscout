@@ -1893,6 +1893,7 @@ export const en = {
   codeListInsertLaterSubstitutionConflict: "Later in the set, the substitution {{code}} takes out a player who is no longer on court: it is kept, but it does not change the lineup.",
   codeListInsertLaterTouchesOffCourt: "{{n}} later actions are recorded for #{{jersey}}, who is no longer on court after this substitution. They are kept as they are.",
   codeListDeleteConfirm: "Delete code {{code}}?",
+  codeListDeletePointOnlyLast: "Only the latest point of the match can be removed.",
   videoCalibrationNoVideo: 'The video is not loaded yet. Link the video file first, then confirm.',
   videoCalibrationInstructions: 'Play the video and pause it at the exact moment of action {{code}}, then confirm.',
   videoCalibrationNeeded: 'Synchronize the video on the first serve to enable action playback.',
