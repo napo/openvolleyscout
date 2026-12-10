@@ -3115,6 +3115,8 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
       return;
     }
     refertoStartRef.current = false;
+    // A match from the scoresheet always asks how the data is collected (with its hint), even if it was chosen before.
+    setInputLevelChosen(false);
     navigate(location.pathname, { replace: true, state: null });
   });
 
