@@ -1197,6 +1197,7 @@ export const ja = {
   undoLastTouchOnlyHint: "このラリーの最後のタッチだけを消す（Backspace）",
   manageAction: "その他の操作",
   manageActionShort: 'その他',
+  manageRotationSteps: "ローテーションの回数",
   phoneSetRally: '第{{set}}セット · ラリー {{rally}}',
   toggleCourtOrientation: "コートを回転",
   appMenu: 'メニュー',

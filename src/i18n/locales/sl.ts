@@ -1195,6 +1195,7 @@ export const sl = {
   undoLastTouchOnlyHint: 'Odstrani samo zadnji dotik s trenutnega rallyja (Backspace)',
   manageAction: 'Upravljanje dejanj',
   manageActionShort: 'Več',
+  manageRotationSteps: "Število rotacij",
   phoneSetRally: 'Niz {{set}} · Izmenjava {{rally}}',
   toggleCourtOrientation: 'Zavrti igrišče',
   appMenu: 'Meni',

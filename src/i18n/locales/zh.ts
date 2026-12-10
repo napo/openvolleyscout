@@ -1194,6 +1194,7 @@ export const zh = {
   undoLastTouchOnlyHint: '仅删除当前集会中的最后一次触摸（退格键）',
   manageAction: '管理行动',
   manageActionShort: '更多',
+  manageRotationSteps: "轮转步数",
   phoneSetRally: '第 {{set}} 局 · 回合 {{rally}}',
   toggleCourtOrientation: '旋转球场',
   appMenu: '菜单',

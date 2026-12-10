@@ -336,6 +336,9 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   const [pendingSetterReleaseTeamSide, setPendingSetterReleaseTeamSide] = useState<TeamSide | null>(null);
   const [courtStatusMessage, setCourtStatusMessage] = useState<string | null>(null);
   const [manageActionDraft, setManageActionDraft] = useState<ManageActionDraft | null>(null);
+  // Rotation correction: how many steps the team is rotated at once (1 to 5).
+  const [rotationSteps, setRotationSteps] = useState(1);
+  useEffect(() => { if (!manageActionDraft) setRotationSteps(1); }, [manageActionDraft]);
   // Re-opening the current set's setup to fix its starting lineups (0-0, no rally played).
   const [isCorrectingSetStart, setIsCorrectingSetStart] = useState(false);
   const [isAceVictimSelection, setIsAceVictimSelection] = useState(false);
@@ -2160,6 +2163,14 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
           teamSide: manageActionDraft.teamSide,
           correction: manageActionDraft.eventType,
         });
+        // Several steps of rotation are the same step recorded several times: every other part of the app
+        // (report, export, analysis, video) reads them as it reads one.
+        if (nextEventLog && (manageActionDraft.eventType === 'rotation_forward' || manageActionDraft.eventType === 'rotation_backward')) {
+          const step = nextEventLog[nextEventLog.length - 1];
+          for (let extra = 1; extra < rotationSteps; extra += 1) {
+            nextEventLog = [...nextEventLog, { ...step, id: `${step.id}-${extra}` }];
+          }
+        }
         break;
       default:
         nextEventLog = null;
@@ -2758,6 +2769,15 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
             </button>
           ))}
         </div>
+
+        {manageActionDraft.eventType === 'rotation_forward' || manageActionDraft.eventType === 'rotation_backward' ? (
+          <label className="scouting-screen__correction-field">
+            <span>{t('manageRotationSteps')}</span>
+            <select value={rotationSteps} onChange={(event) => setRotationSteps(Number(event.target.value))}>
+              {[1, 2, 3, 4, 5].map((steps) => <option key={steps} value={steps}>{steps}</option>)}
+            </select>
+          </label>
+        ) : null}
 
         {manageActionDraft.eventType === 'video_check' && manageActionDraft.videoCheckTouch ? (
           <div className="scouting-screen__correction-grid">

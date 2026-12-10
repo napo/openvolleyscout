@@ -1195,6 +1195,7 @@ export const de = {
   undoLastTouchOnlyHint: 'Nur die letzte Berührung aus der aktuellen Rallye entfernen (Rücktaste)',
   manageAction: 'Aktion verwalten',
   manageActionShort: 'Mehr',
+  manageRotationSteps: "Anzahl Rotationsschritte",
   phoneSetRally: 'Satz {{set}} · Ballwechsel {{rally}}',
   toggleCourtOrientation: 'Spielfeld drehen',
   appMenu: 'Menü',

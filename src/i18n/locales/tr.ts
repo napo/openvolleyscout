@@ -1195,6 +1195,7 @@ export const tr = {
   undoLastTouchOnlyHint: 'Mevcut rallyden yalnızca son dokunuşu kaldırın (Backspace)',
   manageAction: 'Eylemi Yönet',
   manageActionShort: 'Diğer',
+  manageRotationSteps: "Rotasyon adımı",
   phoneSetRally: 'Set {{set}} · Ralli {{rally}}',
   toggleCourtOrientation: 'Sahayı döndür',
   appMenu: 'Menü',

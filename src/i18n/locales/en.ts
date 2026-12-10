@@ -1236,6 +1236,7 @@ export const en = {
   undoLastTouchOnlyHint: 'Remove only the last touch from the current rally (Backspace)',
   manageAction: 'Manage action',
   manageActionShort: 'More',
+  manageRotationSteps: "Steps to rotate",
   phoneSetRally: 'Set {{set}} · Rally {{rally}}',
   toggleCourtOrientation: 'Rotate court',
   appMenu: 'Menu',

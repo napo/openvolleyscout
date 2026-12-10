@@ -1197,6 +1197,7 @@ export const es = {
   undoLastTouchOnlyHint: 'Elimina solo el último toque del punto actual (Retroceso)',
   manageAction: 'Gestionar acción',
   manageActionShort: 'Más',
+  manageRotationSteps: "Pasos de rotación",
   phoneSetRally: 'Set {{set}} · Jugada {{rally}}',
   toggleCourtOrientation: 'Girar cancha',
   appMenu: 'Menú',

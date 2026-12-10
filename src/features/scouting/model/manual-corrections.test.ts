@@ -154,4 +154,24 @@ describe('DataVolley export of rotations', () => {
     expect(after.split(/\r?\n/).filter((line) => /^\*c/.test(line)).length)
       .toBe(before.split(/\r?\n/).filter((line) => /^\*c/.test(line)).length);
   });
+
+  it('rotates several steps at once as the same step recorded several times, and one undo takes them all back', () => {
+    const liveMatch = liveMatchAfter(5);
+    const once = buildManualCorrectionEventLog({ liveMatch, config, teamSide: 'home', correction: 'rotation_forward' })!;
+    const step = once[once.length - 1];
+    const threeSteps = [...once, { ...step, id: `${step.id}-1` }, { ...step, id: `${step.id}-2` }];
+    const rotated = apply(threeSteps, liveMatch.activeProjectId);
+    const positionOf = (match: typeof liveMatch, playerId: string) => match.homeActiveLineup!.slots.find((slot) => slot.playerId === playerId)!.courtPosition;
+    const before = liveMatch.homeActiveLineup!.slots;
+    // Three forward steps: the player in 1 goes to 4 (1 -> 6 -> 5 -> 4).
+    const inOne = before.find((slot) => slot.courtPosition === 1)!.playerId;
+    expect(positionOf(rotated, inOne)).toBe(4);
+    // Six steps are a full turn.
+    const sixSteps = [...once, ...Array.from({ length: 5 }, (_, i) => ({ ...step, id: `${step.id}-s${i}` }))];
+    const full = apply(sixSteps, liveMatch.activeProjectId);
+    expect(positionOf(full, inOne)).toBe(1);
+    // Taking the group back by its event count restores the lineup.
+    const back = apply(threeSteps.slice(0, liveMatch.eventLog.length), liveMatch.activeProjectId);
+    expect(positionOf(back, inOne)).toBe(1);
+  });
 });

@@ -1197,6 +1197,7 @@ export const ro = {
   undoLastTouchOnlyHint: 'Elimină doar ultima atingere din faza curentă (Backspace)',
   manageAction: 'Gestionează acțiunea',
   manageActionShort: 'Mai mult',
+  manageRotationSteps: "Pași de rotație",
   phoneSetRally: 'Set {{set}} · Fază {{rally}}',
   toggleCourtOrientation: 'Rotește terenul',
   appMenu: 'Meniu',
