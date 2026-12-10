@@ -11,6 +11,7 @@ import { loadYouTubeIframeApi, type YouTubePlayerLike } from './youtube';
 import { YouTubeFramePlayer } from './YouTubeFramePlayer';
 import { toPlayableVideoUrl } from './google-drive-video';
 import { useTranslation } from '@src/i18n';
+import { useVideoZoom } from './use-video-zoom';
 import { syncPlatform } from '@src/features/sync/cloud/platform';
 import { formatBytes } from '@src/features/sync/cloud/video-sync';
 import {
@@ -447,6 +448,8 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
       },
     }), [youtubeReady, suppressPosition, isLiveStream]);
 
+    const { zoom, zoomBy, reset: resetZoom, isZoomed } = useVideoZoom(videoRef, fileUrl);
+
     if (source.kind === 'youtube') {
       return <div className="video-analysis__player-frame" ref={youtubeContainerRef} />;
     }
@@ -466,13 +469,15 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
     }
 
     return (
+      <>
       <video
         ref={videoRef}
         className="video-analysis__player-frame"
+        style={isZoomed ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`, cursor: 'grab', touchAction: 'none' } : undefined}
         src={isLiveStream ? undefined : fileUrl ?? undefined}
         autoPlay={isLiveStream}
         muted={isLiveStream || muted}
-        controls={!isLiveStream && controls}
+        controls={!isLiveStream && controls && !isZoomed}
         playsInline
         preload="metadata"
         onLoadedMetadata={() => {
@@ -521,6 +526,12 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
           onPlayableRef.current?.(false, undefined, { kind: 'media', code: code ?? 0, ...(video.error?.message ? { detail: video.error.message } : {}) });
         }}
       />
+      <div className="video-zoom-controls" role="group" aria-label={t('videoZoomLabel')}>
+        <button type="button" onClick={() => zoomBy(1.5)} title={t('videoZoomIn')} aria-label={t('videoZoomIn')}>+</button>
+        <button type="button" onClick={() => zoomBy(1 / 1.5)} disabled={!isZoomed} title={t('videoZoomOut')} aria-label={t('videoZoomOut')}>−</button>
+        {isZoomed ? <button type="button" onClick={resetZoom} title={t('videoZoomReset')} aria-label={t('videoZoomReset')}>1×</button> : null}
+      </div>
+      </>
     );
   },
 );

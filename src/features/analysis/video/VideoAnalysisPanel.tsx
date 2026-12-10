@@ -5,6 +5,7 @@ import { createPlayerRoleLookup } from '@src/features/scouting/model/player-role
 import { SkillOffsetsControl } from './SkillOffsetsControl';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
+import { AnalysisTransportBar } from './AnalysisTransportBar';
 import { FineTuningBar } from './FineTuningBar';
 import { SyncPointsTable } from './SyncPointsTable';
 import { addRapidSyncPoint, buildRapidSyncQueue, compensateRapidSyncVideoSeconds, getRallyScopeEndClock, getRapidSyncStartIndex } from './rapid-sync';
@@ -460,6 +461,16 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
       if (index >= 0) segment = buildPlaylistSegments(items.slice(index), before, after)[0] ?? null;
     }
     startSegment(segment ?? buildPlaylistSegments([{ touchId: entry.touchId, seconds }], before, after)[0], advance);
+  };
+
+  // The video bar's previous / next action: the neighbour of the selected action in the filtered list.
+  const [soundOff, setSoundOff] = useState(false);
+  const stepEntry = (direction: -1 | 1) => {
+    const list = filteredEntriesRef.current.filter((entry) => (entryTimesRef.current.get(entry.touchId)?.seconds ?? getEntryVideoSeconds(entry)) != null);
+    if (list.length === 0) return;
+    const at = selectedTouchId ? list.findIndex((entry) => entry.touchId === selectedTouchId) : -1;
+    const target = at === -1 ? (direction === 1 ? list[0] : list[list.length - 1]) : list[at + direction];
+    if (target) playEntry(target, false);
   };
 
   const playFilteredSequence = () => {
@@ -1217,10 +1228,21 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                   ref={playerRef}
                   source={source}
                   fileObjectUrl={fileObjectUrl}
+                  controls={false}
+                  muted={soundOff}
                   onPlayable={video.handlePlayable}
                 />
               )}
             </div>
+            {!showMissingResource && source.kind !== 'youtube' ? (
+              <AnalysisTransportBar
+                player={playerRef}
+                onPreviousAction={() => stepEntry(-1)}
+                onNextAction={() => stepEntry(1)}
+                isMuted={soundOff}
+                onToggleMute={() => setSoundOff((current) => !current)}
+              />
+            ) : null}
             {videoError && (source.kind === 'url' || source.kind === 'youtube') ? (
               <RemoteVideoErrorHelp source={source} youtubeErrorCode={youtubeErrorCode} />
             ) : null}

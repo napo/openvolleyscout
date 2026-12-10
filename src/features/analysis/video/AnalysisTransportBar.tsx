@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useCallback, useEffect, useState } from 'react';
+import type { RefObject } from 'react';
+import { VideoTransportBar, stepPlaybackRate } from '@src/features/scouting/live/video/VideoTransportBar';
+import { getSkipTarget } from '@src/features/scouting/live/video/use-transport-controls';
+import type { VideoPlayerHandle } from './VideoPlayerView';
+
+const POLL_MS = 250;
+
+interface AnalysisTransportBarProps {
+  player: RefObject<VideoPlayerHandle | null>;
+  /** Jumps to the previous / next action of the filtered list; absent = no button. */
+  onPreviousAction?: () => void;
+  onNextAction?: () => void;
+  isMuted?: boolean;
+  onToggleMute?: () => void;
+}
+
+/**
+ * The player bar of the live scouting video (play, jumps, speed, seek bar, previous / next
+ * action) over the analysis player. Play state and speed are read from the player itself,
+ * because the video is also started by the list, the sequence and the keyboard.
+ */
+export function AnalysisTransportBar({ player, onPreviousAction, onNextAction, isMuted, onToggleMute }: AnalysisTransportBarProps) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackRate, setPlaybackRateState] = useState(1);
+
+  useEffect(() => {
+    const read = () => {
+      const handle = player.current;
+      if (!handle) return;
+      setIsPlaying(!handle.isPaused());
+      setPlaybackRateState(handle.getPlaybackRate?.() ?? 1);
+    };
+    read();
+    const id = window.setInterval(read, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [player]);
+
+  const onSkip = (seconds: number) => {
+    const handle = player.current;
+    const current = handle?.getCurrentTime();
+    if (!handle || current === null || current === undefined) return;
+    handle.seekTo(getSkipTarget(current, seconds, handle.getDuration?.() ?? null), !handle.isPaused());
+  };
+  const readTime = useCallback(() => player.current?.getCurrentTime(), [player]);
+  const readDuration = useCallback(() => player.current?.getDuration?.(), [player]);
+
+  return (
+    <VideoTransportBar
+      isPlaying={isPlaying}
+      playbackRate={playbackRate}
+      onSkip={onSkip}
+      onTogglePlay={() => {
+        const handle = player.current;
+        if (!handle) return;
+        if (handle.isPaused()) handle.play(); else handle.pause();
+        setIsPlaying(!handle.isPaused());
+      }}
+      onSetPlaybackRate={(rate) => {
+        player.current?.setPlaybackRate(rate);
+        setPlaybackRateState(rate);
+      }}
+      getCurrentTime={readTime}
+      getDuration={readDuration}
+      onSeek={(seconds) => player.current?.seekTo(seconds, !(player.current?.isPaused() ?? true))}
+      onPreviousAction={onPreviousAction}
+      onNextAction={onNextAction}
+      isMuted={isMuted}
+      onToggleMute={onToggleMute}
+    />
+  );
+}
+
+export { stepPlaybackRate };

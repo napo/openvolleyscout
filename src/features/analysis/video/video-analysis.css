@@ -1148,3 +1148,52 @@ div.video-analysis__error ul {
 .video-analysis__file-facts dl > div { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: 0.5rem; }
 .video-analysis__file-facts dt { color: var(--text-muted, #566); }
 .video-analysis__file-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Zoom of the picture: small buttons in the corner of the frame; the frame clips the zoomed picture. */
+.video-analysis__player,
+.live-video-panel__player-wrap,
+.video-popout-page__player-wrap {
+  overflow: hidden;
+}
+
+.video-analysis__player-frame {
+  transform-origin: center center;
+  /* One finger still scrolls the page; two fingers are the pinch zoom. */
+  touch-action: pan-x pan-y;
+}
+
+.video-zoom-controls {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 5;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+
+.video-analysis__player:hover .video-zoom-controls,
+.live-video-panel__player-wrap:hover .video-zoom-controls,
+.video-zoom-controls:focus-within {
+  opacity: 1;
+}
+
+.video-zoom-controls button {
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.video-zoom-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

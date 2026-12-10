@@ -47,6 +47,7 @@ import {
   type VideoEventSortKey,
 } from './video-filters';
 import { VideoFilterPresets } from './VideoFilterPresets';
+import { AnalysisTransportBar } from './AnalysisTransportBar';
 import { FineTuningBar } from './FineTuningBar';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { cycleSyncPointScope, formatVideoSeconds, isAnchorSyncPoint } from './video-sync';
@@ -222,6 +223,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     }),
   );
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [soundOff, setSoundOff] = useState(false);
   const [showNotesOnly, setShowNotesOnly] = useState(false);
   const [noteModalState, setNoteModalState] = useState<{ entry: MultiVideoEventEntry; note?: PointNote } | null>(null);
   const [sortKey, setSortKey] = useState<VideoEventSortKey>('time');
@@ -488,6 +490,15 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   };
 
   // ── Sequence playback ───────────────────────────────────────────────────────
+
+  // The video bar's previous / next action: the neighbour of the selected action in the filtered list.
+  const stepEntry = (direction: -1 | 1) => {
+    const list = filteredEntriesRef.current.filter((entry) => getEntryVideoSeconds(entry) !== null);
+    if (list.length === 0) return;
+    const at = selectedTouchId ? list.findIndex((entry) => entry.touchId === selectedTouchId) : -1;
+    const target = at === -1 ? (direction === 1 ? list[0] : list[list.length - 1]) : list[at + direction];
+    if (target) playEntryRef.current?.(target, false);
+  };
 
   const playEntry = useCallback((entry: MultiVideoEventEntry, advance: boolean) => {
     // Auto-switch to entry's project if needed
@@ -1080,11 +1091,22 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
                   ref={playerRef}
                   source={activeSource}
                   fileObjectUrl={fileObjectUrl}
+                  controls={false}
+                  muted={soundOff}
                   onPlayable={video.handlePlayable}
                 />
               )}
             </div>
           )}
+          {activeSource && !showMissingResource && activeSource.kind !== 'youtube' ? (
+            <AnalysisTransportBar
+              player={playerRef}
+              onPreviousAction={() => stepEntry(-1)}
+              onNextAction={() => stepEntry(1)}
+              isMuted={soundOff}
+              onToggleMute={() => setSoundOff((current) => !current)}
+            />
+          ) : null}
 
           <FineTuningBar
             player={playerRef}
