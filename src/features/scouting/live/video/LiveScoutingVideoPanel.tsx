@@ -166,11 +166,11 @@ function writeStoredGeometry(geometry: PanelGeometry) {
 
 // Pop-out is a second OS window carrying only a source descriptor and a
 // start time (see video-popout-sync.ts) - it can't carry a live MediaStream,
-// so webcam/RTSP sources are excluded.
+// so webcam/RTSP sources are excluded. A link (Drive, OneDrive, Dropbox) is a plain video address.
 function isPopoutEligibleSource(
   source: MatchVideoSource | undefined,
-): source is Extract<MatchVideoSource, { kind: 'file' | 'youtube' }> {
-  return source?.kind === 'file' || source?.kind === 'youtube';
+): source is Extract<MatchVideoSource, { kind: 'file' | 'youtube' | 'url' }> {
+  return source?.kind === 'file' || source?.kind === 'youtube' || source?.kind === 'url';
 }
 
 /** Document Picture-in-Picture (Chrome/Edge 116+): an always-on-top window holding any DOM. */
@@ -282,6 +282,9 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     const showTransportControls = Boolean(source) && isPlayable && !isLiveStream && !poppedOut;
     const canPopOut = popoutSupported && isPopoutEligibleSource(source);
     const canPictureInPicture = Boolean(getDocumentPictureInPicture()) && !poppedOut && isPopoutEligibleSource(source);
+    // A browser without Document Picture-in-Picture (Firefox, Safari): a plain browser window, which
+    // can be dragged to another screen. The video stays in this page and is drawn in that window.
+    const canBrowserWindow = !isTauri() && !getDocumentPictureInPicture() && !poppedOut && isPopoutEligibleSource(source);
 
     const clockRef = useVideoClock(playerRef, Boolean(source) && !poppedOut);
     const {
@@ -714,12 +717,30 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
 
     const handleOpenPictureInPicture = async () => {
       const api = getDocumentPictureInPicture();
-      if (!api || pipWindow) return;
+      if (pipWindow) return;
       let pip: Window;
-      try {
-        pip = await api.requestWindow({ width: 640, height: 400 });
-      } catch {
-        return;
+      if (api) {
+        try {
+          pip = await api.requestWindow({ width: 640, height: 400 });
+        } catch {
+          return;
+        }
+      } else {
+        // Opened straight from the click, before anything else, or the browser blocks it as a popup.
+        const opened = window.open('', 'ovs-live-video', 'popup=yes,width=640,height=400');
+        if (!opened) {
+          window.alert(t('liveVideoPopupBlocked'));
+          return;
+        }
+        pip = opened;
+        // The window has no picture-in-picture event: closing it is seen by looking at it.
+        const watch = window.setInterval(() => {
+          if (pip.closed) {
+            window.clearInterval(watch);
+            rememberPlaybackForMove();
+            setPipWindow(null);
+          }
+        }, 500);
       }
       copyStyleSheets(pip.document);
       pip.document.title = t('liveVideoPanelTitle');
@@ -760,7 +781,14 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     // Leaving live scouting closes the picture-in-picture window too.
     const pipWindowRef = useRef<Window | null>(null);
     pipWindowRef.current = pipWindow;
-    useEffect(() => () => pipWindowRef.current?.close(), []);
+    useEffect(() => {
+      const closeWithPage = () => pipWindowRef.current?.close();
+      window.addEventListener('pagehide', closeWithPage);
+      return () => {
+        window.removeEventListener('pagehide', closeWithPage);
+        pipWindowRef.current?.close();
+      };
+    }, []);
 
     // If this panel unmounts (e.g. navigating away from live scouting)
     // while popped out, close the now-orphaned popout window and release
@@ -1053,6 +1081,18 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                 <PictureInPictureIcon className="live-video-panel__icon live-video-panel__icon--small" />
               </button>
             )}
+            {canBrowserWindow && !pipWindow && (
+              <button
+                type="button"
+                className="live-video-panel__collapse"
+                title={t('liveVideoPanelBrowserWindow')}
+                aria-label={t('liveVideoPanelBrowserWindow')}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => { void handleOpenPictureInPicture(); }}
+              >
+                <PopoutIcon className="live-video-panel__icon live-video-panel__icon--small" />
+              </button>
+            )}
             {canPopOut && !poppedOut && (
               <button
                 type="button"
@@ -1089,7 +1129,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
               ) : pipWindow ? (
                 <>
                   <div className="live-video-panel__popout-placeholder">
-                    <p className="live-video-panel__hint">{t('liveVideoPanelInPictureInPicture')}</p>
+                    <p className="live-video-panel__hint">{t(getDocumentPictureInPicture() ? 'liveVideoPanelInPictureInPicture' : 'liveVideoPanelInBrowserWindow')}</p>
                     <button type="button" className="btn-secondary btn-small" onClick={handleClosePictureInPicture}>
                       {t('liveVideoPanelBringBack')}
                     </button>
