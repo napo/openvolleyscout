@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { isTauri } from '@tauri-apps/api/core';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@src/i18n';
@@ -125,8 +126,18 @@ export function VideoMissingResource({ video }: { video: VideoSourceController }
         </>
       ) : (
         <>
-          <h3>{t('videoMissingTitle')}</h3>
-          <p>{t('videoMissingDescription', { path })}</p>
+          {storedHandle ? (
+            <>
+              <h3>{t('videoMissingReopenTitle')}</h3>
+              <p>{t('videoMissingReopenDescription', { name: storedHandle.name })}</p>
+            </>
+          ) : (
+            <>
+              <h3>{t('videoMissingTitle')}</h3>
+              <p>{t('videoMissingDescription', { path })}</p>
+              {source?.kind === 'file' && !isTauri() ? <p className="video-analysis__hint">{t('videoMissingBrowserNote')}</p> : null}
+            </>
+          )}
         </>
       )}
       <div className="video-analysis__missing-actions">
