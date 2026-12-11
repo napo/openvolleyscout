@@ -1530,3 +1530,48 @@ div.video-analysis__error ul {
   display: grid;
   gap: 0.15rem;
 }
+
+/* The video in a window of its own. */
+.video-analysis__detach-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.video-analysis__detached {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--color-border, #cbd5e1);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.video-analysis__detached p {
+  margin: 0;
+}
+
+.video-analysis-pip-body {
+  margin: 0;
+  background: var(--color-background-light, #f1f5f9);
+}
+
+.video-analysis-pip {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100vh;
+  padding: 0.5rem;
+}
+
+.video-analysis-pip .video-analysis__player {
+  flex: 1 1 auto;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.video-analysis-pip .video-analysis__player video {
+  object-fit: contain;
+}

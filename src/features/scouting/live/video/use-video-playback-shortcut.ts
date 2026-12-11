@@ -92,7 +92,8 @@ export function handleVideoPlaybackShortcutRelease(event: KeyboardEvent) {
   event.stopPropagation();
 }
 
-export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => void, controls?: VideoControlKeys) {
+/** `extraWindow`: a window the video was moved to, where the same keys work. */
+export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => void, controls?: VideoControlKeys, extraWindow?: Window | null) {
   const toggleRef = useRef(togglePlay);
   toggleRef.current = togglePlay;
   const controlsRef = useRef(controls);
@@ -116,14 +117,19 @@ export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => voi
       },
       useVideoShortcutStore.getState().shortcut,
     );
-    window.addEventListener('keydown', onKeyDown, true);
     const onControlKeys = (event: KeyboardEvent) => { if (controlsRef.current) handleVideoControlKeys(event, controlsRef.current); };
-    window.addEventListener('keydown', onControlKeys, true);
-    window.addEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
+    const targets = extraWindow ? [window, extraWindow] : [window];
+    targets.forEach((target) => {
+      target.addEventListener('keydown', onKeyDown, true);
+      target.addEventListener('keydown', onControlKeys, true);
+      target.addEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
+    });
     return () => {
-      window.removeEventListener('keydown', onControlKeys, true);
-      window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
+      targets.forEach((target) => {
+        target.removeEventListener('keydown', onControlKeys, true);
+        target.removeEventListener('keydown', onKeyDown, true);
+        target.removeEventListener('keyup', handleVideoPlaybackShortcutRelease, true);
+      });
     };
-  }, [enabled]);
+  }, [enabled, extraWindow]);
 }

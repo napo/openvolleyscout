@@ -42,7 +42,9 @@ import {
 } from './video-event-index';
 import { buildRapidSyncQueue, getRallyScopeEndClock } from './rapid-sync';
 import { VideoFilterPresets } from './VideoFilterPresets';
+import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
+import { useDetachedVideoWindow } from './use-detached-video-window';
 import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
 import { VideoEventsTable, readVideoColumns } from './VideoEventsTable';
 import { VideoEventRow, type VideoEventRowActions } from './VideoEventTableRow';
@@ -433,7 +435,26 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     },
   });
   const { fileObjectUrl, isPlayable, isPlayableRef, showMissingResource } = video;
-  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef));
+  // The video in a window of its own: the player starts again there, so the position is kept and put back.
+  const resumeAfterMoveRef = useRef<{ seconds: number; play: boolean } | null>(null);
+  const detached = useDetachedVideoWindow({
+    title: t('liveVideoPanelTitle'),
+    onBeforeMove: () => {
+      const player = playerRef.current;
+      const seconds = player?.getCurrentTime();
+      resumeAfterMoveRef.current = typeof seconds === 'number' ? { seconds, play: !(player?.isPaused() ?? true) } : null;
+    },
+    onBlocked: () => window.alert(t('liveVideoPopupBlocked')),
+  });
+  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef), detached.win);
+  const handlePlayable = (playable: boolean) => {
+    video.handlePlayable(playable);
+    const resume = resumeAfterMoveRef.current;
+    if (playable && resume) {
+      resumeAfterMoveRef.current = null;
+      playerRef.current?.seekTo(resume.seconds, resume.play);
+    }
+  };
 
   // Another match on screen: a calibration under way belonged to the previous one.
   useEffect(() => {
@@ -1040,6 +1061,59 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     return <p className="video-analysis__hint">{t('videoNoEvents')}</p>;
   }
 
+  const playerBlock = (
+    <>
+      {!activeSource ? renderSourceSetup() : (
+        <div className="video-analysis__player">
+          {showMissingResource ? renderMissingResource() : (
+            <VideoPlayerView
+              ref={playerRef}
+              source={activeSource}
+              fileObjectUrl={fileObjectUrl}
+              controls={false}
+              muted={soundOff}
+              onPlayable={handlePlayable}
+            />
+          )}
+        </div>
+      )}
+      {activeSource && !showMissingResource ? (
+        <AnalysisTransportBar
+          player={playerRef}
+          onPreviousAction={() => stepEntry(-1)}
+          onNextAction={() => stepEntry(1)}
+          isMuted={soundOff}
+          onToggleMute={() => setSoundOff((current) => !current)}
+        />
+      ) : null}
+
+    </>
+  );
+
+  // The video in the page, or drawn in its own window (and a way back where it was).
+  const renderPlayerBlock = () => (
+    <>
+      {activeSource && detached.supported && !detached.win && !showMissingResource ? (
+        <div className="video-analysis__detach-row">
+          <button type="button" className="btn-secondary btn-small" onClick={detached.open}>
+            {t('liveVideoPanelPopout')}
+          </button>
+        </div>
+      ) : null}
+      {detached.win ? (
+        <div className="video-analysis__detached">
+          <p>{t('liveVideoPanelInBrowserWindow')}</p>
+          <button type="button" className="btn-secondary btn-small" onClick={detached.close}>
+            {t('liveVideoPanelBringBack')}
+          </button>
+        </div>
+      ) : null}
+      {detached.win
+        ? createPortal(<div className="video-analysis-pip">{playerBlock}</div>, detached.win.document.body)
+        : playerBlock}
+    </>
+  );
+
   return (
     <div className="video-analysis">
       <VideoFileInput video={video} />
@@ -1051,29 +1125,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           {/* The setup form sits outside the black 16:9 player, as in the single-match panel:
               inside it, dark text on black was unreadable and tall content was clipped. */}
           {activeSource ? <VideoCloudStatus video={video} /> : null}
-          {!activeSource ? renderSourceSetup() : (
-            <div className="video-analysis__player">
-              {showMissingResource ? renderMissingResource() : (
-                <VideoPlayerView
-                  ref={playerRef}
-                  source={activeSource}
-                  fileObjectUrl={fileObjectUrl}
-                  controls={false}
-                  muted={soundOff}
-                  onPlayable={video.handlePlayable}
-                />
-              )}
-            </div>
-          )}
-          {activeSource && !showMissingResource ? (
-            <AnalysisTransportBar
-              player={playerRef}
-              onPreviousAction={() => stepEntry(-1)}
-              onNextAction={() => stepEntry(1)}
-              isMuted={soundOff}
-              onToggleMute={() => setSoundOff((current) => !current)}
-            />
-          ) : null}
+          {renderPlayerBlock()}
 
           <FineTuningBar
             player={playerRef}

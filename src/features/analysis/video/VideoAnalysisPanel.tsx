@@ -6,7 +6,9 @@ import { SkillOffsetsControl } from './SkillOffsetsControl';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { VideoEventRow, NO_NOTES, type VideoEventRowActions } from './VideoEventTableRow';
+import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
+import { useDetachedVideoWindow } from './use-detached-video-window';
 import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
 import { VideoEventsTable, readVideoColumns } from './VideoEventsTable';
 import { FineTuningBar } from './FineTuningBar';
@@ -201,7 +203,26 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     onSyncKept: () => startAligning(),
   });
   const { source, fileObjectUrl, isPlayable, videoError, youtubeErrorCode, cloudCopy, showMissingResource } = video;
-  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef));
+  // The video in a window of its own: the player starts again there, so the position is kept and put back.
+  const resumeAfterMoveRef = useRef<{ seconds: number; play: boolean } | null>(null);
+  const detached = useDetachedVideoWindow({
+    title: t('liveVideoPanelTitle'),
+    onBeforeMove: () => {
+      const player = playerRef.current;
+      const seconds = player?.getCurrentTime();
+      resumeAfterMoveRef.current = typeof seconds === 'number' ? { seconds, play: !(player?.isPaused() ?? true) } : null;
+    },
+    onBlocked: () => window.alert(t('liveVideoPopupBlocked')),
+  });
+  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef), detached.win);
+  const handlePlayable = (playable: boolean) => {
+    video.handlePlayable(playable);
+    const resume = resumeAfterMoveRef.current;
+    if (playable && resume) {
+      resumeAfterMoveRef.current = null;
+      playerRef.current?.seekTo(resume.seconds, resume.play);
+    }
+  };
 
   useEffect(() => {
     if (!isPlayable || initialSeekSeconds === null || initialSeekSeconds === undefined) return;
@@ -1235,6 +1256,57 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     );
   };
 
+  const playerBlock = (
+    <>
+        <div className="video-analysis__player">
+          {showMissingResource ? renderMissingResource() : (
+            <VideoPlayerView
+              ref={playerRef}
+              source={source as NonNullable<typeof source>}
+              fileObjectUrl={fileObjectUrl}
+              controls={false}
+              muted={soundOff}
+              onPlayable={handlePlayable}
+            />
+          )}
+        </div>
+        {!showMissingResource ? (
+          <AnalysisTransportBar
+            player={playerRef}
+            onPreviousAction={() => stepEntry(-1)}
+            onNextAction={() => stepEntry(1)}
+            isMuted={soundOff}
+            onToggleMute={() => setSoundOff((current) => !current)}
+          />
+        ) : null}
+
+    </>
+  );
+
+  // The video in the page, or drawn in its own window (and a way back where it was).
+  const renderPlayerBlock = () => (
+    <>
+      {detached.supported && !detached.win && !showMissingResource ? (
+        <div className="video-analysis__detach-row">
+          <button type="button" className="btn-secondary btn-small" onClick={detached.open}>
+            {t('liveVideoPanelPopout')}
+          </button>
+        </div>
+      ) : null}
+      {detached.win ? (
+        <div className="video-analysis__detached">
+          <p>{t('liveVideoPanelInBrowserWindow')}</p>
+          <button type="button" className="btn-secondary btn-small" onClick={detached.close}>
+            {t('liveVideoPanelBringBack')}
+          </button>
+        </div>
+      ) : null}
+      {detached.win
+        ? createPortal(<div className="video-analysis-pip">{playerBlock}</div>, detached.win.document.body)
+        : playerBlock}
+    </>
+  );
+
   return (
     <div className="video-analysis">
       <VideoFileInput video={video} />
@@ -1243,27 +1315,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
         <div className="video-analysis__workspace">
           <div className="video-analysis__player-column">
             <VideoCloudStatus video={video} />
-            <div className="video-analysis__player">
-              {showMissingResource ? renderMissingResource() : (
-                <VideoPlayerView
-                  ref={playerRef}
-                  source={source}
-                  fileObjectUrl={fileObjectUrl}
-                  controls={false}
-                  muted={soundOff}
-                  onPlayable={video.handlePlayable}
-                />
-              )}
-            </div>
-            {!showMissingResource ? (
-              <AnalysisTransportBar
-                player={playerRef}
-                onPreviousAction={() => stepEntry(-1)}
-                onNextAction={() => stepEntry(1)}
-                isMuted={soundOff}
-                onToggleMute={() => setSoundOff((current) => !current)}
-              />
-            ) : null}
+            {renderPlayerBlock()}
             {/* Synchronizing: the controls sit right under the player bar, as the scout works on both. */}
             {renderCalibrationActive()}
             {isRapidSync ? renderRapidSync() : null}
