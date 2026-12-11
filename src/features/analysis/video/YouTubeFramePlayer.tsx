@@ -15,6 +15,8 @@ function getPlayerPageUrl(): string {
 
 interface YouTubeFramePlayerProps {
   videoId: string;
+  /** Sound off: sent to the hosted page once it is ready, and again when it changes. */
+  muted?: boolean;
   /** `errorCode`: the YouTube player error (100 private or removed, 101/150 embedding not allowed). */
   onPlayable?: (playable: boolean, errorCode?: number) => void;
 }
@@ -31,7 +33,7 @@ type FrameMessage =
  * Time and play state are the page's latest report, a fraction of a second old.
  */
 export const YouTubeFramePlayer = forwardRef<VideoPlayerHandle, YouTubeFramePlayerProps>(
-  function YouTubeFramePlayer({ videoId, onPlayable }, ref) {
+  function YouTubeFramePlayer({ videoId, muted = false, onPlayable }, ref) {
     const frameRef = useRef<HTMLIFrameElement | null>(null);
     const stateRef = useRef<{ ready: boolean; time: number; paused: boolean; rate: number; updatedAtMs: number }>({
       ready: false,
@@ -60,6 +62,7 @@ export const YouTubeFramePlayer = forwardRef<VideoPlayerHandle, YouTubeFramePlay
         const data = event.data;
         if (data.type === 'ready') {
           stateRef.current.ready = true;
+          if (mutedRef.current) post({ type: 'mute', muted: true });
           onPlayableRef.current?.(true);
         } else if (data.type === 'error') {
           onPlayableRef.current?.(false, typeof data.code === 'number' ? data.code : undefined);
@@ -88,6 +91,13 @@ export const YouTubeFramePlayer = forwardRef<VideoPlayerHandle, YouTubeFramePlay
         frame.removeEventListener('load', onLoad);
       };
     }, [videoId]);
+
+    const mutedRef = useRef(muted);
+    mutedRef.current = muted;
+    useEffect(() => {
+      post({ type: 'mute', muted });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [muted]);
 
     useImperativeHandle(ref, () => ({
       seekTo(seconds: number, autoplay: boolean) {

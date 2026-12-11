@@ -1708,10 +1708,14 @@ export function useQuickScoutFlowController({
     setPendingTrajectory(null);
     setSelectedPlayerId(null);
     setSelectedTeamSide(scoutedOnlySide);
-    setTeamTouchCount(0);
+    // The ball came over from the unscouted side: the scouted team's first touch (dig or
+    // reception). After its own reception or dig the assumed set is dropped but the touch
+    // already played still counts, so the next ball in its court is read as the set, not as
+    // a second dig.
+    setTeamTouchCount(possessionTeam === scoutedOnlySide ? Math.max(teamTouchCount, 1) : 0);
     setPossessionTeam(scoutedOnlySide);
     setPendingBallPosition(getOwnCourtCentre(scoutedOnlySide));
-  }, [getOwnCourtCentre, pendingTouch, phase, possessionTeam, scoutedOnlySide, unscoutedSide]);
+  }, [getOwnCourtCentre, pendingTouch, phase, possessionTeam, scoutedOnlySide, teamTouchCount, unscoutedSide]);
 
   // ── Ball type and blocker count ─────────────────────────────────────────────
   const handleBallTypeCodeChange = useCallback((code: DataVolleyBallTypeCode) => {

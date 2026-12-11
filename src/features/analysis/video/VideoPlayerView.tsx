@@ -142,6 +142,7 @@ export const VideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewProp
           key={props.source.videoId}
           ref={ref}
           videoId={props.source.videoId}
+          muted={props.muted}
           onPlayable={props.onPlayable}
         />
       );
@@ -158,6 +159,7 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
     const youtubeContainerRef = useRef<HTMLDivElement | null>(null);
     const youtubePlayerRef = useRef<YouTubePlayerLike | null>(null);
     const [youtubeReady, setYoutubeReady] = useState(false);
+    const wasYoutubeMutedRef = useRef(false);
     const [assetUrlFailed, setAssetUrlFailed] = useState(false);
     const [fallbackBlobUrl, setFallbackBlobUrl] = useState<string | null>(null);
     const [copyProgress, setCopyProgress] = useState<CopyProgress | null>(null);
@@ -332,6 +334,14 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
         container.replaceChildren();
       };
     }, [youtubeVideoId]);
+
+    // Sound off for a YouTube video (the page's own volume button stays usable too).
+    useEffect(() => {
+      if (!youtubeReady) return;
+      const player = youtubePlayerRef.current;
+      if (muted) player?.mute?.(); else if (player && wasYoutubeMutedRef.current) player.unMute?.();
+      wasYoutubeMutedRef.current = muted;
+    }, [muted, youtubeReady]);
 
     useEffect(() => {
       // The slow fallback is in flight (asset:// just failed, plugin-fs

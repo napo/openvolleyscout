@@ -10,6 +10,8 @@ export interface YouTubePlayerLike {
   getPlayerState(): number;
   getPlaybackRate?(): number;
   setPlaybackRate(rate: number): void;
+  mute?(): void;
+  unMute?(): void;
   /** Switch video and play only [startSeconds, endSeconds]; ends with state 0. */
   loadVideoById(options: { videoId: string; startSeconds?: number; endSeconds?: number }): void;
   destroy(): void;

@@ -57,6 +57,7 @@
             player.seekTo(Math.max(0, Number(data.seconds) || 0), true);
             if (data.autoplay) player.playVideo();
           } else if (data.type === 'rate') player.setPlaybackRate(Number(data.rate) || 1);
+          else if (data.type === 'mute') { if (data.muted) player.mute(); else player.unMute(); }
         });
 
         function createPlayer(videoId) {

@@ -1382,3 +1382,74 @@
 .tag-input__who:has(> .tag-court--vertical) .tag-court__extras > .tag-input__bench-toggle {
     flex: 1 1 5.2rem;
 }
+
+/* Landscape phone: the court takes the whole height at the left, and the undo / note keys, the
+   liberos and the point buttons stack in the column beside it (instead of eating the court's height). */
+@media (max-height: 520px) and (orientation: landscape) {
+    .tag-input__who:has(> .tag-court--vertical) {
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        row-gap: 0.3rem;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-court--vertical {
+        grid-row: 1 / 4;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__topbar,
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__footer,
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__confirm {
+        grid-column: 2;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__topbar {
+        grid-row: 1;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-court__extras-row {
+        grid-row: 2;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__footer {
+        grid-row: 3;
+    }
+}
+
+/* Landscape phone, tighter: the keys beside the court are compact so every one stays visible, and
+   the heading keys wrap under the title instead of being cut at the edge. */
+@media (max-height: 520px) and (orientation: landscape) {
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__topbar {
+        min-height: 0;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) .tag-input__topbar-actions {
+        margin-left: 0;
+        flex-wrap: nowrap;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) .tag-input__topbar-actions .tag-input__undo,
+    .tag-input__who:has(> .tag-court--vertical) .tag-input__topbar-actions .tag-input__note {
+        min-height: 1.9rem;
+        padding: 0 0.4rem;
+        font-size: 0.72rem;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) .tag-court__extras-row {
+        gap: 0.25rem;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) .tag-court__extras > * {
+        min-height: 1.9rem;
+        padding-block: 0.1rem;
+        font-size: 0.72rem;
+    }
+
+    .tag-input__who:has(> .tag-court--vertical) > .tag-input__footer > .tag-input__point {
+        min-height: 2.2rem;
+        padding: 0 0.3rem;
+        font-size: 0.7rem;
+    }
+
+    .tag-flow__head {
+        flex-wrap: wrap;
+    }
+}

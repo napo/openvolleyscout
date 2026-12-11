@@ -985,7 +985,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
         onNextAction={detectedActions.length > 0 ? () => jumpToAction('next') : undefined}
         onOpenActionList={detectedActions.length > 0 ? () => setActionListOpen(true) : undefined}
         isMuted={soundOff}
-        onToggleMute={source?.kind === 'file' || source?.kind === 'url' ? () => setSoundOff((current) => !current) : undefined}
+        onToggleMute={source?.kind === 'file' || source?.kind === 'url' || source?.kind === 'youtube' ? () => setSoundOff((current) => !current) : undefined}
       />
     ) : null;
 

@@ -890,16 +890,16 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             {t('videoRapidSyncTap')}
           </button>
           <div className="video-analysis__missing-actions">
-            <button type="button" className="btn-secondary" onClick={() => setRapidIndex(rapidIndex + 1)} disabled={!rapidEntry}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => setRapidIndex(rapidIndex + 1)} disabled={!rapidEntry}>
               {t('videoRapidSyncSkip')}
             </button>
-            <button type="button" className="btn-secondary" onClick={undoRapidSync} disabled={rapidUndoCount === 0}>
+            <button type="button" className="btn-secondary btn-small" onClick={undoRapidSync} disabled={rapidUndoCount === 0}>
               {t('videoRapidSyncUndo')}
             </button>
-            <button type="button" className="btn-secondary" onClick={() => setIsRapidSync(false)}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => setIsRapidSync(false)}>
               {t('videoAlignDone')}
             </button>
-            <button type="button" className="btn-secondary" onClick={discardRapidSync} title={t('videoRapidSyncDiscardHint')}>
+            <button type="button" className="btn-secondary btn-small" onClick={discardRapidSync} title={t('videoRapidSyncDiscardHint')}>
               {t('videoRapidSyncDiscard')}
             </button>
           </div>
@@ -915,33 +915,33 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
       <div ref={calibrationActiveRef} className="video-analysis__calibration-active">
         <p>{t('videoCalibrationInstructions', { code: getEntryCode(calibrationTarget) })}</p>
         <div className="video-analysis__missing-actions">
-          <button type="button" className="btn-secondary" onClick={toggleCalibrationPlayPause} disabled={!isPlayable}>
+          <button type="button" className="btn-secondary btn-small" onClick={toggleCalibrationPlayPause} disabled={!isPlayable}>
             {`⏯ ${t('videoCalibrationPlayPause')}`}
           </button>
-          <button type="button" className="btn-secondary" onClick={() => seekCalibrationBy(-1)} disabled={!isPlayable}>
+          <button type="button" className="btn-secondary btn-small" onClick={() => seekCalibrationBy(-1)} disabled={!isPlayable}>
             −1 s
           </button>
-          <button type="button" className="btn-secondary" onClick={() => seekCalibrationBy(1)} disabled={!isPlayable}>
+          <button type="button" className="btn-secondary btn-small" onClick={() => seekCalibrationBy(1)} disabled={!isPlayable}>
             +1 s
           </button>
           {/* Without an anchor (and no trusted DVW video times) the first sync must set the offset. */}
           {anchorCount > 0 || eventIndex.clockDomain === 'video' ? (
             <>
-              <button type="button" className="btn-primary" onClick={() => confirmCalibration('single')} disabled={!isPlayable}>
+              <button type="button" className="btn-primary btn-small" onClick={() => confirmCalibration('single')} disabled={!isPlayable}>
                 {t('videoSyncConfirmSingle')}
               </button>
-              <button type="button" className="btn-secondary" onClick={() => confirmCalibration('anchor')} disabled={!isPlayable}>
+              <button type="button" className="btn-secondary btn-small" onClick={() => confirmCalibration('anchor')} disabled={!isPlayable}>
                 {t('videoSyncConfirmAnchor')}
               </button>
             </>
           ) : (
-            <button type="button" className="btn-primary" onClick={() => confirmCalibration('anchor')} disabled={!isPlayable}>
+            <button type="button" className="btn-primary btn-small" onClick={() => confirmCalibration('anchor')} disabled={!isPlayable}>
               {t('videoCalibrationConfirm')}
             </button>
           )}
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary btn-small"
             onClick={() => {
               setIsCalibrating(false);
               setCalibrationTarget(null);
@@ -983,7 +983,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           <div className="video-analysis__calibration-actions">
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-secondary btn-small"
               onClick={() => startCalibration(eventIndex.firstServeEntry)}
               disabled={!eventIndex.firstServeEntry || eventIndex.firstServeEntry.eventClockSeconds === null}
             >
@@ -991,7 +991,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             </button>
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-secondary btn-small"
               onClick={() => startCalibration(selectedEntry)}
               disabled={!selectedEntry || selectedEntry.eventClockSeconds === null}
               title={t('videoSyncAddPointHelp')}
@@ -1003,7 +1003,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             {!isRapidSync ? (
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary btn-small"
                 onClick={startRapidSync}
                 disabled={!isPlayable || rapidQueue.length === 0}
                 title={t('videoRapidSyncIntro')}
@@ -1012,7 +1012,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               </button>
             ) : null}
             {canShiftSync && !isAligning ? (
-              <button type="button" className="btn-secondary" onClick={startAligning}>
+              <button type="button" className="btn-secondary btn-small" onClick={startAligning}>
                 {t('videoAlignOpen')}
               </button>
             ) : null}
@@ -1028,7 +1028,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           <p>{t('videoAlignFromAction')}</p>
           <button
             type="button"
-            className="btn-primary"
+            className="btn-primary btn-small"
             onClick={alignOnSelectedEntry}
             disabled={!isPlayable || selectedEntryVideoSeconds === null}
           >
@@ -1039,7 +1039,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           <div className="video-analysis__align-nudge">
             <span>{t('videoAlignManual')}</span>
             {[-1, -0.1, 0.1, 1].map((delta) => (
-              <button key={delta} type="button" className="btn-secondary" onClick={() => shiftSync(delta)} disabled={!canShiftSync}>
+              <button key={delta} type="button" className="btn-secondary btn-small" onClick={() => shiftSync(delta)} disabled={!canShiftSync}>
                 {`${delta > 0 ? '+' : '−'}${Math.abs(delta)} s`}
               </button>
             ))}
@@ -1049,10 +1049,10 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           </p>
           <p className="video-analysis__hint">{t('videoAlignEditedNote')}</p>
           <div className="video-analysis__missing-actions">
-            <button type="button" className="btn-secondary" onClick={undoAlign} disabled={alignShiftTotal === 0}>
+            <button type="button" className="btn-secondary btn-small" onClick={undoAlign} disabled={alignShiftTotal === 0}>
               {t('videoAlignUndo')}
             </button>
-            <button type="button" className="btn-secondary" onClick={() => setIsAligning(false)}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => setIsAligning(false)}>
               {t('videoAlignDone')}
             </button>
           </div>
@@ -1403,7 +1403,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                   <div className="video-analysis__toolbar-group">
                     <button
                       type="button"
-                      className={`btn-secondary${showNotesTable ? ' is-active' : ''}`}
+                      className="btn-secondary"
                       aria-pressed={showNotesTable}
                       onClick={() => setShowNotesTable((prev) => !prev)}
                     >
