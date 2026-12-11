@@ -1693,13 +1693,46 @@ div.video-analysis__error ul {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
-/* The cone: narrow on the left (small type), wide on the right (large type). */
+/* The cone: narrow on the left (small type), wide on the right (large type). The part already covered is coloured. */
 .subtitle-size__cone {
   position: relative;
-  width: 9.5rem;
-  height: 1.7rem;
-  background: rgba(120, 160, 255, 0.35);
-  clip-path: polygon(0 72%, 100% 0, 100% 100%, 0 100%);
+  width: 12rem;
+  height: 2.8rem;
+}
+
+.subtitle-size__shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.subtitle-size__track {
+  fill: rgba(128, 128, 128, 0.28);
+}
+
+.subtitle-size__fill {
+  fill: var(--accent, #4f8cff);
+}
+
+.subtitle-size__mark {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.subtitle-size__thumb {
+  position: absolute;
+  bottom: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-left: -0.45rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent, #4f8cff);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 
 .subtitle-size__cone input[type='range'] {
@@ -1708,12 +1741,28 @@ div.video-analysis__error ul {
   width: 100%;
   height: 100%;
   margin: 0;
-  background: transparent;
+  opacity: 0;
   cursor: ew-resize;
 }
+
+.subtitle-size__end {
+  align-self: flex-end;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.subtitle-size__end--small { font-size: 0.7rem; }
+.subtitle-size__end--large { font-size: 1.3rem; }
 
 .subtitle-size__value {
   min-width: 2.6rem;
   font-size: 0.8rem;
   text-align: right;
+}
+
+.subtitle-size__popover .btn-secondary {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }

@@ -12,6 +12,9 @@ export function SubtitleSizeControl({ scale, onChange }: { scale: number; onChan
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const toPosition = (value: number) => ((value - SUBTITLE_SCALE_MIN) / (SUBTITLE_SCALE_MAX - SUBTITLE_SCALE_MIN)) * 100;
+  const position = toPosition(scale);
+  const normalPosition = toPosition(1);
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: PointerEvent) => {
@@ -43,7 +46,14 @@ export function SubtitleSizeControl({ scale, onChange }: { scale: number; onChan
       </button>
       {open ? (
         <div className="subtitle-size__popover" role="dialog" aria-label={t('videoSubtitleSize')}>
+          <span className="subtitle-size__end subtitle-size__end--small" aria-hidden="true">A</span>
           <div className="subtitle-size__cone">
+            <svg className="subtitle-size__shape" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <polygon className="subtitle-size__track" points="0,22 100,2 100,30 0,30" />
+              <polygon className="subtitle-size__fill" points={`0,22 ${position},${22 - (20 * position) / 100} ${position},30 0,30`} />
+              <line className="subtitle-size__mark" x1={normalPosition} x2={normalPosition} y1={22 - (20 * normalPosition) / 100} y2="30" />
+            </svg>
+            <span className="subtitle-size__thumb" style={{ left: `${position}%` }} aria-hidden="true" />
             <input
               type="range"
               min={SUBTITLE_SCALE_MIN}
@@ -54,6 +64,7 @@ export function SubtitleSizeControl({ scale, onChange }: { scale: number; onChan
               onChange={(event) => onChange(clampSubtitleScale(Number(event.target.value)))}
             />
           </div>
+          <span className="subtitle-size__end subtitle-size__end--large" aria-hidden="true">A</span>
           <span className="subtitle-size__value">{Math.round(scale * 100)}%</span>
           <button type="button" className="btn-secondary btn-small" onClick={() => onChange(1)} disabled={scale === 1}>
             {t('videoSubtitleSizeReset')}
