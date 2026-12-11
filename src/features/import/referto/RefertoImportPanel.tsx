@@ -7,6 +7,7 @@ import { useTranslation } from '@src/i18n';
 import { matchRepository, type MatchSummaryRecord } from '@src/infrastructure/repositories';
 import type { RefertoMatch } from '@src/vendor/referto/parser-api';
 import { refertoStudyState, toMatchReferto } from './referto-record';
+import { findRefertoMatchCandidates, isSureRefertoMatch, type RefertoMatchCandidate } from './referto-match-finder';
 
 const squash = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
@@ -26,31 +27,27 @@ export function RefertoImportPanel({ matches, onChanged }: {
   const [progress, setProgress] = useState('');
   const [notices, setNotices] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const [referto, setReferto] = useState<{ data: RefertoMatch; fileName: string } | null>(null);
+  const [referto, setReferto] = useState<{ data: RefertoMatch; fileName: string; candidates: RefertoMatchCandidate[] } | null>(null);
+  const [pickOwn, setPickOwn] = useState(false);
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
 
-  const reset = () => { setReferto(null); setProgress(''); setNotices([]); setError(''); setMessage(''); setTargetId(''); setInputKey((key) => key + 1); };
+  const reset = () => { setReferto(null); setPickOwn(false); setProgress(''); setNotices([]); setError(''); setMessage(''); setTargetId(''); setInputKey((key) => key + 1); };
 
-  const sameDay = (match: MatchSummaryRecord, date: unknown) => {
-    const wanted = String(date ?? '').slice(0, 10);
-    return !wanted || !match.playedAt || match.playedAt.slice(0, 10) === wanted;
+  const startFromReferto = (data: RefertoMatch) => {
+    closeProject();
+    navigate('/match', { state: { referto: toMatchReferto(data) } });
   };
 
-  /** The match of this scoresheet: taken from the archive when it is there, else a new one starts from it. */
+  /**
+   * The match of this scoresheet. A match of the archive with the same teams on the same day takes it
+   * at once. Names and dates are rarely written the same way, so a match that only looks like it is
+   * asked about. With nothing alike, the scout is asked whether to record the match from the scoresheet.
+   */
   const place = async (data: RefertoMatch, fileName: string) => {
-    const names = [squash(data.team), squash(data.opponent)];
-    const found = matches.filter((match) => {
-      const own = [squash(match.homeTeamName), squash(match.awayTeamName)];
-      return names.every((name) => own.includes(name)) && sameDay(match, data.date);
-    });
-    if (found.length === 1 && await attachTo(found[0].id, data)) return;
-    if (found.length === 0) {
-      closeProject();
-      navigate('/match', { state: { referto: toMatchReferto(data) } });
-      return;
-    }
-    setReferto({ data, fileName });
+    const candidates = findRefertoMatchCandidates(data, matches);
+    if (isSureRefertoMatch(candidates) && await attachTo(candidates[0].match.id, data)) return;
+    setReferto({ data, fileName, candidates });
   };
 
   const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -113,14 +110,40 @@ export function RefertoImportPanel({ matches, onChanged }: {
       {referto ? (
         <div>
           <p><strong>{t('refertoImportRead', { team: referto.data.team, opponent: referto.data.opponent, date: referto.data.date, sets })}</strong></p>
-          <fieldset>
-            <legend>{t('refertoImportAttach')}</legend>
-            <select value={targetId} aria-label={t('refertoImportAttachSelect')} onChange={(event) => setTargetId(event.target.value)}>
-              <option value="">{t('refertoImportAttachSelect')}</option>
-              {ordered.map((match) => <option key={match.id} value={match.id}>{match.homeTeamName} - {match.awayTeamName}{match.playedAt ? ` (${match.playedAt.slice(0, 10)})` : ''}</option>)}
-            </select>
-            <button type="button" disabled={!targetId} onClick={() => void attach()}>{t('refertoImportAttachButton')}</button>
-          </fieldset>
+          {referto.candidates.length > 0 && !pickOwn ? (
+            <fieldset>
+              <legend>{t('refertoImportSimilarTitle')}</legend>
+              <ul>
+                {referto.candidates.slice(0, 3).map((candidate) => (
+                  <li key={candidate.match.id}>
+                    {candidate.match.homeTeamName} - {candidate.match.awayTeamName}
+                    {candidate.match.playedAt ? ` (${candidate.match.playedAt.slice(0, 10)})` : ''}
+                    {candidate.match.competition ? `, ${candidate.match.competition}` : ''}
+                    {' '}
+                    <em>{t(candidate.score >= 0.8 ? 'refertoImportVerySimilar' : 'refertoImportSimilar')}</em>{' '}
+                    <button type="button" onClick={() => void attachTo(candidate.match.id, referto.data)}>{t('refertoImportSameMatch')}</button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" onClick={() => setPickOwn(true)}>{t('refertoImportNotTheseMatches')}</button>
+            </fieldset>
+          ) : (
+            <>
+              <fieldset>
+                <legend>{t('refertoImportNoSimilarTitle')}</legend>
+                <p>{t('refertoImportNoSimilarHint')}</p>
+                <button type="button" className="btn-primary" onClick={() => startFromReferto(referto.data)}>{t('refertoImportScoutIt')}</button>
+              </fieldset>
+              <fieldset>
+                <legend>{t('refertoImportAttach')}</legend>
+                <select value={targetId} aria-label={t('refertoImportAttachSelect')} onChange={(event) => setTargetId(event.target.value)}>
+                  <option value="">{t('refertoImportAttachSelect')}</option>
+                  {ordered.map((match) => <option key={match.id} value={match.id}>{match.homeTeamName} - {match.awayTeamName}{match.playedAt ? ` (${match.playedAt.slice(0, 10)})` : ''}</option>)}
+                </select>
+                <button type="button" disabled={!targetId} onClick={() => void attach()}>{t('refertoImportAttachButton')}</button>
+              </fieldset>
+            </>
+          )}
           <button type="button" onClick={reset}>{t('refertoImportClose')}</button>
         </div>
       ) : null}
