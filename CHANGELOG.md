@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.0 - 2026-12-12
+
+### Added
+- Scoresheet PDF: when you choose the PDF of a scoresheet, the app looks for the match in your archive by how alike the teams, the date and the competition are, so small differences in the names do not matter. A match with the same teams on the same day takes the scoresheet by itself. A similar match is shown and you confirm it. If there is none, the app asks whether you want to record the match starting from the scoresheet. Before, the recording started without asking.
+- Codes list: a point in the middle of a set can be deleted even when a substitution or a time-out sits after it. The substitution or time-out is moved to the nearest safe edge of the rally, and the confirmation shows the set score before and after and what was moved. If there is no safe place, nothing is deleted and you are told why.
+- Codes list: the new "Undo edit" button (Ctrl+Z) takes back the last edits, insertions and deletions made from the list. It stops working as soon as something else is scouted, so it never removes new work.
+- Codes list: the new "Direction" window works like the one in DataVolley. You trace on the court where the ball started, where it landed and, if needed, the deflection of the block. The start and end zones of the code follow the points, and so does the code of the serve or the reception tied to it.
+- Codes list: the new "Guided" window shows only the boxes that fit the skill (type, evaluation, combination or setter call, zones, hit, blockers) and the code updates as you choose.
+
 ## 0.71.1 - 2026-12-11
 
 ### Added
