@@ -35,7 +35,6 @@ export function RefertoAnalysisPanel({ projects, sideOf }: { projects: readonly 
 
   return (
     <section className="referto-analysis" aria-label={t('refertoAnalysis')}>
-      <p className="referto-analysis__note">{t('refertoAnalysisExperimental')}</p>
       <p className="referto-analysis__note">{t('refertoAnalysisMatches', { used: withReferto.length, total: projects.length })}</p>
 
       <div className="stats-view-tabs" role="tablist" aria-label={t('refertoAnalysis')}>

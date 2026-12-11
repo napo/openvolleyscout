@@ -16,7 +16,6 @@ describe('RefertoAnalysisPanel', () => {
 
   it('shows the rotation table, the check against the scoresheet and how points ended', () => {
     show([withReferto(buildReferto('home'))]);
-    expect(screen.getByText(/Experimental\. Works only with Italian FIPAV scoresheets/)).toBeTruthy();
     expect(screen.getByText('1 of 1 matches have a scoresheet.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Rotations from the scoresheet' })).toBeTruthy();
     expect(screen.getAllByRole('row').length).toBeGreaterThan(6);
