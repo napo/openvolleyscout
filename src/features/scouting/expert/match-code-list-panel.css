@@ -323,3 +323,38 @@
   text-align: left;
   white-space: normal;
 }
+
+.direction-trace {
+  width: min(32rem, 94vw);
+}
+
+.direction-trace__code {
+  font-family: var(--font-mono, monospace);
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.direction-trace__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.direction-trace__court {
+  width: 100%;
+  max-height: 60vh;
+  background: #1e293b;
+  border-radius: 0.6rem;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.direction-trace__floor { fill: #2563eb; stroke: #fff; stroke-width: 0.5; }
+.direction-trace__net { stroke: #fff; stroke-width: 0.8; stroke-dasharray: 2 1.5; }
+.direction-trace__grid { stroke: rgba(255, 255, 255, 0.35); stroke-width: 0.3; }
+.direction-trace__zone { fill: rgba(255, 255, 255, 0.55); font-size: 6px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.direction-trace__line { fill: none; stroke: #fde047; stroke-width: 0.8; stroke-dasharray: 2 1.2; }
+.direction-trace__start { fill: #22c55e; stroke: #fff; stroke-width: 0.5; }
+.direction-trace__end { fill: #ef4444; stroke: #fff; stroke-width: 0.5; }
+.direction-trace__via { fill: #f59e0b; stroke: #fff; stroke-width: 0.5; }

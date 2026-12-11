@@ -11,6 +11,8 @@ import { buildDataVolleyTouchCode } from '../model/datavolley-code';
 import { useAppStore } from '@src/app/store/app-store';
 import { parseDataVolleyInput, parseSingleCode } from './code-parser';
 import { propagateCompoundEdit } from './compound-edit';
+import { DirectionTraceDialog } from './DirectionTraceDialog';
+import { applyTracedDirection, tracedDirectionOfTouch, type TracedDirection } from './direction-edit';
 import { verifyCodeList, type CodeListIssue } from './verify-code-list';
 import {
   checkInsertedCodeRallyFit,
@@ -263,6 +265,7 @@ export function MatchCodeListPanel({
   const bodyRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [directionRow, setDirectionRow] = useState<DvwRow | null>(null);
   const [verifyIssues, setVerifyIssues] = useState<CodeListIssue[] | null>(null);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   // The edits made from this list, so the last ones can be undone (Ctrl+Z) while nothing else was scouted.
@@ -409,6 +412,22 @@ export function MatchCodeListPanel({
     } else {
       window.alert(t('codeListDeletePointBlocked'));
     }
+  };
+
+  const directionTouch = (() => {
+    const event = directionRow?.eventIndex === undefined ? undefined : eventLog[directionRow.eventIndex];
+    return event?.type === 'touch_recorded' ? event.touch : null;
+  })();
+
+  const saveDirection = (traced: TracedDirection) => {
+    if (!directionRow || directionRow.eventIndex === undefined || !directionTouch) return;
+    const index = directionRow.eventIndex;
+    const newTouch = applyTracedDirection(directionTouch, traced);
+    const newLog = eventLog.map((event, position) => (
+      position === index && event.type === 'touch_recorded' ? { ...event, touch: newTouch } : event
+    ));
+    applyLog(compoundCodeEdit ? propagateCompoundEdit(newLog, index, directionTouch, newTouch, codeTables) : newLog);
+    setDirectionRow(null);
   };
 
   const parsedInsert = useMemo(
@@ -662,6 +681,13 @@ export function MatchCodeListPanel({
                   >
                     {t('codeListEdit')}
                   </button> : null}
+                  {selectedRow.kind === 'touch' ? <button
+                    type="button"
+                    className="btn-secondary btn-small match-code-list-panel__action-btn"
+                    onClick={() => setDirectionRow(selectedRow)}
+                  >
+                    {t('codeListDirection')}
+                  </button> : null}
                   {canDelete(selectedRow) ? <button
                     type="button"
                     className="btn-secondary btn-small match-code-list-panel__action-btn match-code-list-panel__action-btn--danger"
@@ -817,6 +843,14 @@ export function MatchCodeListPanel({
         </div>
       )}
 
+      {directionRow && directionTouch ? (
+        <DirectionTraceDialog
+          code={directionRow.code}
+          initial={tracedDirectionOfTouch(directionTouch)}
+          onSave={saveDirection}
+          onClose={() => setDirectionRow(null)}
+        />
+      ) : null}
       {verifyIssues ? (
         <Modal className="match-code-list-panel__insert-backdrop" ariaLabel={t('codeListVerifyTitle')} onClose={() => setVerifyIssues(null)}>
           <div className="match-code-list-panel__insert-dialog">
