@@ -17,6 +17,8 @@ interface YouTubeFramePlayerProps {
   videoId: string;
   /** Sound off: sent to the hosted page once it is ready, and again when it changes. */
   muted?: boolean;
+  /** Show YouTube's own player bar (default); false when the app draws its own. */
+  controls?: boolean;
   /** `errorCode`: the YouTube player error (100 private or removed, 101/150 embedding not allowed). */
   onPlayable?: (playable: boolean, errorCode?: number) => void;
 }
@@ -33,7 +35,7 @@ type FrameMessage =
  * Time and play state are the page's latest report, a fraction of a second old.
  */
 export const YouTubeFramePlayer = forwardRef<VideoPlayerHandle, YouTubeFramePlayerProps>(
-  function YouTubeFramePlayer({ videoId, muted = false, onPlayable }, ref) {
+  function YouTubeFramePlayer({ videoId, muted = false, controls = true, onPlayable }, ref) {
     const frameRef = useRef<HTMLIFrameElement | null>(null);
     const stateRef = useRef<{ ready: boolean; time: number; paused: boolean; rate: number; updatedAtMs: number }>({
       ready: false,
@@ -75,7 +77,7 @@ export const YouTubeFramePlayer = forwardRef<VideoPlayerHandle, YouTubeFramePlay
           stateRef.current.updatedAtMs = Date.now();
         }
       };
-      const onLoad = () => post({ type: 'init', videoId });
+      const onLoad = () => post({ type: 'init', videoId, controls });
       // The page posts to the window that contains the iframe.
       frameWindow.addEventListener('message', onMessage);
       frame.addEventListener('load', onLoad);

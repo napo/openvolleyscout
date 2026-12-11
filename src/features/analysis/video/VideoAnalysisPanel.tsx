@@ -1255,7 +1255,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                 />
               )}
             </div>
-            {!showMissingResource && source.kind !== 'youtube' ? (
+            {!showMissingResource ? (
               <AnalysisTransportBar
                 player={playerRef}
                 onPreviousAction={() => stepEntry(-1)}

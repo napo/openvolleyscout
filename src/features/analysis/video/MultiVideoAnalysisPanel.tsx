@@ -1065,7 +1065,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
               )}
             </div>
           )}
-          {activeSource && !showMissingResource && activeSource.kind !== 'youtube' ? (
+          {activeSource && !showMissingResource ? (
             <AnalysisTransportBar
               player={playerRef}
               onPreviousAction={() => stepEntry(-1)}

@@ -143,6 +143,7 @@ export const VideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewProp
           ref={ref}
           videoId={props.source.videoId}
           muted={props.muted}
+          controls={props.controls}
           onPlayable={props.onPlayable}
         />
       );
@@ -160,6 +161,8 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
     const youtubePlayerRef = useRef<YouTubePlayerLike | null>(null);
     const [youtubeReady, setYoutubeReady] = useState(false);
     const wasYoutubeMutedRef = useRef(false);
+    const controlsRef = useRef(controls);
+    controlsRef.current = controls;
     const [assetUrlFailed, setAssetUrlFailed] = useState(false);
     const [fallbackBlobUrl, setFallbackBlobUrl] = useState<string | null>(null);
     const [copyProgress, setCopyProgress] = useState<CopyProgress | null>(null);
@@ -309,7 +312,8 @@ const EmbeddedVideoPlayerView = forwardRef<VideoPlayerHandle, VideoPlayerViewPro
           videoId: youtubeVideoId,
           width: '100%',
           height: '100%',
-          playerVars: { rel: 0, playsinline: 1 },
+          // The app's own player bar replaces YouTube's when the caller draws one (controls={false}).
+          playerVars: { rel: 0, playsinline: 1, controls: controlsRef.current ? 1 : 0, disablekb: controlsRef.current ? 0 : 1 },
           events: {
             onReady: () => {
               if (cancelled) return;

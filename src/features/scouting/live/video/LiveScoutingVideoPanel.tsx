@@ -869,7 +869,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
           source={source}
           fileObjectUrl={fileObjectUrl}
           mediaStream={isWebcamSource ? webcamStream.stream : isRtspSource ? rtspStream.stream : undefined}
-          controls={!showTransportControls}
+          controls={source.kind === 'youtube' ? false : !showTransportControls}
           muted={soundOff}
           onPlayable={handlePlayable}
         />

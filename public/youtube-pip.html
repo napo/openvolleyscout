@@ -47,7 +47,7 @@
           if (data.type === 'init' && !player) {
             // tauri:// origins cannot be named as a postMessage target.
             replyOrigin = /^https?:/.test(event.origin) ? event.origin : '*';
-            createPlayer(String(data.videoId || ''));
+            createPlayer(String(data.videoId || ''), data.controls !== false);
             return;
           }
           if (!ready) return;
@@ -60,13 +60,13 @@
           else if (data.type === 'mute') { if (data.muted) player.mute(); else player.unMute(); }
         });
 
-        function createPlayer(videoId) {
+        function createPlayer(videoId, showControls) {
           window.onYouTubeIframeAPIReady = function () {
             player = new window.YT.Player('player', {
               videoId: videoId,
               width: '100%',
               height: '100%',
-              playerVars: { rel: 0, playsinline: 1 },
+              playerVars: { rel: 0, playsinline: 1, controls: showControls ? 1 : 0, disablekb: showControls ? 0 : 1 },
               events: {
                 onReady: function () {
                   ready = true;
