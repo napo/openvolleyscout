@@ -246,6 +246,52 @@ export function deletePointFromEventLog(
   return eventLog.slice(0, eventIndex);
 }
 
+/**
+ * Takes a point back from the middle of a set (DataVolley deletes any code, then Verify shows what
+ * no longer fits). The rally it ended stays open and the next rally's codes continue it: the score
+ * loses the point and the rotations that follow come from the points that remain. Refused (null) when
+ * a substitution, a set boundary or anything else but a time-out sits between this rally and the next,
+ * because the log could not be replayed.
+ */
+export function deleteMidPointFromEventLog(
+  eventLog: readonly MatchEvent[],
+  eventIndex: number,
+): MatchEvent[] | null {
+  const point = eventLog[eventIndex];
+  if (!point || point.type !== 'point_awarded') return null;
+  let nextStart = -1;
+  for (let i = eventIndex + 1; i < eventLog.length; i += 1) {
+    const type = eventLog[i].type;
+    if (type === 'rally_started') { nextStart = i; break; }
+    if (type !== 'rally_ended' && type !== 'timeout_called') return null;
+  }
+  if (nextStart < 0) return null;
+  const { setNumber, rallyNumber } = point;
+  const removed = new Set<number>([eventIndex, nextStart]);
+  for (let i = eventIndex + 1; i < nextStart; i += 1) {
+    if (eventLog[i].type === 'rally_ended') removed.add(i);
+  }
+  // The later rallies of the set move up by one.
+  const shifted: MatchEvent[] = [];
+  eventLog.forEach((event, index) => {
+    if (removed.has(index)) return;
+    if (index < nextStart) {
+      shifted.push(event);
+    } else if (event.type === 'touch_recorded') {
+      const touch = event.touch;
+      shifted.push(touch.setNumber === setNumber && touch.rallyNumber > rallyNumber
+        ? { ...event, touch: { ...touch, rallyNumber: touch.rallyNumber - 1 } }
+        : event);
+    } else if ('rallyNumber' in event && 'setNumber' in event && event.setNumber === setNumber
+      && typeof event.rallyNumber === 'number' && event.rallyNumber > rallyNumber) {
+      shifted.push({ ...event, rallyNumber: event.rallyNumber - 1 } as MatchEvent);
+    } else {
+      shifted.push(event);
+    }
+  });
+  return renumberRallySequences(shifted);
+}
+
 export type AutomaticCodeInsertError =
   | 'unsupported_code'
   | 'invalid_code'

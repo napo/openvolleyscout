@@ -15,6 +15,7 @@ import { verifyCodeList, type CodeListIssue } from './verify-code-list';
 import {
   checkInsertedCodeRallyFit,
   deleteBreakEventFromEventLog,
+  deleteMidPointFromEventLog,
   deletePointFromEventLog,
   deleteTouchFromEventLog,
   insertAutomaticCodeInEventLog,
@@ -336,17 +337,19 @@ export function MatchCodeListPanel({
 
   const handleDeleteRow = async (row: DvwRow) => {
     if (!canDelete(row) || row.eventIndex === undefined || !onReplaceEvents) return;
+    // A point that is not the last one: the rally it ended stays open and the next codes continue it.
+    const isMidPoint = row.kind !== 'touch' && row.autoKind === 'point' && !deletePointFromEventLog(eventLog, row.eventIndex);
     const nextLog = row.kind === 'touch'
       ? deleteTouchFromEventLog(eventLog, row.eventIndex)
       : row.autoKind === 'point'
-        ? deletePointFromEventLog(eventLog, row.eventIndex)
+        ? (deletePointFromEventLog(eventLog, row.eventIndex) ?? deleteMidPointFromEventLog(eventLog, row.eventIndex))
         : deleteBreakEventFromEventLog(eventLog, row.eventIndex);
     if (!nextLog) {
       setSelectedRowId(null);
-      window.alert(t('codeListDeletePointOnlyLast'));
+      window.alert(t('codeListDeletePointBlocked'));
       return;
     }
-    if (!(await confirmAction(t('codeListDeleteConfirm', { code: row.code })))) return;
+    if (!(await confirmAction(t(isMidPoint ? 'codeListDeleteMidPointConfirm' : 'codeListDeleteConfirm', { code: row.code })))) return;
     if (onReplaceEvents(nextLog)) {
       setSelectedRowId(null);
       cancelEdit();
