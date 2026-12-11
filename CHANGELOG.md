@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.72.0 - 2026-12-12
+## 0.72.1 - 2026-12-11
+
+### Added
+- Live scouting: the video can now be moved to a window of its own, to put it on another screen, also in browsers without picture-in-picture such as Firefox. Use "Open in a separate window" in the video header: the window has the video and the player bar, and the scouting page keeps the room for the buttons. "Bring back" or closing the window puts the video back and it goes on from where it was. If the browser blocks the window, allow popups for the site once.
+- Video analysis: the same window is available for a single match and for several matches. The table of actions, the filters and the synchronization stay in the page and keep driving the video in the other window, and the keys (Space, arrows) work there too.
+- Videos opened from a link (Google Drive, OneDrive, Dropbox) can also be moved to the separate window. YouTube videos can be moved too. Webcam and camera streams cannot.
+
+## 0.72.0 - 2026-12-11
 
 ### Added
 - Scoresheet PDF: when you choose the PDF of a scoresheet, the app looks for the match in your archive by how alike the teams, the date and the competition are, so small differences in the names do not matter. A match with the same teams on the same day takes the scoresheet by itself. A similar match is shown and you confirm it. If there is none, the app asks whether you want to record the match starting from the scoresheet. Before, the recording started without asking.
