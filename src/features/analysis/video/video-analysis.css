@@ -1600,3 +1600,8 @@ div.video-analysis__error ul {
 .video-analysis__clip-size-estimate {
   opacity: 0.75;
 }
+
+.video-analysis__clip-size-help {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+}

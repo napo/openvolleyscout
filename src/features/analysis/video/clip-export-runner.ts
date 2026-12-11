@@ -15,6 +15,7 @@ import type { ClipExportProgress, ClipInterval } from './clip-export';
 import {
   exportClipsWithFfmpegSidecar,
   isAbsoluteFilePath,
+  isSidecarExportCancelled,
   sidecarClipExportAvailable,
 } from './ffmpeg-sidecar-exporter';
 import {
@@ -24,6 +25,7 @@ import {
   supportsMediaRecorderClipExport,
 } from './media-recorder-exporter';
 import { canRecompressClips, recompressClips } from './clip-recompress';
+import { readSystemFfmpegStatus, shrinkWithSystemFfmpeg } from './system-ffmpeg';
 import { resolveLocalVideoUrl } from './VideoPlayerView';
 import type { ClipSizePreset } from './clip-size-preset';
 
@@ -143,7 +145,38 @@ export function canExportLocalClips(path: string, fileObjectUrl: string | null):
   return (isTauri() && isAbsoluteFilePath(path)) || resolveLocalVideoUrl(path, fileObjectUrl) !== null;
 }
 
-export async function runClipExport({
+/**
+ * Where a smaller file is made: in the web view when it can encode video, else with the ffmpeg of the
+ * system (desktop app), else nowhere and the original size is kept.
+ */
+export async function runClipExport(options: RunClipExportOptions): Promise<RunClipExportResult> {
+  const { sizePreset = 'original', onProgress } = options;
+  if (sizePreset === 'original' || !isTauri() || await canRecompressClips()) return runClipExportCore(options);
+  const system = await readSystemFfmpegStatus();
+  if (!system.canEncode) return runClipExportCore({ ...options, sizePreset: 'original' });
+
+  // The montage is saved at full size first, then converted by the ffmpeg of the system.
+  const montage = await runClipExportCore({
+    ...options,
+    sizePreset: 'original',
+    onProgress: (progress) => onProgress({ ...progress, fraction: progress.fraction * 0.4 }),
+  });
+  if (!montage.savedPath) return montage;
+  try {
+    const finalPath = await shrinkWithSystemFfmpeg(montage.savedPath, sizePreset, (fraction) => onProgress({
+      clipIndex: options.intervals.length,
+      clipCount: options.intervals.length,
+      fraction: 0.4 + fraction * 0.6,
+    }), options.signal);
+    return { savedPath: finalPath, sizePreset };
+  } catch (error) {
+    if (isClipExportAbort(error) || isSidecarExportCancelled(error)) throw error;
+    console.warn('Making the clips smaller with ffmpeg failed, keeping the original size', error);
+    return montage;
+  }
+}
+
+async function runClipExportCore({
   path,
   fileObjectUrl,
   intervals,

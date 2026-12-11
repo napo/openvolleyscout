@@ -361,3 +361,256 @@ fn unique_output_path(dir: &Path, base_name: &str, extension: &str) -> PathBuf {
   }
   candidate
 }
+
+// ── Smaller files with the ffmpeg installed on the computer ────────────────────
+//
+// The bundled sidecar only copies. Where the web view cannot encode video (Linux), a smaller file is
+// made with the ffmpeg of the system, when there is one: the montage already saved in Downloads is
+// converted to H.264 and AAC at the size asked, and replaces the big file.
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemFfmpegStatus {
+  found: bool,
+  can_encode: bool,
+}
+
+/// The ffmpeg of the system: the PATH first, then the places a program started from the desktop does
+/// not always have in its PATH (macOS with Homebrew, Linux packages).
+fn system_ffmpeg_path() -> Option<PathBuf> {
+  let mut candidates: Vec<PathBuf> = vec![PathBuf::from("ffmpeg")];
+  for fixed in ["/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "/snap/bin/ffmpeg"] {
+    candidates.push(PathBuf::from(fixed));
+  }
+  candidates.into_iter().find(|candidate| {
+    let mut command = Command::new(candidate);
+    command.arg("-version");
+    #[cfg(windows)]
+    {
+      use std::os::windows::process::CommandExt;
+      const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+      command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command.output().map(|output| output.status.success()).unwrap_or(false)
+  })
+}
+
+/// The H.264 encoder this ffmpeg has, if any (x264 is the usual one, OpenH264 the other).
+fn h264_encoder(ffmpeg: &Path) -> Option<&'static str> {
+  let mut command = Command::new(ffmpeg);
+  command.arg("-hide_banner").arg("-encoders");
+  #[cfg(windows)]
+  {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+  }
+  let output = command.output().ok()?;
+  let listing = String::from_utf8_lossy(&output.stdout);
+  ["libx264", "libopenh264"]
+    .into_iter()
+    .find(|name| listing.lines().any(|line| line.split_whitespace().nth(1) == Some(*name)))
+}
+
+#[tauri::command]
+pub fn system_ffmpeg_status() -> SystemFfmpegStatus {
+  match system_ffmpeg_path() {
+    Some(path) => SystemFfmpegStatus { found: true, can_encode: h264_encoder(&path).is_some() },
+    None => SystemFfmpegStatus { found: false, can_encode: false },
+  }
+}
+
+fn shrink_args(
+  input: &Path,
+  output: &Path,
+  encoder: &str,
+  max_height: Option<u32>,
+  video_bits_per_second: u32,
+  audio_bits_per_second: u32,
+  with_subtitles: bool,
+) -> Vec<String> {
+  let mut args: Vec<String> = vec![
+    "-i".into(),
+    input.to_string_lossy().into_owned(),
+    "-map".into(),
+    "0:v:0".into(),
+    "-map".into(),
+    "0:a?".into(),
+  ];
+  if with_subtitles {
+    args.extend(["-map".into(), "0:s?".into(), "-c:s".into(), "mov_text".into()]);
+  }
+  if let Some(height) = max_height {
+    // Never enlarge a picture; even sides, as H.264 needs.
+    args.extend(["-vf".into(), format!("scale=-2:'min(ih,{height})'")]);
+  }
+  args.extend([
+    "-c:v".into(),
+    encoder.into(),
+    "-b:v".into(),
+    video_bits_per_second.to_string(),
+    "-maxrate".into(),
+    (video_bits_per_second * 3 / 2).to_string(),
+    "-bufsize".into(),
+    (video_bits_per_second * 3).to_string(),
+    "-pix_fmt".into(),
+    "yuv420p".into(),
+    "-c:a".into(),
+    "aac".into(),
+    "-b:a".into(),
+    audio_bits_per_second.to_string(),
+    "-movflags".into(),
+    "+faststart".into(),
+    "-progress".into(),
+    "pipe:1".into(),
+    "-nostats".into(),
+    output.to_string_lossy().into_owned(),
+  ]);
+  args
+}
+
+/// Runs one conversion and reports the progress; Err("cancelled") when the user cancels.
+fn run_shrink(
+  app: &AppHandle,
+  flags: &ClipExportFlags,
+  ffmpeg: &Path,
+  args: &[String],
+  duration: Option<f64>,
+) -> Result<(), String> {
+  use std::io::{BufRead, BufReader, Read};
+  use std::process::Stdio;
+  let mut command = Command::new(ffmpeg);
+  command
+    .arg("-nostdin")
+    .arg("-hide_banner")
+    .arg("-loglevel")
+    .arg("error")
+    .arg("-y")
+    .args(args)
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+  #[cfg(windows)]
+  {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+  }
+  let mut child = command.spawn().map_err(|error| format!("failed to run ffmpeg: {error}"))?;
+  let stdout = child.stdout.take().ok_or("no ffmpeg output")?;
+  let mut stderr = child.stderr.take().ok_or("no ffmpeg output")?;
+  // Errors are read on their own thread so a full pipe never blocks ffmpeg.
+  let errors = std::thread::spawn(move || {
+    let mut text = String::new();
+    let _ = stderr.read_to_string(&mut text);
+    text
+  });
+  for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+    if flags.cancelled.load(Ordering::SeqCst) {
+      let _ = child.kill();
+      let _ = child.wait();
+      return Err("cancelled".into());
+    }
+    if let (Some(total), Some(value)) = (duration, line.strip_prefix("out_time_us=")) {
+      if let Ok(microseconds) = value.trim().parse::<f64>() {
+        if total > 0.0 {
+          emit_progress(app, 1, 1, (microseconds / 1_000_000.0 / total).clamp(0.0, 1.0));
+        }
+      }
+    }
+  }
+  let status = child.wait().map_err(|error| error.to_string())?;
+  let text = errors.join().unwrap_or_default();
+  if status.success() {
+    return Ok(());
+  }
+  let mut tail: Vec<&str> = text.lines().rev().take(5).collect();
+  tail.reverse();
+  Err(format!("ffmpeg failed: {}", tail.join("\n")))
+}
+
+/// Makes the exported file smaller with the ffmpeg of the system and puts the result where the big
+/// file was (the big file goes away); returns the final path. The action codes stay as a subtitle
+/// track when ffmpeg can carry them.
+#[tauri::command]
+pub async fn shrink_video_with_system_ffmpeg(
+  app: AppHandle,
+  state: State<'_, ClipExportState>,
+  input_path: String,
+  max_height: Option<u32>,
+  video_bits_per_second: u32,
+  audio_bits_per_second: u32,
+) -> Result<String, String> {
+  let flags = state.0.clone();
+  if flags.running.swap(true, Ordering::SeqCst) {
+    return Err("export already running".into());
+  }
+  flags.cancelled.store(false, Ordering::SeqCst);
+  let result = tauri::async_runtime::spawn_blocking({
+    let flags = flags.clone();
+    move || -> Result<String, String> {
+      let ffmpeg = system_ffmpeg_path().ok_or("ffmpeg not found")?;
+      let encoder = h264_encoder(&ffmpeg).ok_or("this ffmpeg has no H.264 encoder")?;
+      let input = PathBuf::from(&input_path);
+      if !input.is_file() {
+        return Err(format!("input video not found: {input_path}"));
+      }
+      let directory = input.parent().ok_or("no folder")?.to_path_buf();
+      let stem = input.file_stem().and_then(|stem| stem.to_str()).unwrap_or("clips").to_string();
+      let temporary = directory.join(format!("{stem}.small-tmp.mp4"));
+      let duration = probe_duration_seconds(&ffmpeg, &input);
+      let mut outcome = run_shrink(
+        &app,
+        &flags,
+        &ffmpeg,
+        &shrink_args(&input, &temporary, encoder, max_height, video_bits_per_second, audio_bits_per_second, true),
+        duration,
+      );
+      // A subtitle track that ffmpeg cannot carry must not lose the video: try again without it.
+      if matches!(&outcome, Err(message) if message != "cancelled") {
+        outcome = run_shrink(
+          &app,
+          &flags,
+          &ffmpeg,
+          &shrink_args(&input, &temporary, encoder, max_height, video_bits_per_second, audio_bits_per_second, false),
+          duration,
+        );
+      }
+      if let Err(message) = outcome {
+        let _ = fs::remove_file(&temporary);
+        return Err(message);
+      }
+      // Smaller only when it is: a file that is already small can come out larger.
+      let before = fs::metadata(&input).map(|meta| meta.len()).unwrap_or(u64::MAX);
+      let after = fs::metadata(&temporary).map(|meta| meta.len()).unwrap_or(u64::MAX);
+      if after >= before {
+        let _ = fs::remove_file(&temporary);
+        return Ok(input_path);
+      }
+      let final_path = directory.join(format!("{stem}.mp4"));
+      fs::remove_file(&input).map_err(|error| error.to_string())?;
+      fs::rename(&temporary, &final_path).map_err(|error| error.to_string())?;
+      Ok(final_path.to_string_lossy().into_owned())
+    }
+  })
+  .await
+  .map_err(|error| error.to_string())
+  .and_then(|inner| inner);
+  flags.running.store(false, Ordering::SeqCst);
+  result
+}
+
+#[cfg(test)]
+mod shrink_tests {
+  use super::*;
+
+  #[test]
+  fn shrink_arguments_keep_the_size_down_and_never_enlarge() {
+    let args = shrink_args(Path::new("in.mp4"), Path::new("out.mp4"), "libx264", Some(720), 1_200_000, 96_000, true);
+    assert!(args.contains(&"scale=-2:'min(ih,720)'".to_string()));
+    assert!(args.contains(&"libx264".to_string()));
+    assert!(args.contains(&"mov_text".to_string()));
+    let plain = shrink_args(Path::new("in.mp4"), Path::new("out.mp4"), "libx264", None, 600_000, 64_000, false);
+    assert!(!plain.contains(&"-vf".to_string()));
+    assert!(!plain.contains(&"mov_text".to_string()));
+  }
+}

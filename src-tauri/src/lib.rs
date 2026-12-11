@@ -110,6 +110,8 @@ pub fn run() {
       video_export::clip_export_available,
       video_export::export_video_clips,
       video_export::cancel_video_clip_export,
+      video_export::system_ffmpeg_status,
+      video_export::shrink_video_with_system_ffmpeg,
       multi_window_available,
       webcam_supported,
       video_file_size,
