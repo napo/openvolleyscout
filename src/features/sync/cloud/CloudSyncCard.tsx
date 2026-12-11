@@ -266,7 +266,7 @@ export function CloudSyncCard({
           <div className="cloud-sync-card__actions">
             <button
               type="button"
-              className="btn-primary btn-small cloud-sync-card__danger"
+              className="btn-secondary btn-small cloud-sync-card__danger"
               onClick={() => void handleDisconnect()}
               disabled={busy}
             >

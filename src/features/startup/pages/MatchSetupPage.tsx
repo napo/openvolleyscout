@@ -1008,7 +1008,7 @@ export function MatchSetupPage() {
             }}
           />
           <button type="button" className="btn-primary" title={t('refertoChoiceHelp')} onClick={() => refertoPickerRef.current?.click()}>{t('refertoChoiceFromScoresheet')}</button>
-          <button type="button" className="btn-primary" onClick={() => setRefertoEntry('normal')}>{t('refertoChoiceNormal')}</button>
+          <button type="button" className="btn-secondary" onClick={() => setRefertoEntry('normal')}>{t('refertoChoiceNormal')}</button>
         </section>
       </main>
     );

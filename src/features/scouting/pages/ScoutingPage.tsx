@@ -3713,7 +3713,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               {emptyPositionMove ? (
                 <div className="scouting-screen__correction-move">
                   <p>{t('emptyPositionAlreadyIn', { jersey: emptyPositionMove.jerseyNumber, position: emptyPositionMove.from })}</p>
-                  <button type="button" className="btn-primary btn-small" onClick={confirmEmptyPositionMove}>
+                  <button type="button" className="btn-secondary btn-small" onClick={confirmEmptyPositionMove}>
                     {t('emptyPositionMoveHere', { jersey: emptyPositionMove.jerseyNumber, position: pendingEmptyPosition.courtPosition })}
                   </button>
                 </div>

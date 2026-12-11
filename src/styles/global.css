@@ -1102,6 +1102,9 @@ input {
  *   .btn-secondary  every other action, and the default for a button in a toolbar or a table row.
  *   .icon-button    a secondary button that shows an icon (ActionIcon) with a short label under or
  *                   beside it; an icon-only button must carry an aria-label.
+ * Blue means one thing: the main action of the screen, dialog or step (at most one per group, and
+ * back / next arrows, cancel, toggles and bulk actions are never blue). An on/off button is a
+ * .btn-secondary with aria-pressed: when on it shows an accent border and tint, not a blue fill.
  * .btn-small makes the first two compact (rows, chips bars, dialogs); it never changes the colour.
  * A new button takes one of these; a different look is a reason to extend them here, not to style
  * a button in place.
@@ -1141,6 +1144,12 @@ input {
 
 .btn-secondary:hover:not(:disabled) {
     background: var(--color-surface);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.btn-secondary[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
     border-color: var(--color-primary);
     color: var(--color-primary);
 }

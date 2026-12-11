@@ -1144,40 +1144,46 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
             <p className="video-analysis__events-count">
               {t('videoEventsCount', { count: filteredEntries.length })}
             </p>
+            {/* One main action (blue); the rest is grey and grouped by what it does. */}
             <div className="video-analysis__events-toolbar-actions">
-              {isSequencePlaying ? (
-                <button type="button" className="btn-secondary" onClick={stopSequence}>
-                  {t('videoStopFiltered')}
-                </button>
-              ) : (
+              <div className="video-analysis__toolbar-group" role="group" aria-label={t('videoToolbarPlay')}>
+                {isSequencePlaying ? (
+                  <button type="button" className="btn-secondary" onClick={stopSequence}>
+                    {t('videoStopFiltered')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={playFilteredSequence}
+                    disabled={!isPlayable || !hasSyncedFilteredEntries}
+                  >
+                    {t('videoPlayFiltered')}
+                  </button>
+                )}
+              </div>
+              <div className="video-analysis__toolbar-group" role="group" aria-label={t('videoToolbarClips')}>
+                <span className="video-analysis__toolbar-label">{t('videoToolbarClips')}</span>
                 <button
                   type="button"
-                  className="btn-primary"
-                  onClick={playFilteredSequence}
-                  disabled={!isPlayable || !hasSyncedFilteredEntries}
+                  className="btn-secondary"
+                  onClick={() => void startClipExport(filteredEntries, 'clips')}
+                  disabled={Boolean(filteredClipExportDisabledReason) || isExporting || !isPlayable || !hasSyncedFilteredEntries}
+                  title={filteredClipExportDisabledReason ?? t('videoExportClips')}
                 >
-                  {t('videoPlayFiltered')}
+                  {t('videoExportClips')}
                 </button>
-              )}
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => void startClipExport(starredEntries, 'clips-starred')}
+                  disabled={Boolean(starredClipExportDisabledReason) || isExporting || !isPlayable || !hasSyncedStarredEntries}
+                  title={starredClipExportDisabledReason ?? t('videoExportStarredClips')}
+                >
+                  {t('videoExportStarredClips')}
+                </button>
+              </div>
               {!isPlayable ? <p className="video-analysis__play-hint">{t('videoPlayNeedsVideo')}</p> : null}
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void startClipExport(filteredEntries, 'clips')}
-                disabled={Boolean(filteredClipExportDisabledReason) || isExporting || !isPlayable || !hasSyncedFilteredEntries}
-                title={filteredClipExportDisabledReason ?? t('videoExportClips')}
-              >
-                {t('videoExportClips')}
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void startClipExport(starredEntries, 'clips-starred')}
-                disabled={Boolean(starredClipExportDisabledReason) || isExporting || !isPlayable || !hasSyncedStarredEntries}
-                title={starredClipExportDisabledReason ?? t('videoExportStarredClips')}
-              >
-                {t('videoExportStarredClips')}
-              </button>
             </div>
           </div>
 

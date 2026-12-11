@@ -149,7 +149,7 @@ export function VideoMissingResource({ video }: { video: VideoSourceController }
         {cloudCopy !== 'none' ? (
           <>
             {cloudCopy !== 'download-only' ? (
-              <button type="button" className="btn-primary" disabled={cloudCopy === 'opening'} onClick={() => void video.openCloudCopy()}>
+              <button type="button" className={videoError ? 'btn-secondary' : 'btn-primary'} disabled={cloudCopy === 'opening'} onClick={() => void video.openCloudCopy()}>
                 {t('videoOpenFromCloud')}
               </button>
             ) : null}
@@ -159,7 +159,7 @@ export function VideoMissingResource({ video }: { video: VideoSourceController }
           </>
         ) : null}
         {storedHandle ? (
-          <button type="button" className="btn-primary" onClick={() => void video.reopenStoredVideo()}>
+          <button type="button" className={videoError || cloudCopy === 'available' ? 'btn-secondary' : 'btn-primary'} onClick={() => void video.reopenStoredVideo()}>
             {t('videoReopenStored')}
           </button>
         ) : null}

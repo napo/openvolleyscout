@@ -156,7 +156,7 @@ export function RefertoMatchWizard({
       <section className="setup-referto-wizard">
         <h1>{t('refertoWizardTitle')}</h1>
         <p className="form-hint">{t('refertoWizardHint')}</p>
-        {!data && progress.length === 0 ? <button type="button" className="btn-primary btn-small" onClick={onBack}>{t('back')}</button> : null}
+        {!data && progress.length === 0 ? <button type="button" className="btn-secondary btn-small" onClick={onBack}>{t('back')}</button> : null}
 
         {!data && progress.length === 0 && (!initialFile || readError) ? (
           <input key={inputKey} type="file" accept="application/pdf,.pdf" aria-label={t('refertoImportChoose')} onChange={readFile} />
@@ -203,7 +203,7 @@ export function RefertoMatchWizard({
               {columns.map((column, index) => (
                 <section key={column.side} aria-label={column.name}>
                   <h2>
-                    <button type="button" className="btn-primary" aria-pressed={scouted(column.team)} disabled={editing} onClick={() => toggleTeam(column.team)}>
+                    <button type="button" className="btn-secondary" aria-pressed={scouted(column.team)} disabled={editing} onClick={() => toggleTeam(column.team)}>
                       {column.name}
                     </button>
                   </h2>
@@ -241,9 +241,9 @@ export function RefertoMatchWizard({
                       label={`${column.name} - ${t('refertoWizardStartingLineup')}`}
                     />
                     <figcaption>
-                      <button type="button" className="btn-primary btn-small" aria-label={t('back')} disabled={setIndex === 0} onClick={() => setSetIndex(setIndex - 1)}>&lArr;</button>
+                      <button type="button" className="btn-secondary btn-small" aria-label={t('back')} disabled={setIndex === 0} onClick={() => setSetIndex(setIndex - 1)}>&lArr;</button>
                       <span>{t('setLabel', { setNumber: setIndex + 1 })}</span>
-                      <button type="button" className="btn-primary btn-small" aria-label={t('next')} disabled={setIndex >= data.sets.length - 1} onClick={() => setSetIndex(setIndex + 1)}>&rArr;</button>
+                      <button type="button" className="btn-secondary btn-small" aria-label={t('next')} disabled={setIndex >= data.sets.length - 1} onClick={() => setSetIndex(setIndex + 1)}>&rArr;</button>
                     </figcaption>
                   </figure>
                 ) : null}

@@ -1604,7 +1604,7 @@ export function LoadDataPage() {
                       {res.hasResult ? (
                         <button
                           type="button"
-                          className={`${isClosed ? 'btn-primary' : 'btn-secondary'} btn-small`}
+                          className="btn-secondary btn-small"
                           onClick={() => void openMatchStatistics(project)}
                           disabled={isBusy}
                         >

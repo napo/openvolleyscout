@@ -124,7 +124,7 @@ export function SceneAnalysisControls({ candidates, onNext, onCheck, describeSer
       ) : null}
       <div className="video-analysis__missing-actions">
         {state === 'idle' || state === 'failed' ? (
-          <button type="button" className="btn-primary" onClick={candidates.analyse}>{t('videoAutoSyncAnalyze')}</button>
+          <button type="button" className={hasPartial ? 'btn-secondary' : 'btn-primary'} onClick={candidates.analyse}>{t('videoAutoSyncAnalyze')}</button>
         ) : null}
         {hasPartial ? <button type="button" className="btn-primary" onClick={candidates.analyse}>{t('videoAutoSyncContinue')}</button> : null}
         {state === 'ready' ? (

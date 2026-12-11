@@ -50,7 +50,8 @@ export function BoardPieceToggleBar({
     <div className="opponent-report__piece-toggle">
       <button
         type="button"
-        className={included ? 'btn-primary btn-small' : 'btn-secondary btn-small'}
+        className="btn-secondary btn-small"
+        aria-pressed={included}
         onClick={() => update((current) => toggleBoardPiece(current, view, pieceId))}
       >
         {included ? `✓ ${t('opponentReportPieceIncluded')}` : `+ ${t('opponentReportPieceInclude')}`}

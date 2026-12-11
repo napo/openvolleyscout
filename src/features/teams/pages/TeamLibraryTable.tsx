@@ -132,7 +132,7 @@ export function TeamLibraryTable({
         headerExtra={!isLoadingCompetitions && orphanCount > 0 ? (
           <button
             type="button"
-            className={`btn-small ${onlyOrphans ? 'btn-primary' : 'btn-secondary'}`}
+            className="btn-secondary btn-small"
             aria-pressed={onlyOrphans}
             onClick={() => setOnlyOrphans((v) => !v)}
           >
