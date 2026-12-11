@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.71.0 - 2026-12-11
+
+### Added
+- Video analysis: the list of actions is now a table you can sort by clicking on a heading. It has a column for time, set, score, code, athlete, skill and evaluation, and "Choose headings" adds the others (serve type, zones, block, set type and more). It works for one match and for several matches, where a Match column is added.
+- Video analysis: the player has the same bar as live scouting (jump back and forward, speed, sound on or off, previous and next action) and the same keys. While you synchronize, previous and next jump between the actions found by the automatic search. Zoom and move work in Video analysis, in live scouting and in the pop-out window: use the + and - buttons, Ctrl and the wheel, or two fingers on a phone. Double click goes back to normal size.
+- Video analysis: the new filter "Athlete on court" shows the actions when one or more athletes were on the court, even if they did not touch the ball. You can look at the athlete's own team or at the opponent, for example the attacks against a given blocker, and only the front row if you want.
+- Video analysis: after the automatic search, the number of actions found is compared with the points of the scoresheet or of the recorded match. It tells you if the search looks complete or if it is lower only because the video is shorter than the match.
+- Video analysis: "Replace with a link" accepts YouTube and direct links (Dropbox, Google Drive, OneDrive), also when the video is now a file. The quick sync can be discarded if it did not go well.
+- Codes list: you can delete or edit time-outs and substitutions, and delete the last point. The insert window accepts compound codes, also several separated by a space. A substitution shows who comes in and who goes out, and the list opens on the last code.
+- Manage action: a team can be rotated by several steps at once, to fix a rotation error.
+- Live scouting: a short "ACE" appears on screen when an ace is recorded, and the automatic messages blink for a moment so you notice them. The Back button is also available after you choose how to record.
+
+### Changed
+- Tags pad: the court is upright, a long narrow rectangle with the opponent above the net, and liberos and bench beside each half. Names under the numbers are shown when there is room.
+- Buttons: blue now always means the main action of the screen, one at most. Back, next, cancel, row actions, adding and bulk actions are grey, and an on/off button shows a blue border when it is on. When a match is already in the list, "Import as copy" is now the blue choice and "Overwrite existing" is grey.
+- Video analysis: filters that the data cannot fill (for example serve zones when there are none) are hidden. The buttons under the video are smaller and the sync block is more compact. When a saved video needs one click to reopen, the screen tells you so.
+- Scoresheet: the words "(Italy, experimental)" are gone from the buttons and titles; the first button shows the formats on hover. Teams start unselected, the setter can always be chosen, and the manual lineup button is removed because the scoresheet is the official document. The screens use the colours of live scouting, and after the set start you can go back to the scoresheet page to fix the setter. You are asked how to record (Tags, Court, Detailed) with the suggestion. The video only appears once you have chosen.
+- The header is slimmer on large screens.
+
+### Fixed
+- Scoresheet: with only one team scouted, the other team was sometimes taken for the home team of the scoresheet and the set start fell back to the manual lineup. The Tags pad now shows the team you scout.
+- Scoresheet: athletes missing from the saved team are imported without a warning, as the list was empty.
+- Video: the skip back buttons now go back from the real position of the video.
+
 ## 0.70.1 - 2026-12-10
 
 ### Changed
