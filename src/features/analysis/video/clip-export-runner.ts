@@ -23,7 +23,9 @@ import {
   isClipExportAbort,
   supportsMediaRecorderClipExport,
 } from './media-recorder-exporter';
+import { canRecompressClips, recompressClips } from './clip-recompress';
 import { resolveLocalVideoUrl } from './VideoPlayerView';
+import type { ClipSizePreset } from './clip-size-preset';
 
 export type ClipExportBackend = 'copy' | 'sidecar' | 'recorder';
 
@@ -38,11 +40,15 @@ export interface RunClipExportOptions {
   signal: AbortSignal;
   onProgress: (progress: ClipExportProgress) => void;
   onBackendChange: (backend: ClipExportBackend) => void;
+  /** The size of the file; the original pictures when absent. */
+  sizePreset?: ClipSizePreset;
 }
 
 export interface RunClipExportResult {
   /** Where desktop saved the file; null when the browser downloaded it. */
   savedPath: string | null;
+  /** The size really used: the original one when this device cannot make the file smaller. */
+  sizePreset: ClipSizePreset;
 }
 
 /** Reads a local file through plugin-fs in ranges, so a long match video is never loaded whole. */
@@ -107,7 +113,7 @@ async function deliver(
   baseName: string,
   video: { data: Uint8Array; extension: string; mimeType: string },
   srt: string | null,
-): Promise<RunClipExportResult> {
+): Promise<Omit<RunClipExportResult, 'sizePreset'>> {
   if (isTauri()) {
     const files = [{ extension: video.extension, data: video.data }];
     if (srt) files.push({ extension: 'srt', data: new TextEncoder().encode(srt) });
@@ -145,6 +151,7 @@ export async function runClipExport({
   signal,
   onProgress,
   onBackendChange,
+  sizePreset = 'original',
 }: RunClipExportOptions): Promise<RunClipExportResult> {
   const desktopPath = isTauri() && isAbsoluteFilePath(path) ? path : null;
   const videoUrl = resolveLocalVideoUrl(path, fileObjectUrl);
@@ -157,8 +164,32 @@ export async function runClipExport({
       const source = desktopPath
         ? await openTauriFileSource(desktopPath)
         : new BlobSource(await (await fetch(videoUrl as string)).blob());
-      const result = await exportClipsWithMediabunny({ source, intervals, signal, onProgress });
-      return await deliver(baseName, { ...result, data: new Uint8Array(result.data) }, result.srt);
+      const wantsSmaller = sizePreset !== 'original' && await canRecompressClips();
+      const result = await exportClipsWithMediabunny({
+        source,
+        intervals,
+        signal,
+        // With a smaller size the copy is the first third of the work.
+        onProgress: wantsSmaller ? (progress) => onProgress({ ...progress, fraction: progress.fraction * 0.3 }) : onProgress,
+      });
+      const montage = { ...result, data: new Uint8Array(result.data) };
+      if (wantsSmaller) {
+        try {
+          const smaller = await recompressClips(montage, sizePreset, signal, (progress) => onProgress({
+            clipIndex: intervals.length,
+            clipCount: intervals.length,
+            fraction: 0.3 + progress.fraction * 0.7,
+          }));
+          // A video that is already small can come out larger: then the first file is the better one.
+          // The action codes are not carried inside the smaller file; on desktop the .srt next to it has them.
+          const chosen = smaller.data.byteLength < montage.data.byteLength ? smaller : montage;
+          return { ...(await deliver(baseName, chosen, result.srt)), sizePreset };
+        } catch (error) {
+          if (isClipExportAbort(error)) throw error;
+          console.warn('Making the clips smaller failed, saving the original size', error);
+        }
+      }
+      return { ...(await deliver(baseName, montage, result.srt)), sizePreset: 'original' };
     } catch (error) {
       if (isClipExportAbort(error)) throw error;
       // Not fatal: an unusual container or codec still has the slower paths.
@@ -176,7 +207,7 @@ export async function runClipExport({
       signal,
       onProgress,
     });
-    return { savedPath };
+    return { savedPath, sizePreset: 'original' };
   }
 
   if (videoUrl && supportsMediaRecorderClipExport()) {
@@ -184,7 +215,7 @@ export async function runClipExport({
     onProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
     const blob = await exportClipsWithMediaRecorder({ videoUrl, intervals, signal, onProgress });
     const extension = clipExportFileExtension(blob.type);
-    return deliver(baseName, { data: new Uint8Array(await blob.arrayBuffer()), extension, mimeType: blob.type }, null);
+    return deliver(baseName, { data: new Uint8Array(await blob.arrayBuffer()), extension, mimeType: blob.type }, null).then((delivered) => ({ ...delivered, sizePreset: 'original' as const }));
   }
 
   throw new Error('No clip export method can read this video');

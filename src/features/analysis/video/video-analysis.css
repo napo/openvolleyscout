@@ -1584,3 +1584,19 @@ div.video-analysis__error ul {
   align-items: center;
   gap: 0.4rem;
 }
+
+.video-analysis__clip-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.video-analysis__clip-size select {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.3rem;
+}
+
+.video-analysis__clip-size-estimate {
+  opacity: 0.75;
+}

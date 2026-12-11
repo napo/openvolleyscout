@@ -8,6 +8,8 @@ import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { VideoEventRow, NO_NOTES, type VideoEventRowActions } from './VideoEventTableRow';
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
+import { ClipSizeSelect } from './ClipSizeSelect';
+import { readClipSizePreset, saveClipSizePreset, type ClipSizePreset } from './clip-size-preset';
 import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
@@ -57,7 +59,7 @@ import { buildVideoEventIndex, computeEntryVideoSeconds, createApproximateTimeCh
 import {
 } from './video-filters';
 import { cycleSyncPointScope, isAnchorSyncPoint, shiftVideoSync } from './video-sync';
-import { buildClipIntervals, type ClipExportProgress } from './clip-export';
+import { buildClipIntervals, totalClipDurationSeconds, type ClipExportProgress } from './clip-export';
 import { isClipExportAbort } from './media-recorder-exporter';
 import { isSidecarExportCancelled } from './ffmpeg-sidecar-exporter';
 import { canExportLocalClips, runClipExport, type ClipExportBackend } from './clip-export-runner';
@@ -152,6 +154,12 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   const [exportBackend, setExportBackend] = useState<ClipExportBackend | null>(null);
   const [exportError, setExportError] = useState(false);
   const [exportSavedPath, setExportSavedPath] = useState<string | null>(null);
+  const [clipSize, setClipSizeState] = useState<ClipSizePreset>(readClipSizePreset);
+  const [exportSizeNote, setExportSizeNote] = useState(false);
+  const setClipSize = (preset: ClipSizePreset) => {
+    saveClipSizePreset(preset);
+    setClipSizeState(preset);
+  };
   const exportAbortRef = useRef<AbortController | null>(null);
   const [editingTouchId, setEditingTouchId] = useState<string | null>(null);
   const [editingCodeDraft, setEditingCodeDraft] = useState('');
@@ -641,6 +649,11 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   };
 
   const isExporting = exportProgress !== null;
+  const clipsDurationSeconds = useMemo(() => totalClipDurationSeconds(buildClipIntervals(
+    filteredEntries.map((entry) => ({ videoSeconds: getEntryVideoSeconds(entry), label: '' })),
+    videoAnalysis.paddingBeforeSeconds,
+    videoAnalysis.paddingAfterSeconds,
+  )), [filteredEntries, getEntryVideoSeconds, videoAnalysis.paddingBeforeSeconds, videoAnalysis.paddingAfterSeconds]);
   useEffect(() => {
     return () => {
       exportAbortRef.current?.abort();
@@ -670,7 +683,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     setExportSavedPath(null);
     setExportProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
     try {
-      const { savedPath } = await runClipExport({
+      const { savedPath, sizePreset } = await runClipExport({
         path: source.path,
         fileObjectUrl,
         intervals,
@@ -678,8 +691,10 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
         signal: controller.signal,
         onProgress: setExportProgress,
         onBackendChange: setExportBackend,
+        sizePreset: clipSize,
       });
       setExportSavedPath(savedPath);
+      setExportSizeNote(sizePreset !== clipSize);
     } catch (error) {
       if (!isClipExportAbort(error) && !isSidecarExportCancelled(error)) {
         setExportError(true);
@@ -1442,7 +1457,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                 </div>
                 <div className="video-analysis__toolbar-group" role="group" aria-label={t('videoToolbarClips')}>
                   <span className="video-analysis__toolbar-label">{t('videoToolbarClips')}</span>
-                  {!isDefaultVideoChainFilters(filters) ? (
+                  {!isDefaultVideoChainFilters(filters) || entrySequence.isCustom ? (
                     <button
                       type="button"
                       className="btn-secondary"
@@ -1462,6 +1477,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                   >
                     {t('videoExportStarredClips')}
                   </button>
+                  <ClipSizeSelect value={clipSize} onChange={setClipSize} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
                 </div>
                 {notes.length > 0 ? (
                   <div className="video-analysis__toolbar-group">
@@ -1541,6 +1557,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             {exportBackend === 'recorder' ? (
               <p className="video-analysis__hint">{t('videoExportKeepTabOpen')}</p>
             ) : null}
+            {exportSizeNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoClipSizeNotApplied')}</p> : null}
             {exportSavedPath ? (
               <p className="video-analysis__hint">{t('videoExportSaved', { path: exportSavedPath })}</p>
             ) : null}

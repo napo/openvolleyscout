@@ -44,6 +44,8 @@ import { buildRapidSyncQueue, getRallyScopeEndClock } from './rapid-sync';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
+import { ClipSizeSelect } from './ClipSizeSelect';
+import { readClipSizePreset, saveClipSizePreset, type ClipSizePreset } from './clip-size-preset';
 import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
@@ -53,7 +55,7 @@ import { VideoEventRow, type VideoEventRowActions } from './VideoEventTableRow';
 import { FineTuningBar } from './FineTuningBar';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { cycleSyncPointScope, isAnchorSyncPoint } from './video-sync';
-import { buildClipIntervals, type ClipExportProgress } from './clip-export';
+import { buildClipIntervals, totalClipDurationSeconds, type ClipExportProgress } from './clip-export';
 import { isClipExportAbort } from './media-recorder-exporter';
 import { isSidecarExportCancelled } from './ffmpeg-sidecar-exporter';
 import { canExportLocalClips, runClipExport, type ClipExportBackend } from './clip-export-runner';
@@ -239,6 +241,12 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   const [exportProgress, setExportProgress] = useState<ClipExportProgress | null>(null);
   const [exportError, setExportError] = useState(false);
   const [exportSavedPath, setExportSavedPath] = useState<string | null>(null);
+  const [clipSize, setClipSizeState] = useState<ClipSizePreset>(readClipSizePreset);
+  const [exportSizeNote, setExportSizeNote] = useState(false);
+  const setClipSize = (preset: ClipSizePreset) => {
+    saveClipSizePreset(preset);
+    setClipSizeState(preset);
+  };
   const [exportBackend, setExportBackend] = useState<ClipExportBackend | null>(null);
   const exportAbortRef = useRef<AbortController | null>(null);
   const youtubeNotice = useYouTubeSourceNotice();
@@ -612,6 +620,12 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     return () => { exportAbortRef.current?.abort(); };
   }, []);
 
+  const clipsDurationSeconds = useMemo(() => totalClipDurationSeconds(buildClipIntervals(
+    filteredEntries.map((entry) => ({ videoSeconds: getEntryVideoSeconds(entry), label: '' })),
+    paddingBefore,
+    paddingAfter,
+  )), [filteredEntries, getEntryVideoSeconds, paddingBefore, paddingAfter]);
+
   const startClipExport = async (sources: MultiVideoEventEntry[], fileNameSuffix: string) => {
     if (!activeProjectId) return;
     const src = activeVideoAnalysis.source;
@@ -635,7 +649,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     setExportSavedPath(null);
     setExportProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
     try {
-      const { savedPath } = await runClipExport({
+      const { savedPath, sizePreset } = await runClipExport({
         path: src.path,
         fileObjectUrl,
         intervals,
@@ -643,8 +657,10 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
         signal: controller.signal,
         onProgress: setExportProgress,
         onBackendChange: setExportBackend,
+        sizePreset: clipSize,
       });
       setExportSavedPath(savedPath);
+      setExportSizeNote(sizePreset !== clipSize);
     } catch (error) {
       if (!isClipExportAbort(error) && !isSidecarExportCancelled(error)) setExportError(true);
     } finally {
@@ -1247,6 +1263,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
                 >
                   {t('videoExportStarredClips')}
                 </button>
+                <ClipSizeSelect value={clipSize} onChange={setClipSize} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
               </div>
               {!isPlayable ? <p className="video-analysis__play-hint">{t('videoPlayNeedsVideo')}</p> : null}
             </div>
@@ -1281,6 +1298,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
             <p className="video-analysis__hint">{t('videoExportSaved', { path: exportSavedPath })}</p>
           )}
           {exportError && <p className="video-analysis__error">{t('videoExportError')}</p>}
+          {exportSizeNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoClipSizeNotApplied')}</p> : null}
 
           {entrySequence.isCustom ? (
             <p className="video-analysis__sequence-note">
