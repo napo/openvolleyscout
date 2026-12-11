@@ -253,43 +253,95 @@ export function deletePointFromEventLog(
  * a substitution, a set boundary or anything else but a time-out sits between this rally and the next,
  * because the log could not be replayed.
  */
+export interface MidPointDeletionPlan {
+  eventLog: MatchEvent[];
+  /** Substitutions and time-outs that sat between the two rallies and had to move. */
+  moved: Array<{ event: MatchEvent; placement: 'before' | 'after' }>;
+}
+
+/**
+ * Same as `deleteMidPointFromEventLog`, with the detail of what moved. DataVolley just removes the line;
+ * here a substitution or a time-out between the two rallies cannot stay inside the merged rally, so it goes
+ * to the nearest edge of the rally where nobody changes the part they played: before the rally when the
+ * player going out did not touch the ball in its first part, otherwise after it when the player coming in
+ * did not touch the ball in its second part. Nothing safe: refused (null).
+ */
+export function planMidPointDeletion(
+  eventLog: readonly MatchEvent[],
+  eventIndex: number,
+): MidPointDeletionPlan | null {
+  const point = eventLog[eventIndex];
+  if (!point || point.type !== 'point_awarded') return null;
+  let nextStart = -1;
+  const breakIndexes: number[] = [];
+  for (let i = eventIndex + 1; i < eventLog.length; i += 1) {
+    const type = eventLog[i].type;
+    if (type === 'rally_started') { nextStart = i; break; }
+    if (type === 'substitution_made' || type === 'timeout_called') breakIndexes.push(i);
+    else if (type !== 'rally_ended') return null;
+  }
+  if (nextStart < 0) return null;
+  const { setNumber, rallyNumber } = point;
+  let firstStart = -1;
+  for (let i = eventIndex - 1; i >= 0; i -= 1) {
+    if (eventLog[i].type === 'rally_started') { firstStart = i; break; }
+  }
+  if (firstStart < 0) return null;
+  const firstPlayers = new Set<string>();
+  const secondPlayers = new Set<string>();
+  eventLog.forEach((event, index) => {
+    if (event.type !== 'touch_recorded' || event.touch.setNumber !== setNumber) return;
+    if (index < eventIndex && event.touch.rallyNumber === rallyNumber) { if (event.touch.playerId) firstPlayers.add(event.touch.playerId); }
+    if (index > nextStart && event.touch.rallyNumber === rallyNumber + 1) { if (event.touch.playerId) secondPlayers.add(event.touch.playerId); }
+  });
+  let secondEnd = -1;
+  for (let i = nextStart + 1; i < eventLog.length; i += 1) {
+    if (eventLog[i].type === 'rally_ended') { secondEnd = i; break; }
+  }
+  const moved: MidPointDeletionPlan['moved'] = [];
+  for (const index of breakIndexes) {
+    const event = eventLog[index];
+    if (event.type === 'timeout_called') { moved.push({ event, placement: 'before' }); continue; }
+    if (event.type !== 'substitution_made') return null;
+    if (!firstPlayers.has(event.playerOutId)) moved.push({ event, placement: 'before' });
+    else if (secondEnd >= 0 && !secondPlayers.has(event.playerInId)) moved.push({ event, placement: 'after' });
+    else return null;
+  }
+  const removed = new Set<number>([eventIndex, nextStart, ...breakIndexes]);
+  for (let i = eventIndex + 1; i < nextStart; i += 1) {
+    if (eventLog[i].type === 'rally_ended') removed.add(i);
+  }
+  const placed = (placement: 'before' | 'after') => moved.filter((entry) => entry.placement === placement).map((entry) => entry.event);
+  // The later rallies of the set move up by one.
+  const shifted: MatchEvent[] = [];
+  eventLog.forEach((event, index) => {
+    if (index === firstStart) shifted.push(...placed('before'));
+    if (!removed.has(index)) {
+      if (index < nextStart) {
+        shifted.push(event);
+      } else if (event.type === 'touch_recorded') {
+        const touch = event.touch;
+        shifted.push(touch.setNumber === setNumber && touch.rallyNumber > rallyNumber
+          ? { ...event, touch: { ...touch, rallyNumber: touch.rallyNumber - 1 } }
+          : event);
+      } else if ('rallyNumber' in event && 'setNumber' in event && event.setNumber === setNumber
+        && typeof event.rallyNumber === 'number' && event.rallyNumber > rallyNumber) {
+        shifted.push({ ...event, rallyNumber: event.rallyNumber - 1 } as MatchEvent);
+      } else {
+        shifted.push(event);
+      }
+    }
+    if (index === secondEnd) shifted.push(...placed('after'));
+  });
+  return { eventLog: renumberRallySequences(shifted), moved };
+}
+
 export function deleteMidPointFromEventLog(
   eventLog: readonly MatchEvent[],
   eventIndex: number,
 ): MatchEvent[] | null {
-  const point = eventLog[eventIndex];
-  if (!point || point.type !== 'point_awarded') return null;
-  let nextStart = -1;
-  for (let i = eventIndex + 1; i < eventLog.length; i += 1) {
-    const type = eventLog[i].type;
-    if (type === 'rally_started') { nextStart = i; break; }
-    if (type !== 'rally_ended' && type !== 'timeout_called') return null;
-  }
-  if (nextStart < 0) return null;
-  const { setNumber, rallyNumber } = point;
-  const removed = new Set<number>([eventIndex, nextStart]);
-  for (let i = eventIndex + 1; i < nextStart; i += 1) {
-    if (eventLog[i].type === 'rally_ended') removed.add(i);
-  }
-  // The later rallies of the set move up by one.
-  const shifted: MatchEvent[] = [];
-  eventLog.forEach((event, index) => {
-    if (removed.has(index)) return;
-    if (index < nextStart) {
-      shifted.push(event);
-    } else if (event.type === 'touch_recorded') {
-      const touch = event.touch;
-      shifted.push(touch.setNumber === setNumber && touch.rallyNumber > rallyNumber
-        ? { ...event, touch: { ...touch, rallyNumber: touch.rallyNumber - 1 } }
-        : event);
-    } else if ('rallyNumber' in event && 'setNumber' in event && event.setNumber === setNumber
-      && typeof event.rallyNumber === 'number' && event.rallyNumber > rallyNumber) {
-      shifted.push({ ...event, rallyNumber: event.rallyNumber - 1 } as MatchEvent);
-    } else {
-      shifted.push(event);
-    }
-  });
-  return renumberRallySequences(shifted);
+  const plan = planMidPointDeletion(eventLog, eventIndex);
+  return plan && plan.moved.length === 0 ? plan.eventLog : null;
 }
 
 export type AutomaticCodeInsertError =

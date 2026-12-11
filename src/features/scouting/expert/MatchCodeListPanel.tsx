@@ -15,7 +15,7 @@ import { verifyCodeList, type CodeListIssue } from './verify-code-list';
 import {
   checkInsertedCodeRallyFit,
   deleteBreakEventFromEventLog,
-  deleteMidPointFromEventLog,
+  planMidPointDeletion,
   deletePointFromEventLog,
   deleteTouchFromEventLog,
   insertAutomaticCodeInEventLog,
@@ -265,6 +265,8 @@ export function MatchCodeListPanel({
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [verifyIssues, setVerifyIssues] = useState<CodeListIssue[] | null>(null);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  // The edits made from this list, so the last ones can be undone (Ctrl+Z) while nothing else was scouted.
+  const [history, setHistory] = useState<Array<{ before: MatchEvent[]; after: MatchEvent[] }>>([]);
   const [editValue, setEditValue] = useState('');
   const [insertState, setInsertState] = useState<{
     targetEventIndex: number | null;
@@ -335,24 +337,77 @@ export function MatchCodeListPanel({
     });
   };
 
+  const applyLog = (nextLog: MatchEvent[]): boolean => {
+    const before = eventLog as MatchEvent[];
+    if (!onReplaceEvents) return false;
+    const ok = onReplaceEvents(nextLog);
+    if (ok) setHistory((entries) => [...entries.slice(-19), { before, after: nextLog }]);
+    return ok;
+  };
+
+  const sameLog = (a: readonly MatchEvent[], b: readonly MatchEvent[]) => (
+    a.length === b.length && a.at(-1)?.id === b.at(-1)?.id && a[0]?.id === b[0]?.id
+  );
+  const lastHistory = history.at(-1);
+  const canUndoEdit = !!lastHistory && !!onReplaceEvents && sameLog(lastHistory.after, eventLog);
+  const undoEdit = () => {
+    if (!lastHistory || !canUndoEdit || !onReplaceEvents) return;
+    if (onReplaceEvents(lastHistory.before)) {
+      setHistory((entries) => entries.slice(0, -1));
+      setSelectedRowId(null);
+      cancelEdit();
+    }
+  };
+
+  const countSetPoints = (log: readonly MatchEvent[], setNumber: number) => {
+    let home = 0;
+    let away = 0;
+    log.forEach((event) => {
+      if (event.type !== 'point_awarded' || event.setNumber !== setNumber) return;
+      if (event.teamSide === 'home') home += 1; else away += 1;
+    });
+    return `${home}-${away}`;
+  };
+
+  const playerNumber = (playerId: string) => (
+    [...homePlayers, ...awayPlayers].find((player) => player.id === playerId)?.jerseyNumber ?? '?'
+  );
+
   const handleDeleteRow = async (row: DvwRow) => {
     if (!canDelete(row) || row.eventIndex === undefined || !onReplaceEvents) return;
     // A point that is not the last one: the rally it ended stays open and the next codes continue it.
-    const isMidPoint = row.kind !== 'touch' && row.autoKind === 'point' && !deletePointFromEventLog(eventLog, row.eventIndex);
+    const isPoint = row.kind !== 'touch' && row.autoKind === 'point';
+    const lastPointLog = isPoint ? deletePointFromEventLog(eventLog, row.eventIndex) : null;
+    const midPlan = isPoint && !lastPointLog ? planMidPointDeletion(eventLog, row.eventIndex) : null;
     const nextLog = row.kind === 'touch'
       ? deleteTouchFromEventLog(eventLog, row.eventIndex)
-      : row.autoKind === 'point'
-        ? (deletePointFromEventLog(eventLog, row.eventIndex) ?? deleteMidPointFromEventLog(eventLog, row.eventIndex))
+      : isPoint
+        ? (lastPointLog ?? midPlan?.eventLog ?? null)
         : deleteBreakEventFromEventLog(eventLog, row.eventIndex);
     if (!nextLog) {
       setSelectedRowId(null);
       window.alert(t('codeListDeletePointBlocked'));
       return;
     }
-    if (!(await confirmAction(t(isMidPoint ? 'codeListDeleteMidPointConfirm' : 'codeListDeleteConfirm', { code: row.code })))) return;
-    if (onReplaceEvents(nextLog)) {
+    let message = t(midPlan ? 'codeListDeleteMidPointConfirm' : 'codeListDeleteConfirm', { code: row.code });
+    if (isPoint) {
+      const target = eventLog[row.eventIndex];
+      if (target?.type === 'point_awarded') {
+        message += `\n\n${t('codeListDeleteScorePreview', { before: countSetPoints(eventLog, target.setNumber), after: countSetPoints(nextLog, target.setNumber) })}`;
+      }
+    }
+    (midPlan?.moved ?? []).forEach(({ event, placement }) => {
+      const where = t(placement === 'before' ? 'codeListDeleteMovedBefore' : 'codeListDeleteMovedAfter');
+      message += event.type === 'substitution_made'
+        ? `\n${t('codeListDeleteMovedSubstitution', { in: playerNumber(event.playerInId), out: playerNumber(event.playerOutId), where })}`
+        : `\n${t('codeListDeleteMovedTimeout', { where })}`;
+    });
+    if (!(await confirmAction(message))) return;
+    if (applyLog(nextLog)) {
       setSelectedRowId(null);
       cancelEdit();
+    } else {
+      window.alert(t('codeListDeletePointBlocked'));
     }
   };
 
@@ -429,7 +484,7 @@ export function MatchCodeListPanel({
       }
       placed += 1;
     }
-    if (onReplaceEvents([...log])) {
+    if (applyLog([...log])) {
       setInsertState(null);
     } else {
       setInsertState({ ...insertState, error: t('codeListInsertCannotPlace') });
@@ -462,7 +517,7 @@ export function MatchCodeListPanel({
         const result = typed.valid && typed.isAutomatic
           ? insertAutomaticCodeInEventLog({ eventLog: without, targetEventIndex: row.eventIndex, parsed: typed, homePlayers, awayPlayers })
           : null;
-        if (result?.ok) onReplaceEvents(result.eventLog);
+        if (result?.ok) applyLog(result.eventLog);
         else window.alert(result && !result.ok ? automaticInsertErrorText(result.error) : t('codeListInsertUnsupportedCode'));
       }
       cancelEdit();
@@ -510,7 +565,7 @@ export function MatchCodeListPanel({
       idx === row.eventIndex ? { ...(ev as Extract<MatchEvent, { type: 'touch_recorded' }>), touch: newTouch } : ev,
     );
 
-    onReplaceEvents(compoundCodeEdit
+    applyLog(compoundCodeEdit
       ? propagateCompoundEdit(newEventLog as MatchEvent[], row.eventIndex, originalTouch, newTouch, codeTables)
       : (newEventLog as MatchEvent[]));
     cancelEdit();
@@ -524,6 +579,12 @@ export function MatchCodeListPanel({
   const handlePanelKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (editingRowId || insertState || !onReplaceEvents) return;
     const selectableRows = rows.filter((row) => row.kind !== 'note' && row.eventIndex !== undefined);
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      if (!canUndoEdit) return;
+      event.preventDefault();
+      undoEdit();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') {
       event.preventDefault();
       setVerifyIssues(verifyCodeList(eventLog));
@@ -613,6 +674,15 @@ export function MatchCodeListPanel({
               ) : null}
             </>
           ) : null}
+          <button
+            type="button"
+            className="btn-secondary btn-small match-code-list-panel__action-btn"
+            onClick={undoEdit}
+            disabled={!canUndoEdit}
+            title="Ctrl+Z"
+          >
+            {t('codeListUndoEdit')}
+          </button>
           <button
             type="button"
             className="btn-secondary btn-small match-code-list-panel__action-btn"
