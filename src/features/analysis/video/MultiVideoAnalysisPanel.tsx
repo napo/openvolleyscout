@@ -44,6 +44,7 @@ import { buildRapidSyncQueue, getRallyScopeEndClock } from './rapid-sync';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
+import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
 import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
@@ -181,6 +182,8 @@ function getCachedTouchClockMap(index: VideoEventIndex): Map<string, number | nu
   return clocks;
 }
 
+const multiEntryIdOf = (entry: MultiVideoEventEntry) => `${entry.projectId}:${entry.touchId}`;
+
 export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, playRequest, onPlayRequestHandled }: MultiVideoAnalysisPanelProps) {
   const { t } = useTranslation();
   const playerRef = useRef<VideoPlayerHandle | null>(null);
@@ -220,7 +223,9 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   const [sortKey, setSortKey] = useState<VideoColumnId>('time');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [tableColumns, setTableColumns] = useState<VideoColumnId[]>(readVideoColumns);
+  const entrySequence = useVideoSequence<MultiVideoEventEntry>('multi', multiEntryIdOf);
   const onSortColumn = (column: VideoColumnId) => {
+    entrySequence.reset();
     if (column === sortKey) setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
     else { setSortKey(column); setSortDirection('asc'); }
   };
@@ -394,13 +399,15 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     const filtered = applyVideoChainFilters(entries, effectiveFilters);
     const column = VIDEO_COLUMNS.find((candidate) => candidate.id === sortKey) ?? VIDEO_COLUMNS[0];
     const sorted = sortVideoEntriesByColumn(filtered, column, sortDirection, columnContextOf) as MultiVideoEventEntry[];
-    return sorted.filter((entry) => {
+    const kept = sorted.filter((entry) => {
       const va = getProjectVideoAnalysis(entry.projectId);
       if (showStarredOnly && !va.starredTouchIds.includes(entry.touchId)) return false;
       if (showNotesOnly && !(va.notes ?? []).some((n) => n.touchId === entry.touchId)) return false;
       return true;
     });
-  }, [chainEntries, filters, sortKey, sortDirection, columnContextOf, showStarredOnly, showNotesOnly, getProjectVideoAnalysis]);
+    // The order the user chose by hand wins over the column order.
+    return entrySequence.apply(kept);
+  }, [chainEntries, filters, sortKey, sortDirection, columnContextOf, showStarredOnly, showNotesOnly, getProjectVideoAnalysis, entrySequence]);
 
   const filteredEntriesRef = useRef(filteredEntries);
   useEffect(() => { filteredEntriesRef.current = filteredEntries; }, [filteredEntries]);
@@ -1013,6 +1020,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     cancelEdit: () => undefined,
     changeDraft: () => undefined,
     saveEdit: () => undefined,
+    move: (entry, delta) => entrySequence.move(filteredEntriesRef.current, entry as MultiVideoEventEntry, delta),
   };
   const rowActions = useMemo<VideoEventRowActions>(() => ({
     play: (...args) => rowActionsRef.current?.play(...args),
@@ -1022,6 +1030,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     cancelEdit: () => undefined,
     changeDraft: () => undefined,
     saveEdit: () => undefined,
+    move: (...args) => rowActionsRef.current?.move?.(...args),
   }), []);
   // Every match shows its own column of the match when all of them are listed together.
   const visibleColumns = useMemo<VideoColumnId[]>(() => {
@@ -1029,7 +1038,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     return filters.opponentProjectId === 'all' ? [...base, 'match'] : base;
   }, [tableColumns, filters.opponentProjectId]);
 
-  const renderEntryRow = (entry: MultiVideoEventEntry) => {
+  const renderEntryRow = (entry: MultiVideoEventEntry, index: number) => {
     const context = columnContextOf(entry);
     const entryVa = getProjectVideoAnalysis(entry.projectId);
     const syncPoint = entryVa.syncPoints.find((point) => point.touchId === entry.touchId);
@@ -1053,6 +1062,8 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
         editingDraft={null}
         editingError={false}
         actions={rowActions}
+        canMoveUp={index > 0}
+        canMoveDown={index < filteredEntries.length - 1}
       />
     );
   };
@@ -1271,6 +1282,13 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           )}
           {exportError && <p className="video-analysis__error">{t('videoExportError')}</p>}
 
+          {entrySequence.isCustom ? (
+            <p className="video-analysis__sequence-note">
+              {t('videoSequenceActive')}
+              {' '}
+              <button type="button" className="btn-secondary btn-small" onClick={entrySequence.reset}>{t('videoSequenceReset')}</button>
+            </p>
+          ) : null}
           {filteredEntries.length > 0 ? (
             <VideoEventsTable
               columns={visibleColumns}

@@ -468,16 +468,25 @@ describe('smart-time', () => {
 });
 
 describe('clip-export', () => {
-  it('builds padded intervals sorted by time, skipping unsyncable entries', () => {
+  it('builds padded intervals in the order given, skipping unsyncable entries', () => {
     const intervals = buildClipIntervals([
       { videoSeconds: 120, label: 'a' },
       { videoSeconds: null, label: 'skipped' },
       { videoSeconds: 40, label: 'b' },
     ], 3, 5);
     assert.deepStrictEqual(intervals, [
-      { startSeconds: 37, endSeconds: 45, labels: [{ startSeconds: 37, endSeconds: 45, text: 'b' }] },
       { startSeconds: 117, endSeconds: 125, labels: [{ startSeconds: 117, endSeconds: 125, text: 'a' }] },
+      { startSeconds: 37, endSeconds: 45, labels: [{ startSeconds: 37, endSeconds: 45, text: 'b' }] },
     ]);
+  });
+
+  it('does not merge a clip that comes back in the video before the one it follows', () => {
+    const intervals = buildClipIntervals([
+      { videoSeconds: 104, label: 'later' },
+      { videoSeconds: 100, label: 'earlier' },
+    ], 3, 5);
+    assert.strictEqual(intervals.length, 2);
+    assert.deepStrictEqual(intervals.map((interval) => interval.labels[0].text), ['later', 'earlier']);
   });
 
   it('clamps the clip start at zero and enforces a one-second minimum', () => {

@@ -19,6 +19,8 @@ export interface VideoEventRowActions {
   cancelEdit: () => void;
   changeDraft: (value: string) => void;
   saveEdit: (entry: VideoEventEntry) => void;
+  /** Moves the action one place up (-1) or down (+1) in the list: the order the user chooses. */
+  move?: (entry: VideoEventEntry, delta: -1 | 1) => void;
 }
 
 interface VideoEventRowProps {
@@ -41,12 +43,14 @@ interface VideoEventRowProps {
   editingDraft: string | null;
   editingError: boolean;
   actions: VideoEventRowActions;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
 }
 
 /** One action of the table. Memoised: a row repaints only when one of its own props changes. */
 export const VideoEventRow = memo(function VideoEventRow({
   entry, item, columns, teamName, matchLabel, videoSeconds, isApproximate, playerName, code, isSelected, isStarred, notes, syncScope, isPlayable,
-  editingDraft, editingError, actions,
+  editingDraft, editingError, actions, canMoveUp = false, canMoveDown = false,
 }: VideoEventRowProps) {
   const { t } = useTranslation();
   const isEditing = editingDraft !== null;
@@ -79,6 +83,30 @@ export const VideoEventRow = memo(function VideoEventRow({
         ))}
         <td className="video-events__cell video-events__cell--actions">
           <div className="video-analysis__event-actions">
+            {actions.move ? (
+              <>
+                <button
+                  type="button"
+                  className="video-analysis__icon-button"
+                  onClick={() => actions.move?.(entry, -1)}
+                  disabled={!canMoveUp}
+                  title={t('videoRowMoveUp')}
+                  aria-label={t('videoRowMoveUp')}
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  className="video-analysis__icon-button"
+                  onClick={() => actions.move?.(entry, 1)}
+                  disabled={!canMoveDown}
+                  title={t('videoRowMoveDown')}
+                  aria-label={t('videoRowMoveDown')}
+                >
+                  ▼
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               className={`video-analysis__icon-button${isStarred ? ' video-analysis__icon-button--active' : ''}`}

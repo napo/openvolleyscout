@@ -34,36 +34,35 @@ export interface ClipExportProgress {
 }
 
 /**
- * Build sorted clip intervals from the filtered actions, applying the
- * configured padding and merging overlapping clips so the export never
- * records the same footage twice. Each action keeps its own padded window as
- * a label, so merged clips can show every code at the right moment. Mirrors
- * playEntry's minimum clip length of one second.
+ * Build the clip intervals from the filtered actions, in the order given (the order of the table, or
+ * the sequence the user chose), applying the configured padding. A clip joins the one before it only
+ * when it follows it in the video and overlaps it, so the export never records the same footage twice
+ * and never moves a clip away from the place the user put it. Each action keeps its own padded window
+ * as a label, so merged clips can show every code at the right moment. Mirrors playEntry's minimum
+ * clip length of one second.
  */
 export function buildClipIntervals(
   sources: ReadonlyArray<ClipSource>,
   paddingBeforeSeconds: number,
   paddingAfterSeconds: number,
 ): ClipInterval[] {
-  const sorted = sources
+  const intervals: ClipInterval[] = [];
+  sources
     .filter((source): source is ClipSource & { videoSeconds: number } => (
       source.videoSeconds !== null && Number.isFinite(source.videoSeconds)
     ))
-    .sort((a, b) => a.videoSeconds - b.videoSeconds);
-
-  const intervals: ClipInterval[] = [];
-  sorted.forEach((source) => {
-    const startSeconds = Math.max(0, source.videoSeconds - paddingBeforeSeconds);
-    const endSeconds = Math.max(source.videoSeconds + paddingAfterSeconds, startSeconds + 1);
-    const label: ClipLabel = { startSeconds, endSeconds, text: source.label };
-    const previous = intervals[intervals.length - 1];
-    if (previous && startSeconds <= previous.endSeconds) {
-      previous.endSeconds = Math.max(previous.endSeconds, endSeconds);
-      previous.labels.push(label);
-    } else {
-      intervals.push({ startSeconds, endSeconds, labels: [label] });
-    }
-  });
+    .forEach((source) => {
+      const startSeconds = Math.max(0, source.videoSeconds - paddingBeforeSeconds);
+      const endSeconds = Math.max(source.videoSeconds + paddingAfterSeconds, startSeconds + 1);
+      const label: ClipLabel = { startSeconds, endSeconds, text: source.label };
+      const previous = intervals[intervals.length - 1];
+      if (previous && startSeconds >= previous.startSeconds && startSeconds <= previous.endSeconds) {
+        previous.endSeconds = Math.max(previous.endSeconds, endSeconds);
+        previous.labels.push(label);
+      } else {
+        intervals.push({ startSeconds, endSeconds, labels: [label] });
+      }
+    });
   return intervals;
 }
 

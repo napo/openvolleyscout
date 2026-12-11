@@ -1575,3 +1575,12 @@ div.video-analysis__error ul {
 .video-analysis-pip .video-analysis__player video {
   object-fit: contain;
 }
+
+.video-analysis__sequence-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}

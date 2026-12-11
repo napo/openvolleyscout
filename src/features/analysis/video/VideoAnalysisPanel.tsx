@@ -8,6 +8,7 @@ import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { VideoEventRow, NO_NOTES, type VideoEventRowActions } from './VideoEventTableRow';
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
+import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
 import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
@@ -122,6 +123,8 @@ function sanitizeFileNamePart(value: string): string {
   return value.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 }
 
+const touchIdOf = (entry: VideoEventEntry) => entry.touchId;
+
 export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekHandled }: VideoAnalysisPanelProps) {
   const { t } = useTranslation();
   const setActiveProject = useAppStore((state) => state.setActiveProject);
@@ -136,7 +139,9 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   const [sortKey, setSortKey] = useState<VideoColumnId>('time');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [tableColumns, setTableColumns] = useState<VideoColumnId[]>(readVideoColumns);
+  const entrySequence = useVideoSequence<VideoEventEntry>(project.metadata.id, touchIdOf);
   const onSortColumn = (column: VideoColumnId) => {
+    entrySequence.reset();
     if (column === sortKey) setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
     else { setSortKey(column); setSortDirection('asc'); }
   };
@@ -380,8 +385,9 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     if (showNotesOnly) {
       base = base.filter((entry) => notesByTouchId.has(entry.touchId));
     }
-    return base;
-  }, [chainEntries, filters, sortKey, sortDirection, columnContextOf, showStarredOnly, showNotesOnly, videoAnalysis.starredTouchIds, notesByTouchId]);
+    // The order the user chose by hand wins over the column order.
+    return entrySequence.apply(base);
+  }, [chainEntries, filters, sortKey, sortDirection, columnContextOf, showStarredOnly, showNotesOnly, videoAnalysis.starredTouchIds, notesByTouchId, entrySequence]);
   // Starred actions are exported independently of whatever filters are active.
   const starredEntries = useMemo(
     () => eventIndex.entries.filter((entry) => videoAnalysis.starredTouchIds.includes(entry.touchId)),
@@ -1212,6 +1218,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
       setEditingCodeError(false);
     },
     saveEdit: (entry) => saveEditedCode(entry),
+    move: (entry, delta) => entrySequence.move(filteredEntriesRef.current, entry, delta),
   };
   const rowActions = useMemo<VideoEventRowActions>(() => ({
     play: (...args) => rowActionsRef.current?.play(...args),
@@ -1222,6 +1229,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     cancelEdit: () => rowActionsRef.current?.cancelEdit(),
     changeDraft: (...args) => rowActionsRef.current?.changeDraft(...args),
     saveEdit: (...args) => rowActionsRef.current?.saveEdit(...args),
+    move: (...args) => rowActionsRef.current?.move?.(...args),
   }), []);
   const starredSet = useMemo(() => new Set(videoAnalysis.starredTouchIds), [videoAnalysis.starredTouchIds]);
   const syncScopeByTouchId = useMemo(() => {
@@ -1232,7 +1240,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     return map;
   }, [videoAnalysis.syncPoints]);
 
-  const renderEntryRow = (entry: VideoEventEntry) => {
+  const renderEntryRow = (entry: VideoEventEntry, index: number) => {
     const time = entryTimes.get(entry.touchId);
     const isEditing = entry.touchId === editingTouchId;
     return (
@@ -1254,6 +1262,8 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
         editingDraft={isEditing ? editingCodeDraft : null}
         editingError={isEditing && editingCodeError}
         actions={rowActions}
+        canMoveUp={index > 0}
+        canMoveDown={index < filteredEntries.length - 1}
       />
     );
   };
@@ -1535,6 +1545,13 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               <p className="video-analysis__hint">{t('videoExportSaved', { path: exportSavedPath })}</p>
             ) : null}
             {exportError ? <p className="video-analysis__error">{t('videoExportError')}</p> : null}
+            {entrySequence.isCustom ? (
+              <p className="video-analysis__sequence-note">
+                {t('videoSequenceActive')}
+                {' '}
+                <button type="button" className="btn-secondary btn-small" onClick={entrySequence.reset}>{t('videoSequenceReset')}</button>
+              </p>
+            ) : null}
             {filteredEntries.length > 0 ? (
               <VideoEventsTable
                 columns={tableColumns}
