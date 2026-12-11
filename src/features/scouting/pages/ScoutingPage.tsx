@@ -3354,6 +3354,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               eventLog={latestEventLog}
               homePlayers={homeTeam.players}
               awayPlayers={awayTeam.players}
+              codeTables={activeProject ? getMatchCodeTables(activeProject) : undefined}
               notes={activeProject?.videoAnalysis?.notes ?? []}
               onEditNote={(note) => setPointNoteModal({ mode: 'edit', note })}
               onDeleteNote={handleDeletePointNote}
@@ -3380,6 +3381,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                       eventLog={latestEventLog}
                       homePlayers={homeTeam.players}
                       awayPlayers={awayTeam.players}
+                      codeTables={activeProject ? getMatchCodeTables(activeProject) : undefined}
                       notes={activeProject?.videoAnalysis?.notes ?? []}
                       onEditNote={(note) => setPointNoteModal({ mode: 'edit', note })}
                       onDeleteNote={handleDeletePointNote}

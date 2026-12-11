@@ -64,4 +64,17 @@ describe('propagateCompoundEdit', () => {
     const alone: MatchEvent[] = [touch({ skill: 'attack', teamSide: 'home', sequenceNumber: 1, evaluation: '+' })];
     expect(propagateCompoundEdit(alone, 0, of(alone, 0), { ...of(alone, 0), evaluation: '#' })).toEqual(alone);
   });
+
+  it('a new attack combination gives the set before it the ball type of the combination', () => {
+    const log: MatchEvent[] = [
+      touch({ skill: 'set', teamSide: 'home', sequenceNumber: 1, evaluation: '+', skillTypeCode: 'T', setType: 'T', setterCallCode: 'K7' }),
+      touch({ skill: 'attack', teamSide: 'home', sequenceNumber: 2, evaluation: '+', combinationCode: 'X5' }),
+    ];
+    const before = of(log, 1);
+    const after = { ...before, combinationCode: 'X6' };
+    const tables = { attackCombinations: [{ code: 'X6', ballType: 'Q', rawFields: [] }] };
+    const next = propagateCompoundEdit(log, 1, before, after, tables);
+    expect(of(next, 0)).toMatchObject({ skillTypeCode: 'Q', setType: 'Q', setterCallCode: 'K7' });
+    expect(propagateCompoundEdit(log, 1, before, after, { attackCombinations: [] })).toEqual(log);
+  });
 });

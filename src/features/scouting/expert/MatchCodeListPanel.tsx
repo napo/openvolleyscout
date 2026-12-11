@@ -1,4 +1,6 @@
 import { Modal } from '@src/components/Modal';
+import type { DataVolleyCodeTables } from '@src/domain/match/code-tables';
+import { parseAttackSubtypeCode, parseNumBlockersCode } from '@src/domain/touch/types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import type { MatchEvent } from '@src/domain/events/types';
@@ -54,6 +56,8 @@ interface MatchCodeListPanelProps {
   isCollapsed?: boolean;
   onToggleCollapsed?: () => void;
   onReplaceEvents?: (events: MatchEvent[]) => boolean;
+  /** The attack combinations of the match: a changed combination gives the set before it its ball type. */
+  codeTables?: Pick<DataVolleyCodeTables, 'attackCombinations'>;
 }
 
 function padTwo(n: number | undefined): string {
@@ -250,6 +254,7 @@ export function MatchCodeListPanel({
   isCollapsed = false,
   onToggleCollapsed,
   onReplaceEvents,
+  codeTables,
 }: MatchCodeListPanelProps) {
   const { t } = useTranslation();
   const compoundCodeEdit = useAppStore((state) => state.compoundCodeEdit);
@@ -487,6 +492,15 @@ export function MatchCodeListPanel({
       ...(validCode.skillType !== undefined ? { skillTypeCode: validCode.skillType } : {}),
       ...(validCode.startZone !== undefined ? { startZoneCode: validCode.startZone } : {}),
       ...(validCode.endZone !== undefined ? { endZoneCode: validCode.endZone } : {}),
+      // The other fields of the code: combination or setter call, blockers, attack subtype.
+      ...(validCode.actionCode && validCode.skill === 'attack' ? { combinationCode: validCode.actionCode } : {}),
+      ...(validCode.actionCode && validCode.skill === 'set' ? { setterCallCode: validCode.actionCode } : {}),
+      ...(parseNumBlockersCode(validCode.skill ?? '', validCode.playersCode) !== undefined
+        ? { numBlockers: parseNumBlockersCode(validCode.skill ?? '', validCode.playersCode) }
+        : {}),
+      ...(parseAttackSubtypeCode(validCode.skill ?? '', validCode.skillSubtypeCode) !== undefined
+        ? { attackSubtype: parseAttackSubtypeCode(validCode.skill ?? '', validCode.skillSubtypeCode) }
+        : {}),
     };
 
     const newEventLog = eventLog.map((ev, idx) =>
@@ -494,7 +508,7 @@ export function MatchCodeListPanel({
     );
 
     onReplaceEvents(compoundCodeEdit
-      ? propagateCompoundEdit(newEventLog as MatchEvent[], row.eventIndex, originalTouch, newTouch)
+      ? propagateCompoundEdit(newEventLog as MatchEvent[], row.eventIndex, originalTouch, newTouch, codeTables)
       : (newEventLog as MatchEvent[]));
     cancelEdit();
   };

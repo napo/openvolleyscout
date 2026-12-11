@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SkillEvaluation } from '../../../domain/common/enums';
 import type { MatchEvent } from '../../../domain/events/types';
+import type { DataVolleyCodeTables } from '../../../domain/match/code-tables';
 import type { BallTouch } from '../../../domain/touch/types';
 import {
   ATTACK_TO_DIG_EVALUATION,
@@ -98,9 +99,12 @@ export function propagateCompoundEdit(
   index: number,
   before: BallTouch,
   after: BallTouch,
+  codeTables?: Pick<DataVolleyCodeTables, 'attackCombinations'>,
 ): MatchEvent[] {
-  const pairing = findPairing(eventLog, index, after);
-  if (!pairing) return [...eventLog];
+  const withSet = propagateCombinationToSet(eventLog, index, before, after, codeTables);
+  const pairing = findPairing(withSet, index, after);
+  if (!pairing) return withSet;
+  eventLog = withSet;
   const related = (eventLog[pairing.relatedIndex] as TouchEvent).touch;
   const patch: Partial<BallTouch> = {};
 
@@ -117,4 +121,25 @@ export function propagateCompoundEdit(
   const changed = (Object.keys(patch) as (keyof BallTouch)[]).some((key) => patch[key] !== related[key]);
   if (!changed) return [...eventLog];
   return eventLog.map((event, i) => (i === pairing.relatedIndex ? { ...(event as TouchEvent), touch: { ...related, ...patch } } : event));
+}
+
+/**
+ * "Combinazione attacco": a new attack combination gives the set before it the ball type the
+ * combination implies (X5 to X6: the set ET becomes EQ). The side served (F / B) is not kept on
+ * the set, so it is not touched.
+ */
+function propagateCombinationToSet(
+  eventLog: readonly MatchEvent[],
+  index: number,
+  before: BallTouch,
+  after: BallTouch,
+  codeTables?: Pick<DataVolleyCodeTables, 'attackCombinations'>,
+): MatchEvent[] {
+  if (after.skill !== 'attack' || !after.combinationCode || after.combinationCode === before.combinationCode) return [...eventLog];
+  const ballType = codeTables?.attackCombinations.find((entry) => entry.code === after.combinationCode)?.ballType;
+  if (!ballType) return [...eventLog];
+  const previousIndex = adjacentTouchIndex(eventLog, index, -1);
+  const previous = previousIndex >= 0 ? (eventLog[previousIndex] as TouchEvent).touch : null;
+  if (!previous || previous.skill !== 'set' || previous.teamSide !== after.teamSide || previous.skillTypeCode === ballType) return [...eventLog];
+  return eventLog.map((event, i) => (i === previousIndex ? { ...(event as TouchEvent), touch: { ...previous, skillTypeCode: ballType, setType: ballType } } : event));
 }
