@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '@src/i18n';
 import {
+  ALL_VIDEO_COLUMNS,
   DEFAULT_VIDEO_COLUMNS,
   VIDEO_COLUMNS,
   type VideoColumnId,
@@ -47,7 +48,7 @@ interface VideoEventsTableProps {
 export function VideoEventsTable({ columns, onColumnsChange, sortKey, sortDirection, onSort, children }: VideoEventsTableProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const shown = VIDEO_COLUMNS.filter((column) => columns.includes(column.id));
+  const shown = ALL_VIDEO_COLUMNS.filter((column) => columns.includes(column.id));
 
   const toggleColumn = (id: VideoColumnId) => {
     const next = columns.includes(id) ? columns.filter((column) => column !== id) : [...columns, id];

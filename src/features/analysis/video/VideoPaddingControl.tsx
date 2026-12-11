@@ -32,14 +32,25 @@ export function VideoPaddingControl({ label, value, onChange }: {
     setDraft(String(next));
     onChange(next);
   };
+  // One box: the number with its two arrows inside, as a native spin box.
   return <div className="video-analysis__padding-control">
     <label>
       <span>{label}</span>
-      <input type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" spellCheck={false} value={draft}
-        onChange={event => handleChange(event.target.value)} onBlur={commit}
-        onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+      <span className="video-analysis__stepper">
+        <input type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" spellCheck={false} value={draft}
+          aria-label={label}
+          onChange={event => handleChange(event.target.value)} onBlur={commit}
+          onKeyDown={event => {
+            if (event.key === 'Enter') event.currentTarget.blur();
+            else if (event.key === 'ArrowUp') { event.preventDefault(); nudge(1); }
+            else if (event.key === 'ArrowDown') { event.preventDefault(); nudge(-1); }
+          }} />
+        <span className="video-analysis__stepper-unit" aria-hidden="true">s</span>
+        <span className="video-analysis__stepper-arrows">
+          <button type="button" aria-label={`${label} +1 s`} onClick={() => nudge(1)} disabled={value >= 30}>▲</button>
+          <button type="button" aria-label={`${label} −1 s`} onClick={() => nudge(-1)} disabled={value <= 0}>▼</button>
+        </span>
+      </span>
     </label>
-    <button type="button" className="btn-secondary" aria-label={`${label} −1 s`} onClick={() => nudge(-1)} disabled={value <= 0}>−1 s</button>
-    <button type="button" className="btn-secondary" aria-label={`${label} +1 s`} onClick={() => nudge(1)} disabled={value >= 30}>+1 s</button>
   </div>;
 }

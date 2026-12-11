@@ -27,7 +27,7 @@ import {
   type VideoSyncPointScope,
 } from '@src/domain/video/types';
 import { addPointNote, createPointNote, deletePointNote, updatePointNote } from '@src/domain/video/point-notes';
-import { PointNoteModal, getPointNoteTagLabelKey } from '@src/features/scouting/components/PointNoteModal';
+import { PointNoteModal } from '@src/features/scouting/components/PointNoteModal';
 import type { MatchEvent } from '@src/domain/events/types';
 import { buildDataVolleyTouchCode } from '@src/features/scouting/model/datavolley-code';
 import {
@@ -41,16 +41,14 @@ import {
   type VideoEventIndex,
 } from './video-event-index';
 import { buildRapidSyncQueue, getRallyScopeEndClock } from './rapid-sync';
-import {
-  sortVideoEventEntries,
-  VIDEO_EVENT_SORT_KEYS,
-  type VideoEventSortKey,
-} from './video-filters';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
+import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
+import { VideoEventsTable, readVideoColumns } from './VideoEventsTable';
+import { VideoEventRow, type VideoEventRowActions } from './VideoEventTableRow';
 import { FineTuningBar } from './FineTuningBar';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
-import { cycleSyncPointScope, formatVideoSeconds, isAnchorSyncPoint } from './video-sync';
+import { cycleSyncPointScope, isAnchorSyncPoint } from './video-sync';
 import { buildClipIntervals, type ClipExportProgress } from './clip-export';
 import { isClipExportAbort } from './media-recorder-exporter';
 import { isSidecarExportCancelled } from './ffmpeg-sidecar-exporter';
@@ -81,7 +79,6 @@ import {
   type VideoTeamScope,
 } from './video-chain-filters';
 import { VideoChainFilterPanel } from './VideoChainFilterPanel';
-import { rotationLabel } from '@src/i18n/rotation-label';
 
 // ── Local types ──────────────────────────────────────────────────────────────
 
@@ -123,15 +120,6 @@ const SKILL_LABEL_KEYS: Partial<Record<SkillType, TranslationKey>> = {
   dig: 'skillDig',
   freeball: 'skillFreeball',
   cover: 'skillCover',
-};
-
-const SORT_LABEL_KEYS: Record<VideoEventSortKey, TranslationKey> = {
-  time: 'videoSortTime',
-  skill: 'videoSortSkill',
-  evaluation: 'videoSortEvaluation',
-  player: 'videoSortPlayer',
-  set: 'videoSortSet',
-  team: 'videoSortTeam',
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -226,7 +214,13 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   const [soundOff, setSoundOff] = useState(false);
   const [showNotesOnly, setShowNotesOnly] = useState(false);
   const [noteModalState, setNoteModalState] = useState<{ entry: MultiVideoEventEntry; note?: PointNote } | null>(null);
-  const [sortKey, setSortKey] = useState<VideoEventSortKey>('time');
+  const [sortKey, setSortKey] = useState<VideoColumnId>('time');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [tableColumns, setTableColumns] = useState<VideoColumnId[]>(readVideoColumns);
+  const onSortColumn = (column: VideoColumnId) => {
+    if (column === sortKey) setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(column); setSortDirection('asc'); }
+  };
   const [selectedTouchId, setSelectedTouchId] = useState<string | null>(null);
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [isSequencePlaying, setIsSequencePlaying] = useState(false);
@@ -341,28 +335,6 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     [playersById],
   );
 
-  const filteredEntries = useMemo<MultiVideoEventEntry[]>(() => {
-    let entries = chainEntries;
-    if (filters.opponentProjectId !== 'all') {
-      entries = entries.filter((item) => item.entry.projectId === filters.opponentProjectId);
-    }
-    // The set filter is only meaningful when a specific match is chosen.
-    const effectiveFilters: VideoChainFilters = {
-      ...filters,
-      setNumbers: filters.opponentProjectId !== 'all' ? filters.setNumbers : [],
-    };
-    const filtered = applyVideoChainFilters(entries, effectiveFilters);
-    const sorted = sortVideoEventEntries(filtered, sortKey, getPlayerLabel) as MultiVideoEventEntry[];
-    return sorted.filter((entry) => {
-      const va = getProjectVideoAnalysis(entry.projectId);
-      if (showStarredOnly && !va.starredTouchIds.includes(entry.touchId)) return false;
-      if (showNotesOnly && !(va.notes ?? []).some((n) => n.touchId === entry.touchId)) return false;
-      return true;
-    });
-  }, [chainEntries, filters, sortKey, getPlayerLabel, showStarredOnly, showNotesOnly, getProjectVideoAnalysis]);
-
-  const filteredEntriesRef = useRef(filteredEntries);
-  useEffect(() => { filteredEntriesRef.current = filteredEntries; }, [filteredEntries]);
 
   // Starred actions of the active project's video, exported independently of
   // whatever opponent/set/skill filters are currently active.
@@ -385,6 +357,50 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     touch: entry.touch,
     jerseyNumber: entry.playerId ? playersById.get(entry.playerId)?.jerseyNumber : undefined,
   }), [playersById]);
+
+  // What a table column reads about an action: also what the sort of the list goes by.
+  const chainItemByEntry = useMemo(() => new Map(chainEntries.map((item) => [item.entry as VideoEventEntry, item])), [chainEntries]);
+  const columnContextOf = useCallback((entry: VideoEventEntry): VideoColumnContext => {
+    const multi = entry as MultiVideoEventEntry;
+    const record = projectRecords.find((r) => r.project.metadata.id === multi.projectId);
+    const seconds = getEntryVideoSeconds(multi);
+    const home = record ? getMatchTeamSnapshot(record.project, 'home').name : '';
+    const away = record ? getMatchTeamSnapshot(record.project, 'away').name : '';
+    return {
+      entry,
+      item: chainItemByEntry.get(entry),
+      seconds,
+      approximate: seconds !== null && (record?.isApproximateTime(multi) ?? false),
+      playerName: entry.playerId ? playersById.get(entry.playerId)?.name ?? '' : '',
+      teamName: (entry.teamSide === 'home' ? home : away) || t(entry.teamSide === 'home' ? 'homeTeam' : 'awayTeam'),
+      code: getEntryCode(entry),
+      matchLabel: multi.matchLabel,
+    };
+  }, [projectRecords, getEntryVideoSeconds, chainItemByEntry, playersById, getEntryCode, t]);
+
+  const filteredEntries = useMemo<MultiVideoEventEntry[]>(() => {
+    let entries = chainEntries;
+    if (filters.opponentProjectId !== 'all') {
+      entries = entries.filter((item) => item.entry.projectId === filters.opponentProjectId);
+    }
+    // The set filter is only meaningful when a specific match is chosen.
+    const effectiveFilters: VideoChainFilters = {
+      ...filters,
+      setNumbers: filters.opponentProjectId !== 'all' ? filters.setNumbers : [],
+    };
+    const filtered = applyVideoChainFilters(entries, effectiveFilters);
+    const column = VIDEO_COLUMNS.find((candidate) => candidate.id === sortKey) ?? VIDEO_COLUMNS[0];
+    const sorted = sortVideoEntriesByColumn(filtered, column, sortDirection, columnContextOf) as MultiVideoEventEntry[];
+    return sorted.filter((entry) => {
+      const va = getProjectVideoAnalysis(entry.projectId);
+      if (showStarredOnly && !va.starredTouchIds.includes(entry.touchId)) return false;
+      if (showNotesOnly && !(va.notes ?? []).some((n) => n.touchId === entry.touchId)) return false;
+      return true;
+    });
+  }, [chainEntries, filters, sortKey, sortDirection, columnContextOf, showStarredOnly, showNotesOnly, getProjectVideoAnalysis]);
+
+  const filteredEntriesRef = useRef(filteredEntries);
+  useEffect(() => { filteredEntriesRef.current = filteredEntries; }, [filteredEntries]);
 
   // ── Video analysis persistence ──────────────────────────────────────────────
 
@@ -964,106 +980,57 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     setNoteModalState(null);
   };
 
-  const renderEntryRow = (entry: MultiVideoEventEntry) => {
-    const videoSeconds = getEntryVideoSeconds(entry);
-    const isApproximate = videoSeconds !== null
-      && (projectRecords.find((r) => r.project.metadata.id === entry.projectId)?.isApproximateTime(entry) ?? false);
-    const player = entry.playerId ? playersById.get(entry.playerId) : undefined;
-    const isSelected = entry.touchId === selectedTouchId;
-    const entryVa = getProjectVideoAnalysis(entry.projectId);
-    const isStarred = entryVa.starredTouchIds.includes(entry.touchId);
-    const entryNotes = (entryVa.notes ?? []).filter((n) => n.touchId === entry.touchId);
-    // An action used to synchronise the video is marked, as in the single-match panel.
-    const syncPoint = entryVa.syncPoints.find((point) => point.touchId === entry.touchId);
-    const syncPointTitle = syncPoint
-      ? t(syncPoint.scope !== 'single' ? 'videoRowHasAnchor' : 'videoRowHasCorrection')
-      : undefined;
+  // The rows are the same component as in the single-match panel; the actions follow the match of each row.
+  const rowActionsRef = useRef<VideoEventRowActions | null>(null);
+  rowActionsRef.current = {
+    play: (entry) => playEntry(entry as MultiVideoEventEntry, autoAdvance),
+    toggleStar: (entry) => toggleStar((entry as MultiVideoEventEntry).projectId, entry.touchId),
+    calibrate: (entry) => startCalibration(entry as MultiVideoEventEntry),
+    openNote: (entry, _videoSeconds, note) => setNoteModalState({ entry: entry as MultiVideoEventEntry, note }),
+    cancelEdit: () => undefined,
+    changeDraft: () => undefined,
+    saveEdit: () => undefined,
+  };
+  const rowActions = useMemo<VideoEventRowActions>(() => ({
+    play: (...args) => rowActionsRef.current?.play(...args),
+    toggleStar: (...args) => rowActionsRef.current?.toggleStar(...args),
+    calibrate: (...args) => rowActionsRef.current?.calibrate(...args),
+    openNote: (...args) => rowActionsRef.current?.openNote(...args),
+    cancelEdit: () => undefined,
+    changeDraft: () => undefined,
+    saveEdit: () => undefined,
+  }), []);
+  // Every match shows its own column of the match when all of them are listed together.
+  const visibleColumns = useMemo<VideoColumnId[]>(() => {
+    const base = tableColumns.filter((id) => id !== 'match');
+    return filters.opponentProjectId === 'all' ? [...base, 'match'] : base;
+  }, [tableColumns, filters.opponentProjectId]);
 
+  const renderEntryRow = (entry: MultiVideoEventEntry) => {
+    const context = columnContextOf(entry);
+    const entryVa = getProjectVideoAnalysis(entry.projectId);
+    const syncPoint = entryVa.syncPoints.find((point) => point.touchId === entry.touchId);
     return (
-      <li
+      <VideoEventRow
         key={`${entry.projectId}:${entry.touchId}`}
-        className={`video-analysis__event${isSelected ? ' video-analysis__event--selected' : ''}${syncPoint ? ' video-analysis__event--sync-point' : ''}`}
-        title={syncPointTitle}
-      >
-        {filters.opponentProjectId === 'all' && (
-          <span className="multi-video__match-badge" title={entry.matchLabel}>
-            {entry.matchLabel}
-          </span>
-        )}
-        <button
-          type="button"
-          className="video-analysis__event-main"
-          onClick={() => playEntry(entry, autoAdvance)}
-          disabled={videoSeconds === null}
-          title={videoSeconds === null ? t('videoNotSyncable') : isApproximate ? t('videoRowApproximate') : t('videoPlayAction')}
-        >
-          <span className={`video-analysis__event-time${isApproximate ? ' video-analysis__event-time--approximate' : ''}`}>
-            {`${isApproximate ? '≈ ' : ''}${formatVideoSeconds(videoSeconds)}`}
-          </span>
-          <span className="video-analysis__event-set">{`S${entry.setNumber}`}</span>
-          <span className="video-analysis__event-score">{`${entry.homeScore}-${entry.awayScore}`}</span>
-          <code className="video-analysis__event-code">{getEntryCode(entry)}</code>
-          <span className="video-analysis__event-player">{player?.name ?? ''}</span>
-          <span className="video-analysis__event-context">
-            {entry.phase ? (entry.phase === 'breakpoint' ? t('videoPhaseBreakpointShort') : t('videoPhaseSideoutShort')) : ''}
-            {entry.setterPosition ? ` · ${rotationLabel(t, entry.setterPosition)}` : ''}
-          </span>
-        </button>
-        <div className="video-analysis__event-actions">
-          <button
-            type="button"
-            className={`video-analysis__icon-button${entryNotes.length > 0 ? ' video-analysis__icon-button--active' : ''}`}
-            onClick={() => setNoteModalState({ entry })}
-            title={t('pointNoteButton')}
-            aria-label={t('pointNoteButton')}
-          >
-            📝
-          </button>
-          <button
-            type="button"
-            className={`video-analysis__icon-button${isStarred ? ' video-analysis__icon-button--active' : ''}`}
-            onClick={() => toggleStar(entry.projectId, entry.touchId)}
-            title={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
-            aria-label={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
-            aria-pressed={isStarred}
-          >
-            {isStarred ? '★' : '☆'}
-          </button>
-          <button
-            type="button"
-            className="video-analysis__icon-button"
-            onClick={() => startCalibration(entry)}
-            disabled={entry.eventClockSeconds === null}
-            title={t('videoAnchorAction')}
-            aria-label={t('videoAnchorAction')}
-          >
-            ⌖
-          </button>
-        </div>
-        {entryNotes.length > 0 && (
-          <div className="video-analysis__event-notes">
-            {entryNotes.map((note) => (
-              <button
-                key={note.id}
-                type="button"
-                className="video-analysis__event-note-pill"
-                onClick={() => setNoteModalState({ entry, note })}
-                title={t('pointNoteEditTitle')}
-              >
-                {(note.tags.length > 0 || (note.customKeywords?.length ?? 0) > 0) && (
-                  <span className="video-analysis__event-note-tag">
-                    {[
-                      ...note.tags.map((tag) => t(getPointNoteTagLabelKey(tag))),
-                      ...(note.customKeywords ?? []),
-                    ].join(' · ')}
-                  </span>
-                )}
-                {note.text && <span className="video-analysis__event-note-text">{note.text}</span>}
-              </button>
-            ))}
-          </div>
-        )}
-      </li>
+        entry={entry}
+        item={context.item}
+        columns={visibleColumns}
+        teamName={context.teamName}
+        matchLabel={entry.matchLabel}
+        videoSeconds={context.seconds}
+        isApproximate={context.approximate}
+        playerName={context.playerName}
+        code={context.code}
+        isSelected={entry.touchId === selectedTouchId}
+        isStarred={entryVa.starredTouchIds.includes(entry.touchId)}
+        notes={(entryVa.notes ?? []).filter((n) => n.touchId === entry.touchId)}
+        syncScope={syncPoint ? (syncPoint.scope !== 'single' ? 'anchor' : 'single') : null}
+        isPlayable={isPlayable}
+        editingDraft={null}
+        editingError={false}
+        actions={rowActions}
+      />
     );
   };
 
@@ -1177,14 +1144,6 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
             <p className="video-analysis__events-count">
               {t('videoEventsCount', { count: filteredEntries.length })}
             </p>
-            <label className="video-analysis__sort">
-              <span>{t('videoSortBy')}</span>
-              <select value={sortKey} onChange={(e) => setSortKey(e.target.value as VideoEventSortKey)}>
-                {VIDEO_EVENT_SORT_KEYS.map((key) => (
-                  <option key={key} value={key}>{t(SORT_LABEL_KEYS[key])}</option>
-                ))}
-              </select>
-            </label>
             <div className="video-analysis__events-toolbar-actions">
               {isSequencePlaying ? (
                 <button type="button" className="btn-secondary" onClick={stopSequence}>
@@ -1253,9 +1212,15 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           {exportError && <p className="video-analysis__error">{t('videoExportError')}</p>}
 
           {filteredEntries.length > 0 ? (
-            <ul className="video-analysis__events">
+            <VideoEventsTable
+              columns={visibleColumns}
+              onColumnsChange={setTableColumns}
+              sortKey={sortKey}
+              sortDirection={sortDirection}
+              onSort={onSortColumn}
+            >
               {filteredEntries.map(renderEntryRow)}
-            </ul>
+            </VideoEventsTable>
           ) : (
             <p className="video-analysis__hint">{t('videoNoEvents')}</p>
           )}

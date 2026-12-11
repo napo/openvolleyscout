@@ -19,12 +19,14 @@ export interface VideoColumnContext {
   playerName: string;
   teamName: string;
   code: string;
+  /** Several matches: the match the action belongs to. */
+  matchLabel?: string;
 }
 
 export type VideoColumnId =
   | 'time' | 'set' | 'score' | 'team' | 'player' | 'skill' | 'evaluation' | 'code' | 'phase' | 'rotation'
   | 'outcome' | 'serveType' | 'serveStartZone' | 'serveTargetZone' | 'attackZone' | 'blockers' | 'ballType'
-  | 'setterCall' | 'combination';
+  | 'setterCall' | 'combination' | 'match';
 
 export interface VideoColumn {
   id: VideoColumnId;
@@ -136,6 +138,16 @@ export const VIDEO_COLUMNS: readonly VideoColumn[] = [
     text: ({ item }) => item?.combinationCode ?? '',
   },
 ];
+
+/** Only for the analysis over several matches. */
+export const MATCH_COLUMN: VideoColumn = {
+  id: 'match', labelKey: 'match', defaultVisible: false,
+  sortValue: ({ matchLabel }) => (matchLabel ? matchLabel.toLowerCase() : null),
+  text: ({ matchLabel }) => matchLabel ?? '',
+};
+
+/** Every column in display order: the match (several matches only) comes right after the time. */
+export const ALL_VIDEO_COLUMNS: readonly VideoColumn[] = [VIDEO_COLUMNS[0], MATCH_COLUMN, ...VIDEO_COLUMNS.slice(1)];
 
 export const DEFAULT_VIDEO_COLUMNS: readonly VideoColumnId[] = VIDEO_COLUMNS.filter((column) => column.defaultVisible).map((column) => column.id);
 

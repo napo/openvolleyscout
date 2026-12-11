@@ -29,17 +29,28 @@ export function PlaylistFileActions({ playlist, fileBaseName, expiresInDays }: {
       setError(true);
     }
   };
-  return <div className="video-analysis__playlist-file-help">
-    <button type="button" className="btn-secondary" onClick={() => void save()} disabled={!playlist.clips.length}>
-      <ActionIcon name="export" />{t('videoPlaylistFileExport')}
-    </button>
-    <p>{instructions}</p>
-    <div className="video-analysis__inline-form">
-      <ExternalLink href={playerUrl}>{t('videoSharedPlayerOpenInBrowser')}</ExternalLink>
+  const local = isLocalPlaylist(playlist);
+  return <section className="playlist-share" aria-label={t('videoPlaylistShareTitle')}>
+    <header className="playlist-share__head">
+      <h4>{t('videoPlaylistShareTitle')}</h4>
+      <p>{t(local ? 'videoPlaylistShareSummaryLocal' : 'videoPlaylistShareSummaryLink', { count: playlist.clips.length })}</p>
+    </header>
+    <div className="playlist-share__actions">
+      <button type="button" className="btn-secondary" onClick={() => void save()} disabled={!playlist.clips.length}>
+        <ActionIcon name="export" />{t('videoPlaylistFileExport')}
+      </button>
       <button type="button" className="btn-secondary" onClick={() => void copyText(instructions, null).then(setCopied)}>
         {t(copied ? 'videoPlaylistFileInstructionsCopied' : 'videoPlaylistFileCopyInstructions')}
       </button>
     </div>
+    <ol className="playlist-share__steps">
+      <li>{t('videoPlaylistShareStepSend')}</li>
+      {local ? <li>{t('videoPlaylistShareStepVideo')}</li> : null}
+      <li>
+        {t('videoPlaylistShareStepOpen')}{' '}
+        <ExternalLink href={playerUrl}>{t('videoSharedPlayerOpenInBrowser')}</ExternalLink>
+      </li>
+    </ol>
     {error ? <p className="video-analysis__error" role="alert">{t('videoPlaylistFileSaveError')}</p> : null}
-  </div>;
+  </section>;
 }

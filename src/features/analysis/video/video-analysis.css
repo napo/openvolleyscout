@@ -123,11 +123,20 @@
 }
 
 .video-analysis__source-label {
-  font-size: 0.85rem;
+  flex: 1 1 100%;
+  font-size: 1rem;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+}
+
+.video-analysis__source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 /* Missing resource */
@@ -933,10 +942,40 @@ label.video-analysis__multiselect-option {
   font-weight: 700;
 }
 
-.video-analysis__padding-control { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.4rem; }
 .video-analysis__padding-control label { flex-wrap: wrap; }
-.video-analysis__padding-control input, .video-analysis__padding-control button { min-height: 44px; font-size: 16px; }
-.video-analysis__padding-control button { min-width: 44px; padding: 0.4rem 0.5rem; }
+.video-analysis__stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid rgba(127, 127, 127, 0.45);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-surface, #fff);
+}
+.video-analysis__stepper input[type="text"] {
+  width: 2.6rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0.2rem 0.1rem 0.2rem 0.45rem;
+  font-size: 16px;
+  text-align: right;
+  background: transparent;
+}
+.video-analysis__stepper-unit { align-self: center; padding: 0 0.3rem 0 0.15rem; font-size: 0.8rem; opacity: 0.7; }
+.video-analysis__stepper-arrows { display: flex; flex-direction: column; border-left: 1px solid rgba(127, 127, 127, 0.35); }
+.video-analysis__stepper-arrows button {
+  flex: 1;
+  min-width: 1.6rem;
+  padding: 0;
+  border: 0;
+  background: rgba(127, 127, 127, 0.12);
+  font-size: 0.55rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+}
+.video-analysis__stepper-arrows button + button { border-top: 1px solid rgba(127, 127, 127, 0.3); }
+.video-analysis__stepper-arrows button:disabled { opacity: 0.35; cursor: default; }
 
 .video-analysis__playlist-file-help { padding: 0.75rem; border: 1px solid rgba(127,127,127,0.3); border-radius: 6px; overflow-wrap: anywhere; }
 .video-analysis__playlist-file-help p { margin: 0 0 0.5rem; }
@@ -1412,4 +1451,82 @@ div.video-analysis__error ul {
   min-height: 1.5rem;
   font-size: 0.8rem;
   padding: 0;
+}
+
+/* Under the video everything is compact: small buttons, tight blocks, small notes. */
+.video-analysis__player-column {
+  gap: 0.5rem;
+}
+
+.video-analysis__player-column .btn-secondary,
+.video-analysis__player-column .btn-primary {
+  min-height: 1.9rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.video-analysis__player-column .video-analysis__calibration,
+.video-analysis__player-column .video-analysis__calibration-active,
+.video-analysis__player-column .video-analysis__rapid,
+.video-analysis__player-column .video-analysis__align {
+  padding: 0.5rem 0.6rem;
+  gap: 0.35rem;
+}
+
+.video-analysis__player-column .video-analysis__calibration-header h3 {
+  font-size: 0.85rem;
+}
+
+.video-analysis__player-column .video-analysis__calibration-actions {
+  gap: 0.3rem;
+}
+
+.video-analysis__player-column .video-analysis__hint,
+.video-analysis__player-column .video-analysis__calibration p {
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+.video-analysis__player-column .video-analysis__padding {
+  gap: 0.5rem 1rem;
+}
+
+.video-analysis__player-column .video-analysis__fine-tuning {
+  gap: 0.3rem;
+}
+
+/* Playlist to send: title and summary, the two buttons, then the steps. */
+.playlist-share {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 8px;
+}
+
+.playlist-share__head h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.playlist-share__head p {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.playlist-share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.playlist-share__steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.8rem;
+  display: grid;
+  gap: 0.15rem;
 }
