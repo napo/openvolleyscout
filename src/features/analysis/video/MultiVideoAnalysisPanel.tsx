@@ -47,9 +47,10 @@ import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './
 import { ClipSizeSelect } from './ClipSizeSelect';
 import { ClipSubtitleControls } from './ClipSubtitleControls';
 import { ClipSubtitleOverlay } from './ClipSubtitleOverlay';
-import { readableSubtitle, readClipSubtitleMode, readMatchInfoExport, readMatchInfoView, readViewSubtitles, saveClipSubtitleMode, saveMatchInfoExport, saveMatchInfoView, saveViewSubtitles, type ClipSubtitleMode } from './clip-subtitle';
+import { readableSubtitle, readClipSubtitleMode, readClipBurnIn, readMatchInfoExport, readMatchInfoView, readViewSubtitles, saveClipSubtitleMode, saveClipBurnIn, saveMatchInfoExport, saveMatchInfoView, saveViewSubtitles, type ClipSubtitleMode } from './clip-subtitle';
 import { matchCaption, setsWonBeforeEachSet } from './match-caption';
-import { readClipSizePreset, saveClipSizePreset, type ClipSizePreset } from './clip-size-preset';
+import { readSubtitleScale, saveSubtitleScale } from './clip-subtitle';
+import { readClipSizePreset, readClipWithAudio, saveClipSizePreset, saveClipWithAudio, type ClipSizePreset } from './clip-size-preset';
 import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
@@ -253,6 +254,13 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   const setViewSubtitles = (on: boolean) => { saveViewSubtitles(on); setViewSubtitlesState(on); };
   const [infoView, setInfoViewState] = useState(readMatchInfoView);
   const [infoExport, setInfoExportState] = useState(readMatchInfoExport);
+  const [burnIn, setBurnInState] = useState(readClipBurnIn);
+  const [burnNote, setBurnNote] = useState(false);
+  const [subtitleScale, setSubtitleScaleState] = useState(readSubtitleScale);
+  const setSubtitleScale = (scale: number) => { saveSubtitleScale(scale); setSubtitleScaleState(scale); };
+  const [withAudio, setWithAudioState] = useState(readClipWithAudio);
+  const setWithAudio = (on: boolean) => { saveClipWithAudio(on); setWithAudioState(on); };
+  const setBurnIn = (on: boolean) => { saveClipBurnIn(on); setBurnInState(on); };
   const setInfoView = (on: boolean) => { saveMatchInfoView(on); setInfoViewState(on); };
   const setInfoExport = (on: boolean) => { saveMatchInfoExport(on); setInfoExportState(on); };
   const setClipSize = (preset: ClipSizePreset) => {
@@ -700,7 +708,8 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     setExportSavedPath(null);
     setExportProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
     try {
-      const { savedPath, sizePreset } = await runClipExport({
+      const wantsBurn = burnIn && (clipSubtitleMode !== 'none' || infoExport);
+      const { savedPath, sizePreset, burnedIn } = await runClipExport({
         path: src.path,
         fileObjectUrl,
         intervals,
@@ -709,7 +718,11 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
         onProgress: setExportProgress,
         onBackendChange: setExportBackend,
         sizePreset: clipSize,
+        burnIn: wantsBurn,
+        withAudio,
+        subtitleScale,
       });
+      setBurnNote(wantsBurn && !burnedIn);
       setExportSavedPath(savedPath);
       setExportSizeNote(sizePreset !== clipSize);
     } catch (error) {
@@ -1141,6 +1154,21 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     return <p className="video-analysis__hint">{t('videoNoEvents')}</p>;
   }
 
+  /** The line of the action (and the match line) over the picture, or in the page when the video is in another window. */
+  const renderSubtitleOverlay = (inline: boolean) => (
+    (viewSubtitles || infoView) && selectedEntry && !showMissingResource && getEntryVideoSeconds(selectedEntry) !== null ? (
+            <ClipSubtitleOverlay
+              inline={inline}
+              scale={subtitleScale}
+              playerRef={playerRef}
+              text={viewSubtitles ? getSubtitleText(selectedEntry, clipSubtitleMode === 'none' ? 'readable' : clipSubtitleMode) : ''}
+              info={infoView ? getMatchInfoText(selectedEntry) : ''}
+              startSeconds={(getEntryVideoSeconds(selectedEntry) ?? 0) - paddingBefore}
+              endSeconds={(getEntryVideoSeconds(selectedEntry) ?? 0) + paddingAfter}
+            />
+          ) : null
+  );
+
   const playerBlock = (
     <>
       {!activeSource ? renderSourceSetup() : (
@@ -1155,15 +1183,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
               onPlayable={handlePlayable}
             />
           )}
-          {(viewSubtitles || infoView) && selectedEntry && !showMissingResource && getEntryVideoSeconds(selectedEntry) !== null ? (
-            <ClipSubtitleOverlay
-              playerRef={playerRef}
-              text={viewSubtitles ? getSubtitleText(selectedEntry, clipSubtitleMode === 'none' ? 'readable' : clipSubtitleMode) : ''}
-              info={infoView ? getMatchInfoText(selectedEntry) : ''}
-              startSeconds={(getEntryVideoSeconds(selectedEntry) ?? 0) - paddingBefore}
-              endSeconds={(getEntryVideoSeconds(selectedEntry) ?? 0) + paddingAfter}
-            />
-          ) : null}
+          {renderSubtitleOverlay(false)}
         </div>
       )}
       {activeSource && !showMissingResource ? (
@@ -1195,6 +1215,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           <button type="button" className="btn-secondary btn-small" onClick={detached.close}>
             {t('liveVideoPanelBringBack')}
           </button>
+          {renderSubtitleOverlay(true)}
         </div>
       ) : null}
       {detached.win
@@ -1323,8 +1344,8 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
                 >
                   {t('videoExportStarredClips')}
                 </button>
-                <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} disabled={isExporting} />
-                <ClipSizeSelect value={clipSize} onChange={setClipSize} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
+                <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} burn={burnIn} onBurnChange={setBurnIn} scale={subtitleScale} onScaleChange={setSubtitleScale} disabled={isExporting} />
+                <ClipSizeSelect value={clipSize} onChange={setClipSize} withAudio={withAudio} onWithAudioChange={setWithAudio} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
               </div>
               {!isPlayable ? <p className="video-analysis__play-hint">{t('videoPlayNeedsVideo')}</p> : null}
             </div>
@@ -1360,6 +1381,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           )}
           {exportError && <p className="video-analysis__error">{t('videoExportError')}</p>}
           {exportSizeNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoClipSizeNotApplied')}</p> : null}
+            {burnNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoBurnNotApplied')}</p> : null}
 
           {entrySequence.isCustom ? (
             <p className="video-analysis__sequence-note">

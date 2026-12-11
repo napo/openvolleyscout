@@ -31,7 +31,7 @@ export function zoomAround(zoom: VideoZoom, nextScale: number, px: number, py: n
 }
 
 /**
- * Zoom and pan of a picture inside its frame (the parent of the element): Ctrl + wheel or pinch to
+ * Zoom and pan of a picture inside its frame (the parent of the element): the mouse wheel (or pinch) to
  * zoom around the pointer, drag to move once zoomed, double click to go back to 1x.
  * `resetKey` changes with the source: a new video starts unzoomed.
  */
@@ -67,10 +67,14 @@ export function useVideoZoom(elementRef: RefObject<HTMLElement | null>, resetKey
     const update = (next: (current: VideoZoom) => VideoZoom) => setZoom(next);
 
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      const pinch = event.ctrlKey || event.metaKey;
+      // The plain wheel zooms the picture; with nothing to zoom out of, it scrolls the page as usual.
+      if (!pinch && event.deltaY > 0 && zoomRef.current.scale <= 1) return;
       event.preventDefault();
       const { cx, cy, width, height } = centre();
-      const factor = Math.exp(-event.deltaY * 0.0025);
+      // Firefox sends the wheel in lines, not pixels.
+      const delta = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
+      const factor = Math.exp(-delta * 0.0025);
       update((current) => zoomAround(current, current.scale * factor, event.clientX - cx, event.clientY - cy, width, height));
     };
     const onPointerDown = (event: PointerEvent) => {

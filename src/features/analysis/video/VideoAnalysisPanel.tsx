@@ -11,9 +11,10 @@ import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './
 import { ClipSizeSelect } from './ClipSizeSelect';
 import { ClipSubtitleControls } from './ClipSubtitleControls';
 import { ClipSubtitleOverlay } from './ClipSubtitleOverlay';
-import { readableSubtitle, readClipSubtitleMode, readMatchInfoExport, readMatchInfoView, readViewSubtitles, saveClipSubtitleMode, saveMatchInfoExport, saveMatchInfoView, saveViewSubtitles, type ClipSubtitleMode } from './clip-subtitle';
+import { readableSubtitle, readClipSubtitleMode, readClipBurnIn, readMatchInfoExport, readMatchInfoView, readViewSubtitles, saveClipSubtitleMode, saveClipBurnIn, saveMatchInfoExport, saveMatchInfoView, saveViewSubtitles, type ClipSubtitleMode } from './clip-subtitle';
 import { matchCaption, setsWonBeforeEachSet } from './match-caption';
-import { readClipSizePreset, saveClipSizePreset, type ClipSizePreset } from './clip-size-preset';
+import { readSubtitleScale, saveSubtitleScale } from './clip-subtitle';
+import { readClipSizePreset, readClipWithAudio, saveClipSizePreset, saveClipWithAudio, type ClipSizePreset } from './clip-size-preset';
 import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
@@ -166,6 +167,13 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   const setViewSubtitles = (on: boolean) => { saveViewSubtitles(on); setViewSubtitlesState(on); };
   const [infoView, setInfoViewState] = useState(readMatchInfoView);
   const [infoExport, setInfoExportState] = useState(readMatchInfoExport);
+  const [burnIn, setBurnInState] = useState(readClipBurnIn);
+  const [burnNote, setBurnNote] = useState(false);
+  const [subtitleScale, setSubtitleScaleState] = useState(readSubtitleScale);
+  const setSubtitleScale = (scale: number) => { saveSubtitleScale(scale); setSubtitleScaleState(scale); };
+  const [withAudio, setWithAudioState] = useState(readClipWithAudio);
+  const setWithAudio = (on: boolean) => { saveClipWithAudio(on); setWithAudioState(on); };
+  const setBurnIn = (on: boolean) => { saveClipBurnIn(on); setBurnInState(on); };
   const setInfoView = (on: boolean) => { saveMatchInfoView(on); setInfoViewState(on); };
   const setInfoExport = (on: boolean) => { saveMatchInfoExport(on); setInfoExportState(on); };
   const setClipSize = (preset: ClipSizePreset) => {
@@ -729,7 +737,8 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     setExportSavedPath(null);
     setExportProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
     try {
-      const { savedPath, sizePreset } = await runClipExport({
+      const wantsBurn = burnIn && (clipSubtitleMode !== 'none' || infoExport);
+      const { savedPath, sizePreset, burnedIn } = await runClipExport({
         path: source.path,
         fileObjectUrl,
         intervals,
@@ -738,7 +747,11 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
         onProgress: setExportProgress,
         onBackendChange: setExportBackend,
         sizePreset: clipSize,
+        burnIn: wantsBurn,
+        withAudio,
+        subtitleScale,
       });
+      setBurnNote(wantsBurn && !burnedIn);
       setExportSavedPath(savedPath);
       setExportSizeNote(sizePreset !== clipSize);
     } catch (error) {
@@ -1329,6 +1342,21 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     );
   };
 
+  /** The line of the action (and the match line) over the picture, or in the page when the video is in another window. */
+  const renderSubtitleOverlay = (inline: boolean) => (
+    (viewSubtitles || infoView) && selectedEntry && !showMissingResource && entryTimes.get(selectedEntry.touchId)?.seconds != null ? (
+            <ClipSubtitleOverlay
+              inline={inline}
+              scale={subtitleScale}
+              playerRef={playerRef}
+              text={viewSubtitles ? getSubtitleText(selectedEntry, clipSubtitleMode === 'none' ? 'readable' : clipSubtitleMode) : ''}
+              info={infoView ? getMatchInfoText(selectedEntry) : ''}
+              startSeconds={(entryTimes.get(selectedEntry.touchId)?.seconds ?? 0) - videoAnalysis.paddingBeforeSeconds}
+              endSeconds={(entryTimes.get(selectedEntry.touchId)?.seconds ?? 0) + videoAnalysis.paddingAfterSeconds}
+            />
+          ) : null
+  );
+
   const playerBlock = (
     <>
         <div className="video-analysis__player">
@@ -1342,15 +1370,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               onPlayable={handlePlayable}
             />
           )}
-          {(viewSubtitles || infoView) && selectedEntry && !showMissingResource && entryTimes.get(selectedEntry.touchId)?.seconds != null ? (
-            <ClipSubtitleOverlay
-              playerRef={playerRef}
-              text={viewSubtitles ? getSubtitleText(selectedEntry, clipSubtitleMode === 'none' ? 'readable' : clipSubtitleMode) : ''}
-              info={infoView ? getMatchInfoText(selectedEntry) : ''}
-              startSeconds={(entryTimes.get(selectedEntry.touchId)?.seconds ?? 0) - videoAnalysis.paddingBeforeSeconds}
-              endSeconds={(entryTimes.get(selectedEntry.touchId)?.seconds ?? 0) + videoAnalysis.paddingAfterSeconds}
-            />
-          ) : null}
+          {renderSubtitleOverlay(false)}
         </div>
         {!showMissingResource ? (
           <AnalysisTransportBar
@@ -1381,6 +1401,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
           <button type="button" className="btn-secondary btn-small" onClick={detached.close}>
             {t('liveVideoPanelBringBack')}
           </button>
+          {renderSubtitleOverlay(true)}
         </div>
       ) : null}
       {detached.win
@@ -1532,8 +1553,8 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                   >
                     {t('videoExportStarredClips')}
                   </button>
-                  <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} disabled={isExporting} />
-                  <ClipSizeSelect value={clipSize} onChange={setClipSize} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
+                  <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} burn={burnIn} onBurnChange={setBurnIn} scale={subtitleScale} onScaleChange={setSubtitleScale} disabled={isExporting} />
+                  <ClipSizeSelect value={clipSize} onChange={setClipSize} withAudio={withAudio} onWithAudioChange={setWithAudio} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
                 </div>
                 {notes.length > 0 ? (
                   <div className="video-analysis__toolbar-group">
@@ -1614,6 +1635,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               <p className="video-analysis__hint">{t('videoExportKeepTabOpen')}</p>
             ) : null}
             {exportSizeNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoClipSizeNotApplied')}</p> : null}
+            {burnNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoBurnNotApplied')}</p> : null}
             {exportSavedPath ? (
               <p className="video-analysis__hint">{t('videoExportSaved', { path: exportSavedPath })}</p>
             ) : null}

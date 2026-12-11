@@ -76,6 +76,9 @@ pub async fn export_video_clips(
   input_path: String,
   intervals: Vec<ClipIntervalArg>,
   output_base_name: String,
+  force_mkv: Option<bool>,
+  with_audio: Option<bool>,
+  subtitle_scale: Option<f64>,
 ) -> Result<String, String> {
   let flags = state.0.clone();
   if flags.running.swap(true, Ordering::SeqCst) {
@@ -85,7 +88,7 @@ pub async fn export_video_clips(
 
   let result = tauri::async_runtime::spawn_blocking({
     let flags = flags.clone();
-    move || run_export(&app, &flags, &input_path, &intervals, &output_base_name)
+    move || run_export(&app, &flags, &input_path, &intervals, &output_base_name, force_mkv.unwrap_or(false), with_audio.unwrap_or(true), subtitle_scale.unwrap_or(1.0))
   })
   .await
   .map_err(|error| error.to_string())
@@ -101,6 +104,9 @@ fn run_export(
   input_path: &str,
   intervals: &[ClipIntervalArg],
   output_base_name: &str,
+  force_mkv: bool,
+  with_audio: bool,
+  subtitle_scale: f64,
 ) -> Result<String, String> {
   let ffmpeg = ffmpeg_sidecar_path().ok_or("ffmpeg sidecar not found")?;
   let input = PathBuf::from(input_path);
@@ -116,12 +122,13 @@ fn run_export(
     return Err("no clips to export".into());
   }
 
-  let extension = output_extension(&input);
+  // Matroska keeps the styled subtitle track as it is (position of the lines), which a later pass can draw onto the picture.
+  let extension = if force_mkv { "mkv" } else { output_extension(&input) };
   let cache_dir = app.path().app_cache_dir().map_err(|error| error.to_string())?;
   let work_dir = cache_dir.join(format!("clip-export-{}", std::process::id()));
   fs::create_dir_all(&work_dir).map_err(|error| error.to_string())?;
 
-  let result = cut_and_concat(app, flags, &ffmpeg, &input, &clips, extension, &work_dir, output_base_name);
+  let result = cut_and_concat(app, flags, &ffmpeg, &input, &clips, extension, &work_dir, output_base_name, with_audio, subtitle_scale);
   let _ = fs::remove_dir_all(&work_dir);
   result
 }
@@ -136,6 +143,8 @@ fn cut_and_concat(
   extension: &str,
   work_dir: &Path,
   output_base_name: &str,
+  with_audio: bool,
+  subtitle_scale: f64,
 ) -> Result<String, String> {
   // The concat pass counts as one extra step for the progress fraction.
   let step_count = clips.len() + 1;
@@ -151,7 +160,7 @@ fn cut_and_concat(
     let requested_duration = clip.end_seconds - clip.start_seconds;
     let segment_name = format!("segment-{index:04}.{extension}");
     let segment = work_dir.join(&segment_name);
-    run_ffmpeg(ffmpeg, &[
+    let mut cut_args: Vec<String> = vec![
       "-ss".into(),
       format!("{:.3}", clip.start_seconds.max(0.0)),
       "-t".into(),
@@ -160,10 +169,17 @@ fn cut_and_concat(
       input.to_string_lossy().into_owned(),
       "-c".into(),
       "copy".into(),
+    ];
+    // Without the sound the segment has no audio track at all.
+    if !with_audio {
+      cut_args.push("-an".into());
+    }
+    cut_args.extend([
       "-avoid_negative_ts".into(),
       "make_zero".into(),
       segment.to_string_lossy().into_owned(),
-    ])?;
+    ]);
+    run_ffmpeg(ffmpeg, &cut_args)?;
     concat_list.push_str(&format!("file '{segment_name}'\n"));
 
     // Stream copy starts the segment at the keyframe before the requested
@@ -214,7 +230,7 @@ fn cut_and_concat(
     args.extend(["-c".into(), "copy".into()]);
   } else {
     let subs_path = work_dir.join("codes.ass");
-    fs::write(&subs_path, ass_document(&subtitle_events)).map_err(|error| error.to_string())?;
+    fs::write(&subs_path, ass_document(&subtitle_events, subtitle_scale)).map_err(|error| error.to_string())?;
     args.extend([
       "-i".into(),
       subs_path.to_string_lossy().into_owned(),
@@ -242,7 +258,11 @@ fn cut_and_concat(
 /// ASS document with a single bottom-left style (Alignment=1) drawn on an
 /// opaque box (BorderStyle=3), so players render the codes like the burned-in
 /// web overlay.
-fn ass_document(events: &str) -> String {
+fn ass_document(events: &str, scale: f64) -> String {
+  // 36 and 22 on a picture 720 high are 5% and 3.2% of its height: the sizes of the picture written by the web side.
+  let scale = scale.clamp(0.4, 3.0);
+  let code_size = (36.0 * scale).round() as u32;
+  let info_size = (22.0 * scale).round() as u32;
   format!(
     "[Script Info]\n\
      ScriptType: v4.00+\n\
@@ -251,8 +271,8 @@ fn ass_document(events: &str) -> String {
      \n\
      [V4+ Styles]\n\
      Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n\
-     Style: Code,Arial,36,&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,1,0,0,0,100,100,0,0,3,4,0,1,24,24,24,1\n\
-     Style: Info,Arial,22,&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,0,0,0,0,100,100,0,0,3,4,0,9,24,24,24,1\n\
+     Style: Code,Arial,{code_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,1,0,0,0,100,100,0,0,3,4,0,1,24,24,24,1\n\
+     Style: Info,Arial,{info_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,0,0,0,0,100,100,0,0,3,4,0,9,24,24,24,1\n\
      \n\
      [Events]\n\
      Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n\
@@ -379,6 +399,8 @@ fn unique_output_path(dir: &Path, base_name: &str, extension: &str) -> PathBuf {
 pub struct SystemFfmpegStatus {
   found: bool,
   can_encode: bool,
+  /// True when ffmpeg can draw the subtitle track onto the picture (the `subtitles` filter, libass).
+  can_burn: bool,
 }
 
 /// The ffmpeg of the system: the PATH first, then the places a program started from the desktop does
@@ -418,12 +440,45 @@ fn h264_encoder(ffmpeg: &Path) -> Option<&'static str> {
     .find(|name| listing.lines().any(|line| line.split_whitespace().nth(1) == Some(*name)))
 }
 
+fn has_subtitles_filter(ffmpeg: &Path) -> bool {
+  let mut command = Command::new(ffmpeg);
+  command.arg("-hide_banner").arg("-filters");
+  #[cfg(windows)]
+  {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+  }
+  match command.output() {
+    Ok(output) => String::from_utf8_lossy(&output.stdout)
+      .lines()
+      .any(|line| line.split_whitespace().nth(1) == Some("subtitles")),
+    Err(_) => false,
+  }
+}
+
 #[tauri::command]
 pub fn system_ffmpeg_status() -> SystemFfmpegStatus {
   match system_ffmpeg_path() {
-    Some(path) => SystemFfmpegStatus { found: true, can_encode: h264_encoder(&path).is_some() },
-    None => SystemFfmpegStatus { found: false, can_encode: false },
+    Some(path) => SystemFfmpegStatus {
+      found: true,
+      can_encode: h264_encoder(&path).is_some(),
+      can_burn: has_subtitles_filter(&path),
+    },
+    None => SystemFfmpegStatus { found: false, can_encode: false, can_burn: false },
   }
+}
+
+/// A path inside a filter graph: the characters the graph reads as syntax are escaped.
+fn escape_filter_path(path: &Path) -> String {
+  path
+    .to_string_lossy()
+    .replace('\\', "/")
+    .replace(':', "\\:")
+    .replace('\'', "\\'")
+    .replace(',', "\\,")
+    .replace('[', "\\[")
+    .replace(']', "\\]")
 }
 
 fn shrink_args(
@@ -434,6 +489,7 @@ fn shrink_args(
   video_bits_per_second: u32,
   audio_bits_per_second: u32,
   with_subtitles: bool,
+  burn_subtitles: bool,
 ) -> Vec<String> {
   let mut args: Vec<String> = vec![
     "-i".into(),
@@ -443,28 +499,40 @@ fn shrink_args(
     "-map".into(),
     "0:a?".into(),
   ];
-  if with_subtitles {
+  // Written onto the picture: the subtitle track is drawn first, then the picture is made smaller.
+  if with_subtitles && !burn_subtitles {
     args.extend(["-map".into(), "0:s?".into(), "-c:s".into(), "mov_text".into()]);
+  }
+  let mut filters: Vec<String> = Vec::new();
+  if burn_subtitles {
+    filters.push(format!("subtitles='{}'", escape_filter_path(input)));
   }
   if let Some(height) = max_height {
     // Never enlarge a picture; even sides, as H.264 needs.
-    args.extend(["-vf".into(), format!("scale=-2:'min(ih,{height})'")]);
+    filters.push(format!("scale=-2:'min(ih,{height})'"));
+  }
+  if !filters.is_empty() {
+    args.extend(["-vf".into(), filters.join(",")]);
+  }
+  args.extend(["-c:v".into(), encoder.into()]);
+  if video_bits_per_second == 0 {
+    // The original size: constant quality instead of a bit rate.
+    args.extend(["-crf".into(), "20".into()]);
+  } else {
+    args.extend([
+      "-b:v".into(),
+      video_bits_per_second.to_string(),
+      "-maxrate".into(),
+      (video_bits_per_second * 3 / 2).to_string(),
+      "-bufsize".into(),
+      (video_bits_per_second * 3).to_string(),
+    ]);
+  }
+  args.extend(["-pix_fmt".into(), "yuv420p".into(), "-c:a".into(), "aac".into()]);
+  if audio_bits_per_second > 0 {
+    args.extend(["-b:a".into(), audio_bits_per_second.to_string()]);
   }
   args.extend([
-    "-c:v".into(),
-    encoder.into(),
-    "-b:v".into(),
-    video_bits_per_second.to_string(),
-    "-maxrate".into(),
-    (video_bits_per_second * 3 / 2).to_string(),
-    "-bufsize".into(),
-    (video_bits_per_second * 3).to_string(),
-    "-pix_fmt".into(),
-    "yuv420p".into(),
-    "-c:a".into(),
-    "aac".into(),
-    "-b:a".into(),
-    audio_bits_per_second.to_string(),
     "-movflags".into(),
     "+faststart".into(),
     "-progress".into(),
@@ -545,6 +613,7 @@ pub async fn shrink_video_with_system_ffmpeg(
   max_height: Option<u32>,
   video_bits_per_second: u32,
   audio_bits_per_second: u32,
+  burn_subtitles: Option<bool>,
 ) -> Result<String, String> {
   let flags = state.0.clone();
   if flags.running.swap(true, Ordering::SeqCst) {
@@ -564,11 +633,12 @@ pub async fn shrink_video_with_system_ffmpeg(
       let stem = input.file_stem().and_then(|stem| stem.to_str()).unwrap_or("clips").to_string();
       let temporary = directory.join(format!("{stem}.small-tmp.mp4"));
       let duration = probe_duration_seconds(&ffmpeg, &input);
+      let burn = burn_subtitles.unwrap_or(false);
       let mut outcome = run_shrink(
         &app,
         &flags,
         &ffmpeg,
-        &shrink_args(&input, &temporary, encoder, max_height, video_bits_per_second, audio_bits_per_second, true),
+        &shrink_args(&input, &temporary, encoder, max_height, video_bits_per_second, audio_bits_per_second, true, burn),
         duration,
       );
       // A subtitle track that ffmpeg cannot carry must not lose the video: try again without it.
@@ -577,7 +647,7 @@ pub async fn shrink_video_with_system_ffmpeg(
           &app,
           &flags,
           &ffmpeg,
-          &shrink_args(&input, &temporary, encoder, max_height, video_bits_per_second, audio_bits_per_second, false),
+          &shrink_args(&input, &temporary, encoder, max_height, video_bits_per_second, audio_bits_per_second, false, false),
           duration,
         );
       }
@@ -588,7 +658,7 @@ pub async fn shrink_video_with_system_ffmpeg(
       // Smaller only when it is: a file that is already small can come out larger.
       let before = fs::metadata(&input).map(|meta| meta.len()).unwrap_or(u64::MAX);
       let after = fs::metadata(&temporary).map(|meta| meta.len()).unwrap_or(u64::MAX);
-      if after >= before {
+      if !burn && after >= before {
         let _ = fs::remove_file(&temporary);
         return Ok(input_path);
       }
@@ -611,12 +681,16 @@ mod shrink_tests {
 
   #[test]
   fn shrink_arguments_keep_the_size_down_and_never_enlarge() {
-    let args = shrink_args(Path::new("in.mp4"), Path::new("out.mp4"), "libx264", Some(720), 1_200_000, 96_000, true);
+    let args = shrink_args(Path::new("in.mp4"), Path::new("out.mp4"), "libx264", Some(720), 1_200_000, 96_000, true, false);
     assert!(args.contains(&"scale=-2:'min(ih,720)'".to_string()));
     assert!(args.contains(&"libx264".to_string()));
     assert!(args.contains(&"mov_text".to_string()));
-    let plain = shrink_args(Path::new("in.mp4"), Path::new("out.mp4"), "libx264", None, 600_000, 64_000, false);
+    let plain = shrink_args(Path::new("in.mp4"), Path::new("out.mp4"), "libx264", None, 600_000, 64_000, false, false);
     assert!(!plain.contains(&"-vf".to_string()));
     assert!(!plain.contains(&"mov_text".to_string()));
+    let burned = shrink_args(Path::new("/a b/in.mkv"), Path::new("out.mp4"), "libx264", None, 0, 0, true, true);
+    assert!(burned.iter().any(|arg| arg.starts_with("subtitles='")));
+    assert!(burned.contains(&"-crf".to_string()));
+    assert!(!burned.contains(&"mov_text".to_string()));
   }
 }

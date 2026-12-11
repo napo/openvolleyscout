@@ -3,7 +3,7 @@
 /**
  * The text written for an action over the video clips and inside the exported file:
  * nothing, the DataVolley code, or a line a person can read:
- * `team - athlete #jersey - skill - evaluation [other codes]`.
+ * `team - athlete #jersey - skill - evaluation [DataVolley code]`.
  */
 export type ClipSubtitleMode = 'none' | 'code' | 'readable';
 
@@ -17,19 +17,8 @@ export interface ReadableSubtitleInput {
   skillLabel: string;
   /** The evaluation symbol: # + ! - / = */
   evaluation?: string;
-  /** The DataVolley code of the touch, where the other codes come from. */
+  /** The DataVolley code of the touch, written in brackets at the end. */
   code: string;
-}
-
-/**
- * What follows the skill and the evaluation in a DataVolley code: the type of the skill and the
- * zones, combination and the rest. The code starts with the team, the jersey number (2 digits) and the
- * skill letter (4 characters); then come the type and the evaluation. Placeholders alone say nothing.
- */
-export function otherCodesOf(code: string): string {
-  const tail = code.slice(4);
-  const rest = `${tail.slice(0, 1)}${tail.slice(2)}`.replace(/~+$/, '');
-  return /[^~.\s]/.test(rest) ? rest : '';
 }
 
 export function readableSubtitle(input: ReadableSubtitleInput): string {
@@ -40,8 +29,7 @@ export function readableSubtitle(input: ReadableSubtitleInput): string {
   const line = [input.teamName.trim(), person, input.skillLabel, input.evaluation ?? '']
     .filter(Boolean)
     .join(' - ');
-  const others = otherCodesOf(input.code);
-  return others ? `${line} [${others}]` : line;
+  return input.code ? `${line} [${input.code}]` : line;
 }
 
 const MODE_KEY = 'ovs.clipSubtitleMode';
@@ -88,4 +76,38 @@ export function readMatchInfoExport(): boolean {
 
 export function saveMatchInfoExport(on: boolean) {
   try { window.localStorage.setItem(INFO_EXPORT_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
+}
+
+const BURN_KEY = 'ovs.clipBurnIn';
+
+/** Write the lines onto the picture of an exported video (it is made again) instead of a subtitle track. */
+export function readClipBurnIn(): boolean {
+  try { return window.localStorage.getItem(BURN_KEY) === '1'; } catch { return false; }
+}
+
+export function saveClipBurnIn(on: boolean) {
+  try { window.localStorage.setItem(BURN_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
+}
+
+const SCALE_KEY = 'ovs.subtitleScale';
+export const SUBTITLE_SCALE_MIN = 0.6;
+export const SUBTITLE_SCALE_MAX = 2.5;
+
+/** The size of the subtitles: 1 is the usual one (5% of the height of the picture), the same on the preview and in the clips. */
+export function clampSubtitleScale(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(SUBTITLE_SCALE_MAX, Math.max(SUBTITLE_SCALE_MIN, value));
+}
+
+export function readSubtitleScale(): number {
+  try {
+    const raw = window.localStorage.getItem(SCALE_KEY);
+    return raw === null ? 1 : clampSubtitleScale(Number(raw));
+  } catch {
+    return 1;
+  }
+}
+
+export function saveSubtitleScale(scale: number) {
+  try { window.localStorage.setItem(SCALE_KEY, String(clampSubtitleScale(scale))); } catch { /* storage unavailable */ }
 }

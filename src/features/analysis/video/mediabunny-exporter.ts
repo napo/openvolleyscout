@@ -33,7 +33,7 @@ import {
   type OutputFormat,
   type Source,
 } from 'mediabunny';
-import type { ClipExportProgress, ClipInterval } from './clip-export';
+import type { ClipExportProgress, ClipInterval, ClipLabel } from './clip-export';
 
 // Re-exported so callers that load this module lazily get the input sources
 // from the same chunk without importing the whole library namespace.
@@ -44,6 +44,8 @@ export interface MediabunnyClipExportOptions {
   intervals: readonly ClipInterval[];
   signal?: AbortSignal;
   onProgress?: (progress: ClipExportProgress) => void;
+  /** Keep the sound of the video; the clips are silent when false. Default true. */
+  withAudio?: boolean;
 }
 
 export interface MediabunnyClipExportResult {
@@ -57,6 +59,8 @@ export interface MediabunnyClipExportResult {
    * pick up a same-named .srt next to the video.
    */
   srt: string | null;
+  /** The lines of the montage on its own timeline (what the soft subtitle track holds), to write onto the picture. */
+  labels: ClipLabel[];
 }
 
 /** The input can't be copied (unknown container, no video track, unsupported codec). */
@@ -192,6 +196,7 @@ export async function exportClipsWithMediabunny({
   intervals,
   signal,
   onProgress,
+  withAudio = true,
 }: MediabunnyClipExportOptions): Promise<MediabunnyClipExportResult> {
   // Camera and phone recordings: MP4/MOV, WebM/MKV, and MPEG-TS (.ts/.mts
   // from camcorders). Listing them, rather than ALL_FORMATS, keeps HLS and
@@ -201,7 +206,7 @@ export async function exportClipsWithMediabunny({
   try {
     const videoTrack: InputVideoTrack | null = await input.getPrimaryVideoTrack();
     if (!videoTrack) throw new MediabunnyUnsupportedInputError('The file has no video track');
-    const audioTrack: InputAudioTrack | null = await videoTrack.getPrimaryPairableAudioTrack();
+    const audioTrack: InputAudioTrack | null = withAudio ? await videoTrack.getPrimaryPairableAudioTrack() : null;
 
     const videoCodec = await videoTrack.getCodec();
     const videoConfig = await videoTrack.getDecoderConfig();
@@ -279,6 +284,7 @@ export async function exportClipsWithMediabunny({
       data: target.buffer,
       mimeType: format.mimeType,
       extension: format.fileExtension.replace(/^\./, ''),
+      labels: allCues.map((cue) => ({ startSeconds: cue.start, endSeconds: cue.end, text: cue.text, corner: cue.corner })),
       srt: allCues.some((cue) => !cue.corner) ? allCues.filter((cue) => !cue.corner).map(toSrt).join('') : null,
     };
   } catch (error) {

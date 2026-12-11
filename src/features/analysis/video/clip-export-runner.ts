@@ -44,6 +44,12 @@ export interface RunClipExportOptions {
   onBackendChange: (backend: ClipExportBackend) => void;
   /** The size of the file; the original pictures when absent. */
   sizePreset?: ClipSizePreset;
+  /** Write the lines onto the picture (the video is made again) instead of a subtitle track. */
+  burnIn?: boolean;
+  /** Keep the sound of the video. The exported clips are silent unless this is true. */
+  withAudio?: boolean;
+  /** Size of the lines on the picture (and of the styled subtitles): 1 is the usual size. */
+  subtitleScale?: number;
 }
 
 export interface RunClipExportResult {
@@ -51,6 +57,8 @@ export interface RunClipExportResult {
   savedPath: string | null;
   /** The size really used: the original one when this device cannot make the file smaller. */
   sizePreset: ClipSizePreset;
+  /** True when the lines were written onto the picture. */
+  burnedIn: boolean;
 }
 
 /** Reads a local file through plugin-fs in ranges, so a long match video is never loaded whole. */
@@ -115,7 +123,7 @@ async function deliver(
   baseName: string,
   video: { data: Uint8Array; extension: string; mimeType: string },
   srt: string | null,
-): Promise<Omit<RunClipExportResult, 'sizePreset'>> {
+): Promise<Omit<RunClipExportResult, 'sizePreset' | 'burnedIn'>> {
   if (isTauri()) {
     const files = [{ extension: video.extension, data: video.data }];
     if (srt) files.push({ extension: 'srt', data: new TextEncoder().encode(srt) });
@@ -146,19 +154,25 @@ export function canExportLocalClips(path: string, fileObjectUrl: string | null):
 }
 
 /**
- * Where a smaller file is made: in the web view when it can encode video, else with the ffmpeg of the
- * system (desktop app), else nowhere and the original size is kept.
+ * Where the video is made again (a smaller size, or the lines written onto the picture): in the web view
+ * when it can encode video, else with the ffmpeg of the system (desktop app), else nowhere and the file
+ * keeps the original size and the lines stay in a subtitle track.
  */
 export async function runClipExport(options: RunClipExportOptions): Promise<RunClipExportResult> {
-  const { sizePreset = 'original', onProgress } = options;
-  if (sizePreset === 'original' || !isTauri() || await canRecompressClips()) return runClipExportCore(options);
+  const { sizePreset = 'original', burnIn = false, onProgress } = options;
+  const needsRecode = sizePreset !== 'original' || burnIn;
+  if (!needsRecode || !isTauri() || await canRecompressClips()) return runClipExportCore(options);
   const system = await readSystemFfmpegStatus();
-  if (!system.canEncode) return runClipExportCore({ ...options, sizePreset: 'original' });
+  const systemCanDoIt = system.canEncode && (!burnIn || system.canBurn);
+  if (!systemCanDoIt) return runClipExportCore({ ...options, sizePreset: 'original', burnIn: false });
 
-  // The montage is saved at full size first, then converted by the ffmpeg of the system.
+  // The montage is saved first, then made again by the ffmpeg of the system. To write the lines onto the
+  // picture it is cut by the bundled ffmpeg, whose styled subtitle track the system ffmpeg draws.
   const montage = await runClipExportCore({
     ...options,
     sizePreset: 'original',
+    burnIn: false,
+    forceSidecar: burnIn,
     onProgress: (progress) => onProgress({ ...progress, fraction: progress.fraction * 0.4 }),
   });
   if (!montage.savedPath) return montage;
@@ -167,11 +181,11 @@ export async function runClipExport(options: RunClipExportOptions): Promise<RunC
       clipIndex: options.intervals.length,
       clipCount: options.intervals.length,
       fraction: 0.4 + fraction * 0.6,
-    }), options.signal);
-    return { savedPath: finalPath, sizePreset };
+    }), options.signal, burnIn);
+    return { savedPath: finalPath, sizePreset, burnedIn: burnIn };
   } catch (error) {
     if (isClipExportAbort(error) || isSidecarExportCancelled(error)) throw error;
-    console.warn('Making the clips smaller with ffmpeg failed, keeping the original size', error);
+    console.warn('Making the clips again with ffmpeg failed, keeping the montage as it is', error);
     return montage;
   }
 }
@@ -185,11 +199,15 @@ async function runClipExportCore({
   onProgress,
   onBackendChange,
   sizePreset = 'original',
-}: RunClipExportOptions): Promise<RunClipExportResult> {
+  burnIn = false,
+  forceSidecar = false,
+  withAudio = false,
+  subtitleScale = 1,
+}: RunClipExportOptions & { forceSidecar?: boolean }): Promise<RunClipExportResult> {
   const desktopPath = isTauri() && isAbsoluteFilePath(path) ? path : null;
   const videoUrl = resolveLocalVideoUrl(path, fileObjectUrl);
 
-  if (desktopPath || videoUrl) {
+  if ((desktopPath || videoUrl) && !forceSidecar) {
     onBackendChange('copy');
     try {
       // Loaded on demand: the library is only needed while exporting.
@@ -197,11 +215,12 @@ async function runClipExportCore({
       const source = desktopPath
         ? await openTauriFileSource(desktopPath)
         : new BlobSource(await (await fetch(videoUrl as string)).blob());
-      const wantsSmaller = sizePreset !== 'original' && await canRecompressClips();
+      const wantsSmaller = (sizePreset !== 'original' || burnIn) && await canRecompressClips();
       const result = await exportClipsWithMediabunny({
         source,
         intervals,
         signal,
+        withAudio,
         // With a smaller size the copy is the first third of the work.
         onProgress: wantsSmaller ? (progress) => onProgress({ ...progress, fraction: progress.fraction * 0.3 }) : onProgress,
       });
@@ -212,17 +231,17 @@ async function runClipExportCore({
             clipIndex: intervals.length,
             clipCount: intervals.length,
             fraction: 0.3 + progress.fraction * 0.7,
-          }));
+          }), burnIn ? result.labels : undefined, subtitleScale);
           // A video that is already small can come out larger: then the first file is the better one.
           // The action codes are not carried inside the smaller file; on desktop the .srt next to it has them.
-          const chosen = smaller.data.byteLength < montage.data.byteLength ? smaller : montage;
-          return { ...(await deliver(baseName, chosen, result.srt)), sizePreset };
+          const chosen = burnIn || smaller.data.byteLength < montage.data.byteLength ? smaller : montage;
+          return { ...(await deliver(baseName, chosen, result.srt)), sizePreset, burnedIn: burnIn };
         } catch (error) {
           if (isClipExportAbort(error)) throw error;
           console.warn('Making the clips smaller failed, saving the original size', error);
         }
       }
-      return { ...(await deliver(baseName, montage, result.srt)), sizePreset: 'original' };
+      return { ...(await deliver(baseName, montage, result.srt)), sizePreset: 'original', burnedIn: false };
     } catch (error) {
       if (isClipExportAbort(error)) throw error;
       // Not fatal: an unusual container or codec still has the slower paths.
@@ -237,18 +256,21 @@ async function runClipExportCore({
       inputPath: desktopPath,
       intervals,
       outputBaseName: baseName,
+      forceMkv: forceSidecar,
+      withAudio,
+      subtitleScale,
       signal,
       onProgress,
     });
-    return { savedPath, sizePreset: 'original' };
+    return { savedPath, sizePreset: 'original', burnedIn: false };
   }
 
   if (videoUrl && supportsMediaRecorderClipExport()) {
     onBackendChange('recorder');
     onProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
-    const blob = await exportClipsWithMediaRecorder({ videoUrl, intervals, signal, onProgress });
+    const blob = await exportClipsWithMediaRecorder({ videoUrl, intervals, signal, onProgress, withAudio, subtitleScale });
     const extension = clipExportFileExtension(blob.type);
-    return deliver(baseName, { data: new Uint8Array(await blob.arrayBuffer()), extension, mimeType: blob.type }, null).then((delivered) => ({ ...delivered, sizePreset: 'original' as const }));
+    return deliver(baseName, { data: new Uint8Array(await blob.arrayBuffer()), extension, mimeType: blob.type }, null).then((delivered) => ({ ...delivered, sizePreset: 'original' as const, burnedIn: true }));
   }
 
   throw new Error('No clip export method can read this video');

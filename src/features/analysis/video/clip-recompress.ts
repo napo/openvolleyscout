@@ -17,9 +17,12 @@ import {
   MP4,
   Mp4OutputFormat,
   Output,
+  QUALITY_HIGH,
+  VideoSample,
   WebMOutputFormat,
 } from 'mediabunny';
-import type { ClipExportProgress } from './clip-export';
+import type { ClipExportProgress, ClipLabel } from './clip-export';
+import { drawClipLabels } from './media-recorder-exporter';
 import { CLIP_SIZE_PRESETS, targetClipHeight, type ClipSizePreset } from './clip-size-preset';
 
 /** How the smaller file is made: MP4 (H.264 + AAC) where the device can, else WebM (VP9 or VP8 + Opus), as in Firefox. */
@@ -59,28 +62,40 @@ export interface RecompressedClips {
   extension: string;
 }
 
+/**
+ * Re-encodes the montage: at the size of a preset, and/or with the lines written onto the picture
+ * (`labels`, on the timeline of the montage). With the original size the picture keeps its size and
+ * the encoder is asked for high quality, since the pictures are drawn again.
+ */
 export async function recompressClips(
   montage: { data: Uint8Array; mimeType: string },
-  preset: Exclude<ClipSizePreset, 'original'>,
+  preset: ClipSizePreset,
   signal: AbortSignal,
   onProgress: (progress: ClipExportProgress) => void,
+  labels?: readonly ClipLabel[],
+  labelScale = 1,
 ): Promise<RecompressedClips> {
-  const spec = CLIP_SIZE_PRESETS[preset];
+  const spec = preset === 'original' ? null : CLIP_SIZE_PRESETS[preset];
   const format = await pickRecompressFormat();
   if (!format) throw new Error('This device cannot encode video');
   const input = new Input({ formats: [MP4, MATROSKA], source: new BlobSource(new Blob([montage.data as BlobPart], { type: montage.mimeType })) });
   try {
     const videoTrack = await input.getPrimaryVideoTrack();
     if (!videoTrack) throw new Error('The clips have no video track');
-    const height = targetClipHeight(videoTrack.displayHeight, spec);
+    const height = spec ? targetClipHeight(videoTrack.displayHeight, spec) : null;
     const target = new BufferTarget();
     const output = new Output({ format: format.kind === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(), target });
     const conversion = await Conversion.init({
       input,
       output,
       tracks: 'primary',
-      video: { codec: format.video, bitrate: spec.videoBitsPerSecond, ...(height ? { height } : {}) },
-      audio: { codec: format.audio, bitrate: spec.audioBitsPerSecond },
+      video: {
+        codec: format.video,
+        ...(spec ? { bitrate: spec.videoBitsPerSecond } : { quality: QUALITY_HIGH }),
+        ...(height ? { height } : {}),
+        ...(labels && labels.length > 0 ? { process: burnLabels(labels, labelScale) } : {}),
+      },
+      audio: { codec: format.audio, ...(spec ? { bitrate: spec.audioBitsPerSecond } : {}) },
     });
     if (!conversion.isValid) throw new Error('The clips cannot be converted to this size');
     const onAbort = () => { void conversion.cancel(); };
@@ -99,4 +114,19 @@ export async function recompressClips(
   } finally {
     input.dispose();
   }
+}
+
+/** A frame processor that writes the labels active at each frame onto the picture. */
+function burnLabels(labels: readonly ClipLabel[], scale: number) {
+  let canvas: OffscreenCanvas | null = null;
+  return (sample: VideoSample): VideoSample => {
+    if (!canvas || canvas.width !== sample.displayWidth || canvas.height !== sample.displayHeight) {
+      canvas = new OffscreenCanvas(sample.displayWidth, sample.displayHeight);
+    }
+    const context = canvas.getContext('2d');
+    if (!context) return sample;
+    sample.draw(context, 0, 0);
+    drawClipLabels(context, { labels: labels as ClipLabel[] }, sample.timestamp, canvas.width, canvas.height, scale);
+    return new VideoSample(canvas, { timestamp: sample.timestamp, duration: sample.duration });
+  };
 }

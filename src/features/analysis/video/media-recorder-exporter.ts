@@ -124,9 +124,9 @@ function playUntil(
 
 /** Burn the codes of the labels active at `currentTime` into the frame. */
 /** The match line, top-right, smaller than the action line. */
-function drawMatchLine(context: CanvasRenderingContext2D, text: string, width: number, height: number): void {
+function drawMatchLine(context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, text: string, width: number, height: number, scale: number): void {
   const lines = text.split('\n');
-  const fontSize = Math.max(12, Math.round(height * 0.032));
+  const fontSize = Math.max(9, Math.round(height * 0.032 * scale));
   const margin = Math.max(8, Math.round(height * 0.03));
   const paddingX = Math.round(fontSize * 0.5);
   const lineHeight = Math.round(fontSize * 1.4);
@@ -144,21 +144,29 @@ function drawMatchLine(context: CanvasRenderingContext2D, text: string, width: n
   context.textAlign = 'left';
 }
 
-function drawClipLabels(
-  context: CanvasRenderingContext2D,
-  clip: ClipInterval,
+/** Writes the labels active at `currentTimeSeconds` onto the picture: the action lines bottom-left, the match line top-right. */
+export function drawClipLabels(
+  context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  clip: Pick<ClipInterval, 'labels'>,
   currentTimeSeconds: number,
   width: number,
   height: number,
+  /** Size of the type: 1 is 5% of the height of the picture for the action line. */
+  scale = 1,
 ): void {
   const active = clip.labels.filter((label) => currentTimeSeconds >= label.startSeconds && currentTimeSeconds <= label.endSeconds);
   const texts = active.filter((label) => label.corner !== 'top-right').map((label) => label.text);
   const info = active.find((label) => label.corner === 'top-right');
-  if (info) drawMatchLine(context, info.text, width, height);
+  if (info) drawMatchLine(context, info.text, width, height, scale);
   if (texts.length === 0) return;
 
-  const fontSize = Math.max(16, Math.round(height * 0.05));
   const margin = Math.max(8, Math.round(height * 0.03));
+  let fontSize = Math.max(10, Math.round(height * 0.05 * scale));
+  context.font = `bold ${fontSize}px sans-serif`;
+  // A long line on a small picture gets a smaller type so that it stays inside the picture.
+  const widest = Math.max(...texts.map((text) => context.measureText(text).width));
+  const room = width - margin * 2 - fontSize;
+  if (widest > room) fontSize = Math.max(9, Math.floor((fontSize * room) / widest));
   const paddingX = Math.round(fontSize * 0.5);
   const lineHeight = Math.round(fontSize * 1.5);
   context.font = `bold ${fontSize}px sans-serif`;
@@ -179,6 +187,10 @@ export interface MediaRecorderClipExportOptions {
   intervals: readonly ClipInterval[];
   signal?: AbortSignal;
   onProgress?: (progress: ClipExportProgress) => void;
+  /** Keep the sound; the recorded video is silent when false. Default true. */
+  withAudio?: boolean;
+  /** Size of the lines written on the picture; 1 by default. */
+  subtitleScale?: number;
 }
 
 export async function exportClipsWithMediaRecorder({
@@ -186,6 +198,8 @@ export async function exportClipsWithMediaRecorder({
   intervals,
   signal,
   onProgress,
+  withAudio = true,
+  subtitleScale = 1,
 }: MediaRecorderClipExportOptions): Promise<Blob> {
   if (!supportsMediaRecorderClipExport()) {
     throw new Error('MediaRecorder clip export is not supported in this browser');
@@ -235,7 +249,7 @@ export async function exportClipsWithMediaRecorder({
     const drawFrame = () => {
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       if (activeClip) {
-        drawClipLabels(context, activeClip, video.currentTime, canvas.width, canvas.height);
+        drawClipLabels(context, activeClip, video.currentTime, canvas.width, canvas.height, subtitleScale);
       }
       rafId = window.requestAnimationFrame(drawFrame);
     };
@@ -243,7 +257,10 @@ export async function exportClipsWithMediaRecorder({
 
     const canvasStream = canvas.captureStream();
     let audioTracks: MediaStreamTrack[] = [];
-    try {
+    if (!withAudio) {
+      // Without sound: nothing is recorded, and nothing is heard while it runs.
+      video.muted = true;
+    } else try {
       // Route audio through WebAudio: the export stays silent for the user
       // while the recorded track keeps the original sound.
       audioContext = new AudioContext();

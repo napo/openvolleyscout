@@ -13,26 +13,30 @@ const PROGRESS_EVENT = 'video-clip-export-progress';
 export interface SystemFfmpegStatus {
   found: boolean;
   canEncode: boolean;
+  /** ffmpeg can draw the subtitle track onto the picture. */
+  canBurn: boolean;
 }
 
 /** Asked again every time: the user may have just installed ffmpeg. Never throws. */
 export async function readSystemFfmpegStatus(): Promise<SystemFfmpegStatus> {
-  if (!isTauri()) return { found: false, canEncode: false };
+  if (!isTauri()) return { found: false, canEncode: false, canBurn: false };
   try {
     return await invoke<SystemFfmpegStatus>('system_ffmpeg_status');
   } catch {
-    return { found: false, canEncode: false };
+    return { found: false, canEncode: false, canBurn: false };
   }
 }
 
 /** Converts the saved file to the size of the preset; returns the final path (the same one when it was not worth it). */
 export async function shrinkWithSystemFfmpeg(
   inputPath: string,
-  preset: Exclude<ClipSizePreset, 'original'>,
+  preset: ClipSizePreset,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
+  burnSubtitles = false,
 ): Promise<string> {
-  const spec = CLIP_SIZE_PRESETS[preset];
+  // The original size is made again with a constant quality (a bit rate of 0 means so to the backend).
+  const spec = preset === 'original' ? { maxHeight: null, videoBitsPerSecond: 0, audioBitsPerSecond: 0 } : CLIP_SIZE_PRESETS[preset];
   const unlisten = await listen<ClipExportProgress>(PROGRESS_EVENT, (event) => onProgress(event.payload.fraction));
   const onAbort = () => { void invoke('cancel_video_clip_export').catch(() => {}); };
   signal?.addEventListener('abort', onAbort);
@@ -42,6 +46,7 @@ export async function shrinkWithSystemFfmpeg(
       maxHeight: spec.maxHeight,
       videoBitsPerSecond: spec.videoBitsPerSecond,
       audioBitsPerSecond: spec.audioBitsPerSecond,
+      burnSubtitles,
     });
   } finally {
     unlisten();

@@ -48,3 +48,14 @@ export function readClipSizePreset(): ClipSizePreset {
 export function saveClipSizePreset(preset: ClipSizePreset) {
   try { window.localStorage.setItem(STORAGE_KEY, preset); } catch { /* storage unavailable */ }
 }
+
+const AUDIO_KEY = 'ovs.clipWithAudio';
+
+/** Whether the exported clips keep the sound of the video. Off until asked for: clips are silent. */
+export function readClipWithAudio(): boolean {
+  try { return window.localStorage.getItem(AUDIO_KEY) === '1'; } catch { return false; }
+}
+
+export function saveClipWithAudio(on: boolean) {
+  try { window.localStorage.setItem(AUDIO_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
+}

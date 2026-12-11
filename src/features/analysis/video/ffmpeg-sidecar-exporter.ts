@@ -36,6 +36,12 @@ export interface SidecarClipExportOptions {
   inputPath: string;
   intervals: readonly ClipInterval[];
   outputBaseName: string;
+  /** Matroska output, which keeps the styled subtitle track for a later pass that draws it onto the picture. */
+  forceMkv?: boolean;
+  /** Keep the sound; the clips are silent when false. Default true. */
+  withAudio?: boolean;
+  /** Size of the subtitle type; 1 by default. */
+  subtitleScale?: number;
   signal?: AbortSignal;
   onProgress?: (progress: ClipExportProgress) => void;
 }
@@ -45,6 +51,9 @@ export async function exportClipsWithFfmpegSidecar({
   inputPath,
   intervals,
   outputBaseName,
+  forceMkv,
+  withAudio,
+  subtitleScale,
   signal,
   onProgress,
 }: SidecarClipExportOptions): Promise<string> {
@@ -69,6 +78,9 @@ export async function exportClipsWithFfmpegSidecar({
         })),
       })),
       outputBaseName,
+      forceMkv: forceMkv ?? false,
+      withAudio: withAudio ?? true,
+      subtitleScale: subtitleScale ?? 1,
     });
   } finally {
     unlisten();
