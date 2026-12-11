@@ -40,6 +40,7 @@ import { pickFilePath, VIDEO_FILE_DIALOG_FILTERS } from '@src/lib/utils/pick-fil
 import { withLiveMatchEvents } from '../../model/use-scouting-persistence';
 import { useVideoClock } from './use-video-clock';
 import { useTransportControls } from './use-transport-controls';
+import { useShuttleController } from './video-shuttle';
 import { handleVideoPlaybackShortcut, useVideoPlaybackShortcut } from './use-video-playback-shortcut';
 import { useVideoShortcutStore } from './video-shortcut-store';
 import {
@@ -299,6 +300,18 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     // A collapsed floating panel is hidden, so Space must not start a video
     // the scout can only hear.
     const isVideoVisible = isOnScreen && (docked || !collapsed);
+    const shuttle = useShuttleController(() => {
+      const player = playerRef.current;
+      if (!player) return null;
+      return {
+        getTime: () => player.getCurrentTime() ?? clockRef.current.getCurrentTime() ?? null,
+        seek: (seconds, play) => player.seekTo(seconds, play),
+        play: () => player.play(),
+        pause: () => player.pause(),
+        getRate: () => player.getPlaybackRate?.() ?? 1,
+        setRate: (rate) => player.setPlaybackRate(rate),
+      };
+    }, ({ playing, rate }) => { setIsPlaying(playing); setPlaybackRate(rate); });
     useVideoPlaybackShortcut((showTransportControls || poppedOut) && isVideoVisible, () => {
       if (poppedOut) {
         void sendPopoutCommand({ type: 'toggle-play' });
@@ -308,6 +321,8 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     }, poppedOut ? undefined : {
       skip: handleSkip,
       stepRate: (direction) => handleSetPlaybackRate(stepPlaybackRate(playbackRate, direction)),
+      shuttle: shuttle.press,
+      cancelShuttle: shuttle.cancel,
     });
     const webcamStream = useWebcamStream(
       isWebcamSource ? source.deviceId : undefined,

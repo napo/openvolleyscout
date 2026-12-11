@@ -57,6 +57,27 @@ export interface VideoControlKeys {
   stepRate: (direction: 1 | -1) => void;
   /** Leave Shift + Left / Right to another feature (frame stepping in the video analysis). */
   ignoreShiftSideArrows?: boolean;
+  /** Ctrl + Left / Right: wind back / forward, faster at each press (see video-shuttle). */
+  shuttle?: (direction: 1 | -1) => void;
+  /** Stops a wind in progress, because another key took over the video. */
+  cancelShuttle?: () => void;
+}
+
+/**
+ * Ctrl + Left / Right wind the video back / forward and, pressed again, faster. Unlike the plain
+ * arrows they also work while typing a code, because the scout's hands are on the keyboard.
+ * Not in dialogs, and not in multi-line text.
+ */
+export function handleVideoShuttleKeys(event: KeyboardEvent, controls: VideoControlKeys): void {
+  if (!controls.shuttle || event.defaultPrevented || event.isComposing) return;
+  if (!event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest('textarea, [contenteditable]:not([contenteditable="false"]), [role="dialog"], dialog')) return;
+  if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat) controls.shuttle(event.key === 'ArrowLeft' ? -1 : 1);
 }
 
 /**
@@ -71,13 +92,17 @@ export function handleVideoControlKeys(event: KeyboardEvent, controls: VideoCont
     if (event.shiftKey) return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) controls.stepRate(event.key === 'ArrowUp' ? 1 : -1);
+    if (!event.repeat) {
+      controls.cancelShuttle?.();
+      controls.stepRate(event.key === 'ArrowUp' ? 1 : -1);
+    }
     return;
   }
   if (event.shiftKey && controls.ignoreShiftSideArrows) return;
   event.preventDefault();
   event.stopPropagation();
   const seconds = event.shiftKey ? 10 : 5;
+  controls.cancelShuttle?.();
   controls.skip(event.key === 'ArrowLeft' ? -seconds : seconds);
 }
 
@@ -112,12 +137,17 @@ export function useVideoPlaybackShortcut(enabled: boolean, togglePlay: () => voi
       event,
       () => {
         if (event.timeStamp < lastHandledAt) return;
+        controlsRef.current?.cancelShuttle?.();
         toggleRef.current();
         lastHandledAt = clockOf(event);
       },
       useVideoShortcutStore.getState().shortcut,
     );
-    const onControlKeys = (event: KeyboardEvent) => { if (controlsRef.current) handleVideoControlKeys(event, controlsRef.current); };
+    const onControlKeys = (event: KeyboardEvent) => {
+      if (!controlsRef.current) return;
+      handleVideoShuttleKeys(event, controlsRef.current);
+      handleVideoControlKeys(event, controlsRef.current);
+    };
     const targets = extraWindow ? [window, extraWindow] : [window];
     targets.forEach((target) => {
       target.addEventListener('keydown', onKeyDown, true);

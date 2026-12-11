@@ -1167,7 +1167,7 @@ export const it = {
   keyBindingsDigitError: 'Non è possibile usare i numeri (riservati al numero di maglia)',
   keyBindingsResetAll: 'Ripristina predefiniti',
   videoShortcutTitle: 'Scorciatoia play/pausa video',
-  videoShortcutDescription: 'Spazio avvia o mette in pausa il video dello scouting live, tranne quando scrivi in un campo di testo, dove inserisce uno spazio. Questa scorciatoia funziona ovunque, anche mentre scrivi i codici DataVolley. Deve usare Ctrl, Alt o Cmd, oppure essere un tasto funzione (F1-F12), così non scrive mai un carattere. Su macOS Ctrl+Spazio può essere già usato per cambiare la lingua della tastiera: se non funziona, scegli un\'altra combinazione.',
+  videoShortcutDescription: 'Spazio avvia o mette in pausa il video dello scouting live, tranne quando scrivi in un campo di testo, dove inserisce uno spazio. Questa scorciatoia funziona ovunque, anche mentre scrivi i codici DataVolley. Con Ctrl e freccia sinistra o destra il video va indietro o avanti, e ogni pressione in più lo rende più veloce (1x, 2x, 4x, 8x, 16x); il tasto opposto rallenta. Deve usare Ctrl, Alt o Cmd, oppure essere un tasto funzione (F1-F12), così non scrive mai un carattere. Su macOS Ctrl+Spazio può essere già usato per cambiare la lingua della tastiera: se non funziona, scegli un\'altra combinazione.',
   videoShortcutModifierError: 'Usa Ctrl, Alt o Cmd insieme al tasto, oppure un tasto funzione (F1-F12)',
   targetZone: 'Zona di destinazione',
   direction: 'Direzione',

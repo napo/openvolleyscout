@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ShuttleController, ShuttleTarget } from '@src/features/scouting/live/video/video-shuttle';
 import { useCallback, useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import type { VideoControlKeys } from '@src/features/scouting/live/video/use-video-playback-shortcut';
@@ -73,12 +74,28 @@ export function AnalysisTransportBar({ player, onPreviousAction, onNextAction, i
   );
 }
 
+/** What the shuttle keys drive in an analysis player. */
+export function playerShuttleTarget(player: RefObject<VideoPlayerHandle | null>): ShuttleTarget | null {
+  const handle = player.current;
+  if (!handle) return null;
+  return {
+    getTime: () => handle.getCurrentTime(),
+    seek: (seconds, play) => handle.seekTo(seconds, play),
+    play: () => handle.play(),
+    pause: () => handle.pause(),
+    getRate: () => handle.getPlaybackRate?.() ?? 1,
+    setRate: (rate) => handle.setPlaybackRate(rate),
+  };
+}
+
 /**
  * Arrow keys over the analysis player, as in the scouting video: Left / Right jump 5 s (back /
  * forward), Up / Down change the speed. Shift + arrows step frames here (fine tuning), so they stay free.
  */
-export function playerControlKeys(player: RefObject<VideoPlayerHandle | null>): VideoControlKeys {
+export function playerControlKeys(player: RefObject<VideoPlayerHandle | null>, shuttle?: ShuttleController): VideoControlKeys {
   return {
+    shuttle: shuttle?.press,
+    cancelShuttle: shuttle?.cancel,
     ignoreShiftSideArrows: true,
     skip: (seconds) => {
       const handle = player.current;

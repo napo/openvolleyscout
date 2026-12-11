@@ -1167,7 +1167,7 @@ export const en = {
   keyBindingsDigitError: 'Number keys can’t be used (reserved for jersey numbers)',
   keyBindingsResetAll: 'Reset to defaults',
   videoShortcutTitle: 'Video play/pause shortcut',
-  videoShortcutDescription: 'Space plays or pauses the live-scouting video, except while typing in a text field, where it types a space. This shortcut works everywhere, including while typing DataVolley codes. It must use Ctrl, Alt or Cmd, or be a function key (F1-F12), so it never types a character. On macOS Ctrl+Space may be taken by the input-source switch: pick another combination if it does nothing.',
+  videoShortcutDescription: 'Space plays or pauses the live-scouting video, except while typing in a text field, where it types a space. This shortcut works everywhere, including while typing DataVolley codes. Ctrl + Left or Right arrow winds the video back or forward, and each extra press makes it faster (1x, 2x, 4x, 8x, 16x); the opposite key slows it down. It must use Ctrl, Alt or Cmd, or be a function key (F1-F12), so it never types a character. On macOS Ctrl+Space may be taken by the input-source switch: pick another combination if it does nothing.',
   videoShortcutModifierError: 'Use Ctrl, Alt or Cmd together with the key, or a function key (F1-F12)',
   targetZone: 'Target zone',
   direction: 'Direction',

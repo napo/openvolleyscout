@@ -7,7 +7,8 @@ import { VideoFilterPresets } from './VideoFilterPresets';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { VideoEventRow, NO_NOTES, type VideoEventRowActions } from './VideoEventTableRow';
 import { createPortal } from 'react-dom';
-import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
+import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
+import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
 import { useDetachedVideoWindow } from './use-detached-video-window';
 import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
 import { VideoEventsTable, readVideoColumns } from './VideoEventsTable';
@@ -214,7 +215,8 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     },
     onBlocked: () => window.alert(t('liveVideoPopupBlocked')),
   });
-  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef), detached.win);
+  const shuttle = useShuttleController(() => playerShuttleTarget(playerRef));
+  useVideoPlaybackShortcut(isPlayable, () => togglePlayerPlayback(playerRef.current), playerControlKeys(playerRef, shuttle), detached.win);
   const handlePlayable = (playable: boolean) => {
     video.handlePlayable(playable);
     const resume = resumeAfterMoveRef.current;
