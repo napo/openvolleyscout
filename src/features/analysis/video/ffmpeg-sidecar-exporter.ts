@@ -65,6 +65,7 @@ export async function exportClipsWithFfmpegSidecar({
           startSeconds: label.startSeconds,
           endSeconds: label.endSeconds,
           text: label.text,
+          corner: label.corner ?? null,
         })),
       })),
       outputBaseName,

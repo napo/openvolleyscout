@@ -123,16 +123,38 @@ function playUntil(
 }
 
 /** Burn the codes of the labels active at `currentTime` into the frame. */
+/** The match line, top-right, smaller than the action line. */
+function drawMatchLine(context: CanvasRenderingContext2D, text: string, width: number, height: number): void {
+  const lines = text.split('\n');
+  const fontSize = Math.max(12, Math.round(height * 0.032));
+  const margin = Math.max(8, Math.round(height * 0.03));
+  const paddingX = Math.round(fontSize * 0.5);
+  const lineHeight = Math.round(fontSize * 1.4);
+  context.font = `${fontSize}px sans-serif`;
+  context.textBaseline = 'middle';
+  const boxWidth = Math.ceil(Math.max(...lines.map((line) => context.measureText(line).width))) + paddingX * 2;
+  const left = width - margin - boxWidth;
+  context.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  context.fillRect(left, margin, boxWidth, lineHeight * lines.length);
+  context.fillStyle = '#ffffff';
+  lines.forEach((line, index) => {
+    context.textAlign = 'right';
+    context.fillText(line, width - margin - paddingX, margin + lineHeight * index + lineHeight / 2);
+  });
+  context.textAlign = 'left';
+}
+
 function drawClipLabels(
   context: CanvasRenderingContext2D,
   clip: ClipInterval,
   currentTimeSeconds: number,
-  _width: number,
+  width: number,
   height: number,
 ): void {
-  const texts = clip.labels
-    .filter((label) => currentTimeSeconds >= label.startSeconds && currentTimeSeconds <= label.endSeconds)
-    .map((label) => label.text);
+  const active = clip.labels.filter((label) => currentTimeSeconds >= label.startSeconds && currentTimeSeconds <= label.endSeconds);
+  const texts = active.filter((label) => label.corner !== 'top-right').map((label) => label.text);
+  const info = active.find((label) => label.corner === 'top-right');
+  if (info) drawMatchLine(context, info.text, width, height);
   if (texts.length === 0) return;
 
   const fontSize = Math.max(16, Math.round(height * 0.05));

@@ -45,6 +45,10 @@ import { VideoFilterPresets } from './VideoFilterPresets';
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
 import { ClipSizeSelect } from './ClipSizeSelect';
+import { ClipSubtitleControls } from './ClipSubtitleControls';
+import { ClipSubtitleOverlay } from './ClipSubtitleOverlay';
+import { readableSubtitle, readClipSubtitleMode, readMatchInfoExport, readMatchInfoView, readViewSubtitles, saveClipSubtitleMode, saveMatchInfoExport, saveMatchInfoView, saveViewSubtitles, type ClipSubtitleMode } from './clip-subtitle';
+import { matchCaption, setsWonBeforeEachSet } from './match-caption';
 import { readClipSizePreset, saveClipSizePreset, type ClipSizePreset } from './clip-size-preset';
 import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
@@ -187,7 +191,7 @@ function getCachedTouchClockMap(index: VideoEventIndex): Map<string, number | nu
 const multiEntryIdOf = (entry: MultiVideoEventEntry) => `${entry.projectId}:${entry.touchId}`;
 
 export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, playRequest, onPlayRequestHandled }: MultiVideoAnalysisPanelProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const playerRef = useRef<VideoPlayerHandle | null>(null);
   const clipTimerRef = useRef<number | null>(null);
   const pendingPlayRef = useRef<{ entry: MultiVideoEventEntry; advance: boolean } | null>(null);
@@ -243,6 +247,14 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   const [exportSavedPath, setExportSavedPath] = useState<string | null>(null);
   const [clipSize, setClipSizeState] = useState<ClipSizePreset>(readClipSizePreset);
   const [exportSizeNote, setExportSizeNote] = useState(false);
+  const [clipSubtitleMode, setClipSubtitleModeState] = useState<ClipSubtitleMode>(readClipSubtitleMode);
+  const [viewSubtitles, setViewSubtitlesState] = useState(readViewSubtitles);
+  const setClipSubtitleMode = (mode: ClipSubtitleMode) => { saveClipSubtitleMode(mode); setClipSubtitleModeState(mode); };
+  const setViewSubtitles = (on: boolean) => { saveViewSubtitles(on); setViewSubtitlesState(on); };
+  const [infoView, setInfoViewState] = useState(readMatchInfoView);
+  const [infoExport, setInfoExportState] = useState(readMatchInfoExport);
+  const setInfoView = (on: boolean) => { saveMatchInfoView(on); setInfoViewState(on); };
+  const setInfoExport = (on: boolean) => { saveMatchInfoExport(on); setInfoExportState(on); };
   const setClipSize = (preset: ClipSizePreset) => {
     saveClipSizePreset(preset);
     setClipSizeState(preset);
@@ -626,13 +638,52 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     paddingAfter,
   )), [filteredEntries, getEntryVideoSeconds, paddingBefore, paddingAfter]);
 
+  // Sets won before each set of every match.
+  const setsWonByProject = useMemo(
+    () => new Map(projectRecords.map((record) => [record.project.metadata.id, setsWonBeforeEachSet(record.index.entries)] as const)),
+    [projectRecords],
+  );
+  /** The match line of an action: teams, date and championship, sets won and the points of the moment. */
+  const getMatchInfoText = (entry: MultiVideoEventEntry): string => {
+    const record = projectRecords.find((candidate) => candidate.project.metadata.id === entry.projectId);
+    if (!record) return '';
+    const sets = setsWonByProject.get(entry.projectId)?.get(entry.setNumber) ?? { home: 0, away: 0 };
+    return matchCaption({
+      homeName: getMatchTeamSnapshot(record.project, 'home').name || t('homeTeam'),
+      awayName: getMatchTeamSnapshot(record.project, 'away').name || t('awayTeam'),
+      playedAt: record.project.metadata.playedAt,
+      competition: record.project.metadata.competition,
+      locale,
+      setsHome: sets.home,
+      setsAway: sets.away,
+      pointsHome: entry.homeScore,
+      pointsAway: entry.awayScore,
+    });
+  };
+
+  /** The line written for an action: nothing, the DataVolley code, or team - athlete #number - skill - evaluation [other codes]. */
+  const getSubtitleText = (entry: MultiVideoEventEntry, mode: ClipSubtitleMode): string => {
+    if (mode === 'none') return '';
+    const context = columnContextOf(entry);
+    if (mode === 'code') return context.code;
+    const player = entry.playerId ? playersById.get(entry.playerId) : undefined;
+    return readableSubtitle({
+      teamName: context.teamName,
+      playerName: player?.name ?? context.playerName,
+      jerseyNumber: player?.jerseyNumber,
+      skillLabel: SKILL_LABEL_KEYS[entry.skill] ? t(SKILL_LABEL_KEYS[entry.skill] as TranslationKey) : entry.skill,
+      evaluation: entry.evaluation,
+      code: context.code,
+    });
+  };
+
   const startClipExport = async (sources: MultiVideoEventEntry[], fileNameSuffix: string) => {
     if (!activeProjectId) return;
     const src = activeVideoAnalysis.source;
     if (src?.kind !== 'file') return;
 
     const intervals = buildClipIntervals(
-      sources.map((entry) => ({ videoSeconds: getEntryVideoSeconds(entry), label: getEntryCode(entry) })),
+      sources.map((entry) => ({ videoSeconds: getEntryVideoSeconds(entry), label: getSubtitleText(entry, clipSubtitleMode), info: infoExport ? getMatchInfoText(entry) : undefined })),
       paddingBefore,
       paddingAfter,
     );
@@ -1104,6 +1155,15 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
               onPlayable={handlePlayable}
             />
           )}
+          {(viewSubtitles || infoView) && selectedEntry && !showMissingResource && getEntryVideoSeconds(selectedEntry) !== null ? (
+            <ClipSubtitleOverlay
+              playerRef={playerRef}
+              text={viewSubtitles ? getSubtitleText(selectedEntry, clipSubtitleMode === 'none' ? 'readable' : clipSubtitleMode) : ''}
+              info={infoView ? getMatchInfoText(selectedEntry) : ''}
+              startSeconds={(getEntryVideoSeconds(selectedEntry) ?? 0) - paddingBefore}
+              endSeconds={(getEntryVideoSeconds(selectedEntry) ?? 0) + paddingAfter}
+            />
+          ) : null}
         </div>
       )}
       {activeSource && !showMissingResource ? (
@@ -1263,6 +1323,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
                 >
                   {t('videoExportStarredClips')}
                 </button>
+                <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} disabled={isExporting} />
                 <ClipSizeSelect value={clipSize} onChange={setClipSize} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
               </div>
               {!isPlayable ? <p className="video-analysis__play-hint">{t('videoPlayNeedsVideo')}</p> : null}

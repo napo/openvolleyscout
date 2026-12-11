@@ -9,6 +9,10 @@ import { VideoEventRow, NO_NOTES, type VideoEventRowActions } from './VideoEvent
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
 import { ClipSizeSelect } from './ClipSizeSelect';
+import { ClipSubtitleControls } from './ClipSubtitleControls';
+import { ClipSubtitleOverlay } from './ClipSubtitleOverlay';
+import { readableSubtitle, readClipSubtitleMode, readMatchInfoExport, readMatchInfoView, readViewSubtitles, saveClipSubtitleMode, saveMatchInfoExport, saveMatchInfoView, saveViewSubtitles, type ClipSubtitleMode } from './clip-subtitle';
+import { matchCaption, setsWonBeforeEachSet } from './match-caption';
 import { readClipSizePreset, saveClipSizePreset, type ClipSizePreset } from './clip-size-preset';
 import { useVideoSequence } from './use-video-sequence';
 import { useShuttleController } from '@src/features/scouting/live/video/video-shuttle';
@@ -128,7 +132,7 @@ function sanitizeFileNamePart(value: string): string {
 const touchIdOf = (entry: VideoEventEntry) => entry.touchId;
 
 export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekHandled }: VideoAnalysisPanelProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const setActiveProject = useAppStore((state) => state.setActiveProject);
   const playerRef = useRef<VideoPlayerHandle | null>(null);
   const clipTimerRef = useRef<number | null>(null);
@@ -156,6 +160,14 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   const [exportSavedPath, setExportSavedPath] = useState<string | null>(null);
   const [clipSize, setClipSizeState] = useState<ClipSizePreset>(readClipSizePreset);
   const [exportSizeNote, setExportSizeNote] = useState(false);
+  const [clipSubtitleMode, setClipSubtitleModeState] = useState<ClipSubtitleMode>(readClipSubtitleMode);
+  const [viewSubtitles, setViewSubtitlesState] = useState(readViewSubtitles);
+  const setClipSubtitleMode = (mode: ClipSubtitleMode) => { saveClipSubtitleMode(mode); setClipSubtitleModeState(mode); };
+  const setViewSubtitles = (on: boolean) => { saveViewSubtitles(on); setViewSubtitlesState(on); };
+  const [infoView, setInfoViewState] = useState(readMatchInfoView);
+  const [infoExport, setInfoExportState] = useState(readMatchInfoExport);
+  const setInfoView = (on: boolean) => { saveMatchInfoView(on); setInfoViewState(on); };
+  const setInfoExport = (on: boolean) => { saveMatchInfoExport(on); setInfoExportState(on); };
   const setClipSize = (preset: ClipSizePreset) => {
     saveClipSizePreset(preset);
     setClipSizeState(preset);
@@ -660,12 +672,46 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     };
   }, []);
 
+  const setsWonBefore = useMemo(() => setsWonBeforeEachSet(eventIndex.entries), [eventIndex.entries]);
+  /** The match line of an action: teams, date and championship, sets won and the points of the moment. */
+  const getMatchInfoText = (entry: VideoEventEntry): string => {
+    const sets = setsWonBefore.get(entry.setNumber) ?? { home: 0, away: 0 };
+    return matchCaption({
+      homeName: homeTeam.name || t('homeTeam'),
+      awayName: awayTeam.name || t('awayTeam'),
+      playedAt: project.metadata.playedAt,
+      competition: project.metadata.competition,
+      locale,
+      setsHome: sets.home,
+      setsAway: sets.away,
+      pointsHome: entry.homeScore,
+      pointsAway: entry.awayScore,
+    });
+  };
+
+  /** The line written for an action: nothing, the DataVolley code, or team - athlete #number - skill - evaluation [other codes]. */
+  const getSubtitleText = (entry: VideoEventEntry, mode: ClipSubtitleMode): string => {
+    if (mode === 'none') return '';
+    const code = getEntryCode(entry);
+    if (mode === 'code') return code;
+    const player = entry.playerId ? playersById.get(entry.playerId) : undefined;
+    return readableSubtitle({
+      teamName: (entry.teamSide === 'home' ? homeTeam.name : awayTeam.name) || t(entry.teamSide === 'home' ? 'homeTeam' : 'awayTeam'),
+      playerName: player?.name,
+      jerseyNumber: player?.jerseyNumber,
+      skillLabel: SKILL_LABEL_KEYS[entry.skill] ? t(SKILL_LABEL_KEYS[entry.skill] as TranslationKey) : entry.skill,
+      evaluation: entry.evaluation,
+      code,
+    });
+  };
+
   const startClipExport = async (sources: VideoEventEntry[], fileNameSuffix: string) => {
     if (source?.kind !== 'file' || isExporting) return;
     const intervals = buildClipIntervals(
       sources.map((entry) => ({
         videoSeconds: getEntryVideoSeconds(entry),
-        label: getEntryCode(entry),
+        label: getSubtitleText(entry, clipSubtitleMode),
+        info: infoExport ? getMatchInfoText(entry) : undefined,
       })),
       videoAnalysis.paddingBeforeSeconds,
       videoAnalysis.paddingAfterSeconds,
@@ -1296,6 +1342,15 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               onPlayable={handlePlayable}
             />
           )}
+          {(viewSubtitles || infoView) && selectedEntry && !showMissingResource && entryTimes.get(selectedEntry.touchId)?.seconds != null ? (
+            <ClipSubtitleOverlay
+              playerRef={playerRef}
+              text={viewSubtitles ? getSubtitleText(selectedEntry, clipSubtitleMode === 'none' ? 'readable' : clipSubtitleMode) : ''}
+              info={infoView ? getMatchInfoText(selectedEntry) : ''}
+              startSeconds={(entryTimes.get(selectedEntry.touchId)?.seconds ?? 0) - videoAnalysis.paddingBeforeSeconds}
+              endSeconds={(entryTimes.get(selectedEntry.touchId)?.seconds ?? 0) + videoAnalysis.paddingAfterSeconds}
+            />
+          ) : null}
         </div>
         {!showMissingResource ? (
           <AnalysisTransportBar
@@ -1477,6 +1532,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                   >
                     {t('videoExportStarredClips')}
                   </button>
+                  <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} disabled={isExporting} />
                   <ClipSizeSelect value={clipSize} onChange={setClipSize} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
                 </div>
                 {notes.length > 0 ? (

@@ -10,6 +10,8 @@ export interface ClipLabel {
   text: string;
   /** Plain-language description (skill, player, evaluation) for viewers who do not read codes. */
   description?: string;
+  /** Where it is written: bottom-left (the default), or top-right for the match line (several lines). */
+  corner?: 'top-right';
 }
 
 export interface ClipInterval {
@@ -23,6 +25,8 @@ export interface ClipInterval {
 export interface ClipSource {
   videoSeconds: number | null;
   label: string;
+  /** The match line for the top-right corner (several lines); none when not asked for. */
+  info?: string;
 }
 
 export interface ClipExportProgress {
@@ -54,13 +58,16 @@ export function buildClipIntervals(
     .forEach((source) => {
       const startSeconds = Math.max(0, source.videoSeconds - paddingBeforeSeconds);
       const endSeconds = Math.max(source.videoSeconds + paddingAfterSeconds, startSeconds + 1);
-      const label: ClipLabel = { startSeconds, endSeconds, text: source.label };
+      // An action without a line (no subtitles asked for) adds no label.
+      const labels: ClipLabel[] = [];
+      if (source.label) labels.push({ startSeconds, endSeconds, text: source.label });
+      if (source.info) labels.push({ startSeconds, endSeconds, text: source.info, corner: 'top-right' });
       const previous = intervals[intervals.length - 1];
       if (previous && startSeconds >= previous.startSeconds && startSeconds <= previous.endSeconds) {
         previous.endSeconds = Math.max(previous.endSeconds, endSeconds);
-        previous.labels.push(label);
+        previous.labels.push(...labels);
       } else {
-        intervals.push({ startSeconds, endSeconds, labels: [label] });
+        intervals.push({ startSeconds, endSeconds, labels });
       }
     });
   return intervals;

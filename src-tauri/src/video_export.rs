@@ -42,6 +42,9 @@ pub struct ClipLabelArg {
   pub start_seconds: f64,
   pub end_seconds: f64,
   pub text: String,
+  /// "top-right" for the match line; absent for the action line (bottom-left).
+  #[serde(default)]
+  pub corner: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -173,11 +176,13 @@ fn cut_and_concat(
       let event_end = (output_offset + (label.end_seconds - clip.start_seconds) + keyframe_slack)
         .min(output_offset + actual_duration);
       if event_end > event_start {
+        let style = if label.corner.as_deref() == Some("top-right") { "Info" } else { "Code" };
         subtitle_events.push_str(&format!(
-          "Dialogue: 0,{},{},Code,,0,0,0,,{}\n",
+          "Dialogue: 0,{},{},{},,0,0,0,,{}\n",
           format_ass_time(event_start),
           format_ass_time(event_end),
-          sanitize_ass_text(&label.text),
+          style,
+          sanitize_ass_text(&label.text).split('\n').collect::<Vec<_>>().join("\\N"),
         ));
       }
     }
@@ -247,6 +252,7 @@ fn ass_document(events: &str) -> String {
      [V4+ Styles]\n\
      Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n\
      Style: Code,Arial,36,&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,1,0,0,0,100,100,0,0,3,4,0,1,24,24,24,1\n\
+     Style: Info,Arial,22,&H00FFFFFF,&H00FFFFFF,&H00000000,&HA0000000,0,0,0,0,100,100,0,0,3,4,0,9,24,24,24,1\n\
      \n\
      [Events]\n\
      Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n\
@@ -271,7 +277,7 @@ fn format_ass_time(seconds: f64) -> String {
 fn sanitize_ass_text(text: &str) -> String {
   text
     .chars()
-    .filter(|character| !matches!(character, '{' | '}' | '\\' | '\n' | '\r'))
+    .filter(|character| !matches!(character, '{' | '}' | '\\' | '\r'))
     .collect()
 }
 

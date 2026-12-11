@@ -98,14 +98,22 @@ interface Cue {
   start: number;
   end: number;
   text: string;
+  /** The match line: top-right, several lines. */
+  corner?: 'top-right';
 }
 
-const toVtt = (cue: Cue) => `${formatCueTime(cue.start, '.')} --> ${formatCueTime(cue.end, '.')}\n${cue.text}\n\n`;
+const toVtt = (cue: Cue) => (
+  `${formatCueTime(cue.start, '.')} --> ${formatCueTime(cue.end, '.')}${cue.corner ? ' line:0% position:100% align:end' : ''}\n${cue.text}\n\n`
+);
+// A .srt file cannot say where a line goes: the match line stays out of it.
 const toSrt = (cue: Cue, index: number) => `${index + 1}\n${formatCueTime(cue.start, ',')} --> ${formatCueTime(cue.end, ',')}\n${cue.text}\n\n`;
 
 /** Cue text must not contain a blank line or the "-->" arrow. */
-function sanitizeCueText(text: string): string {
-  return text.replace(/-->/g, '->').replace(/\s*\n\s*/g, ' ').trim();
+function sanitizeCueText(text: string, keepLines = false): string {
+  const clean = text.replace(/-->/g, '->');
+  return keepLines
+    ? clean.split('\n').map((line) => line.trim()).filter(Boolean).join('\n')
+    : clean.replace(/\s*\n\s*/g, ' ').trim();
 }
 
 interface CopiedSegment {
@@ -252,7 +260,7 @@ export async function exportClipsWithMediabunny({
         const cues = interval.labels.flatMap((label): Cue[] => {
           const start = outputOffset + Math.max(0, label.startSeconds - segment.sourceStart);
           const end = Math.min(segmentOutputEnd, outputOffset + (label.endSeconds - segment.sourceStart));
-          return end > start ? [{ start, end, text: sanitizeCueText(label.text) }] : [];
+          return end > start ? [{ start, end, text: sanitizeCueText(label.text, label.corner === 'top-right'), corner: label.corner }] : [];
         });
         if (subtitleSource && cues.length > 0) await subtitleSource.add(cues.map(toVtt).join(''));
         allCues.push(...cues);
@@ -271,7 +279,7 @@ export async function exportClipsWithMediabunny({
       data: target.buffer,
       mimeType: format.mimeType,
       extension: format.fileExtension.replace(/^\./, ''),
-      srt: allCues.length > 0 ? allCues.map(toSrt).join('') : null,
+      srt: allCues.some((cue) => !cue.corner) ? allCues.filter((cue) => !cue.corner).map(toSrt).join('') : null,
     };
   } catch (error) {
     if (output && output.state !== 'finalized' && output.state !== 'canceled') {
