@@ -30,7 +30,7 @@ const NO_CODES: readonly string[] = [];
 
 const skillIcon = (skill: string) => (isSkillIconName(skill) ? <SkillIcon skill={skill} size={22} /> : undefined);
 
-const SKILL_LABELS: Partial<Record<SkillType, TranslationKey>> = {
+export const SKILL_LABELS: Partial<Record<SkillType, TranslationKey>> = {
   serve: 'skillServe',
   receive: 'skillReceive',
   set: 'skillSet',
@@ -41,14 +41,14 @@ const SKILL_LABELS: Partial<Record<SkillType, TranslationKey>> = {
   cover: 'skillCover',
 };
 
-const PHASE_LABELS: Record<TouchPhase, TranslationKey> = {
+export const PHASE_LABELS: Record<TouchPhase, TranslationKey> = {
   break_point: 'rallyPhaseBreakPoint',
   point: 'rallyPhasePoint',
   transition_break_point: 'rallyPhaseTransitionBreakPoint',
   transition_point: 'rallyPhaseTransitionPoint',
 };
 
-const SERVE_TYPE_LABELS: Record<SetterDistributionServeType, TranslationKey> = {
+export const SERVE_TYPE_LABELS: Record<SetterDistributionServeType, TranslationKey> = {
   jump_spin: 'setterViewServeJumpSpin',
   jump_float: 'setterViewServeJumpFloat',
   float: 'setterViewServeFloat',

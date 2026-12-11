@@ -6,6 +6,8 @@ import { SkillOffsetsControl } from './SkillOffsetsControl';
 import { VideoFilterPresets } from './VideoFilterPresets';
 import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { AnalysisTransportBar, playerControlKeys } from './AnalysisTransportBar';
+import { VIDEO_COLUMNS, sortVideoEntriesByColumn, type VideoColumnContext, type VideoColumnId } from './video-event-columns';
+import { VideoEventsTable, readVideoColumns } from './VideoEventsTable';
 import { FineTuningBar } from './FineTuningBar';
 import { SyncPointsTable } from './SyncPointsTable';
 import { addRapidSyncPoint, buildRapidSyncQueue, compensateRapidSyncVideoSeconds, getRallyScopeEndClock, getRapidSyncStartIndex } from './rapid-sync';
@@ -49,9 +51,6 @@ import { downloadDataVolleyFile, exportMatchToDataVolley } from '@src/features/e
 import { parseSingleCode } from '@src/features/scouting/expert/code-parser';
 import { buildVideoEventIndex, computeEntryVideoSeconds, createApproximateTimeCheck, rallyScopedSyncApplies, resolveIndexSyncPoints, type VideoEventEntry } from './video-event-index';
 import {
-  sortVideoEventEntries,
-  VIDEO_EVENT_SORT_KEYS,
-  type VideoEventSortKey,
 } from './video-filters';
 import { cycleSyncPointScope, formatVideoSeconds, isAnchorSyncPoint, shiftVideoSync } from './video-sync';
 import { buildClipIntervals, type ClipExportProgress } from './clip-export';
@@ -94,6 +93,7 @@ import {
   applyVideoChainFilters,
   createDefaultVideoChainFilters,
   isDefaultVideoChainFilters,
+  type VideoChainEntry,
   type VideoChainFilters,
   type VideoTeamScope,
 } from './video-chain-filters';
@@ -109,15 +109,6 @@ const SKILL_LABEL_KEYS: Partial<Record<SkillType, TranslationKey>> = {
   dig: 'skillDig',
   freeball: 'skillFreeball',
   cover: 'skillCover',
-};
-
-const SORT_LABEL_KEYS: Record<VideoEventSortKey, TranslationKey> = {
-  time: 'videoSortTime',
-  skill: 'videoSortSkill',
-  evaluation: 'videoSortEvaluation',
-  player: 'videoSortPlayer',
-  set: 'videoSortSet',
-  team: 'videoSortTeam',
 };
 
 interface VideoAnalysisPanelProps {
@@ -141,7 +132,13 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   // The filters are still there when the user comes back from another tab.
   const [filters, setFilters] = useRememberedState<VideoChainFilters>('video-analysis', project.metadata.id, createDefaultVideoChainFilters);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
-  const [sortKey, setSortKey] = useState<VideoEventSortKey>('time');
+  const [sortKey, setSortKey] = useState<VideoColumnId>('time');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [tableColumns, setTableColumns] = useState<VideoColumnId[]>(readVideoColumns);
+  const onSortColumn = (column: VideoColumnId) => {
+    if (column === sortKey) setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(column); setSortDirection('asc'); }
+  };
   const [selectedTouchId, setSelectedTouchId] = useState<string | null>(null);
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [isSequencePlaying, setIsSequencePlaying] = useState(false);
@@ -265,28 +262,6 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     byRally.forEach((players) => players.forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
     return counts;
   }, [chainEntries]);
-  const filteredEntries = useMemo(() => {
-    let base = sortVideoEventEntries(applyVideoChainFilters(chainEntries, filters), sortKey, getPlayerLabel);
-    if (showStarredOnly) {
-      const starred = new Set(videoAnalysis.starredTouchIds);
-      base = base.filter((entry) => starred.has(entry.touchId));
-    }
-    if (showNotesOnly) {
-      base = base.filter((entry) => notesByTouchId.has(entry.touchId));
-    }
-    return base;
-  }, [chainEntries, filters, sortKey, getPlayerLabel, showStarredOnly, showNotesOnly, videoAnalysis.starredTouchIds, notesByTouchId]);
-  // Starred actions are exported independently of whatever filters are active.
-  const starredEntries = useMemo(
-    () => eventIndex.entries.filter((entry) => videoAnalysis.starredTouchIds.includes(entry.touchId)),
-    [eventIndex.entries, videoAnalysis.starredTouchIds],
-  );
-  // Latest filtered list for the clip-advance timer: a filter change during
-  // playback makes the sequence continue on the new selection.
-  const filteredEntriesRef = useRef(filteredEntries);
-  useEffect(() => {
-    filteredEntriesRef.current = filteredEntries;
-  }, [filteredEntries]);
 
   const persistProject = useCallback((nextProject: MatchProject) => {
     void matchRepository.update(nextProject).then(setActiveProject);
@@ -360,6 +335,43 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
   }, [eventIndex.entries, getEntryVideoSeconds, isApproximateTime]);
   const entryTimesRef = useRef(entryTimes);
   entryTimesRef.current = entryTimes;
+  // What a table column reads about an action: also what the sort of the list goes by.
+  const chainItemByEntry = useMemo(() => new Map(chainEntries.map((item) => [item.entry, item])), [chainEntries]);
+  const columnContextOf = useCallback((entry: VideoEventEntry): VideoColumnContext => {
+    const time = entryTimes.get(entry.touchId);
+    return {
+      entry,
+      item: chainItemByEntry.get(entry),
+      seconds: time?.seconds ?? null,
+      approximate: time?.approximate ?? false,
+      playerName: entry.playerId ? playersById.get(entry.playerId)?.name ?? '' : '',
+      teamName: (entry.teamSide === 'home' ? homeTeam.name : awayTeam.name) || t(entry.teamSide === 'home' ? 'homeTeam' : 'awayTeam'),
+      code: getEntryCode(entry),
+    };
+  }, [entryTimes, chainItemByEntry, playersById, homeTeam.name, awayTeam.name, getEntryCode, t]);
+  const filteredEntries = useMemo(() => {
+    const column = VIDEO_COLUMNS.find((candidate) => candidate.id === sortKey) ?? VIDEO_COLUMNS[0];
+    let base = sortVideoEntriesByColumn(applyVideoChainFilters(chainEntries, filters), column, sortDirection, columnContextOf);
+    if (showStarredOnly) {
+      const starred = new Set(videoAnalysis.starredTouchIds);
+      base = base.filter((entry) => starred.has(entry.touchId));
+    }
+    if (showNotesOnly) {
+      base = base.filter((entry) => notesByTouchId.has(entry.touchId));
+    }
+    return base;
+  }, [chainEntries, filters, sortKey, sortDirection, columnContextOf, showStarredOnly, showNotesOnly, videoAnalysis.starredTouchIds, notesByTouchId]);
+  // Starred actions are exported independently of whatever filters are active.
+  const starredEntries = useMemo(
+    () => eventIndex.entries.filter((entry) => videoAnalysis.starredTouchIds.includes(entry.touchId)),
+    [eventIndex.entries, videoAnalysis.starredTouchIds],
+  );
+  // Latest filtered list for the clip-advance timer: a filter change during
+  // playback makes the sequence continue on the new selection.
+  const filteredEntriesRef = useRef(filteredEntries);
+  useEffect(() => {
+    filteredEntriesRef.current = filteredEntries;
+  }, [filteredEntries]);
   const paddingRef = useRef({ before: videoAnalysis.paddingBeforeSeconds, after: videoAnalysis.paddingAfterSeconds });
   paddingRef.current = { before: videoAnalysis.paddingBeforeSeconds, after: videoAnalysis.paddingAfterSeconds };
 
@@ -1206,6 +1218,9 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
       <VideoEventRow
         key={entry.touchId}
         entry={entry}
+        item={chainItemByEntry.get(entry)}
+        columns={tableColumns}
+        teamName={(entry.teamSide === 'home' ? homeTeam.name : awayTeam.name) || t(entry.teamSide === 'home' ? 'homeTeam' : 'awayTeam')}
         videoSeconds={time?.seconds ?? null}
         isApproximate={time?.approximate ?? false}
         playerName={entry.playerId ? playersById.get(entry.playerId)?.name ?? '' : ''}
@@ -1342,61 +1357,61 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               <p className="video-analysis__events-count">
                 {t('videoEventsCount', { count: filteredEntries.length })}
               </p>
-              <label className="video-analysis__sort">
-                <span>{t('videoSortBy')}</span>
-                <select value={sortKey} onChange={(event) => setSortKey(event.target.value as VideoEventSortKey)}>
-                  {VIDEO_EVENT_SORT_KEYS.map((key) => (
-                    <option key={key} value={key}>{t(SORT_LABEL_KEYS[key])}</option>
-                  ))}
-                </select>
-              </label>
+              {/* One main action (blue); the rest is grey and grouped by what it does. */}
               <div className="video-analysis__events-toolbar-actions">
-                {isSequencePlaying ? (
-                  <button type="button" className="btn-secondary" onClick={stopSequence}>
-                    {t('videoStopFiltered')}
-                  </button>
-                ) : (
+                <div className="video-analysis__toolbar-group" role="group" aria-label={t('videoToolbarPlay')}>
+                  {isSequencePlaying ? (
+                    <button type="button" className="btn-secondary" onClick={stopSequence}>
+                      {t('videoStopFiltered')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={playFilteredSequence}
+                      disabled={!isPlayable || !hasSyncedFilteredEntries}
+                    >
+                      {t('videoPlayFiltered')}
+                    </button>
+                  )}
+                </div>
+                <div className="video-analysis__toolbar-group" role="group" aria-label={t('videoToolbarClips')}>
+                  <span className="video-analysis__toolbar-label">{t('videoToolbarClips')}</span>
+                  {!isDefaultVideoChainFilters(filters) ? (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => void startClipExport(filteredEntries, 'clips')}
+                      disabled={Boolean(exportUnavailableReason) || isExporting || !isPlayable || !hasSyncedFilteredEntries}
+                      title={exportUnavailableReason ?? t('videoExportClips')}
+                    >
+                      {t('videoExportClips')}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    className="btn-primary"
-                    onClick={playFilteredSequence}
-                    disabled={!isPlayable || !hasSyncedFilteredEntries}
+                    className="btn-secondary"
+                    onClick={() => void startClipExport(starredEntries, 'clips-starred')}
+                    disabled={Boolean(exportUnavailableReason) || isExporting || !isPlayable || !hasSyncedStarredEntries}
+                    title={exportUnavailableReason ?? t('videoExportStarredClips')}
                   >
-                    {t('videoPlayFiltered')}
+                    {t('videoExportStarredClips')}
                   </button>
-                )}
-                {!isPlayable ? <p className="video-analysis__play-hint">{t('videoPlayNeedsVideo')}</p> : null}
-                {!isDefaultVideoChainFilters(filters) ? (
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => void startClipExport(filteredEntries, 'clips')}
-                    disabled={Boolean(exportUnavailableReason) || isExporting || !isPlayable || !hasSyncedFilteredEntries}
-                    title={exportUnavailableReason ?? t('videoExportClips')}
-                  >
-                    {t('videoExportClips')}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void startClipExport(starredEntries, 'clips-starred')}
-                  disabled={Boolean(exportUnavailableReason) || isExporting || !isPlayable || !hasSyncedStarredEntries}
-                  title={exportUnavailableReason ?? t('videoExportStarredClips')}
-                >
-                  {t('videoExportStarredClips')}
-                </button>
+                </div>
                 {notes.length > 0 ? (
-                  <button
-                    type="button"
-                    className={`btn-secondary${showNotesTable ? ' is-active' : ''}`}
-                    aria-pressed={showNotesTable}
-                    onClick={() => setShowNotesTable((prev) => !prev)}
-                  >
-                    {t('pointNoteVideoTableButton', { count: notes.length })}
-                  </button>
+                  <div className="video-analysis__toolbar-group">
+                    <button
+                      type="button"
+                      className={`btn-secondary${showNotesTable ? ' is-active' : ''}`}
+                      aria-pressed={showNotesTable}
+                      onClick={() => setShowNotesTable((prev) => !prev)}
+                    >
+                      {t('pointNoteVideoTableButton', { count: notes.length })}
+                    </button>
+                  </div>
                 ) : null}
               </div>
+              {!isPlayable ? <p className="video-analysis__play-hint">{t('videoPlayNeedsVideo')}</p> : null}
             </div>
             {showNotesTable && notes.length > 0 ? (
               <PointNotesTable
@@ -1466,9 +1481,15 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             ) : null}
             {exportError ? <p className="video-analysis__error">{t('videoExportError')}</p> : null}
             {filteredEntries.length > 0 ? (
-              <ul className="video-analysis__events">
+              <VideoEventsTable
+                columns={tableColumns}
+                onColumnsChange={setTableColumns}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={onSortColumn}
+              >
                 {filteredEntries.map(renderEntryRow)}
-              </ul>
+              </VideoEventsTable>
             ) : (
               <p className="video-analysis__hint">{t('videoNoEvents')}</p>
             )}
@@ -1545,6 +1566,9 @@ interface VideoEventRowActions {
 
 interface VideoEventRowProps {
   entry: VideoEventEntry;
+  item: VideoChainEntry | undefined;
+  columns: readonly VideoColumnId[];
+  teamName: string;
   videoSeconds: number | null;
   isApproximate: boolean;
   playerName: string;
@@ -1560,122 +1584,129 @@ interface VideoEventRowProps {
   actions: VideoEventRowActions;
 }
 
-/** One action of the list. Memoised: a row repaints only when one of its own props changes. */
+/** One action of the table. Memoised: a row repaints only when one of its own props changes. */
 const VideoEventRow = memo(function VideoEventRow({
-  entry, videoSeconds, isApproximate, playerName, code, isSelected, isStarred, notes, syncScope, isPlayable,
+  entry, item, columns, teamName, videoSeconds, isApproximate, playerName, code, isSelected, isStarred, notes, syncScope, isPlayable,
   editingDraft, editingError, actions,
 }: VideoEventRowProps) {
   const { t } = useTranslation();
   const isEditing = editingDraft !== null;
+  const shown = VIDEO_COLUMNS.filter((column) => columns.includes(column.id));
+  const context: VideoColumnContext = { entry, item, seconds: videoSeconds, approximate: isApproximate, playerName, teamName, code };
   const primaryNote = notes[0];
   // A point on this action explains a jump in the time column from here on.
   const syncPointTitle = syncScope
     ? t(syncScope === 'anchor' ? 'videoRowHasAnchor' : 'videoRowHasCorrection')
     : t('videoAnchorAction');
 
+  const playable = videoSeconds !== null && isPlayable;
   return (
-    <li
-      className={`video-analysis__event${isSelected ? ' video-analysis__event--selected' : ''}${syncScope ? ' video-analysis__event--sync-point' : ''}`}
-    >
-      <button
-        type="button"
-        className="video-analysis__event-main"
-        onClick={() => actions.play(entry)}
-        disabled={videoSeconds === null || !isPlayable}
-        title={videoSeconds === null ? t('videoNotSyncable') : isApproximate ? t('videoRowApproximate') : t('videoPlayAction')}
+    <>
+      <tr
+        className={`video-events__row${isSelected ? ' is-selected' : ''}${syncScope ? ' has-sync-point' : ''}${playable ? ' is-playable' : ''}`}
+        onClick={(event) => {
+          // A click on a button of the row does its own thing; anywhere else plays the action.
+          if (playable && !(event.target as HTMLElement).closest('button, input')) actions.play(entry);
+        }}
       >
-        <span className={`video-analysis__event-time${isApproximate ? ' video-analysis__event-time--approximate' : ''}`}>
-          {`${isApproximate ? '≈ ' : ''}${formatVideoSeconds(videoSeconds)}`}
-        </span>
-        <span className="video-analysis__event-set">{`S${entry.setNumber}`}</span>
-        <span className="video-analysis__event-score">{`${entry.homeScore}-${entry.awayScore}`}</span>
-        <code className="video-analysis__event-code">{code}</code>
-        <span className="video-analysis__event-player">{playerName}</span>
-        <span className="video-analysis__event-context">
-          {entry.phase ? (entry.phase === 'breakpoint' ? t('videoPhaseBreakpointShort') : t('videoPhaseSideoutShort')) : ''}
-          {entry.setterPosition ? ` · ${rotationLabel(t, entry.setterPosition)}` : ''}
-        </span>
-      </button>
-      <div className="video-analysis__event-actions">
-        <button
-          type="button"
-          className={`video-analysis__icon-button${isStarred ? ' video-analysis__icon-button--active' : ''}`}
-          onClick={() => actions.toggleStar(entry.touchId)}
-          title={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
-          aria-label={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
-          aria-pressed={isStarred}
-        >
-          {isStarred ? '★' : '☆'}
-        </button>
-        <button
-          type="button"
-          className={`video-analysis__icon-button${syncScope ? ' video-analysis__icon-button--active' : ''}`}
-          onClick={() => actions.calibrate(entry)}
-          disabled={entry.eventClockSeconds === null}
-          title={syncPointTitle}
-          aria-label={syncPointTitle}
-        >
-          ⌖
-        </button>
-        <button
-          type="button"
-          className={`video-analysis__icon-button${primaryNote ? ' video-analysis__icon-button--active' : ''}`}
-          onClick={() => actions.openNote(entry, videoSeconds, primaryNote)}
-          title={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
-          aria-label={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
-          aria-pressed={Boolean(primaryNote)}
-        >
-          📝
-        </button>
-        <button
-          type="button"
-          className="video-analysis__icon-button"
-          onClick={() => actions.toggleEdit(entry, isEditing)}
-          title={t('edit')}
-          aria-label={t('edit')}
-        >
-          ✎
-        </button>
-      </div>
-      {notes.length > 0 ? (
-        <div className="video-analysis__event-notes">
-          {notes.map((note) => {
-            const tagsText = [
-              ...note.tags.map((tag) => t(getPointNoteTagLabelKey(tag))),
-              ...(note.customKeywords ?? []),
-            ].join(', ');
-            const summary = [tagsText, note.text].filter(Boolean).join(' - ') || t('pointNoteButton');
-            return (
-              <button
-                key={note.id}
-                type="button"
-                className="video-analysis__event-note-pill"
-                onClick={() => actions.openNote(entry, videoSeconds, note)}
-                title={t('pointNoteEditTitle')}
-              >
-                {summary}
-              </button>
-            );
-          })}
-        </div>
+        {shown.map((column) => (
+          <td
+            key={column.id}
+            className={`video-events__cell video-events__cell--${column.id}${column.id === 'time' && isApproximate ? ' is-approximate' : ''}`}
+            title={column.id === 'time' ? (videoSeconds === null ? t('videoNotSyncable') : isApproximate ? t('videoRowApproximate') : t('videoPlayAction')) : undefined}
+          >
+            {column.id === 'code' ? <code>{column.text(context, t)}</code> : column.text(context, t)}
+          </td>
+        ))}
+        <td className="video-events__cell video-events__cell--actions">
+          <div className="video-analysis__event-actions">
+            <button
+              type="button"
+              className={`video-analysis__icon-button${isStarred ? ' video-analysis__icon-button--active' : ''}`}
+              onClick={() => actions.toggleStar(entry.touchId)}
+              title={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
+              aria-label={isStarred ? t('videoUnstarAction') : t('videoStarAction')}
+              aria-pressed={isStarred}
+            >
+              {isStarred ? '★' : '☆'}
+            </button>
+            <button
+              type="button"
+              className={`video-analysis__icon-button${syncScope ? ' video-analysis__icon-button--active' : ''}`}
+              onClick={() => actions.calibrate(entry)}
+              disabled={entry.eventClockSeconds === null}
+              title={syncPointTitle}
+              aria-label={syncPointTitle}
+            >
+              ⌖
+            </button>
+            <button
+              type="button"
+              className={`video-analysis__icon-button${primaryNote ? ' video-analysis__icon-button--active' : ''}`}
+              onClick={() => actions.openNote(entry, videoSeconds, primaryNote)}
+              title={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
+              aria-label={primaryNote ? t('pointNoteEditTitle') : t('pointNoteTitle')}
+              aria-pressed={Boolean(primaryNote)}
+            >
+              📝
+            </button>
+            <button
+              type="button"
+              className="video-analysis__icon-button"
+              onClick={() => actions.toggleEdit(entry, isEditing)}
+              title={t('edit')}
+              aria-label={t('edit')}
+            >
+              ✎
+            </button>
+          </div>
+        </td>
+      </tr>
+      {notes.length > 0 || isEditing ? (
+        <tr className={`video-events__detail${isSelected ? ' is-selected' : ''}`}>
+          <td colSpan={shown.length + 1}>
+            {notes.length > 0 ? (
+              <div className="video-analysis__event-notes">
+                {notes.map((note) => {
+                  const tagsText = [
+                    ...note.tags.map((tag) => t(getPointNoteTagLabelKey(tag))),
+                    ...(note.customKeywords ?? []),
+                  ].join(', ');
+                  const summary = [tagsText, note.text].filter(Boolean).join(' - ') || t('pointNoteButton');
+                  return (
+                    <button
+                      key={note.id}
+                      type="button"
+                      className="video-analysis__event-note-pill"
+                      onClick={() => actions.openNote(entry, videoSeconds, note)}
+                      title={t('pointNoteEditTitle')}
+                    >
+                      {summary}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+            {isEditing ? (
+              <div className="video-analysis__event-editor">
+                <input
+                  type="text"
+                  value={editingDraft}
+                  onChange={(event) => actions.changeDraft(event.target.value)}
+                  spellCheck={false}
+                />
+                <button type="button" className="btn-primary" onClick={() => actions.saveEdit(entry)}>
+                  {t('confirm')}
+                </button>
+                <button type="button" className="btn-secondary" onClick={actions.cancelEdit}>
+                  {t('cancel')}
+                </button>
+                {editingError ? <p className="video-analysis__error">{t('videoCodeInvalid')}</p> : null}
+              </div>
+            ) : null}
+          </td>
+        </tr>
       ) : null}
-      {isEditing ? (
-        <div className="video-analysis__event-editor">
-          <input
-            type="text"
-            value={editingDraft}
-            onChange={(event) => actions.changeDraft(event.target.value)}
-            spellCheck={false}
-          />
-          <button type="button" className="btn-primary" onClick={() => actions.saveEdit(entry)}>
-            {t('confirm')}
-          </button>
-          <button type="button" className="btn-secondary" onClick={actions.cancelEdit}>
-            {t('cancel')}
-          </button>
-          {editingError ? <p className="video-analysis__error">{t('videoCodeInvalid')}</p> : null}
-        </div>
-      ) : null}
-    </li>
+    </>
   );
 });
