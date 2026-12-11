@@ -6,9 +6,12 @@
 - Codes list: a new "Verify" button (also Ctrl+V) checks the codes the way DataVolley does. It points out a reception that does not match its serve, a block that does not match its attack, a point given to the wrong team and a serve by the team that lost the point. Tap an item to go to the code.
 - Codes list: when you edit a code, the code tied to it follows, as in the DataVolley manual. Change a serve and the reception changes with it, change an attack and the block or dig changes, and a new attack combination gives the set before it the right ball type. The box "Also update the linked code" in the list turns this off.
 - Live scouting: the sound button of the video bar now also works with YouTube videos.
+- Codes list: a point in the middle of a set can be deleted, not only the last one. The rally stays open and the codes that follow continue it, and the score and rotations after it are updated. If something else sits in between, such as a substitution, nothing is deleted and you are told why.
+- Video analysis: the player bar (jump, speed, sound, previous and next action) is now also shown for YouTube videos, and YouTube's own controls are hidden so there are not two bars.
 
 ### Changed
 - Tags pad on a phone held sideways: the court takes the whole height on the left, and the undo, note, libero and point buttons sit in a column beside it, so everything stays visible.
+- Court scouting on a phone held sideways: the evaluation names no longer overlap and the hint about the next step sits over the court instead of covering the side panel.
 - Video analysis: the buttons of the synchronization steps are smaller and match the rest of the page.
 - Scoresheet: the notes "experimental" and "Italian scoresheets only" are gone from Settings and from the Scoresheet analysis tab.
 
