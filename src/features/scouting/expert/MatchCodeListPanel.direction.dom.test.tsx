@@ -59,4 +59,30 @@ describe('MatchCodeListPanel direction court', () => {
     expect(touchEvent.touch.startZoneCode).toMatch(/^[1-9]$/);
     expect(touchEvent.touch.endZoneCode).toMatch(/^[1-9][A-D]$/);
   });
+
+  it('edits a touch with the guided window: only the boxes of the skill, and the code follows', async () => {
+    const onReplaceEvents = vi.fn((_events: MatchEvent[]) => true);
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <MatchCodeListPanel eventLog={eventLog} homePlayers={homePlayers} awayPlayers={awayPlayers} onReplaceEvents={onReplaceEvents} />
+      </I18nProvider>,
+    );
+    const serve = Array.from(document.querySelectorAll<HTMLButtonElement>('.match-code-list-panel__code-btn'))
+      .find((button) => /^\*01S/.test(button.textContent ?? ''))!;
+    await user.click(serve);
+    const open = Array.from(document.querySelectorAll<HTMLButtonElement>('.match-code-list-panel__action-btn'))
+      .find((button) => /Maschera|Guided/.test(button.textContent ?? ''))!;
+    await user.click(open);
+    const dialog = document.querySelector('.guided-code')!;
+    // A serve has no blockers or attack subtype box.
+    expect(dialog.textContent).not.toMatch(/Muratori|Blockers/);
+    const chip = (name: RegExp) => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.guided-code__chips button')).find((button) => name.test(button.textContent ?? ''))!;
+    await user.click(chip(/^Q$/));
+    await user.click(chip(/^\+/));
+    expect(dialog.querySelector('.guided-code__code')!.textContent).toMatch(/^\*01SQ\+/);
+    await user.click(screen.getByRole('button', { name: /Applica|Apply/ }));
+    const touchEvent = onReplaceEvents.mock.calls[0][0].find((event) => event.type === 'touch_recorded') as Extract<MatchEvent, { type: 'touch_recorded' }>;
+    expect(touchEvent.touch).toMatchObject({ skillTypeCode: 'Q', evaluation: '+' });
+  });
 });

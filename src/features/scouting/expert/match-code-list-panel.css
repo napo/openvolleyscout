@@ -358,3 +358,38 @@
 .direction-trace__start { fill: #22c55e; stroke: #fff; stroke-width: 0.5; }
 .direction-trace__end { fill: #ef4444; stroke: #fff; stroke-width: 0.5; }
 .direction-trace__via { fill: #f59e0b; stroke: #fff; stroke-width: 0.5; }
+
+.guided-code {
+  width: min(34rem, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.guided-code__code {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+}
+
+.guided-code__rows {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.guided-code__row {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.guided-code__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.guided-code__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}

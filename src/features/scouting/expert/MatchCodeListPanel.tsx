@@ -1,6 +1,6 @@
 import { Modal } from '@src/components/Modal';
 import type { DataVolleyCodeTables } from '@src/domain/match/code-tables';
-import { parseAttackSubtypeCode, parseNumBlockersCode } from '@src/domain/touch/types';
+import { parseAttackSubtypeCode, parseNumBlockersCode, type BallTouch } from '@src/domain/touch/types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import type { MatchEvent } from '@src/domain/events/types';
@@ -12,6 +12,7 @@ import { useAppStore } from '@src/app/store/app-store';
 import { parseDataVolleyInput, parseSingleCode } from './code-parser';
 import { propagateCompoundEdit } from './compound-edit';
 import { DirectionTraceDialog } from './DirectionTraceDialog';
+import { GuidedCodeDialog } from './GuidedCodeDialog';
 import { applyTracedDirection, tracedDirectionOfTouch, type TracedDirection } from './direction-edit';
 import { verifyCodeList, type CodeListIssue } from './verify-code-list';
 import {
@@ -266,6 +267,7 @@ export function MatchCodeListPanel({
   const bottomRef = useRef<HTMLDivElement>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [directionRow, setDirectionRow] = useState<DvwRow | null>(null);
+  const [guidedRow, setGuidedRow] = useState<DvwRow | null>(null);
   const [verifyIssues, setVerifyIssues] = useState<CodeListIssue[] | null>(null);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   // The edits made from this list, so the last ones can be undone (Ctrl+Z) while nothing else was scouted.
@@ -428,6 +430,21 @@ export function MatchCodeListPanel({
     ));
     applyLog(compoundCodeEdit ? propagateCompoundEdit(newLog, index, directionTouch, newTouch, codeTables) : newLog);
     setDirectionRow(null);
+  };
+
+  const guidedTouch = (() => {
+    const event = guidedRow?.eventIndex === undefined ? undefined : eventLog[guidedRow.eventIndex];
+    return event?.type === 'touch_recorded' ? event.touch : null;
+  })();
+
+  const saveGuided = (newTouch: BallTouch) => {
+    if (!guidedRow || guidedRow.eventIndex === undefined || !guidedTouch) return;
+    const index = guidedRow.eventIndex;
+    const newLog = eventLog.map((event, position) => (
+      position === index && event.type === 'touch_recorded' ? { ...event, touch: newTouch } : event
+    ));
+    applyLog(compoundCodeEdit ? propagateCompoundEdit(newLog, index, guidedTouch, newTouch, codeTables) : newLog);
+    setGuidedRow(null);
   };
 
   const parsedInsert = useMemo(
@@ -684,6 +701,13 @@ export function MatchCodeListPanel({
                   {selectedRow.kind === 'touch' ? <button
                     type="button"
                     className="btn-secondary btn-small match-code-list-panel__action-btn"
+                    onClick={() => setGuidedRow(selectedRow)}
+                  >
+                    {t('codeListGuided')}
+                  </button> : null}
+                  {selectedRow.kind === 'touch' ? <button
+                    type="button"
+                    className="btn-secondary btn-small match-code-list-panel__action-btn"
                     onClick={() => setDirectionRow(selectedRow)}
                   >
                     {t('codeListDirection')}
@@ -843,6 +867,15 @@ export function MatchCodeListPanel({
         </div>
       )}
 
+      {guidedRow && guidedTouch ? (
+        <GuidedCodeDialog
+          touch={guidedTouch}
+          players={guidedTouch.teamSide === 'home' ? homePlayers : awayPlayers}
+          codeTables={codeTables}
+          onSave={saveGuided}
+          onClose={() => setGuidedRow(null)}
+        />
+      ) : null}
       {directionRow && directionTouch ? (
         <DirectionTraceDialog
           code={directionRow.code}
