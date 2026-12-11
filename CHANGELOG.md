@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.74.0 - 2026-12-11
+
+### Added
+- Video clips: subtitles you can read at a glance. Each action is written as team, athlete and shirt number, skill and evaluation, followed by the DataVolley code in square brackets. They show over the video in the clip list and, on request, in the exported file.
+- Video clips: an optional match line in the top-right corner with the teams, the date in your language, the championship, the sets won and the points at that moment. Turn it on separately for the video and for the exported file.
+- Video clips: a button with three letters of decreasing size sets the size of the subtitles. A cone opens and, as you move along it, the text on the video grows or shrinks and stays in the same place of the picture. The exported clips use the same size.
+- Video clips: a choice to write the subtitles on the picture itself, so they are also seen in WhatsApp, YouTube and any player. Without it they are saved as a track that you switch on in the player.
+- Video clips: the sound is left out by default. Tick "Include the audio" if you want it.
+- Video clips: smaller files also work in Firefox, which now saves a light WebM file when it cannot make an MP4. In the desktop app the files are made smaller with ffmpeg when it is installed on the computer, and the app tells you how to install it when it is missing.
+- Video: the mouse wheel zooms the picture, in live scouting and in Video analysis. Drag to move the picture and double-click to go back to normal.
+
 ## 0.73.0 - 2026-12-11
 
 ### Added
