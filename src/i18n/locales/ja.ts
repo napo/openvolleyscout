@@ -1846,6 +1846,8 @@ export const ja = {
   pointNoteAddKeyword: "追加",
   codeListInsert: "挿入",
   codeListAddEnd: "末尾に追加",
+  codeListCompoundEdit: 'Also update the linked code',
+  codeListCompoundEditHint: 'After an edit, the linked code follows as in the DataVolley manual: the reception follows the serve, the block or dig follows the attack (ball type, effect and zones).',
   codeListEdit: "編集",
   codeListDelete: "削除",
   codeListInsertTitle: "DataVolleyコードを挿入",

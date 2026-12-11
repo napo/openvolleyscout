@@ -6,7 +6,9 @@ import type { Player } from '@src/domain/roster/types';
 import type { PointNote } from '@src/domain/video/types';
 import { getPointNoteTagLabelKey } from '../components/PointNoteModal';
 import { buildDataVolleyTouchCode } from '../model/datavolley-code';
+import { useAppStore } from '@src/app/store/app-store';
 import { parseDataVolleyInput, parseSingleCode } from './code-parser';
+import { propagateCompoundEdit } from './compound-edit';
 import {
   checkInsertedCodeRallyFit,
   deleteBreakEventFromEventLog,
@@ -249,6 +251,8 @@ export function MatchCodeListPanel({
   onReplaceEvents,
 }: MatchCodeListPanelProps) {
   const { t } = useTranslation();
+  const compoundCodeEdit = useAppStore((state) => state.compoundCodeEdit);
+  const setCompoundCodeEdit = useAppStore((state) => state.setCompoundCodeEdit);
   const bodyRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
@@ -487,7 +491,9 @@ export function MatchCodeListPanel({
       idx === row.eventIndex ? { ...(ev as Extract<MatchEvent, { type: 'touch_recorded' }>), touch: newTouch } : ev,
     );
 
-    onReplaceEvents(newEventLog as MatchEvent[]);
+    onReplaceEvents(compoundCodeEdit
+      ? propagateCompoundEdit(newEventLog as MatchEvent[], row.eventIndex, originalTouch, newTouch)
+      : (newEventLog as MatchEvent[]));
     cancelEdit();
   };
 
@@ -583,6 +589,10 @@ export function MatchCodeListPanel({
               ) : null}
             </>
           ) : null}
+          <label className="match-code-list-panel__compound" title={t('codeListCompoundEditHint')}>
+            <input type="checkbox" checked={compoundCodeEdit} onChange={(event) => setCompoundCodeEdit(event.target.checked)} />
+            {t('codeListCompoundEdit')}
+          </label>
           <button
             type="button"
             className="btn-secondary btn-small match-code-list-panel__action-btn match-code-list-panel__action-btn--end"

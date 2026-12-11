@@ -1847,6 +1847,8 @@ export const zh = {
   pointNoteAddKeyword: "添加",
   codeListInsert: "插入",
   codeListAddEnd: "添加到末尾",
+  codeListCompoundEdit: 'Also update the linked code',
+  codeListCompoundEditHint: 'After an edit, the linked code follows as in the DataVolley manual: the reception follows the serve, the block or dig follows the attack (ball type, effect and zones).',
   codeListEdit: "编辑",
   codeListDelete: "删除",
   codeListInsertTitle: "插入 DataVolley 代码",

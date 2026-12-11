@@ -75,6 +75,8 @@ type Preferences = {
   tagCourtLayout: TagCourtLayout;
   tagTrackDirections: boolean;
   liberoAutoMiddleReplacement: boolean;
+  /** Code list: editing a code also updates the compound code tied to it (DataVolley "Modifica codici composti"). */
+  compoundCodeEdit: boolean;
 };
 
 const DEFAULT_PREFERENCES: Preferences = {
@@ -93,6 +95,7 @@ const DEFAULT_PREFERENCES: Preferences = {
   tagCourtLayout: 'auto',
   tagTrackDirections: false,
   liberoAutoMiddleReplacement: true,
+  compoundCodeEdit: true,
 };
 
 function loadPreferences(): Preferences {
@@ -127,6 +130,7 @@ function savePreferences(state: Preferences) {
       tagCourtLayout: state.tagCourtLayout,
       tagTrackDirections: state.tagTrackDirections,
       liberoAutoMiddleReplacement: state.liberoAutoMiddleReplacement,
+      compoundCodeEdit: state.compoundCodeEdit,
     };
     window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
   } catch {
@@ -158,6 +162,7 @@ interface AppStoreState {
   tagCourtLayout: TagCourtLayout;
   tagTrackDirections: boolean;
   liberoAutoMiddleReplacement: boolean;
+  compoundCodeEdit: boolean;
   createProject: () => void;
   /**
    * Makes `project` the open match. It is copied, so later changes to the caller's
@@ -180,6 +185,7 @@ interface AppStoreState {
   setTagCourtLayout: (value: TagCourtLayout) => void;
   setTagTrackDirections: (value: boolean) => void;
   setLiberoAutoMiddleReplacement: (value: boolean) => void;
+  setCompoundCodeEdit: (value: boolean) => void;
 }
 
 export const useAppStore = create<AppStoreState>((set, get) => {
@@ -248,6 +254,9 @@ export const useAppStore = create<AppStoreState>((set, get) => {
   },
   setLiberoAutoMiddleReplacement: (value) => {
     setPreference({ liberoAutoMiddleReplacement: value });
+  },
+  setCompoundCodeEdit: (value) => {
+    setPreference({ compoundCodeEdit: value });
   },
   };
 });

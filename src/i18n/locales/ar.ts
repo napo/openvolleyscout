@@ -1850,6 +1850,8 @@ export const ar = {
   pointNoteAddKeyword: "إضافة",
   codeListInsert: "إدراج",
   codeListAddEnd: "إضافة في النهاية",
+  codeListCompoundEdit: 'Also update the linked code',
+  codeListCompoundEditHint: 'After an edit, the linked code follows as in the DataVolley manual: the reception follows the serve, the block or dig follows the attack (ball type, effect and zones).',
   codeListEdit: "تعديل",
   codeListDelete: "حذف",
   codeListInsertTitle: "إدراج رمز DataVolley",

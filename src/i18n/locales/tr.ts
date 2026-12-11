@@ -1844,6 +1844,8 @@ export const tr = {
   pointNoteAddKeyword: "Ekle",
   codeListInsert: "Ekle",
   codeListAddEnd: "Sona ekle",
+  codeListCompoundEdit: 'Also update the linked code',
+  codeListCompoundEditHint: 'After an edit, the linked code follows as in the DataVolley manual: the reception follows the serve, the block or dig follows the attack (ball type, effect and zones).',
   codeListEdit: "Düzenle",
   codeListDelete: "Sil",
   codeListInsertTitle: "DataVolley kodu ekle",

@@ -298,3 +298,12 @@
     color: var(--color-text-secondary);
     white-space: nowrap;
 }
+
+.match-code-list-panel__compound {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--slate-700);
+  cursor: pointer;
+}

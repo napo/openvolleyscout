@@ -1889,6 +1889,8 @@ export const it = {
   pointNoteAddKeyword: "Aggiungi",
   codeListInsert: "Inserisci",
   codeListAddEnd: "Aggiungi in fondo",
+  codeListCompoundEdit: 'Aggiorna anche il codice collegato',
+  codeListCompoundEditHint: "Dopo una modifica, il codice collegato cambia da solo come nel manuale DataVolley: la ricezione segue la battuta, il muro o la difesa seguono l'attacco (tipo di palla, effetto e zone).",
   codeListEdit: "Modifica",
   codeListDelete: "Elimina",
   codeListInsertTitle: "Inserisci codice DataVolley",

@@ -1848,6 +1848,8 @@ export const sl = {
   pointNoteAddKeyword: "Dodaj",
   codeListInsert: "Vstavi",
   codeListAddEnd: "Dodaj na konec",
+  codeListCompoundEdit: 'Also update the linked code',
+  codeListCompoundEditHint: 'After an edit, the linked code follows as in the DataVolley manual: the reception follows the serve, the block or dig follows the attack (ball type, effect and zones).',
   codeListEdit: "Uredi",
   codeListDelete: "Izbriši",
   codeListInsertTitle: "Vstavi kodo DataVolley",
