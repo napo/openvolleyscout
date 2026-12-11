@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@src/i18n';
-import { canRecompressClips } from './clip-recompress';
+import { pickRecompressFormat } from './clip-recompress';
 import { CLIP_SIZE_PRESET_ORDER, estimateClipSizeMegabytes, type ClipSizePreset } from './clip-size-preset';
 
 const LABEL_KEYS: Record<ClipSizePreset, 'videoClipSizeOriginal' | 'videoClipSizeYoutube' | 'videoClipSizeWhatsapp' | 'videoClipSizeSmall'> = {
@@ -21,9 +21,14 @@ export function ClipSizeSelect({ value, onChange, durationSeconds, disabled }: {
 }) {
   const { t } = useTranslation();
   const [canShrink, setCanShrink] = useState<boolean | null>(null);
+  const [isWebm, setIsWebm] = useState(false);
   useEffect(() => {
     let alive = true;
-    void canRecompressClips().then((ok) => { if (alive) setCanShrink(ok); });
+    void pickRecompressFormat().then((format) => {
+      if (!alive) return;
+      setCanShrink(format !== null);
+      setIsWebm(format?.kind === 'webm');
+    });
     return () => { alive = false; };
   }, []);
   const estimate = estimateClipSizeMegabytes(value, durationSeconds);
@@ -39,6 +44,7 @@ export function ClipSizeSelect({ value, onChange, durationSeconds, disabled }: {
           <option key={preset} value={preset} disabled={preset !== 'original' && canShrink === false}>{t(LABEL_KEYS[preset])}</option>
         ))}
       </select>
+      {isWebm && value !== 'original' ? <span className="video-analysis__clip-size-estimate">{t('videoClipSizeWebm')}</span> : null}
       {estimate !== null && canShrink !== false && durationSeconds > 0
         ? <span className="video-analysis__clip-size-estimate">{t('videoClipSizeEstimate', { size: Math.max(1, Math.round(estimate)) })}</span>
         : null}

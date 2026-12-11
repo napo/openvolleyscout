@@ -2147,6 +2147,7 @@ export const it = {
   videoClipSizeSmall: 'Molto piccolo (480p)',
   videoClipSizeUnsupported: 'Questo dispositivo non può rimpicciolire i video: si esporta alla dimensione originale.',
   videoClipSizeEstimate: 'circa {size} MB',
+  videoClipSizeWebm: 'In questo browser il file ridotto è WebM, non MP4: WhatsApp può non accettarlo.',
   videoClipSizeNotApplied: 'Non è stato possibile rimpicciolire il video: è stato salvato alla dimensione originale.',
   videoColumns: "Scegli intestazioni",
   videoColumnsDefault: "Colonne predefinite",

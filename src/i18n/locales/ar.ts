@@ -2108,6 +2108,7 @@ export const ar = {
   videoClipSizeSmall: 'Very small (480p)',
   videoClipSizeUnsupported: 'This device cannot make videos smaller: they are exported at the original size.',
   videoClipSizeEstimate: 'about {size} MB',
+  videoClipSizeWebm: 'In this browser the smaller file is WebM, not MP4: WhatsApp may not accept it.',
   videoClipSizeNotApplied: 'The video could not be made smaller: it was saved at the original size.',
   videoColumns: "Columns",
   videoColumnsDefault: "Default columns",
