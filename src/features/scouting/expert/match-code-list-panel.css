@@ -307,3 +307,19 @@
   color: var(--slate-700);
   cursor: pointer;
 }
+
+.match-code-list-panel__verify-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.match-code-list-panel__verify-list .btn-secondary {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}

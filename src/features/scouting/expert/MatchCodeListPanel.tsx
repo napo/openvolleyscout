@@ -9,6 +9,7 @@ import { buildDataVolleyTouchCode } from '../model/datavolley-code';
 import { useAppStore } from '@src/app/store/app-store';
 import { parseDataVolleyInput, parseSingleCode } from './code-parser';
 import { propagateCompoundEdit } from './compound-edit';
+import { verifyCodeList, type CodeListIssue } from './verify-code-list';
 import {
   checkInsertedCodeRallyFit,
   deleteBreakEventFromEventLog,
@@ -256,6 +257,7 @@ export function MatchCodeListPanel({
   const bodyRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [verifyIssues, setVerifyIssues] = useState<CodeListIssue[] | null>(null);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [insertState, setInsertState] = useState<{
@@ -505,6 +507,11 @@ export function MatchCodeListPanel({
   const handlePanelKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (editingRowId || insertState || !onReplaceEvents) return;
     const selectableRows = rows.filter((row) => row.kind !== 'note' && row.eventIndex !== undefined);
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') {
+      event.preventDefault();
+      setVerifyIssues(verifyCodeList(eventLog));
+      return;
+    }
     if (event.key === 'Insert') {
       event.preventDefault();
       openInsertDialog(selectedRow && selectedRow.eventIndex !== undefined ? selectedRow : null);
@@ -589,6 +596,14 @@ export function MatchCodeListPanel({
               ) : null}
             </>
           ) : null}
+          <button
+            type="button"
+            className="btn-secondary btn-small match-code-list-panel__action-btn"
+            onClick={() => setVerifyIssues(verifyCodeList(eventLog))}
+            title="Ctrl+V"
+          >
+            {t('codeListVerify')}
+          </button>
           <label className="match-code-list-panel__compound" title={t('codeListCompoundEditHint')}>
             <input type="checkbox" checked={compoundCodeEdit} onChange={(event) => setCompoundCodeEdit(event.target.checked)} />
             {t('codeListCompoundEdit')}
@@ -714,6 +729,41 @@ export function MatchCodeListPanel({
           <div ref={bottomRef} />
         </div>
       )}
+
+      {verifyIssues ? (
+        <Modal className="match-code-list-panel__insert-backdrop" ariaLabel={t('codeListVerifyTitle')} onClose={() => setVerifyIssues(null)}>
+          <div className="match-code-list-panel__insert-dialog">
+            <h4>{t('codeListVerifyTitle')}</h4>
+            {verifyIssues.length === 0 ? (
+              <p className="match-code-list-panel__insert-hint">{t('codeListVerifyOk')}</p>
+            ) : (
+              <>
+                <p className="match-code-list-panel__insert-hint">{t('codeListVerifyCount', { count: verifyIssues.length })}</p>
+                <ul className="match-code-list-panel__verify-list">
+                  {verifyIssues.map((issue) => (
+                    <li key={`${issue.kind}-${issue.eventIndex}`}>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-small"
+                        onClick={() => {
+                          const row = rows.find((candidate) => candidate.eventIndex === issue.eventIndex);
+                          if (row) setSelectedRowId(row.id);
+                          setVerifyIssues(null);
+                        }}
+                      >
+                        {t(`codeListVerify_${issue.kind}`, { found: issue.found, expected: issue.expected, other: issue.other })}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <div className="match-code-list-panel__insert-actions">
+              <button type="button" className="btn-primary" onClick={() => setVerifyIssues(null)}>{t('refertoImportClose')}</button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
 
       {insertState ? (
         <Modal className="match-code-list-panel__insert-backdrop" ariaLabel={t('codeListInsertTitle')} onClose={() => setInsertState(null)}>
