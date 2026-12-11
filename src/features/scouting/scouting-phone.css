@@ -608,8 +608,13 @@
 
     /* The step banner stays over the court, not the toolbar column. */
     .scouting-screen--phone .live-rally-stage--simple:not(.live-rally-stage--vertical) .live-rally-stage__suggestion {
-        max-width: calc(100% - 17rem);
-        font-size: 0.9rem;
+        left: 0.4rem;
+        transform: none;
+        max-width: min(24rem, calc(100% - 18rem));
+        font-size: 0.66rem;
+        line-height: 1.15;
+        padding: 0.2rem 0.5rem;
+        border-radius: 0.9rem;
     }
 
     .scouting-screen--phone .live-rally-stage--simple:not(.live-rally-stage--vertical) .live-scouting-toolbar--touch .live-scouting-toolbar__eval-symbol {
@@ -617,7 +622,16 @@
     }
 
     .scouting-screen--phone .live-rally-stage--simple:not(.live-rally-stage--vertical) .live-scouting-toolbar--touch .live-scouting-toolbar__eval-label {
-        font-size: 0.7rem;
+        font-size: 0.6rem;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .scouting-screen--phone .live-rally-stage--simple:not(.live-rally-stage--vertical) .live-scouting-toolbar--touch .live-scouting-toolbar__button--evaluation {
+        min-width: 0;
+        overflow: hidden;
     }
 }
 
