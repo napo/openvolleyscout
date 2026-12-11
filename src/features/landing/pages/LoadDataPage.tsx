@@ -1246,7 +1246,7 @@ export function LoadDataPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-primary btn-small"
+                  className="btn-secondary btn-small"
                   onClick={() => {
                     void handleExportBackup();
                   }}
@@ -1363,7 +1363,7 @@ export function LoadDataPage() {
                     <div className="load-data-card__actions">
                       <button
                         type="button"
-                        className="btn-primary btn-small"
+                        className="btn-secondary btn-small"
                         disabled={importBusy}
                         onClick={() => { void handleTiebreakGameSelected(game.id); }}
                       >
@@ -1439,7 +1439,7 @@ export function LoadDataPage() {
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-secondary"
                 onClick={() => {
                   void confirmDataVolleyImport('overwrite');
                 }}
@@ -1449,7 +1449,7 @@ export function LoadDataPage() {
               </button>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-primary"
                 onClick={() => {
                   void confirmDataVolleyImport('copy');
                 }}
@@ -1574,7 +1574,7 @@ export function LoadDataPage() {
                   <>
                     <button
                       type="button"
-                      className="btn-primary btn-small"
+                      className="btn-secondary btn-small"
                       disabled={isExportingBackup}
                       onClick={() => void handleExportBackup()}
                     >
@@ -1597,7 +1597,7 @@ export function LoadDataPage() {
                   return (
                     <>
                       {!isClosed ? (
-                        <button type="button" className="btn-primary btn-small" onClick={() => void openProject(project)} disabled={isBusy}>
+                        <button type="button" className="btn-secondary btn-small" onClick={() => void openProject(project)} disabled={isBusy}>
                           {t('continueSetup')}
                         </button>
                       ) : null}

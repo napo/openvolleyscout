@@ -97,7 +97,7 @@ function OpenSharedLinkForm({ onFile, onLink }: { onFile: (playlist: PlaylistDoc
             event.target.value = '';
             if (file) void loadFile(file);
           }} />
-        <button type="button" className="btn-primary" disabled={loading} onClick={() => fileInputRef.current?.click()}>
+        <button type="button" className="btn-secondary" disabled={loading} onClick={() => fileInputRef.current?.click()}>
           {t('videoPlaylistFileChoose')}
         </button>
         {loading ? <p role="status">{t('videoPlaylistFileLoading')}</p> : null}

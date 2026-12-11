@@ -303,7 +303,7 @@ export function SetterViewsEditor({ views, receivers = [], setterCallCodes = [],
           <div className="setter-views-editor__footer">
             <button
               type="button"
-              className="btn-primary btn-small"
+              className="btn-secondary btn-small"
               onClick={() => addView()}
             >
               + {t('setterViewsAdd')}

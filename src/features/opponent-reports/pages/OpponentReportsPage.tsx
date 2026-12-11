@@ -194,7 +194,7 @@ export function OpponentReportsPanel({ study }: OpponentReportsPanelProps = {}) 
           )}
           renderActions={(report) => (
             <>
-              <button type="button" className="btn-primary btn-small" onClick={() => open(report)}>
+              <button type="button" className="btn-secondary btn-small" onClick={() => open(report)}>
                 {t('opponentReportEdit')}
               </button>
               {report.matchupOnly ? (

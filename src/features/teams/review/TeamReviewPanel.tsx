@@ -224,7 +224,7 @@ export function TeamReviewPanel({ matches, teamId, teamName }: TeamReviewPanelPr
         ) : null}
       </div>
       <div className="team-review__actions">
-        <button type="button" className="btn-primary" disabled={busy} onClick={() => void exportPdf(false)}>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportPdf(false)}>
           <ActionIcon name="pdf" />{t('teamReviewPdfA4')}
         </button>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportPdf(true)}>

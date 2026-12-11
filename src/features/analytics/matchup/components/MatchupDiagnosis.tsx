@@ -140,7 +140,7 @@ export function MatchupDiagnosis({
                     <p className="matchup-badge matchup-badge--good">{t('matchupProposalAccepted')}</p>
                   ) : (
                     <div className="matchup-actions">
-                      {onAcceptProposal && <button type="button" className="btn-primary btn-small" onClick={() => onAcceptProposal(proposal)}>{t('matchupProposalAccept')}</button>}
+                      {onAcceptProposal && <button type="button" className="btn-secondary btn-small" onClick={() => onAcceptProposal(proposal)}>{t('matchupProposalAccept')}</button>}
                       {onEditProposal && <button type="button" className="btn-secondary btn-small" onClick={() => onEditProposal(proposal)}>{t('matchupProposalEdit')}</button>}
                       {onDropProposal && <button type="button" className="btn-secondary btn-small" onClick={() => onDropProposal(proposal)}>{t('matchupProposalDrop')}</button>}
                     </div>

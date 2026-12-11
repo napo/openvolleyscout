@@ -411,7 +411,7 @@ export function TacticalBoardSheet({
     return (
       <button
         type="button"
-        className="btn-primary opponent-report__defense-button"
+        className="btn-secondary opponent-report__defense-button"
         data-defense-group={group}
         onClick={() => { void draw(); }}
       >

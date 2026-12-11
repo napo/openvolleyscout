@@ -314,7 +314,7 @@ export function AttackerViewsEditor({ views, setterCallCodes = [], combinationCo
             })}
           </div>
           <div className="setter-views-editor__footer">
-            <button type="button" className="btn-primary btn-small" onClick={() => addView()}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => addView()}>
               {t('attackerViewsAdd')}
             </button>
           </div>

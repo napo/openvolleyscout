@@ -256,7 +256,7 @@ export function ZoneViewsEditor({ views, options = NO_OPTIONS, onChange }: ZoneV
             })}
           </div>
           <div className="setter-views-editor__footer">
-            <button type="button" className="btn-primary btn-small" onClick={() => addView()}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => addView()}>
               + {t('zoneViewsAdd')}
             </button>
           </div>

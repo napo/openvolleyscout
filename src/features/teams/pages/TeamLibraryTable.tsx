@@ -144,7 +144,7 @@ export function TeamLibraryTable({
             {onCompareSelected && selected.length === 2 ? (
               <button
                 type="button"
-                className="btn-primary btn-small"
+                className="btn-secondary btn-small"
                 onClick={() => onCompareSelected(selected)}
               >
                 {t('teamMergeCompare')}
