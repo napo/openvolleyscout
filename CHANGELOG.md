@@ -1,11 +1,17 @@
 # Changelog
 
-## 0.72.1 - 2026-12-11
+## 0.73.0 - 2026-12-11
 
 ### Added
 - Live scouting: the video can now be moved to a window of its own, to put it on another screen, also in browsers without picture-in-picture such as Firefox. Use "Open in a separate window" in the video header: the window has the video and the player bar, and the scouting page keeps the room for the buttons. "Bring back" or closing the window puts the video back and it goes on from where it was. If the browser blocks the window, allow popups for the site once.
 - Video analysis: the same window is available for a single match and for several matches. The table of actions, the filters and the synchronization stay in the page and keep driving the video in the other window, and the keys (Space, arrows) work there too.
 - Videos opened from a link (Google Drive, OneDrive, Dropbox) can also be moved to the separate window. YouTube videos can be moved too. Webcam and camera streams cannot.
+- Video keys, in live scouting and in Video analysis: Ctrl + Left or Right arrow winds the video back or forward, and each extra press makes it faster (1x, 2x, 4x, 8x, 16x). The opposite key slows it down and stops it. The keys also work while you type a code, so the video can be moved without leaving the keyboard. Ctrl + arrow no longer moves the cursor by a word in the code field.
+- Video analysis, single match and several matches: you can choose the order of the actions yourself with the up and down arrows on each row. Playing the filtered actions, the video clips and the shared playlist all follow the table order or the order you chose, and "Back to the table order" undoes it. The order is kept on this device for each match.
+- Video clips: a new "File size" menu next to the clip buttons: original quality, YouTube (up to 1080p), WhatsApp (720p, light) or very small (480p), with an estimate of the size. It works where the browser or app can re-encode video (Chrome, Edge, Android, Windows and macOS); elsewhere, such as Firefox, the clips are saved at the original size and the menu says so. In the smaller files the action codes are not inside the video; the desktop app saves them in a text file next to it.
+
+### Changed
+- Video clips follow the order of the table (or the order you chose) instead of always being put in the order of the video. To get the video order back, sort the table by time.
 
 ## 0.72.0 - 2026-12-11
 
