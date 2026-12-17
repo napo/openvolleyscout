@@ -1766,3 +1766,20 @@ div.video-analysis__error ul {
   font-size: 0.75rem;
   white-space: nowrap;
 }
+
+/* The video stays in view while the page scrolls (sync points, sync buttons, long tables). */
+.video-analysis__sticky-player {
+  position: sticky;
+  top: 4.5rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+  background: var(--surface-0, #fff);
+}
+
+.video-analysis__sticky-player .video-analysis__player {
+  width: min(100%, calc(40vh * 16 / 9));
+  margin-inline: auto;
+}

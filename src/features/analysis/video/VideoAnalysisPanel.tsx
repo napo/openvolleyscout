@@ -1406,7 +1406,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
       ) : null}
       {detached.win
         ? createPortal(<div className="video-analysis-pip">{playerBlock}</div>, detached.win.document.body)
-        : playerBlock}
+        : <div className="video-analysis__sticky-player">{playerBlock}</div>}
     </>
   );
 
