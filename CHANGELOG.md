@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.74.1 - 2026-12-17
+
+### Changed
+- Video analysis: while you synchronize, the video stays in view at the top as you scroll down to the synchronization buttons and the sync points, so you no longer lose the picture.
+- Video clips: the subtitle size control is clearer, with a coloured cone, a handle, a mark at 100%, a small and a large letter A and a compact reset button.
+
 ## 0.74.0 - 2026-12-11
 
 ### Added
