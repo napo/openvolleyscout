@@ -1660,8 +1660,12 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             ) : (
               <p className="video-analysis__hint">{t('videoNoEvents')}</p>
             )}
-            {/* Sharing comes last: it is used once, when the list is ready, and
-                must not sit between the video and the list being worked on. */}
+          </div>
+
+          {/* Sharing comes last: it is used once, when the list is ready, and
+              must not sit between the video and the list being worked on. It is outside
+              the events column so the sticky video stops following when it is reached. */}
+          <div className="video-analysis__share-column">
             {source.kind === 'file' ? <PlaylistFileActions
               fileBaseName={sanitizeFileNamePart(matchTitle) || 'match'}
               playlist={{

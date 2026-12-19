@@ -1767,6 +1767,19 @@ div.video-analysis__error ul {
   white-space: nowrap;
 }
 
+.video-analysis__share-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .video-analysis__share-column {
+    grid-column: 2;
+  }
+}
+
 /* The player column is as tall as the codes list beside it, so the sticky video follows the whole list. */
 @media (min-width: 901px) {
   .video-analysis__workspace {
