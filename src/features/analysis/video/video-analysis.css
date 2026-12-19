@@ -1767,6 +1767,13 @@ div.video-analysis__error ul {
   white-space: nowrap;
 }
 
+/* The player column is as tall as the codes list beside it, so the sticky video follows the whole list. */
+@media (min-width: 901px) {
+  .video-analysis__workspace {
+    align-items: stretch;
+  }
+}
+
 /* The video stays in view while the page scrolls (sync points, sync buttons, long tables). */
 .video-analysis__sticky-player {
   position: sticky;
