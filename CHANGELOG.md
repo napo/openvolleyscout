@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.74.2 - 2026-12-19
+
+### Fixed
+- Video analysis: the video now stays in view for the whole list of actions, not only while you synchronize. It stops following when you reach the playlist sharing ("Playlist validity"), so the share options are never covered.
+
 ## 0.74.1 - 2026-12-17
 
 ### Changed
