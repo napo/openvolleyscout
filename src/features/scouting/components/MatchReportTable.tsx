@@ -1,3 +1,4 @@
+import { getReportRowName } from '@src/features/scouting/model/match-stats';
 import { APP_METADATA } from '@src/lib/constants/app';
 import { Fragment, memo, useMemo } from 'react';
 import { useTranslation } from '@src/i18n';
@@ -104,7 +105,7 @@ function PlayerNameCell({ row }: { row: MatchReportPlayerRow }) {
   return (
     <th scope="row" className="match-report-table__player-cell">
       <span className="match-report-table__player-name">
-        {row.playerName}
+        {getReportRowName(row.playerName, t('matchReportNoAthlete'))}
         {row.isCaptain ? <span className="match-report-table__captain" title={t('captain')}>{t('captainShort')}</span> : null}
         {row.isLibero ? <span className="match-report-table__libero">L</span> : null}
       </span>

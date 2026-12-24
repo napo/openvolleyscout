@@ -1370,6 +1370,7 @@ export const ar = {
   ovsBackupArchiveClean: 'تم دمج الفرق/التشكيلات/البطولات المؤرشفة دون تعارضات',
   ovsBackupResolveMatch: 'حل',
   ovsBackupImportSucceeded: 'تم استيراد {{importedCount}} مباراة، ولا تزال {{pendingCount}} مباراة تحتاج إلى انتباهك',
+  matchReportNoAthlete: 'بدون لاعب محدد',
   setPartials: 'النتائج الجزئية',
   breakPointPoints: 'نقاط قطع الإرسال',
   pointsWonLost: 'النقاط (ف-خ)',

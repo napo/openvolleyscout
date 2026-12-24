@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { isTauri } from '@tauri-apps/api/core';
@@ -17,6 +18,10 @@ import './shared-playlist.css';
 const YOUTUBE_STATE_ENDED = 0;
 const YOUTUBE_STATE_PLAYING = 1;
 const YOUTUBE_STATE_BUFFERING = 3;
+
+/** Playlists shared up to version 0.76.1 carry the date as it is stored (2018-04-21T19:30:00). */
+const readableSubtitle = (subtitle: string) =>
+  subtitle.replace(/\b\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?(?=\s|$)/, (stored) => formatDisplayDate(stored, { withTime: true }));
 
 type PlayerKind = 'file' | 'youtube';
 
@@ -450,7 +455,7 @@ export function SharedPlaylistPage() {
       <header className="shared-playlist__header">
         <div>
           <h1>{decoded?.title || t('videoPlaylistFileTitle')}</h1>
-          {decoded?.subtitle ? <p>{decoded.subtitle}</p> : null}
+          {decoded?.subtitle ? <p>{readableSubtitle(decoded.subtitle)}</p> : null}
           {decoded && !expired ? <p>{expiryText}</p> : null}
         </div>
         <Link to="/" className="shared-playlist__brand">OpenVolleyScout</Link>

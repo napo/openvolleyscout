@@ -1409,6 +1409,7 @@ export const en = {
   ovsBackupArchiveClean: 'Archived teams/rosters/competitions merge with no conflicts',
   ovsBackupResolveMatch: 'Resolve',
   ovsBackupImportSucceeded: '{{importedCount}} match(es) imported, {{pendingCount}} still need your attention',
+  matchReportNoAthlete: 'No athlete',
   setPartials: 'Intermediate scores',
   breakPointPoints: 'Break-point points',
   pointsWonLost: 'Points (V-P)',

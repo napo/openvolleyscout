@@ -1367,6 +1367,7 @@ export const zh = {
   ovsBackupArchiveClean: '归档的球队/名单/赛事已合并，无冲突',
   ovsBackupResolveMatch: '处理',
   ovsBackupImportSucceeded: '已导入 {{importedCount}} 场比赛，还有 {{pendingCount}} 场需要处理',
+  matchReportNoAthlete: '未指定球员',
   setPartials: '中级分数',
   breakPointPoints: '断点点',
   pointsWonLost: '积分 (V-P)',

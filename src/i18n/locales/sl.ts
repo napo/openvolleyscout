@@ -1368,6 +1368,7 @@ export const sl = {
   ovsBackupArchiveClean: 'Arhivirane ekipe/seznami igralcev/tekmovanja so združeni brez konfliktov',
   ovsBackupResolveMatch: 'Razreši',
   ovsBackupImportSucceeded: '{{importedCount}} tekem uvoženih, {{pendingCount}} jih še zahteva vašo pozornost',
+  matchReportNoAthlete: 'Brez igralca',
   setPartials: 'Vmesni rezultati',
   breakPointPoints: 'Prelomne točke',
   pointsWonLost: 'Točke (V-P)',

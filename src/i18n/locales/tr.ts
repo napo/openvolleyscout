@@ -1368,6 +1368,7 @@ export const tr = {
   ovsBackupArchiveClean: 'Arşivlenmiş takımlar/kadrolar/turnuvalar çakışma olmadan birleştirildi',
   ovsBackupResolveMatch: 'Çöz',
   ovsBackupImportSucceeded: '{{importedCount}} maç içe aktarıldı, {{pendingCount}} maç hâlâ dikkatinizi gerektiriyor',
+  matchReportNoAthlete: 'Oyuncu belirtilmemiş',
   setPartials: 'Ara skorlar',
   breakPointPoints: 'Break puanı puanları',
   pointsWonLost: 'Puanlar (K-K)',

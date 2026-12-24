@@ -1,3 +1,4 @@
+import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { VideoPaddingControl } from './VideoPaddingControl';
 import { lineupRoles, resolveRoleGroup } from '@src/components/player-role/player-role';
 import { RemoteVideoErrorHelp } from './RemoteVideoErrorHelp';
@@ -910,7 +911,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     <YouTubePlaylistActions
       clips={youtubeClips}
       title={matchTitle}
-      subtitle={[project.metadata.competition, project.metadata.playedAt].filter(Boolean).join(' · ')}
+      subtitle={[project.metadata.competition, formatDisplayDate(project.metadata.playedAt, { withTime: true })].filter(Boolean).join(' · ')}
       fileBaseName={sanitizeFileNamePart(matchTitle) || 'match'}
       archivedPlaylists={playlistArchive}
       onSaveArchivedPlaylist={(entry) => persistVideoAnalysis({
@@ -1675,7 +1676,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               fileBaseName={sanitizeFileNamePart(matchTitle) || 'match'}
               playlist={{
                 title: matchTitle,
-                subtitle: [project.metadata.competition, project.metadata.playedAt].filter(Boolean).join(' · '),
+                subtitle: [project.metadata.competition, formatDisplayDate(project.metadata.playedAt, { withTime: true })].filter(Boolean).join(' · '),
                 source: { kind: 'file', fileName: source.fileName ?? source.path },
                 clips: buildLocalPlaylistClips(filteredEntries.map(entry => ({
                   videoSeconds: getEntryVideoSeconds(entry), label: getEntryCode(entry),

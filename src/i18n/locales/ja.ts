@@ -1370,6 +1370,7 @@ export const ja = {
   ovsBackupArchiveClean: "登録済みのチーム・名簿・大会は競合なく統合できます",
   ovsBackupResolveMatch: "解決する",
   ovsBackupImportSucceeded: "{{importedCount}} 試合を読み込みました。{{pendingCount}} 試合は確認が必要です",
+  matchReportNoAthlete: '選手未指定',
   setPartials: "途中経過",
   breakPointPoints: "ブレイク得点",
   pointsWonLost: "得点（得-失）",

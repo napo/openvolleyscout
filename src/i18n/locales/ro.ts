@@ -1370,6 +1370,7 @@ export const ro = {
   ovsBackupArchiveClean: 'Echipele/loturile/competițiile arhivate se îmbină fără conflicte',
   ovsBackupResolveMatch: 'Rezolvă',
   ovsBackupImportSucceeded: '{{importedCount}} meci(uri) importat(e), {{pendingCount}} necesită încă atenția ta',
+  matchReportNoAthlete: 'Fără atlet',
   setPartials: 'Scoruri intermediare',
   breakPointPoints: 'Puncte la serviciu',
   pointsWonLost: 'Puncte (C-P)',

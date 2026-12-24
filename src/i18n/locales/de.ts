@@ -1368,6 +1368,7 @@ export const de = {
   ovsBackupArchiveClean: 'Archivierte Teams/Kader/Wettbewerbe wurden ohne Konflikte zusammengeführt',
   ovsBackupResolveMatch: 'Lösen',
   ovsBackupImportSucceeded: '{{importedCount}} Spiel(e) importiert, {{pendingCount}} benötigen noch Ihre Aufmerksamkeit',
+  matchReportNoAthlete: 'Ohne Spielerangabe',
   setPartials: 'Zwischennoten',
   breakPointPoints: 'Haltepunkte',
   pointsWonLost: 'Punkte (V-P)',

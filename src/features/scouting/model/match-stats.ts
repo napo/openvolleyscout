@@ -1148,8 +1148,18 @@ function isUnassignedStatsPlayerId(playerId: string): boolean {
   return playerId === getUnassignedStatsPlayerId('home') || playerId === getUnassignedStatsPlayerId('away');
 }
 
+const UNASSIGNED_STATS_NAMES: Record<TeamSide, string> = { home: 'Home unassigned', away: 'Away unassigned' };
+
 function getUnassignedStatsPlayerName(teamSide: TeamSide): string {
-  return teamSide === 'home' ? 'Home unassigned' : 'Away unassigned';
+  return UNASSIGNED_STATS_NAMES[teamSide];
+}
+
+/**
+ * The name of a row of the match report. The touches recorded without an athlete have a row of their
+ * own, stored with a fixed name (also inside links already shared): it is shown in the reader's language.
+ */
+export function getReportRowName(playerName: string, unassignedLabel: string): string {
+  return Object.values(UNASSIGNED_STATS_NAMES).includes(playerName) ? unassignedLabel : playerName;
 }
 
 function isTerminalWinningTouchForTouchTeam(touch: Pick<BallTouch, 'teamSide' | 'skill' | 'evaluation'>): boolean {

@@ -1,3 +1,4 @@
+import { getReportRowName } from './match-stats';
 import { CROSS_ROTATION_THRESHOLDS } from '@src/features/analytics/cross-rotation/cross-rotation-format';
 import type { TranslationKey } from '@src/i18n';
 import { APP_METADATA } from '@src/lib/constants/app';
@@ -254,8 +255,8 @@ export function tabellinoHeaderRows(tabellino: TabellinoTeamTable, t: TFunction)
   return [groupRow, subRow];
 }
 
-function playerMetricRowCells(row: MatchReportPlayerRow, setHeaders: TabellinoTeamTable['setHeaders'], isTotal: boolean): unknown[] {
-  const nameRuns: unknown[] = [{ text: row.playerName }];
+function playerMetricRowCells(t: TFunction, row: MatchReportPlayerRow, setHeaders: TabellinoTeamTable['setHeaders'], isTotal: boolean): unknown[] {
+  const nameRuns: unknown[] = [{ text: getReportRowName(row.playerName, t('matchReportNoAthlete')) }];
   if (row.isCaptain) nameRuns.push({ text: ' C', bold: true, color: COLOR_ACCENT });
   if (row.isLibero) nameRuns.push({ text: ' L', italics: true, color: COLOR_MUTED });
 
@@ -329,8 +330,8 @@ function buildTabellinoMainTable(tabellino: TabellinoTeamTable, t: TFunction): R
       widths: tabellinoColumnWidths(tabellino.setHeaders.length),
       body: [
         ...tabellinoHeaderRows(tabellino, t),
-        ...tabellino.rows.map((row) => playerMetricRowCells(row, tabellino.setHeaders, false)),
-        playerMetricRowCells(totalsRow, tabellino.setHeaders, true),
+        ...tabellino.rows.map((row) => playerMetricRowCells(t, row, tabellino.setHeaders, false)),
+        playerMetricRowCells(t, totalsRow, tabellino.setHeaders, true),
         ...tabellino.setRows.map((row) => setSummaryInlineRowCells(row, tabellino.setHeaders, t)),
       ],
     },

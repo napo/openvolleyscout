@@ -1408,6 +1408,7 @@ export const it = {
   ovsBackupArchiveClean: 'Team/rose/competizioni archiviate unite senza conflitti',
   ovsBackupResolveMatch: 'Risolvi',
   ovsBackupImportSucceeded: '{{importedCount}} gara/e importata/e, {{pendingCount}} richiedono ancora attenzione',
+  matchReportNoAthlete: 'Senza atleta',
   setPartials: 'Punteggi intermedi',
   breakPointPoints: 'Punti break point',
   pointsWonLost: 'Punti (V-P)',

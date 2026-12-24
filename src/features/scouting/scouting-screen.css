@@ -1018,6 +1018,23 @@
     white-space: nowrap;
 }
 
+/* The last column holds the longest title and three scores: it takes more room, and a long title goes to a new line. */
+.match-report-table__set-summary thead th {
+    white-space: normal;
+}
+
+.match-report-table__set-summary thead th:first-child {
+    width: 16%;
+}
+
+.match-report-table__set-summary thead th:nth-child(3) {
+    width: 20%;
+}
+
+.match-report-table__set-summary thead th:last-child {
+    width: 38%;
+}
+
 .match-report-table__set-summary th {
     background: var(--match-report-soft);
     color: var(--match-report-primary);

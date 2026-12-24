@@ -1369,6 +1369,7 @@ export const es = {
   ovsBackupArchiveClean: 'Los equipos/plantillas/competiciones archivadas se fusionaron sin conflictos',
   ovsBackupResolveMatch: 'Resolver',
   ovsBackupImportSucceeded: '{{importedCount}} partido(s) importado(s), {{pendingCount}} todavía necesitan tu atención',
+  matchReportNoAthlete: 'Sin asignar',
   setPartials: 'Marcadores parciales',
   breakPointPoints: 'Puntos de punto de saque',
   pointsWonLost: 'Puntos (G-P)',
