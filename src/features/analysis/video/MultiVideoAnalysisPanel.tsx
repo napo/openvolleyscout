@@ -1255,7 +1255,8 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
       ) : null}
       {detached.win
         ? createPortal(<div className="video-analysis-pip">{playerBlock}</div>, detached.win.document.body)
-        : playerBlock}
+        // As in the single-match panel, the video stays in view while the page scrolls; the setup form does not.
+        : activeSource ? <div className="video-analysis__sticky-player">{playerBlock}</div> : playerBlock}
     </>
   );
 
@@ -1440,16 +1441,19 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           ) : (
             <p className="video-analysis__hint">{t('videoNoEvents')}</p>
           )}
+        </div>
 
-          {hasYouTubeSources && (
+        {/* Outside the events column, so the sticky video stops following when the sharing is reached. */}
+        {hasYouTubeSources && (
+          <div className="video-analysis__share-column">
             <YouTubePlaylistActions
               clips={youtubeClips}
               title={focusTeamName ?? t('videoYoutubePlaylistExport')}
               subtitle={t('videoEventsCount', { count: youtubeClips.reduce((sum, clip) => sum + clip.labels.length, 0) })}
               fileBaseName={sanitizeName(focusTeamName ?? 'team') || 'team'}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {noteModalState && (
