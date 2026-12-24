@@ -1988,6 +1988,8 @@ export const ja = {
   videoExportKeepTabOpen: "書き出しは実時間で行います。このタブを前面に表示したままにしてください。",
   videoExportError: "書き出せませんでした。",
   videoExportSaved: "動画クリップを {{path}} に保存しました",
+  videoExportSeparateFiles: "この端末ではこれらの試合の動画を結合できなかったため、試合ごとに1ファイルになっています。",
+  videoExportSkipped: "含まれなかったプレー: {{matches}}。試合の動画がこの端末にないか、同期されていません。",
   videoExportYoutubeUnavailable: "YouTube 動画ではクリップをダウンロードできません",
   videoExportUnsupported: "このブラウザはクリップの録画に対応していません",
   videoCodeInvalid: "DataVolley コードが正しくありません",

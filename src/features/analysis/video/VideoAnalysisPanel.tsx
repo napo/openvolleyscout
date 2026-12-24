@@ -741,9 +741,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
     try {
       const wantsBurn = burnIn && (clipSubtitleMode !== 'none' || infoExport);
       const { savedPath, sizePreset, burnedIn } = await runClipExport({
-        path: source.path,
-        fileObjectUrl,
-        intervals,
+        parts: [{ path: source.path, fileObjectUrl, intervals }],
         baseName,
         signal: controller.signal,
         onProgress: setExportProgress,

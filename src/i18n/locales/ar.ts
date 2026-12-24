@@ -1992,6 +1992,8 @@ export const ar = {
   videoExportKeepTabOpen: 'يعمل التصدير في الوقت الفعلي: أبقِ هذا التبويب في المقدمة.',
   videoExportError: 'فشل التصدير.',
   videoExportSaved: 'تم حفظ مقطع الفيديو في {{path}}',
+  videoExportSeparateFiles: "تعذر دمج فيديوهات هذه المباريات على هذا الجهاز: يوجد ملف لكل مباراة.",
+  videoExportSkipped: "إجراءات لم تُضمَّن: {{matches}}. فيديو المباراة غير موجود على هذا الجهاز أو غير متزامن.",
   videoExportYoutubeUnavailable: 'تنزيل المقطع غير متاح لفيديوهات يوتيوب',
   videoExportUnsupported: 'لا يدعم هذا المتصفح تسجيل المقاطع',
   videoCodeInvalid: 'رمز DataVolley غير صالح',

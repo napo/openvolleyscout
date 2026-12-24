@@ -2031,6 +2031,8 @@ export const en = {
   videoExportKeepTabOpen: 'The export runs in real time: keep this tab in the foreground.',
   videoExportError: 'Export failed.',
   videoExportSaved: 'Video clip saved to {{path}}',
+  videoExportSeparateFiles: "The videos of these matches could not be joined on this device: there is one file per match.",
+  videoExportSkipped: "Actions left out: {{matches}}. The video of the match is not on this device, or it is not synchronized.",
   videoExportYoutubeUnavailable: 'Clip download is not available for YouTube videos',
   videoExportUnsupported: 'This browser does not support clip recording',
   videoCodeInvalid: 'Invalid DataVolley code',

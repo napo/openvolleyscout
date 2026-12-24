@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Video analysis with several matches: "Download starred video clips" now puts the starred actions of all the matches in one file. Before, it took only those of the match shown in the player, without saying so.
+- If the videos of the matches have different formats they are made uniform first, which takes longer. Where the device cannot do it, you get one file per match and a message tells you.
+- If some actions cannot be included, because the video of their match is not on this device or is not synchronized, the app now lists the matches and how many actions are missing.
+
 ## 0.76.2 - 2026-12-24
 
 ### Fixed

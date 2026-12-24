@@ -1992,6 +1992,8 @@ export const es = {
   videoExportKeepTabOpen: 'La exportación se realiza en tiempo real: mantén esta pestaña en primer plano.',
   videoExportError: 'La exportación ha fallado.',
   videoExportSaved: 'Videoclip guardado en {{path}}',
+  videoExportSeparateFiles: "No se han podido unir los vídeos de estos partidos en este dispositivo: hay un archivo por partido.",
+  videoExportSkipped: "Acciones que han quedado fuera: {{matches}}. El vídeo del partido no está en este dispositivo o no está sincronizado.",
   videoExportYoutubeUnavailable: 'La descarga de clips no está disponible para vídeos de YouTube',
   videoExportUnsupported: 'Este navegador no admite la grabación de clips',
   videoCodeInvalid: 'Código DataVolley no válido',

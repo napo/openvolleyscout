@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ALL_FORMATS, BlobSource, BufferSource, EncodedPacketSink, Input } from 'mediabunny';
 import type { ClipInterval } from './clip-export';
-import { exportClipsWithMediabunny } from './mediabunny-exporter';
+import { exportClipsWithMediabunny, MixedClipFormatsError } from './mediabunny-exporter';
 
 // 12 s, 25 fps, one key frame per second, H.264 with B-frames + AAC (and a
 // VP9 + Opus WebM twin), generated with ffmpeg's testsrc/sine sources.
@@ -36,8 +36,7 @@ describe('exportClipsWithMediabunny', () => {
     const progress: number[] = [];
     // Starts between key frames (1 s GOP) so each clip expands to the previous key frame.
     const result = await exportClipsWithMediabunny({
-      source: fixture('clip-source.mp4'),
-      intervals: [interval(2.4, 4), interval(8.5, 10)],
+      parts: [{ source: fixture('clip-source.mp4'), intervals: [interval(2.4, 4), interval(8.5, 10)] }],
       onProgress: (p) => progress.push(p.fraction),
     });
 
@@ -66,8 +65,7 @@ describe('exportClipsWithMediabunny', () => {
 
   it('copies VP9/Opus from WebM', async () => {
     const result = await exportClipsWithMediabunny({
-      source: fixture('clip-source.webm'),
-      intervals: [interval(1, 3)],
+      parts: [{ source: fixture('clip-source.webm'), intervals: [interval(1, 3)] }],
     });
     const out = await inspect(result.data);
     expect(out.video?.codec).toBe('vp9');
@@ -76,12 +74,35 @@ describe('exportClipsWithMediabunny', () => {
     expect(out.duration).toBeLessThan(2.3);
   });
 
+  it('joins the clips of several matches into one file, in order', async () => {
+    const result = await exportClipsWithMediabunny({
+      parts: [
+        { source: fixture('clip-source.mp4'), intervals: [interval(2, 4, 'first')] },
+        { source: fixture('clip-source.mp4'), intervals: [interval(1, 3, 'second'), interval(8, 10, 'third')] },
+      ],
+    });
+    const out = await inspect(result.data);
+    expect(out.duration).toBeGreaterThan(5.8);
+    expect(out.duration).toBeLessThan(6.4);
+    const gaps = out.timestamps.slice(1).map((t, i) => t - out.timestamps[i]);
+    expect(Math.max(...gaps)).toBeLessThan(0.05);
+    expect(result.labels.map((label) => label.text)).toEqual(['first', 'second', 'third']);
+  });
+
+  it('refuses to join videos encoded in different ways', async () => {
+    await expect(exportClipsWithMediabunny({
+      parts: [
+        { source: fixture('clip-source.mp4'), intervals: [interval(1, 3)] },
+        { source: fixture('clip-source.webm'), intervals: [interval(1, 3)] },
+      ],
+    })).rejects.toBeInstanceOf(MixedClipFormatsError);
+  });
+
   it('stops when aborted', async () => {
     const controller = new AbortController();
     controller.abort();
     await expect(exportClipsWithMediabunny({
-      source: fixture('clip-source.mp4'),
-      intervals: [interval(1, 3)],
+      parts: [{ source: fixture('clip-source.mp4'), intervals: [interval(1, 3)] }],
       signal: controller.signal,
     })).rejects.toMatchObject({ name: 'AbortError' });
   });

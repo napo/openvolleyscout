@@ -1992,6 +1992,8 @@ export const ro = {
   videoExportKeepTabOpen: 'Exportul rulează în timp real: păstrează acest tab în prim-plan.',
   videoExportError: 'Exportul a eșuat.',
   videoExportSaved: 'Secvența video a fost salvată în {{path}}',
+  videoExportSeparateFiles: "Videoclipurile acestor meciuri nu au putut fi unite pe acest dispozitiv: există câte un fișier pentru fiecare meci.",
+  videoExportSkipped: "Acțiuni rămase pe dinafară: {{matches}}. Videoclipul meciului nu este pe acest dispozitiv sau nu este sincronizat.",
   videoExportYoutubeUnavailable: 'Descărcarea secvenței nu este disponibilă pentru videoclipuri YouTube',
   videoExportUnsupported: 'Acest browser nu suportă înregistrarea secvențelor',
   videoCodeInvalid: 'Cod DataVolley invalid',

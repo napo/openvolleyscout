@@ -1989,6 +1989,8 @@ export const zh = {
   videoExportKeepTabOpen: '导出以实时速度进行：请保持此标签页位于前台。',
   videoExportError: '导出失败。',
   videoExportSaved: '视频剪辑已保存至 {{path}}',
+  videoExportSeparateFiles: "此设备无法合并这些比赛的视频：每场比赛各有一个文件。",
+  videoExportSkipped: "未包含的动作：{{matches}}。该比赛的视频不在此设备上，或尚未同步。",
   videoExportYoutubeUnavailable: 'YouTube 视频不支持下载剪辑',
   videoExportUnsupported: '此浏览器不支持剪辑录制',
   videoCodeInvalid: '无效的 DataVolley 代码',

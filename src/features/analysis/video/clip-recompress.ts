@@ -62,6 +62,33 @@ export interface RecompressedClips {
   extension: string;
 }
 
+/** One picture size for videos that have to be joined; a picture of another shape gets black bands. */
+export interface ClipFrame {
+  width: number;
+  height: number;
+}
+
+/** The size to give several montages before joining them: the tallest one, within the preset. */
+export async function commonClipFrame(
+  montages: ReadonlyArray<{ data: Uint8Array; mimeType: string }>,
+  preset: ClipSizePreset,
+): Promise<ClipFrame> {
+  let frame: ClipFrame = { width: 0, height: 0 };
+  for (const montage of montages) {
+    const input = new Input({ formats: [MP4, MATROSKA], source: new BlobSource(new Blob([montage.data as BlobPart], { type: montage.mimeType })) });
+    try {
+      const track = await input.getPrimaryVideoTrack();
+      if (track && track.displayHeight > frame.height) frame = { width: track.displayWidth, height: track.displayHeight };
+    } finally {
+      input.dispose();
+    }
+  }
+  if (frame.height === 0) throw new Error('The clips have no video track');
+  const height = (preset === 'original' ? null : targetClipHeight(frame.height, CLIP_SIZE_PRESETS[preset])) ?? frame.height;
+  const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
+  return { width: even((frame.width * height) / frame.height), height: even(height) };
+}
+
 /**
  * Re-encodes the montage: at the size of a preset, and/or with the lines written onto the picture
  * (`labels`, on the timeline of the montage). With the original size the picture keeps its size and
@@ -74,6 +101,8 @@ export async function recompressClips(
   onProgress: (progress: ClipExportProgress) => void,
   labels?: readonly ClipLabel[],
   labelScale = 1,
+  /** Give the video exactly this size and a fixed sound format, so that it can be joined to others. */
+  frame?: ClipFrame,
 ): Promise<RecompressedClips> {
   const spec = preset === 'original' ? null : CLIP_SIZE_PRESETS[preset];
   const format = await pickRecompressFormat();
@@ -92,10 +121,11 @@ export async function recompressClips(
       video: {
         codec: format.video,
         ...(spec ? { bitrate: spec.videoBitsPerSecond } : { quality: QUALITY_HIGH }),
-        ...(height ? { height } : {}),
-        ...(labels && labels.length > 0 ? { process: burnLabels(labels, labelScale) } : {}),
+        ...(frame ? { ...frame, fit: 'contain' as const, allowTransformationMetadata: false } : height ? { height } : {}),
+        // Pictures to be joined are always drawn again, so that all of them leave with the same colour format.
+        ...(frame || (labels && labels.length > 0) ? { process: burnLabels(labels ?? [], labelScale) } : {}),
       },
-      audio: { codec: format.audio, ...(spec ? { bitrate: spec.audioBitsPerSecond } : {}) },
+      audio: { codec: format.audio, ...(frame ? { numberOfChannels: 2, sampleRate: 48_000 } : {}), ...(spec ? { bitrate: spec.audioBitsPerSecond } : {}) },
     });
     if (!conversion.isValid) throw new Error('The clips cannot be converted to this size');
     const onAbort = () => { void conversion.cancel(); };

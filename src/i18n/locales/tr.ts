@@ -1986,6 +1986,8 @@ export const tr = {
   videoExportKeepTabOpen: 'Dışa aktarma gerçek zamanlı çalışır: bu sekmeyi ön planda tutun.',
   videoExportError: 'Dışa aktarma başarısız oldu.',
   videoExportSaved: 'Video klip şuraya kaydedildi: {{path}}',
+  videoExportSeparateFiles: "Bu maçların videoları bu cihazda birleştirilemedi: her maç için ayrı bir dosya var.",
+  videoExportSkipped: "Dışarıda kalan aksiyonlar: {{matches}}. Maçın videosu bu cihazda değil veya senkronize edilmemiş.",
   videoExportYoutubeUnavailable: 'YouTube videoları için klip indirme kullanılamaz',
   videoExportUnsupported: 'Bu tarayıcı klip kaydını desteklemiyor',
   videoCodeInvalid: 'Geçersiz DataVolley kodu',

@@ -26,12 +26,15 @@ import {
   QTFF,
   TextSubtitleSource,
   WEBM,
+  type AudioCodec,
   type EncodedPacket,
   type InputAudioTrack,
   type InputVideoTrack,
   type MediaCodec,
   type OutputFormat,
+  type Rotation,
   type Source,
+  type VideoCodec,
 } from 'mediabunny';
 import type { ClipExportProgress, ClipInterval, ClipLabel } from './clip-export';
 
@@ -39,9 +42,15 @@ import type { ClipExportProgress, ClipInterval, ClipLabel } from './clip-export'
 // from the same chunk without importing the whole library namespace.
 export { BlobSource, CustomSource };
 
-export interface MediabunnyClipExportOptions {
+/** The clips taken from one video file. */
+export interface MediabunnyClipPart {
   source: Source;
   intervals: readonly ClipInterval[];
+}
+
+export interface MediabunnyClipExportOptions {
+  /** One part per video file, joined in this order. Several files must share the same encoding. */
+  parts: readonly MediabunnyClipPart[];
   signal?: AbortSignal;
   onProgress?: (progress: ClipExportProgress) => void;
   /** Keep the sound of the video; the clips are silent when false. Default true. */
@@ -68,6 +77,14 @@ export class MediabunnyUnsupportedInputError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'MediabunnyUnsupportedInputError';
+  }
+}
+
+/** The files are encoded in different ways: their packets cannot share one track. */
+export class MixedClipFormatsError extends Error {
+  constructor() {
+    super('The videos have different formats');
+    this.name = 'MixedClipFormatsError';
   }
 }
 
@@ -191,9 +208,74 @@ async function copyAudioSegment(
   }
 }
 
+function sameBytes(a: AllowSharedBufferSource | undefined, b: AllowSharedBufferSource | undefined): boolean {
+  if (!a || !b) return a === b;
+  const bytesOf = (value: AllowSharedBufferSource) => (
+    ArrayBuffer.isView(value) ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(value)
+  );
+  const left = bytesOf(a);
+  const right = bytesOf(b);
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
+}
+
+interface OpenedPart {
+  intervals: readonly ClipInterval[];
+  videoTrack: InputVideoTrack;
+  videoCodec: VideoCodec;
+  videoConfig: VideoDecoderConfig;
+  rotation: Rotation;
+  audio: { track: InputAudioTrack; codec: AudioCodec; config: AudioDecoderConfig } | null;
+}
+
+async function openPart(input: Input, intervals: readonly ClipInterval[], withAudio: boolean): Promise<OpenedPart> {
+  const videoTrack = await input.getPrimaryVideoTrack();
+  if (!videoTrack) throw new MediabunnyUnsupportedInputError('The file has no video track');
+  const videoCodec = await videoTrack.getCodec();
+  const videoConfig = await videoTrack.getDecoderConfig();
+  if (!videoCodec || !videoConfig) throw new MediabunnyUnsupportedInputError('Unsupported video codec');
+  const audioTrack = withAudio ? await videoTrack.getPrimaryPairableAudioTrack() : null;
+  const audioCodec = audioTrack ? await audioTrack.getCodec() : null;
+  const audioConfig = audioTrack ? await audioTrack.getDecoderConfig() : null;
+  return {
+    intervals,
+    videoTrack,
+    videoCodec,
+    videoConfig,
+    rotation: await videoTrack.getRotation(),
+    audio: audioTrack && audioCodec && audioConfig ? { track: audioTrack, codec: audioCodec, config: audioConfig } : null,
+  };
+}
+
+/** One track has one decoder configuration, so every file must have been encoded with the same one. */
+function assertSameEncoding(parts: readonly OpenedPart[]) {
+  const [first, ...others] = parts;
+  const firstAudio = parts.find((part) => part.audio)?.audio;
+  for (const part of others) {
+    // Without a description the H.264/H.265 parameters travel inside the packets and cannot be compared.
+    const hiddenParameters = (part.videoCodec === 'avc' || part.videoCodec === 'hevc') && !part.videoConfig.description;
+    if (
+      hiddenParameters
+      || part.videoCodec !== first.videoCodec
+      || part.rotation !== first.rotation
+      || part.videoConfig.codec !== first.videoConfig.codec
+      || part.videoConfig.codedWidth !== first.videoConfig.codedWidth
+      || part.videoConfig.codedHeight !== first.videoConfig.codedHeight
+      || !sameBytes(part.videoConfig.description, first.videoConfig.description)
+    ) throw new MixedClipFormatsError();
+  }
+  for (const { audio } of parts) {
+    if (audio && firstAudio && (
+      audio.codec !== firstAudio.codec
+      || audio.config.codec !== firstAudio.config.codec
+      || audio.config.sampleRate !== firstAudio.config.sampleRate
+      || audio.config.numberOfChannels !== firstAudio.config.numberOfChannels
+      || !sameBytes(audio.config.description, firstAudio.config.description)
+    )) throw new MixedClipFormatsError();
+  }
+}
+
 export async function exportClipsWithMediabunny({
-  source,
-  intervals,
+  parts,
   signal,
   onProgress,
   withAudio = true,
@@ -201,32 +283,29 @@ export async function exportClipsWithMediabunny({
   // Camera and phone recordings: MP4/MOV, WebM/MKV, and MPEG-TS (.ts/.mts
   // from camcorders). Listing them, rather than ALL_FORMATS, keeps HLS and
   // audio-only demuxers out of the lazily loaded chunk.
-  const input = new Input({ formats: [MP4, QTFF, WEBM, MATROSKA, MPEG_TS], source });
+  const inputs = parts.map(({ source }) => new Input({ formats: [MP4, QTFF, WEBM, MATROSKA, MPEG_TS], source }));
   let output: Output | null = null;
   try {
-    const videoTrack: InputVideoTrack | null = await input.getPrimaryVideoTrack();
-    if (!videoTrack) throw new MediabunnyUnsupportedInputError('The file has no video track');
-    const audioTrack: InputAudioTrack | null = withAudio ? await videoTrack.getPrimaryPairableAudioTrack() : null;
+    const opened: OpenedPart[] = [];
+    for (const [index, part] of parts.entries()) opened.push(await openPart(inputs[index], part.intervals, withAudio));
+    if (opened.length === 0) throw new MediabunnyUnsupportedInputError('No video to export');
+    assertSameEncoding(opened);
+    const { videoCodec, videoConfig, rotation } = opened[0];
+    const audio = opened.find((part) => part.audio)?.audio ?? null;
 
-    const videoCodec = await videoTrack.getCodec();
-    const videoConfig = await videoTrack.getDecoderConfig();
-    if (!videoCodec || !videoConfig) throw new MediabunnyUnsupportedInputError('Unsupported video codec');
-    const audioCodec = audioTrack ? await audioTrack.getCodec() : null;
-    const audioConfig = audioTrack ? await audioTrack.getDecoderConfig() : null;
-    const copyAudio = Boolean(audioTrack && audioCodec && audioConfig);
-
+    const intervals = parts.flatMap((part) => part.intervals);
     const hasLabels = intervals.some((interval) => interval.labels.length > 0);
     const format = pickOutputFormat([
       videoCodec,
-      ...(copyAudio && audioCodec ? [audioCodec] : []),
+      ...(audio ? [audio.codec] : []),
       ...(hasLabels ? ['webvtt' as const] : []),
     ]);
 
     const target = new BufferTarget();
     output = new Output({ format, target });
     const videoSource = new EncodedVideoPacketSource(videoCodec);
-    output.addVideoTrack(videoSource, { rotation: await videoTrack.getRotation() });
-    const audioSource = copyAudio && audioCodec ? new EncodedAudioPacketSource(audioCodec) : null;
+    output.addVideoTrack(videoSource, { rotation });
+    const audioSource = audio ? new EncodedAudioPacketSource(audio.codec) : null;
     if (audioSource) output.addAudioTrack(audioSource);
     const subtitleSource = hasLabels ? new TextSubtitleSource('webvtt') : null;
     if (subtitleSource) output.addSubtitleTrack(subtitleSource);
@@ -241,20 +320,23 @@ export async function exportClipsWithMediabunny({
     };
     let audioMetaSent = false;
     const audioMeta = () => {
-      if (audioMetaSent || !audioConfig) return undefined;
+      if (audioMetaSent || !audio) return undefined;
       audioMetaSent = true;
-      return { decoderConfig: audioConfig };
+      return { decoderConfig: audio.config };
     };
 
-    const videoSink = new EncodedPacketSink(videoTrack);
-    const audioSink = audioTrack && audioSource ? new EncodedPacketSink(audioTrack) : null;
+    const clips = opened.flatMap((part) => {
+      const videoSink = new EncodedPacketSink(part.videoTrack);
+      const audioSink = part.audio ? new EncodedPacketSink(part.audio.track) : null;
+      return part.intervals.map((interval) => ({ interval, videoSink, audioSink }));
+    });
     // Cues are added per clip, as the packets are, so the muxer can keep
     // interleaving tracks instead of waiting on the subtitle track.
     if (subtitleSource) await subtitleSource.add('WEBVTT\n\n');
     const allCues: Cue[] = [];
     let outputOffset = 0;
 
-    for (const [index, interval] of intervals.entries()) {
+    for (const [index, { interval, videoSink, audioSink }] of clips.entries()) {
       throwIfAborted(signal);
       const segment = await copyVideoSegment(videoSink, videoSource, interval, outputOffset, videoMeta, signal);
       if (segment && segment.duration > 0) {
@@ -293,6 +375,6 @@ export async function exportClipsWithMediabunny({
     }
     throw error;
   } finally {
-    input.dispose();
+    inputs.forEach((input) => input.dispose());
   }
 }

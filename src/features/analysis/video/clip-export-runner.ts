@@ -11,6 +11,8 @@
  */
 import { isTauri } from '@tauri-apps/api/core';
 import type { Source } from 'mediabunny';
+import type { MatchVideoSource } from '@src/domain/video/types';
+import { reopenStoredVideoFile, restoreLocalVideoFile } from './video-source-lifecycle';
 import type { ClipExportProgress, ClipInterval } from './clip-export';
 import {
   exportClipsWithFfmpegSidecar,
@@ -24,19 +26,25 @@ import {
   isClipExportAbort,
   supportsMediaRecorderClipExport,
 } from './media-recorder-exporter';
-import { canRecompressClips, recompressClips } from './clip-recompress';
+import { canRecompressClips, commonClipFrame, recompressClips } from './clip-recompress';
 import { readSystemFfmpegStatus, shrinkWithSystemFfmpeg } from './system-ffmpeg';
 import { resolveLocalVideoUrl } from './VideoPlayerView';
 import type { ClipSizePreset } from './clip-size-preset';
 
 export type ClipExportBackend = 'copy' | 'sidecar' | 'recorder';
 
-export interface RunClipExportOptions {
+/** The clips taken from the video of one match. */
+export interface ClipExportPart {
   /** The local video file: an absolute path on desktop, a name in the browser. */
   path: string;
   /** Object URL of the file the browser user picked, if any. */
   fileObjectUrl: string | null;
   intervals: readonly ClipInterval[];
+}
+
+export interface RunClipExportOptions {
+  /** One part per match, joined in this order. */
+  parts: readonly ClipExportPart[];
   /** File name without extension. */
   baseName: string;
   signal: AbortSignal;
@@ -53,7 +61,9 @@ export interface RunClipExportOptions {
 }
 
 export interface RunClipExportResult {
-  /** Where desktop saved the file; null when the browser downloaded it. */
+  /** True when the videos could not be joined and every match has a file of its own. */
+  separateFiles?: boolean;
+  /** Where desktop saved the file (or the files); null when the browser downloaded it. */
   savedPath: string | null;
   /** The size really used: the original one when this device cannot make the file smaller. */
   sizePreset: ClipSizePreset;
@@ -154,11 +164,78 @@ export function canExportLocalClips(path: string, fileObjectUrl: string | null):
 }
 
 /**
+ * Finds the local video of a match that is not the one on screen: its path on desktop, else the file
+ * remembered by the browser, asking for permission when needed. Null when it is not on this device.
+ * Call `release` when the export is over.
+ */
+export async function findMatchVideoForExport(
+  projectId: string,
+  source: MatchVideoSource | undefined,
+): Promise<{ path: string; fileObjectUrl: string | null; release: () => void } | null> {
+  if (source?.kind !== 'file') return null;
+  if (isTauri() && isAbsoluteFilePath(source.path)) {
+    const { exists } = await import('@tauri-apps/plugin-fs');
+    // When the check itself is refused the export tries anyway, and says so if it fails.
+    const found = await exists(source.path).catch(() => true);
+    return found ? { path: source.path, fileObjectUrl: null, release: () => undefined } : null;
+  }
+  const restored = await restoreLocalVideoFile(projectId, source.fileName).catch(() => null);
+  if (!restored) return null;
+  const file = restored.kind === 'file'
+    ? restored.file
+    : await reopenStoredVideoFile(projectId, restored.handle).catch(() => null);
+  if (!file || file === 'denied') return null;
+  const url = URL.createObjectURL(file);
+  return { path: source.path, fileObjectUrl: url, release: () => URL.revokeObjectURL(url) };
+}
+
+/**
+ * Exports the clips of one or more matches into one file. When the videos of the matches cannot be
+ * joined on this device, every match gets its own file, numbered in order.
+ */
+export async function runClipExport(options: RunClipExportOptions): Promise<RunClipExportResult> {
+  const { parts, baseName, onProgress } = options;
+  if (parts.length <= 1) return runJoinedClipExport(options);
+  try {
+    return await runJoinedClipExport(options);
+  } catch (error) {
+    if (options.signal.aborted || isClipExportAbort(error) || isSidecarExportCancelled(error)) throw error;
+    console.warn('The clips of several matches cannot be joined, saving one file per match', error);
+  }
+  const clipCount = clipCountOf(parts);
+  const results: RunClipExportResult[] = [];
+  let clipsDone = 0;
+  for (const [index, part] of parts.entries()) {
+    const before = clipsDone;
+    results.push(await runJoinedClipExport({
+      ...options,
+      parts: [part],
+      baseName: `${baseName}-${index + 1}`,
+      onProgress: (progress) => onProgress({
+        clipIndex: before + progress.clipIndex,
+        clipCount,
+        fraction: (index + progress.fraction) / parts.length,
+      }),
+    }));
+    clipsDone += part.intervals.length;
+  }
+  const savedPaths = results.flatMap((result) => (result.savedPath ? [result.savedPath] : []));
+  return {
+    savedPath: savedPaths.length > 0 ? savedPaths.join(', ') : null,
+    sizePreset: results.every((result) => result.sizePreset === results[0].sizePreset) ? results[0].sizePreset : 'original',
+    burnedIn: results.every((result) => result.burnedIn),
+    separateFiles: true,
+  };
+}
+
+const clipCountOf = (parts: readonly ClipExportPart[]) => parts.reduce((sum, part) => sum + part.intervals.length, 0);
+
+/**
  * Where the video is made again (a smaller size, or the lines written onto the picture): in the web view
  * when it can encode video, else with the ffmpeg of the system (desktop app), else nowhere and the file
  * keeps the original size and the lines stay in a subtitle track.
  */
-export async function runClipExport(options: RunClipExportOptions): Promise<RunClipExportResult> {
+async function runJoinedClipExport(options: RunClipExportOptions): Promise<RunClipExportResult> {
   const { sizePreset = 'original', burnIn = false, onProgress } = options;
   const needsRecode = sizePreset !== 'original' || burnIn;
   if (!needsRecode || !isTauri() || await canRecompressClips()) return runClipExportCore(options);
@@ -178,8 +255,8 @@ export async function runClipExport(options: RunClipExportOptions): Promise<RunC
   if (!montage.savedPath) return montage;
   try {
     const finalPath = await shrinkWithSystemFfmpeg(montage.savedPath, sizePreset, (fraction) => onProgress({
-      clipIndex: options.intervals.length,
-      clipCount: options.intervals.length,
+      clipIndex: clipCountOf(options.parts),
+      clipCount: clipCountOf(options.parts),
       fraction: 0.4 + fraction * 0.6,
     }), options.signal, burnIn);
     return { savedPath: finalPath, sizePreset, burnedIn: burnIn };
@@ -190,20 +267,75 @@ export async function runClipExport(options: RunClipExportOptions): Promise<RunC
   }
 }
 
-async function runClipExportCore({
-  path,
-  fileObjectUrl,
-  intervals,
-  baseName,
-  signal,
-  onProgress,
-  onBackendChange,
-  sizePreset = 'original',
-  burnIn = false,
-  forceSidecar = false,
-  withAudio = false,
-  subtitleScale = 1,
-}: RunClipExportOptions & { forceSidecar?: boolean }): Promise<RunClipExportResult> {
+/** The video of a part as a Mediabunny source; throws when this device cannot read it. */
+async function openPartSource(part: ClipExportPart): Promise<Source> {
+  const source = await openLocalVideoSource(part.path, part.fileObjectUrl);
+  if (!source) throw new Error('The video of a match cannot be read on this device');
+  return source;
+}
+
+/**
+ * Joins videos encoded in different ways: the clips of each match are made again with the same picture
+ * size and format, then put one after the other.
+ */
+async function joinMixedFormats({
+  parts, signal, onProgress, sizePreset = 'original', burnIn = false, withAudio = false, subtitleScale = 1,
+}: RunClipExportOptions) {
+  const { BlobSource, exportClipsWithMediabunny } = await import('./mediabunny-exporter');
+  const clipCount = clipCountOf(parts);
+  const report = (fraction: number) => onProgress({ clipIndex: clipCount, clipCount, fraction });
+  const montages = [];
+  for (const [index, part] of parts.entries()) {
+    const result = await exportClipsWithMediabunny({
+      parts: [{ source: await openPartSource(part), intervals: part.intervals }],
+      signal,
+      withAudio,
+      onProgress: (progress) => report(((index + progress.fraction) / parts.length) * 0.2),
+    });
+    montages.push({ ...result, data: new Uint8Array(result.data) });
+  }
+  const frame = await commonClipFrame(montages, sizePreset);
+  const joinable = [];
+  for (const [index, montage] of montages.entries()) {
+    const video = await recompressClips(
+      montage,
+      sizePreset,
+      signal,
+      (progress) => report(0.2 + ((index + progress.fraction) / montages.length) * 0.75),
+      burnIn ? montage.labels : undefined,
+      subtitleScale,
+      frame,
+    );
+    joinable.push({
+      source: new BlobSource(new Blob([video.data as BlobPart], { type: video.mimeType })),
+      // The whole montage is one clip here; lines already on the picture are not written twice.
+      intervals: [{ startSeconds: 0, endSeconds: Number.POSITIVE_INFINITY, labels: burnIn ? [] : montage.labels }],
+    });
+  }
+  const joined = await exportClipsWithMediabunny({
+    parts: joinable,
+    signal,
+    withAudio,
+    onProgress: (progress) => report(0.95 + progress.fraction * 0.05),
+  });
+  return { ...joined, data: new Uint8Array(joined.data) };
+}
+
+async function runClipExportCore(options: RunClipExportOptions & { forceSidecar?: boolean }): Promise<RunClipExportResult> {
+  const {
+    parts,
+    baseName,
+    signal,
+    onProgress,
+    onBackendChange,
+    sizePreset = 'original',
+    burnIn = false,
+    forceSidecar = false,
+    withAudio = false,
+    subtitleScale = 1,
+  } = options;
+  const { path, fileObjectUrl } = parts[0];
+  const intervals = parts.flatMap((part) => part.intervals);
   const desktopPath = isTauri() && isAbsoluteFilePath(path) ? path : null;
   const videoUrl = resolveLocalVideoUrl(path, fileObjectUrl);
 
@@ -211,19 +343,24 @@ async function runClipExportCore({
     onBackendChange('copy');
     try {
       // Loaded on demand: the library is only needed while exporting.
-      const { BlobSource, exportClipsWithMediabunny } = await import('./mediabunny-exporter');
-      const source = desktopPath
-        ? await openTauriFileSource(desktopPath)
-        : new BlobSource(await (await fetch(videoUrl as string)).blob());
+      const { exportClipsWithMediabunny, MixedClipFormatsError } = await import('./mediabunny-exporter');
+      const opened = [];
+      for (const part of parts) opened.push({ source: await openPartSource(part), intervals: part.intervals });
       const wantsSmaller = (sizePreset !== 'original' || burnIn) && await canRecompressClips();
       const result = await exportClipsWithMediabunny({
-        source,
-        intervals,
+        parts: opened,
         signal,
         withAudio,
         // With a smaller size the copy is the first third of the work.
         onProgress: wantsSmaller ? (progress) => onProgress({ ...progress, fraction: progress.fraction * 0.3 }) : onProgress,
+      }).catch(async (error: unknown) => {
+        if (error instanceof MixedClipFormatsError && await canRecompressClips()) return null;
+        throw error;
       });
+      if (!result) {
+        const joined = await joinMixedFormats(options);
+        return { ...(await deliver(baseName, joined, joined.srt)), sizePreset, burnedIn: burnIn };
+      }
       const montage = { ...result, data: new Uint8Array(result.data) };
       if (wantsSmaller) {
         try {
@@ -248,6 +385,9 @@ async function runClipExportCore({
       console.warn('Clip export by packet copy failed, falling back', error);
     }
   }
+
+  // The slower ways below read one video only.
+  if (parts.length > 1) throw new Error('The videos of these matches cannot be joined');
 
   if (desktopPath && await sidecarClipExportAvailable()) {
     onBackendChange('sidecar');

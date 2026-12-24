@@ -2031,6 +2031,8 @@ export const it = {
   videoExportKeepTabOpen: "L'esportazione avviene in tempo reale: tieni questa scheda in primo piano.",
   videoExportError: 'Esportazione non riuscita.',
   videoExportSaved: 'Videoclip salvato in {{path}}',
+  videoExportSeparateFiles: "Su questo dispositivo non è stato possibile unire i video di queste gare: c'è un file per ogni gara.",
+  videoExportSkipped: "Azioni rimaste fuori: {{matches}}. Il video della gara non è su questo dispositivo oppure non è sincronizzato.",
   videoExportYoutubeUnavailable: 'Il download delle clip non è disponibile per i video YouTube',
   videoExportUnsupported: 'Questo browser non supporta la registrazione delle clip',
   videoCodeInvalid: 'Codice DataVolley non valido',

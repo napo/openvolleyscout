@@ -1990,6 +1990,8 @@ export const sl = {
   videoExportKeepTabOpen: 'Izvoz poteka v realnem času: pustite ta zavihek v ospredju.',
   videoExportError: 'Izvoz ni uspel.',
   videoExportSaved: 'Videoposnetek shranjen v {{path}}',
+  videoExportSeparateFiles: "Videoposnetkov teh tekem na tej napravi ni bilo mogoče združiti: za vsako tekmo je ena datoteka.",
+  videoExportSkipped: "Izpuščene akcije: {{matches}}. Videoposnetka tekme ni na tej napravi ali pa ni sinhroniziran.",
   videoExportYoutubeUnavailable: 'Prenos posnetkov ni na voljo za videoposnetke YouTube',
   videoExportUnsupported: 'Ta brskalnik ne podpira snemanja posnetkov',
   videoCodeInvalid: 'Neveljavna DataVolley koda',

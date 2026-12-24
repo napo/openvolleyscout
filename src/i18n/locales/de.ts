@@ -1990,6 +1990,8 @@ export const de = {
   videoExportKeepTabOpen: 'Der Export läuft in Echtzeit: Lassen Sie diesen Tab im Vordergrund.',
   videoExportError: 'Export fehlgeschlagen.',
   videoExportSaved: 'Videoclip gespeichert unter {{path}}',
+  videoExportSeparateFiles: "Die Videos dieser Spiele konnten auf diesem Gerät nicht verbunden werden: Es gibt eine Datei pro Spiel.",
+  videoExportSkipped: "Nicht enthaltene Aktionen: {{matches}}. Das Video des Spiels ist nicht auf diesem Gerät oder nicht synchronisiert.",
   videoExportYoutubeUnavailable: 'Der Clip-Download ist für YouTube-Videos nicht verfügbar',
   videoExportUnsupported: 'Dieser Browser unterstützt die Clip-Aufnahme nicht',
   videoCodeInvalid: 'Ungültiger DataVolley-Code',

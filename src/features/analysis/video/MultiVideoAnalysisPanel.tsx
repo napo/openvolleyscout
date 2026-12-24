@@ -63,7 +63,7 @@ import { cycleSyncPointScope, isAnchorSyncPoint } from './video-sync';
 import { buildClipIntervals, totalClipDurationSeconds, type ClipExportProgress } from './clip-export';
 import { isClipExportAbort } from './media-recorder-exporter';
 import { isSidecarExportCancelled } from './ffmpeg-sidecar-exporter';
-import { canExportLocalClips, runClipExport, type ClipExportBackend } from './clip-export-runner';
+import { canExportLocalClips, findMatchVideoForExport, runClipExport, type ClipExportBackend, type ClipExportPart } from './clip-export-runner';
 import { useRememberedState } from '@src/lib/hooks/useRememberedState';
 import { useVideoSource } from './useVideoSource';
 import { VideoCloudStatus, VideoFileInput, VideoMissingResource, VideoSourceSetup } from './VideoSourcePanels';
@@ -248,6 +248,9 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   const [exportSavedPath, setExportSavedPath] = useState<string | null>(null);
   const [clipSize, setClipSizeState] = useState<ClipSizePreset>(readClipSizePreset);
   const [exportSizeNote, setExportSizeNote] = useState(false);
+  const [exportSeparateFiles, setExportSeparateFiles] = useState(false);
+  /** Matches with actions left out of the last export, each with how many. */
+  const [exportSkipped, setExportSkipped] = useState<string | null>(null);
   const [clipSubtitleMode, setClipSubtitleModeState] = useState<ClipSubtitleMode>(readClipSubtitleMode);
   const [viewSubtitles, setViewSubtitlesState] = useState(readViewSubtitles);
   const setClipSubtitleMode = (mode: ClipSubtitleMode) => { saveClipSubtitleMode(mode); setClipSubtitleModeState(mode); };
@@ -372,13 +375,12 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   );
 
 
-  // Starred actions of the active project's video, exported independently of
+  // Starred actions of every match, match by match, exported independently of
   // whatever opponent/set/skill filters are currently active.
   const starredEntries = useMemo<MultiVideoEventEntry[]>(() => {
-    if (!activeProjectId) return [];
-    const starredIds = getProjectVideoAnalysis(activeProjectId).starredTouchIds;
-    return allEntries.filter((entry) => entry.projectId === activeProjectId && starredIds.includes(entry.touchId));
-  }, [allEntries, activeProjectId, getProjectVideoAnalysis]);
+    const starredByProject = new Map(projects.map(({ metadata }) => [metadata.id, new Set(getProjectVideoAnalysis(metadata.id).starredTouchIds)]));
+    return allEntries.filter((entry) => starredByProject.get(entry.projectId)?.has(entry.touchId));
+  }, [allEntries, projects, getProjectVideoAnalysis]);
 
   // ── Video time computation ──────────────────────────────────────────────────
 
@@ -686,18 +688,14 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
   };
 
   const startClipExport = async (sources: MultiVideoEventEntry[], fileNameSuffix: string) => {
-    if (!activeProjectId) return;
-    const src = activeVideoAnalysis.source;
-    if (src?.kind !== 'file') return;
-
-    const intervals = buildClipIntervals(
-      sources.map((entry) => ({ videoSeconds: getEntryVideoSeconds(entry), label: getSubtitleText(entry, clipSubtitleMode), info: infoExport ? getMatchInfoText(entry) : undefined })),
-      paddingBefore,
-      paddingAfter,
-    );
-    if (intervals.length === 0) return;
-
-    if (!canExportLocalClips(src.path, fileObjectUrl)) return;
+    if (exportAbortRef.current) return;
+    const entriesByProject = new Map<string, MultiVideoEventEntry[]>();
+    sources.forEach((entry) => {
+      const entries = entriesByProject.get(entry.projectId);
+      if (entries) entries.push(entry);
+      else entriesByProject.set(entry.projectId, [entry]);
+    });
+    if (entriesByProject.size === 0) return;
 
     const baseName = `${sanitizeName(focusTeamName ?? 'team') || 'team'}-${fileNameSuffix}`;
 
@@ -706,13 +704,46 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
     exportAbortRef.current = controller;
     setExportError(false);
     setExportSavedPath(null);
-    setExportProgress({ clipIndex: 0, clipCount: intervals.length, fraction: 0 });
+    setExportSkipped(null);
+    setExportSeparateFiles(false);
+    setExportProgress({ clipIndex: 0, clipCount: 0, fraction: 0 });
+    const releases: Array<() => void> = [];
     try {
+      const parts: ClipExportPart[] = [];
+      const skipped: string[] = [];
+      for (const [projectId, entries] of entriesByProject) {
+        const synced = entries.filter((entry) => getEntryVideoSeconds(entry) !== null);
+        const src = getProjectVideoAnalysis(projectId).source;
+        let file: { path: string; fileObjectUrl: string | null } | null = null;
+        if (synced.length > 0 && src?.kind === 'file') {
+          if (projectId === activeProjectId && isPlayable && canExportLocalClips(src.path, fileObjectUrl)) {
+            file = { path: src.path, fileObjectUrl };
+          } else {
+            const found = await findMatchVideoForExport(projectId, src);
+            if (found) releases.push(found.release);
+            file = found;
+          }
+        }
+        if (file) {
+          parts.push({
+            path: file.path,
+            fileObjectUrl: file.fileObjectUrl,
+            intervals: buildClipIntervals(
+              synced.map((entry) => ({ videoSeconds: getEntryVideoSeconds(entry), label: getSubtitleText(entry, clipSubtitleMode), info: infoExport ? getMatchInfoText(entry) : undefined })),
+              paddingBefore,
+              paddingAfter,
+            ),
+          });
+        }
+        const left = entries.length - (file ? synced.length : 0);
+        if (left > 0) skipped.push(`${entries[0].matchLabel} (${left})`);
+      }
+      if (skipped.length > 0) setExportSkipped(skipped.join(', '));
+      if (parts.length === 0 || controller.signal.aborted) return;
+
       const wantsBurn = burnIn && (clipSubtitleMode !== 'none' || infoExport);
-      const { savedPath, sizePreset, burnedIn } = await runClipExport({
-        path: src.path,
-        fileObjectUrl,
-        intervals,
+      const { savedPath, sizePreset, burnedIn, separateFiles } = await runClipExport({
+        parts,
         baseName,
         signal: controller.signal,
         onProgress: setExportProgress,
@@ -724,10 +755,12 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
       });
       setBurnNote(wantsBurn && !burnedIn);
       setExportSavedPath(savedPath);
+      setExportSeparateFiles(separateFiles === true);
       setExportSizeNote(sizePreset !== clipSize);
     } catch (error) {
       if (!isClipExportAbort(error) && !isSidecarExportCancelled(error)) setExportError(true);
     } finally {
+      releases.forEach((release) => release());
       exportAbortRef.current = null;
       setExportProgress(null);
       setExportBackend(null);
@@ -779,14 +812,16 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
 
 
   const hasSyncedFilteredEntries = filteredEntries.some((e) => getEntryVideoSeconds(e) !== null);
-  const hasSyncedStarredEntries = starredEntries.some((e) => getEntryVideoSeconds(e) !== null);
+  const hasExportableStarredEntries = starredEntries.some((e) => (
+    getProjectVideoAnalysis(e.projectId).source?.kind === 'file' && getEntryVideoSeconds(e) !== null
+  ));
   const sourceExportDisabledReason = activeSource?.kind === 'youtube'
     ? t('videoExportYoutubeUnavailable')
     : null;
   const filteredClipExportDisabledReason = filters.opponentProjectId === 'all'
     ? t('videoExportSelectOpponentFirst', { defaultValue: 'Select a specific opponent to export clips' })
     : sourceExportDisabledReason;
-  const starredClipExportDisabledReason = sourceExportDisabledReason;
+  const starredClipExportDisabledReason = hasExportableStarredEntries ? null : sourceExportDisabledReason;
 
   const isExporting = exportProgress !== null;
 
@@ -1339,7 +1374,7 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
                   type="button"
                   className="btn-secondary"
                   onClick={() => void startClipExport(starredEntries, 'clips-starred')}
-                  disabled={Boolean(starredClipExportDisabledReason) || isExporting || !isPlayable || !hasSyncedStarredEntries}
+                  disabled={isExporting || !hasExportableStarredEntries}
                   title={starredClipExportDisabledReason ?? t('videoExportStarredClips')}
                 >
                   {t('videoExportStarredClips')}
@@ -1379,6 +1414,8 @@ export function MultiVideoAnalysisPanel({ projects, focusTeamId, focusTeamName, 
           {exportSavedPath && (
             <p className="video-analysis__hint">{t('videoExportSaved', { path: exportSavedPath })}</p>
           )}
+          {exportSeparateFiles && <p className="video-analysis__hint">{t('videoExportSeparateFiles')}</p>}
+          {exportSkipped && <p className="video-analysis__error" role="status">{t('videoExportSkipped', { matches: exportSkipped })}</p>}
           {exportError && <p className="video-analysis__error">{t('videoExportError')}</p>}
           {exportSizeNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoClipSizeNotApplied')}</p> : null}
             {burnNote && exportSavedPath ? <p className="video-analysis__hint">{t('videoBurnNotApplied')}</p> : null}
