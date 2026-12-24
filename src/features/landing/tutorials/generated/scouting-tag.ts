@@ -8,11 +8,11 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK01",
     "pointer": {
       "x": 50,
-      "y": 44
+      "y": 43.9
     },
     "enPointer": {
       "x": 50,
-      "y": 42.7
+      "y": 42.5
     }
   },
   {
@@ -20,23 +20,23 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK02",
     "pointer": {
       "x": 84.8,
-      "y": 53.2
+      "y": 32.6
     },
     "enPointer": {
       "x": 84.8,
-      "y": 53.2
+      "y": 32.6
     }
   },
   {
     "image": "tag-03",
     "captionKey": "tutorialTagK03",
     "pointer": {
-      "x": 36.7,
-      "y": 48.6
+      "x": 19,
+      "y": 64.6
     },
     "enPointer": {
-      "x": 36.7,
-      "y": 48.6
+      "x": 19,
+      "y": 64.6
     }
   },
   {
@@ -44,23 +44,23 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK04",
     "pointer": {
       "x": 47.5,
-      "y": 53.2
+      "y": 32.6
     },
     "enPointer": {
       "x": 47.5,
-      "y": 53.2
+      "y": 32.6
     }
   },
   {
     "image": "tag-05",
     "captionKey": "tutorialTagK05",
     "pointer": {
-      "x": 27.3,
-      "y": 69.3
+      "x": 12.4,
+      "y": 79.8
     },
     "enPointer": {
-      "x": 27.3,
-      "y": 69.3
+      "x": 12.4,
+      "y": 79.8
     }
   },
   {
@@ -68,59 +68,59 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK06",
     "pointer": {
       "x": 47.5,
-      "y": 59.2
+      "y": 38.6
     },
     "enPointer": {
       "x": 47.5,
-      "y": 59.2
+      "y": 38.6
     }
   },
   {
     "image": "tag-07",
     "captionKey": "tutorialTagK07",
     "pointer": {
-      "x": 73.9,
-      "y": 72.4
+      "x": 74.1,
+      "y": 52.6
     },
     "enPointer": {
-      "x": 73.9,
-      "y": 72.4
+      "x": 74.1,
+      "y": 52.6
     }
   },
   {
     "image": "tag-08",
     "captionKey": "tutorialTagK08",
     "pointer": {
-      "x": 33.6,
-      "y": 36.2
+      "x": 25.7,
+      "y": 15.6
     },
     "enPointer": {
-      "x": 34.2,
-      "y": 36.2
+      "x": 28.6,
+      "y": 15.6
     }
   },
   {
     "image": "tag-09",
     "captionKey": "tutorialTagK09",
     "pointer": {
-      "x": 70.8,
-      "y": 44.5
+      "x": 67.3,
+      "y": 23.9
     },
     "enPointer": {
-      "x": 70.8,
-      "y": 44.5
+      "x": 67.3,
+      "y": 23.9
     }
   },
   {
     "image": "tag-10",
     "captionKey": "tutorialTagK10",
     "pointer": {
-      "x": 16.6,
-      "y": 59
+      "x": 5.7,
+      "y": 45.5
     },
     "enPointer": {
-      "x": 16.6,
-      "y": 59
+      "x": 5.7,
+      "y": 45.5
     }
   },
   {
@@ -128,11 +128,11 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK11",
     "pointer": {
       "x": 47.5,
-      "y": 53.2
+      "y": 32.6
     },
     "enPointer": {
       "x": 47.5,
-      "y": 53.2
+      "y": 32.6
     }
   },
   {
@@ -151,12 +151,12 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "image": "tag-13",
     "captionKey": "tutorialTagK13",
     "pointer": {
-      "x": 16.6,
-      "y": 83.5
+      "x": 33,
+      "y": 34.3
     },
     "enPointer": {
-      "x": 16.6,
-      "y": 83.5
+      "x": 33,
+      "y": 34.3
     }
   },
   {
@@ -164,11 +164,11 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK14",
     "pointer": {
       "x": 91.1,
-      "y": 63.6
+      "y": 38.9
     },
     "enPointer": {
       "x": 91.1,
-      "y": 63.6
+      "y": 38.9
     }
   },
   {
@@ -176,23 +176,23 @@ export const scoutingTagSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialTagK15",
     "pointer": {
       "x": 64.1,
-      "y": 63.6
+      "y": 38.9
     },
     "enPointer": {
       "x": 64.1,
-      "y": 63.6
+      "y": 38.9
     }
   },
   {
     "image": "tag-16",
     "captionKey": "tutorialTagK16",
     "pointer": {
-      "x": 87.5,
-      "y": 30.8
+      "x": 87.7,
+      "y": 16.1
     },
     "enPointer": {
-      "x": 88.2,
-      "y": 30.8
+      "x": 88.3,
+      "y": 16.1
     }
   },
   {

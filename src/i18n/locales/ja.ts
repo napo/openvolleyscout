@@ -2269,6 +2269,7 @@ export const ja = {
   opponentReportDelete: "削除",
   opponentReportNotFound: "レポートが見つかりません。",
   opponentReportTitle: "レポートのタイトル",
+  shareLongLinkHint: "このリンクは長いため、チャットアプリによっては途中で切れることがあります。短いリンクにするには、{{data}} → {{tab}} で Google Drive または Dropbox を接続してください。共有データはあなたのクラウドのファイルに保存され、リンクを知っている人は誰でも読めます。",
   shortLinkOpening: "共有リンクを開いています…",
   shortLinkUnavailable: "このリンクは利用できなくなりました。共有した人のクラウドから削除された可能性があります。",
   reportViewSplitLabel: "このフィルターの描き方",

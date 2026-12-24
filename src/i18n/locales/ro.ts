@@ -2273,6 +2273,7 @@ export const ro = {
   opponentReportDelete: "Șterge",
   opponentReportNotFound: "Raport negăsit.",
   opponentReportTitle: "Titlul raportului",
+  shareLongLinkHint: "Linkul este lung și unele aplicații de chat îl pot tăia. Pentru unul scurt, conectează Google Drive sau Dropbox în {{data}} → {{tab}}: datele partajate ajung într-un fișier din cloudul tău, pe care îl poate citi oricine are linkul.",
   shortLinkOpening: "Se deschide linkul partajat…",
   shortLinkUnavailable: "Acest link nu mai este disponibil: poate a fost șters din cloudul persoanei care l-a partajat.",
   reportViewSplitLabel: "Cum se desenează acest filtru",

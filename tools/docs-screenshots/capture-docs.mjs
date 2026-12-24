@@ -7,7 +7,7 @@
  *   node tools/docs-screenshots/capture-docs.mjs  # OVS_DOCS_LOCAL=http://localhost:5173/
  *
  * The booklet pages and example PDFs come from export-booklet.mjs.
- * Live-scouting, tagging and tactical-report pictures are copied from the
+ * Live-scouting, tagging, video and tactical-report pictures are copied from the
  * English tutorial screenshots in public/tutorials/en/, which show those
  * screens mid-match.
  */
@@ -30,8 +30,8 @@ await go('/'); await page.reload(); await page.waitForTimeout(3000);
 await shot('01-home');
 
 await go('/load-data');
-await page.locator('#cloud-sync').scrollIntoViewIfNeeded();
-await page.evaluate(() => window.scrollTo(0, 0));
+await page.getByRole('tab', { name: 'Backup and sync' }).click();
+await page.waitForTimeout(800);
 await shot('11-data-and-sync');
 
 await go('/teams');

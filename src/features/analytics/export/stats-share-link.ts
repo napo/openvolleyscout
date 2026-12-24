@@ -5,6 +5,8 @@ import {
   bytesToBase64Url,
   isSharedPlaylistExpired,
 } from '@src/features/analysis/video/youtube-share-link';
+import { COMPACT_DICTIONARY_V4 } from './compact-dictionary';
+import { packJson, unpackJson } from './compact-json';
 import { STATS_VIEWER_PREVIEW_PATH } from './stats-preview';
 import { fromWireSnapshot, isWireSnapshot, toWireSnapshot, type SharedStatsSnapshot } from './shared-stats-snapshot';
 
@@ -256,16 +258,18 @@ function unpackBlock(raw: unknown): SharedStatsBlock | null {
 
 export function encodeSharedStats(stats: SharedMatchStats): string {
   if (stats.version === 3) {
-    const bytes = strToU8(JSON.stringify([
+    const json = JSON.stringify([
       TAB_TO_CODE[stats.tabId] ?? 'g',
       stats.title,
       stats.matchLabel,
       Math.floor(stats.expiresAt / 1000),
       stats.generatedAt ? Math.floor(stats.generatedAt / 1000) : 0,
       toWireSnapshot(stats.snapshot),
-    ]));
+    ]);
+    // Written as version 4: the same data as version 3, in about half the characters.
+    const bytes = strToU8(JSON.stringify(packJson(JSON.parse(json))));
     if (bytes.length > MAX_BYTES) throw new Error('Match statistics snapshot exceeds sharing size limit');
-    const payload = `3.${bytesToBase64Url(deflateSync(bytes, { level: 9 }))}`;
+    const payload = `4.${bytesToBase64Url(deflateSync(bytes, { level: 9, dictionary: strToU8(COMPACT_DICTIONARY_V4) }))}`;
     if (payload.length > MAX_LINK_LENGTH) throw new Error('Match statistics link exceeds sharing size limit');
     return payload;
   }
@@ -301,20 +305,23 @@ export function encodeSharedStats(stats: SharedMatchStats): string {
 }
 
 export function decodeSharedStats(payload: string): SharedMatchStats | null {
-  if (!payload || payload.length > MAX_LINK_LENGTH || !/^[123]\.[\w-]+$/.test(payload)) {
+  if (!payload || payload.length > MAX_LINK_LENGTH || !/^[1234]\.[\w-]+$/.test(payload)) {
     return null;
   }
   const versionChar = payload.charAt(0);
   try {
     // Bounded decompression buffer protects the viewer against untrusted link payloads.
-    const bytes = inflateSync(base64UrlToBytes(payload.slice(2)), { out: new Uint8Array(MAX_BYTES + 1) });
+    const bytes = inflateSync(base64UrlToBytes(payload.slice(2)), {
+      out: new Uint8Array(MAX_BYTES + 1),
+      ...(versionChar === '4' ? { dictionary: strToU8(COMPACT_DICTIONARY_V4) } : {}),
+    });
     const json = strFromU8(bytes).replace(/\0+$/, '');
     if (strToU8(json).length > MAX_BYTES) {
       return null;
     }
 
-    if (versionChar === '3') {
-      const tuple = JSON.parse(json) as unknown;
+    if (versionChar === '3' || versionChar === '4') {
+      const tuple = versionChar === '4' ? unpackJson(JSON.parse(json)) : JSON.parse(json) as unknown;
       if (!Array.isArray(tuple) || tuple.length !== 6) return null;
       const [tabCode, title, matchLabel, expiresAtSec, generatedAtSec, wire] = tuple;
       if (

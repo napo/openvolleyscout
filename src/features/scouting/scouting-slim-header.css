@@ -61,7 +61,7 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     flex: 0 1 auto;
-    min-width: 3.5rem;
+    min-width: 5rem;
     max-width: 14rem;
     overflow: hidden;
     font-size: 0.95rem;
@@ -203,9 +203,9 @@
     line-height: 1.1;
 }
 
-/* Tablets held sideways: "Exit" is its symbol; the rally count and the setter's position (both on the
+/* Small laptops and tablets held sideways: "Exit" is its symbol; the rally count and the setter's position (both on the
    court or in the events) make room for the names of the teams. */
-@media (max-width: 1240px) {
+@media (max-width: 1400px) {
     .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__exit-label,
     .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row--rally,
     .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team-stats .scouting-screen__team-stat:not(.scouting-screen__team-stat--action) {
@@ -213,7 +213,7 @@
     }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
     .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim {
         column-gap: 0.35rem;
     }

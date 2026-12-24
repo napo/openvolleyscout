@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LongLinkHint } from '@src/features/sharing/LongLinkHint';
 import { shortenWithCloud } from '@src/features/sharing/short-link';
 import { shareBaseUrl } from '@src/lib/utils/share-base-url';
 import { invoke, isTauri } from '@tauri-apps/api/core';
@@ -399,6 +400,7 @@ export function YouTubePlaylistActions({
       ) : null}
       {shareUrls.length > 0 ? (
         <div className="video-analysis__share-link">
+          <LongLinkHint url={shareUrls[0]} />
           {shareUrls.length === 1 ? <div className="video-analysis__inline-form">
             <textarea
               ref={shareInputRef}

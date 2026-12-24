@@ -3,6 +3,7 @@ import { ExternalLink } from '@src/components/ExternalLink';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@src/i18n';
 import { APP_METADATA } from '@src/lib/constants/app';
+import { LongLinkHint } from '@src/features/sharing/LongLinkHint';
 import { shortenWithCloud } from '@src/features/sharing/short-link';
 import { sharedPlaylistExpiryAfter } from '@src/features/analysis/video/youtube-share-link';
 import { buildSharedReportUrl, type SharedTacticalReport } from '../model/report-share-link';
@@ -47,5 +48,6 @@ export function ReportShareControl({ getSvgs, title, links = [], getContent, res
     <button type="button" className="btn-secondary" disabled={busy} onClick={() => void create()}><ActionIcon name="web" />{t('tacticalCreateLink')}</button>
     {error ? <p role="alert">{t('tacticalShareError')}</p> : null}
     {url ? <label>{t('tacticalShareLink')}<textarea readOnly value={url} onFocus={(event) => event.target.select()}/><div className="tactical-share__actions"><a className="btn-secondary btn-small" href={url} target="_blank" rel="noopener noreferrer"><ActionIcon name="preview" />{t('tacticalPreview')}</a><ExternalLink className="btn-secondary btn-small" href={`https://wa.me/?text=${encodeURIComponent(url)}`}><ActionIcon name="whatsapp" />{t('videoYoutubeShareWhatsApp')}</ExternalLink></div></label> : null}
+    <LongLinkHint url={url} />
   </div>;
 }

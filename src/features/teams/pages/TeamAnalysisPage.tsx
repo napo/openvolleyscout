@@ -6,7 +6,7 @@ import { SelectableTable } from '@src/components/SelectableTable';
 import { TeamReviewPanel } from '@src/features/teams/review/TeamReviewPanel';
 import { PhoneFold } from '@src/components/PhoneFold';
 import { TabExportControl } from '@src/features/analytics/export/TabExportControl';
-import { buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-snapshot';
+import { withShortPlayerIds, buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-snapshot';
 import { buildSharedTrendsSnapshot } from '@src/features/analytics/export/shared-trends';
 import { useFilterStore } from '@src/features/analytics/stores/filter-store';
 import { TeamPlayByPlayPanel } from './TeamPlayByPlayPanel';
@@ -423,7 +423,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
           }
           onBusyChange={setIsExportingTab}
           buildSnapshot={activeTab === 'report' && singleMatch && singleHomeTeam && singleAwayTeam && singleScoutingConfig && singleMatchStats ? () => ({
-            report: buildMatchTabellinoReport({
+            report: withShortPlayerIds(buildMatchTabellinoReport({
               homeTeam: singleHomeTeam,
               awayTeam: singleAwayTeam,
               metadata: singleMatch.metadata,
@@ -432,7 +432,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
               completedSets: singleCompletedSets,
               stats: singleMatchStats,
               lineupSnapshots: singleMatch.scoutingSession?.lineupSnapshots,
-            }),
+            })),
             filters: useFilterStore.getState().filters,
             selectedPlayerIds: [],
           }) : activeTab === 'play-by-play' ? () => {

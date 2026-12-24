@@ -8,11 +8,11 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourtPhone01",
     "pointer": {
       "x": 50,
-      "y": 64.7
+      "y": 66.2
     },
     "enPointer": {
       "x": 50,
-      "y": 64.7
+      "y": 66.2
     }
   },
   {
@@ -21,21 +21,21 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "drag": {
       "from": {
         "x": 46.6,
-        "y": 68.5
+        "y": 69.9
       },
       "to": {
         "x": 36.9,
-        "y": 33.3
+        "y": 34.1
       }
     },
     "enDrag": {
       "from": {
         "x": 46.6,
-        "y": 69.2
+        "y": 69.9
       },
       "to": {
         "x": 36.9,
-        "y": 33.7
+        "y": 34.1
       }
     }
   },
@@ -44,11 +44,11 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourtPhone03",
     "pointer": {
       "x": 17.7,
-      "y": 38.1
+      "y": 40.3
     },
     "enPointer": {
       "x": 17.7,
-      "y": 39.7
+      "y": 40.3
     }
   },
   {
@@ -69,21 +69,21 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "drag": {
       "from": {
         "x": 27.1,
-        "y": 48.7
+        "y": 48.8
       },
       "to": {
         "x": 22.4,
-        "y": 65.3
+        "y": 65.4
       }
     },
     "enDrag": {
       "from": {
         "x": 27.1,
-        "y": 48.7
+        "y": 48.8
       },
       "to": {
         "x": 22.4,
-        "y": 65.3
+        "y": 65.4
       }
     }
   },
@@ -91,12 +91,12 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "image": "court-phone-06",
     "captionKey": "tutorialCourtPhone06",
     "pointer": {
-      "x": 43.7,
-      "y": 39.6
+      "x": 41.4,
+      "y": 34.1
     },
     "enPointer": {
-      "x": 43.7,
-      "y": 40.5
+      "x": 41.4,
+      "y": 34.1
     }
   },
   {
@@ -104,11 +104,11 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourtPhone07",
     "pointer": {
       "x": 89.9,
-      "y": 83.8
+      "y": 80.6
     },
     "enPointer": {
       "x": 89.9,
-      "y": 83.8
+      "y": 80.6
     }
   },
   {
@@ -129,21 +129,21 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "drag": {
       "from": {
         "x": 14.4,
-        "y": 27.2
+        "y": 28.6
       },
       "to": {
         "x": 25.1,
-        "y": 63.4
+        "y": 65.4
       }
     },
     "enDrag": {
       "from": {
         "x": 14.4,
-        "y": 27.9
+        "y": 28.6
       },
       "to": {
         "x": 25.1,
-        "y": 64.3
+        "y": 65.4
       }
     }
   },
@@ -152,11 +152,11 @@ export const scoutingCourtPhoneSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourtPhone10",
     "pointer": {
       "x": 18.1,
-      "y": 58
+      "y": 60.2
     },
     "enPointer": {
       "x": 18.1,
-      "y": 59.6
+      "y": 60.2
     }
   },
   {

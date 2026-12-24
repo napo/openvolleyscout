@@ -8,22 +8,22 @@ export const scoutingDetailedSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialExpert01",
     "pointer": {
       "x": 50,
-      "y": 69.8
+      "y": 71.2
     },
     "enPointer": {
       "x": 50,
-      "y": 67.5
+      "y": 68.6
     }
   },
   {
     "image": "detailed-02",
     "captionKey": "tutorialExpert02",
     "pointer": {
-      "x": 56.2,
+      "x": 55.6,
       "y": 85.5
     },
     "enPointer": {
-      "x": 56.2,
+      "x": 55.6,
       "y": 85.5
     }
   },
@@ -31,11 +31,11 @@ export const scoutingDetailedSlides: ImageTutorialSlide[] = [
     "image": "detailed-03",
     "captionKey": "tutorialExpert03",
     "pointer": {
-      "x": 56.2,
+      "x": 55.6,
       "y": 89.9
     },
     "enPointer": {
-      "x": 56.2,
+      "x": 55.6,
       "y": 89.9
     }
   },
@@ -43,11 +43,11 @@ export const scoutingDetailedSlides: ImageTutorialSlide[] = [
     "image": "detailed-04",
     "captionKey": "tutorialExpert04",
     "pointer": {
-      "x": 95.2,
+      "x": 94,
       "y": 89.9
     },
     "enPointer": {
-      "x": 95.2,
+      "x": 94,
       "y": 89.9
     }
   },

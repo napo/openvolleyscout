@@ -2270,6 +2270,7 @@ export const zh = {
   opponentReportDelete: "删除",
   opponentReportNotFound: "未找到报告。",
   opponentReportTitle: "报告标题",
+  shareLongLinkHint: "此链接较长，某些聊天应用可能会截断。要获得短链接，请在 {{data}} → {{tab}} 中连接 Google Drive 或 Dropbox：共享数据会存入您云端的一个文件，任何拥有链接的人都可以读取。",
   shortLinkOpening: "正在打开共享链接…",
   shortLinkUnavailable: "此链接已不可用:可能已从分享者的云端删除。",
   reportViewSplitLabel: "此筛选的绘制方式",

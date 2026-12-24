@@ -2267,6 +2267,7 @@ export const tr = {
   opponentReportDelete: "Sil",
   opponentReportNotFound: "Rapor bulunamadı.",
   opponentReportTitle: "Rapor başlığı",
+  shareLongLinkHint: "Bağlantı uzun ve bazı sohbet uygulamaları onu kesebilir. Kısa bir bağlantı için {{data}} → {{tab}} bölümünde Google Drive veya Dropbox'ı bağla: paylaşılan veriler bulutundaki bir dosyaya yazılır ve bağlantıya sahip herkes okuyabilir.",
   shortLinkOpening: "Paylaşılan bağlantı açılıyor…",
   shortLinkUnavailable: "Bu bağlantı artık kullanılamıyor: paylaşan kişinin bulutundan kaldırılmış olabilir.",
   reportViewSplitLabel: "Bu filtre nasıl çizilsin",

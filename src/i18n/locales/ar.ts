@@ -2273,6 +2273,7 @@ export const ar = {
   opponentReportDelete: "حذف",
   opponentReportNotFound: "التقرير غير موجود.",
   opponentReportTitle: "عنوان التقرير",
+  shareLongLinkHint: "هذا الرابط طويل وقد تقطعه بعض تطبيقات الدردشة. للحصول على رابط قصير، اربط Google Drive أو Dropbox من {{data}} ← {{tab}}: تُحفظ البيانات المشتركة في ملف على سحابتك يمكن لأي شخص لديه الرابط قراءته.",
   shortLinkOpening: "جارٍ فتح الرابط المشترك…",
   shortLinkUnavailable: "هذا الرابط لم يعد متاحًا: ربما أُزيل من سحابة الشخص الذي شاركه.",
   reportViewSplitLabel: "طريقة رسم هذا المرشح",

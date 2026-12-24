@@ -4755,13 +4755,17 @@ button[aria-label] > .ovs-action-icon:only-child { margin-inline-end: 0; }
 .teams-library__actions button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 44px; min-height: 44px; gap: .4rem; padding: .5rem .75rem; background: transparent; border: 1px solid var(--color-border, #cbd5e1); border-radius: .35rem; color: var(--color-text-primary); cursor: pointer; }
 .teams-library__actions .ovs-action-icon { margin: 0; }
 .teams-library__actions button:hover { background: var(--color-background); border-color: var(--color-primary); }
-.teams-library__actions .teams-library__delete { color: #b91c1c; }
+.teams-library .teams-library__delete { color: var(--c-b91c1c); background: transparent; border-color: transparent; box-shadow: none; }
+.teams-library .teams-library__delete:hover:not(:disabled) { background: rgba(185, 28, 28, 0.08); border-color: rgba(185, 28, 28, 0.28); }
+/* Four actions a row: small buttons, two by two, so a row stays low. */
+.teams-library .interactive-table__actions button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0.3rem 0.6rem; font-size: 0.82rem; }
 .teams-library :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .teams-library__missing { color: var(--color-text-secondary); }
 .teams-library__empty { text-align: center !important; padding: 2rem !important; color: var(--color-text-secondary); }
 
 @media (max-width: 720px) {
   .teams-library { padding: var(--space-md); }
+  .teams-library .interactive-table__actions button { min-height: 2.75rem; }
   .teams-library__search { flex-basis: 100%; }
 }
 
@@ -5480,3 +5484,6 @@ html[data-a11y-motion] *::after {
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Under a long shared link: how to get a short one. */
+.shared-link__hint { margin: 0; color: var(--slate-600); font-size: 0.82rem; line-height: 1.35; }

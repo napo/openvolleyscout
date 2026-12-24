@@ -51,6 +51,15 @@ export interface SharedStatsSnapshot {
   zoneAnalysis?: ZoneAnalysisChoices;
 }
 
+/** The report with short athlete ids: they only tell the rows apart, and long ones make a long link. */
+export function withShortPlayerIds(report: MatchTabellinoReport): MatchTabellinoReport {
+  const shorten = (table: MatchTabellinoReport['homeTabellino']) => ({
+    ...table,
+    rows: table.rows.map((row, index) => ({ ...row, playerId: `${table.teamSide[0]}${index}` })),
+  });
+  return { ...report, homeTabellino: shorten(report.homeTabellino), awayTabellino: shorten(report.awayTabellino) };
+}
+
 /** Wire form: each set's rallies are rebuilt from `rallyStats`, so they are not sent twice. */
 type WireStats = Omit<MatchStats, 'setStats'> & {
   setStats: Array<Omit<MatchStats['setStats'][number], 'rallies'>>;

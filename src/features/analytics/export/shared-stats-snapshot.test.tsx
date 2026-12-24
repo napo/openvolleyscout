@@ -8,7 +8,7 @@ import { I18nProvider } from '@src/i18n';
 import { mapDataVolleyMatchToOvsProject, parseDataVolleyFile } from '@src/features/import';
 import { buildProjectMatchStats } from '@src/features/scouting/model/project-match-stats';
 import { createDefaultAdvancedFilters } from '../filters/advanced-filters';
-import { buildStatsSnapshot } from './shared-stats-snapshot';
+import { buildStatsSnapshot, withShortPlayerIds } from './shared-stats-snapshot';
 import { buildSharedTrendsSnapshot } from './shared-trends';
 import { buildTrendsSnapshot, createLiveTrendsSource, useTrendsViewStore } from '../trends/trends-data-source';
 import { buildMatchTabellinoReport } from '@src/features/scouting/model/match-report';
@@ -143,6 +143,9 @@ describe('shared statistics snapshot', () => {
     const payload = encodeSharedStats({ version: 3, tabId: 'report', title: 'Match report', matchLabel: 'A - B', snapshot: { report, filters: createDefaultAdvancedFilters(), selectedPlayerIds: [] }, expiresAt: Date.UTC(2099, 0, 1) });
     const decoded = decodeSharedStats(payload);
     expect(decoded?.version === 3 && decoded.snapshot.report).toEqual(report);
+    // Half of what it was as plain JSON (about 8,000 characters for this match).
+    const shortIds = encodeSharedStats({ version: 3, tabId: 'report', title: 'Match report', matchLabel: 'A - B', snapshot: { report: withShortPlayerIds(report), filters: createDefaultAdvancedFilters(), selectedPlayerIds: [] }, expiresAt: Date.UTC(2099, 0, 1) });
+    expect(shortIds.length).toBeLessThan(4600);
     render(<I18nProvider><MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[`/stats-viewer/${payload}`]}><Routes>
       <Route path="/stats-viewer/:payload" element={<SharedStatsViewerPage />} />
     </Routes></MemoryRouter></I18nProvider>);

@@ -33,7 +33,7 @@ const L = {
   it: {
     next: 'Avanti', home: 'Melodic Spikers', away: 'Hollywood Blockers', confirmSetup: 'Conferma setup gara',
     autofill: 'Compila automaticamente', startSet: 'Inizia Set', continueRules: 'Continua: regole di punteggio',
-    tagHint: 'Solo pulsanti', courtHint: 'Disegna la palla', basicHint: 'Solo servizio', detailedHint: "L'input originale",
+    tagHint: 'Solo pulsanti', courtHint: 'Disegna la palla', basicHint: 'Solo battuta', detailedHint: "L'input originale",
     fullSetup: 'Configurazione completa', block: 'M', codes: 'Codici', substitution: 'Sostituzione', skip: 'Salta',
   },
   en: {
@@ -212,7 +212,7 @@ const STORIES = {
   },
 
   basic: async (page) => {
-    const serve = () => page.locator('button', { hasText: LOC === 'it' ? /^Servizio/ : /^Serve/ }).first();
+    const serve = () => page.locator('button', { hasText: LOC === 'it' ? /^Battuta/ : /^Serve/ }).first();
     const point = (team) => page.locator('button', { hasText: new RegExp(`^(Punto|Point)${team}`) }).first();
     await tap(page, page.locator('button', { hasText: L.basicHint }).first(), 'tutorialBasic01');
     await tap(page, serve(), 'tutorialBasic02');

@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { LongLinkHint } from '@src/features/sharing/LongLinkHint';
 import { shortenWithCloud } from '@src/features/sharing/short-link';
 import { shareBaseUrl } from '@src/lib/utils/share-base-url';
 import { useEffect, useRef, useState, type RefObject } from 'react';
@@ -227,6 +228,7 @@ export function TabExportControl({ panelRef, title, matchLabel, tabId = 'generic
                   aria-label={t('shareViaWeb')}
                   onFocus={(event) => event.target.select()}
                 />
+                <LongLinkHint url={shareUrl} />
                 <div className="tab-export__share-actions">
                   <button
                     type="button"

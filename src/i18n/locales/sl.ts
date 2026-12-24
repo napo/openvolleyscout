@@ -2271,6 +2271,7 @@ export const sl = {
   opponentReportDelete: "Izbriši",
   opponentReportNotFound: "Poročila ni mogoče najti.",
   opponentReportTitle: "Naslov poročila",
+  shareLongLinkHint: "Povezava je dolga in nekatere klepetalnice jo lahko odrežejo. Za kratko poveži Google Drive ali Dropbox v {{data}} → {{tab}}: deljeni podatki gredo v datoteko v tvojem oblaku, ki jo lahko prebere vsak s povezavo.",
   shortLinkOpening: "Odpiranje deljene povezave…",
   shortLinkUnavailable: "Ta povezava ni več na voljo: morda je bila odstranjena iz oblaka osebe, ki jo je delila.",
   reportViewSplitLabel: "Kako narisati ta filter",

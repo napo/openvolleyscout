@@ -166,16 +166,16 @@ export function TeamLibraryTable({
         )}
         renderActions={(team) => (
           <>
-            <button type="button" onClick={() => onSelect(team)} title={t('editTeam')} aria-label={t('teamLibraryEdit', { name: team.name })}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => onSelect(team)} title={t('editTeam')} aria-label={t('teamLibraryEdit', { name: team.name })}>
               <ActionIcon name="edit" />{t('editTeam')}
             </button>
-            <button type="button" onClick={() => onStudy(team)} title={t('teamDataStudy')} aria-label={t('teamDataStudyAriaLabel', { name: team.name })}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => onStudy(team)} title={t('teamDataStudy')} aria-label={t('teamDataStudyAriaLabel', { name: team.name })}>
               <ActionIcon name="preview" />{t('teamDataStudy')}
             </button>
-            <button type="button" onClick={() => onReport(team)} title={t('opponentReportFromTeam')} aria-label={t('teamLibraryReport', { name: team.name })}>
+            <button type="button" className="btn-secondary btn-small" onClick={() => onReport(team)} title={t('opponentReportFromTeam')} aria-label={t('teamLibraryReport', { name: team.name })}>
               <ActionIcon name="pdf" />{t('opponentReportFromTeam')}
             </button>
-            <button type="button" className="teams-library__delete" onClick={() => onDelete(team)} title={t('deleteTeamFromLibrary')} aria-label={t('deleteTeamAriaLabel', { name: team.name })}>
+            <button type="button" className="btn-secondary btn-small teams-library__delete" onClick={() => onDelete(team)} title={t('deleteTeamFromLibrary')} aria-label={t('deleteTeamAriaLabel', { name: team.name })}>
               <ActionIcon name="delete" />{t('deleteTeamFromLibrary')}
             </button>
           </>

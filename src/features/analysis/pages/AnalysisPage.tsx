@@ -2,7 +2,7 @@ import { ActionIcon } from '@src/components/ActionIcon';
 import { StatsCaptureContext } from '@src/features/analytics/export/stats-capture-context';
 import { Link, useLocation } from 'react-router-dom';
 import { EfficiencyNote } from '@src/features/analytics/EfficiencyNote';
-import { buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-snapshot';
+import { withShortPlayerIds, buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-snapshot';
 import { buildSharedTrendsSnapshot } from '@src/features/analytics/export/shared-trends';
 import { SNAPSHOT_TABS } from '@src/features/analytics/export/SharedStatsPanel';
 import { useFilterStore } from '@src/features/analytics/stores/filter-store';
@@ -496,7 +496,7 @@ export function AnalysisPage() {
                   }
                   if (statsView === 'report' && matchReportInput) {
                     // The scoresheet only: no rallies, no events.
-                    return { report: buildMatchTabellinoReport(matchReportInput), filters, selectedPlayerIds: [] };
+                    return { report: withShortPlayerIds(buildMatchTabellinoReport(matchReportInput)), filters, selectedPlayerIds: [] };
                   }
                   return {
                     ...buildStatsSnapshot(matchStats, { filters, selectedPlayerIds, scopeToPlayers: statsView === 'player-performance' }),

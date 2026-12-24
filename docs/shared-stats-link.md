@@ -98,6 +98,19 @@ Used for the Team, Player, Side-out study and Cross rotation tabs of the match A
 
 The Team statistics page (several matches of one team) uses v3 for its Team, Player and Side-out study tabs: the snapshot holds the aggregated statistics of the selected matches and `lockedTeam: 'home'`, so the viewer shows only the studied team, as the page does. With many matches the data may pass the size limits; the share control then falls back to a v2 link of the drawn page instead of failing (four matches give a v3 link of about 170,000 characters).
 
+### Version 4 (`4.<base64url>`) - Version 3, written shorter
+
+What the app writes today for the tabs of version 3. The tuple is the same; only the writing changes, without losing anything:
+
+- `compact-json.ts` writes the field names once, lists of equal objects by column, repeated values once, and numbers such as 0.38095238095238093 as the fraction 8/21;
+- the compressor starts from a fixed text of common field names and sentences, `COMPACT_DICTIONARY_V4` in `compact-dictionary.ts`. That text is **frozen**: links can only be read with the text they were written with.
+
+A match report link is about half as long as in version 3. Version 3 links keep opening.
+
+## Short Links
+
+A link longer than 1,500 characters is replaced by a short one when Google Drive or Dropbox is connected (`src/features/sharing/short-link.ts`). Otherwise `LongLinkHint` tells the user how to get one.
+
 ## Size Limits and Validation
 
 Enforced in `stats-share-link.ts`:
@@ -105,7 +118,7 @@ Enforced in `stats-share-link.ts`:
 - `MAX_LINK_LENGTH = 250_000` characters for `<version>.<base64url>`.
 - `MAX_BLOCKS = 400` blocks per v2 snapshot.
 - `title` and `matchLabel` must each be `<= 1000` characters.
-- Regex gate before inflation: `/^[123]\.[\w-]+$/`.
+- Regex gate before inflation: `/^[1234]\.[\w-]+$/`.
 
 ## Expiry Semantics
 

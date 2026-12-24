@@ -2273,6 +2273,7 @@ export const es = {
   opponentReportDelete: "Eliminar",
   opponentReportNotFound: "Informe no encontrado.",
   opponentReportTitle: "Título del informe",
+  shareLongLinkHint: "El enlace es largo y algunos chats podrían cortarlo. Para tener uno corto, conecta Google Drive o Dropbox en {{data}} → {{tab}}: los datos compartidos van a un archivo de tu nube, que puede leer quien tenga el enlace.",
   shortLinkOpening: "Abriendo el enlace compartido…",
   shortLinkUnavailable: "Este enlace ya no está disponible: puede que se haya eliminado de la nube de quien lo compartió.",
   reportViewSplitLabel: "Cómo dibujar este filtro",

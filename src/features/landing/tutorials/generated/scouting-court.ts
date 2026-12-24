@@ -8,11 +8,11 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourt01",
     "pointer": {
       "x": 50,
-      "y": 58
+      "y": 58.9
     },
     "enPointer": {
       "x": 50,
-      "y": 55.8
+      "y": 56.3
     }
   },
   {
@@ -20,7 +20,7 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourt02",
     "drag": {
       "from": {
-        "x": 11.2,
+        "x": 11.1,
         "y": 67.8
       },
       "to": {
@@ -30,7 +30,7 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     },
     "enDrag": {
       "from": {
-        "x": 11.2,
+        "x": 11.1,
         "y": 67.8
       },
       "to": {
@@ -43,12 +43,12 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "image": "court-03",
     "captionKey": "tutorialCourt03",
     "pointer": {
-      "x": 65.3,
-      "y": 27.3
+      "x": 65.4,
+      "y": 27.2
     },
     "enPointer": {
-      "x": 65.3,
-      "y": 27.3
+      "x": 65.4,
+      "y": 27.2
     }
   },
   {
@@ -69,7 +69,7 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "drag": {
       "from": {
         "x": 50.9,
-        "y": 40.5
+        "y": 40.4
       },
       "to": {
         "x": 21.3,
@@ -79,7 +79,7 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "enDrag": {
       "from": {
         "x": 50.9,
-        "y": 40.5
+        "y": 40.4
       },
       "to": {
         "x": 21.3,
@@ -116,7 +116,7 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourt08",
     "pointer": {
       "x": 51.9,
-      "y": 16.9
+      "y": 16.8
     },
     "enPointer": {
       "x": 48.2,
@@ -128,22 +128,22 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "captionKey": "tutorialCourt09",
     "drag": {
       "from": {
-        "x": 85.2,
+        "x": 85.3,
         "y": 22.5
       },
       "to": {
         "x": 21.3,
-        "y": 36.2
+        "y": 36.1
       }
     },
     "enDrag": {
       "from": {
-        "x": 85.2,
+        "x": 85.3,
         "y": 22.5
       },
       "to": {
         "x": 21.3,
-        "y": 36.2
+        "y": 36.1
       }
     }
   },
@@ -175,11 +175,11 @@ export const scoutingCourtSlides: ImageTutorialSlide[] = [
     "image": "court-12",
     "captionKey": "tutorialCourt12",
     "pointer": {
-      "x": 75.7,
+      "x": 68.6,
       "y": 86.8
     },
     "enPointer": {
-      "x": 75.9,
+      "x": 70.2,
       "y": 86.8
     }
   },
