@@ -601,3 +601,37 @@
   opacity: 1;
   color: #b91c1c;
 }
+
+/* The chosen speed keeps a readable text on the light blue of the dark theme. */
+:root[data-theme='dark'] .live-video-panel__speed-btn.is-active { color: #04202b; }
+:root[data-theme='dark'] .theme-light .live-video-panel__speed-btn.is-active { color: #fff; }
+
+.live-video-panel__speed-select {
+  margin-left: auto;
+  min-height: 2rem;
+  padding: 0 0.2rem;
+  border: 1px solid rgba(148, 163, 184, 0.44);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+}
+
+.live-video-panel__remove-link {
+  margin-inline: 0.6rem auto;
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Floating window: one row of controls, the rest is picture. */
+.live-video-panel:not(.live-video-panel--docked) .live-video-panel__transport { flex-wrap: nowrap; gap: 0.25rem; }
+.live-video-panel:not(.live-video-panel--docked) .live-video-panel__skip-btn { min-width: 2.1rem; padding-inline: 0.15rem; }
+
+/* The link has a row of its own beside the pad, so its button is never under it. */
+.live-video-panel--docked.live-video-panel--empty .live-video-panel__source-picker { flex-wrap: wrap; align-content: flex-start; }
+.live-video-panel--docked.live-video-panel--empty .live-video-panel__youtube-picker { flex: 1 1 100%; min-width: 0; }

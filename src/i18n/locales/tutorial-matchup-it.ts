@@ -5,7 +5,7 @@
 export const tutorialMatchupIt = {
   tutorialMatchupTitle: "Matchup: con quale rotazione partire",
   aboutTutorialMatchupHint: "Con quale rotazione partire, con i due esagoni",
-  tutorialMatchup01: "Apri Studio tattico dal menu, scegli la squadra da studiare (qui Melodic Spikers) e le sue partite, poi premi Analizza le partite selezionate. La partita d'esempio Melodic Spikers - Hollywood Blockers è già in Dati.",
+  tutorialMatchup01: "Apri Prepara gara dal menu, scegli la squadra da studiare (qui Melodic Spikers) e le sue partite, poi premi Analizza le partite selezionate. La partita d'esempio Melodic Spikers - Hollywood Blockers è già in Dati.",
   tutorialMatchup02: "Apri la scheda Matchup e scegli la tua squadra (qui Hollywood Blockers). Le partite per leggerla sono già selezionate; puoi cambiarle.",
   tutorialMatchup03: "Come si legge la rotella. Esagono interno: la tua squadra. Esagono esterno: l'avversario. Ognuno ha 6 rotazioni (da P1 a P6), quindi 12 blocchi: ogni blocco è un momento, con la rotazione delle due squadre e S se batti o R se ricevi. Il colore dice quanto va bene per te, dal rosso (male) al verde (bene). Il contorno giallo indica il blocco da cui si parte.",
   tutorialMatchup04: "Gira l'esagono interno per provare un'altra partenza della tua squadra, e lo stesso per l'avversario. L'interruttore Battuta / Ricezione dice chi batte per primo. La rotella e tutto il resto si aggiornano subito.",

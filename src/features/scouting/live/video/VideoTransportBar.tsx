@@ -38,6 +38,8 @@ interface VideoTransportBarProps {
   /** Sound on/off; the button is shown only when a handler is given. */
   isMuted?: boolean;
   onToggleMute?: () => void;
+  /** Narrow floating window: the speeds in one menu, so every control fits one row. */
+  compact?: boolean;
 }
 
 const TIME_POLL_MS = 250;
@@ -120,6 +122,7 @@ export function VideoTransportBar({
   onOpenActionList,
   isMuted = false,
   onToggleMute,
+  compact = false,
 }: VideoTransportBarProps) {
   const { t } = useTranslation();
   const shortcut = useVideoShortcutStore((state) => state.shortcut);
@@ -210,18 +213,33 @@ export function VideoTransportBar({
           {isMuted ? '🔇' : '🔊'}
         </button>
       ) : null}
-      <div className="live-video-panel__speed-group">
-        {PLAYBACK_RATES.map((rate) => (
-          <button
-            key={rate}
-            type="button"
-            className={`live-video-panel__speed-btn${playbackRate === rate ? ' is-active' : ''}`}
-            onClick={() => onSetPlaybackRate(rate)}
-          >
-            {rate}x
-          </button>
-        ))}
-      </div>
+      {compact ? (
+        <select
+          className="live-video-panel__speed-select"
+          value={playbackRate}
+          aria-label={t('liveVideoPanelSpeed')}
+          onChange={(event) => {
+            onSetPlaybackRate(Number(event.target.value));
+            // The keys (Space, arrows) go back to the video.
+            event.target.blur();
+          }}
+        >
+          {[...new Set<number>([...PLAYBACK_RATES, playbackRate])].sort((a, b) => a - b).map((rate) => <option key={rate} value={rate}>{rate}x</option>)}
+        </select>
+      ) : (
+        <div className="live-video-panel__speed-group">
+          {PLAYBACK_RATES.map((rate) => (
+            <button
+              key={rate}
+              type="button"
+              className={`live-video-panel__speed-btn${playbackRate === rate ? ' is-active' : ''}`}
+              onClick={() => onSetPlaybackRate(rate)}
+            >
+              {rate}x
+            </button>
+          ))}
+        </div>
+      )}
     </div>
     </div>
   );

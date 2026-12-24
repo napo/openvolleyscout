@@ -286,7 +286,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
       header={(
         <div className="app-page-card__header-copy">
           <h1 className="app-page-card__title">
-            {t('teamDataStudy', { defaultValue: 'Team data study' })}
+            {t('teamDataStudy', { defaultValue: 'Team statistics' })}
             {teamName ? `: ${teamName}` : ''}
           </h1>
           <p className="app-page-card__description">
@@ -372,7 +372,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
         <div className="team-analysis-header">
           <div className="team-analysis-header__info">
             <div className="team-analysis-header__title">
-              {teamName ?? t('teamDataStudy', { defaultValue: 'Team data study' })}
+              {teamName ?? t('teamDataStudy', { defaultValue: 'Team statistics' })}
             </div>
             <div className="team-analysis-header__subtitle">
               {t('selectedMatchesCount', { count: selectedMatches.length })}
@@ -419,7 +419,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
           matchLabel={
             singleMatch && singleHomeTeam && singleAwayTeam
               ? `${singleHomeTeam.name} - ${singleAwayTeam.name}`
-              : `${teamName ?? t('teamDataStudy', { defaultValue: 'Team data study' })} · ${t('selectedMatchesCount', { count: selectedMatches.length })}`
+              : `${teamName ?? t('teamDataStudy', { defaultValue: 'Team statistics' })} · ${t('selectedMatchesCount', { count: selectedMatches.length })}`
           }
           onBusyChange={setIsExportingTab}
           buildSnapshot={activeTab === 'report' && singleMatch && singleHomeTeam && singleAwayTeam && singleScoutingConfig && singleMatchStats ? () => ({
@@ -450,7 +450,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
           } : activeTab === 'trends' && trendsEnabled ? () => {
             const trends = buildSharedTrendsSnapshot([{
               key: teamId ?? teamName ?? 'focus',
-              label: teamName ?? t('teamDataStudy', { defaultValue: 'Team data study' }),
+              label: teamName ?? t('teamDataStudy', { defaultValue: 'Team statistics' }),
               teamRef: { teamId, teamName },
               matches: selectedMatches,
             }]);
@@ -537,7 +537,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
             teamOptions={[
               {
                 key: teamId ?? teamName ?? 'focus',
-                label: teamName ?? t('teamDataStudy', { defaultValue: 'Team data study' }),
+                label: teamName ?? t('teamDataStudy', { defaultValue: 'Team statistics' }),
                 teamRef: { teamId, teamName },
                 matches: selectedMatches,
               },

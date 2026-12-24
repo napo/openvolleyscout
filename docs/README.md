@@ -7,7 +7,7 @@ does and how to get it, start from the [project README](../README.md).
 ## For users
 
 - [User guide](user-guide.md) (Italian) - teams, match setup, scouting,
-  DataVolley import/export, reports, video analysis and team data study.
+  DataVolley import/export, reports, video analysis and team statistics.
 - [Scouting guide](scouting-guide.md) ([Italiano](scouting-guide_it.md)) - the
   live scouting flow, touch by touch.
 - Tutorials (getting started, scouting, video and sharing, tactical report) are

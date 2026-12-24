@@ -22,7 +22,7 @@ node tools/docs-screenshots/capture.mjs it      # then: en
 
 The screenshots land in `tmp/docs-screenshots/<language>/` (`OUT_DIR` changes
 the folder). A second argument limits the run: `report`, `share`, `matchup` or `video`.
-The tactical report goes through the Tactical study page (menu, team, matches, Tactical reports tab).
+The tactical report goes through the Match preparation page (menu, team, matches, Tactical reports tab).
 `capture-start.mjs <language> report` takes the two "where to start" pictures of the tactical report (`tr-00a`, `tr-00b`).
 The video part needs an Internet connection, to play the YouTube video.
 

@@ -5,7 +5,7 @@
 export const tutorialMatchupJa = {
   tutorialMatchupTitle: "Matchup: どのローテーションで始めるか",
   aboutTutorialMatchupHint: "2つの六角形で最初のローテーションを選ぶ",
-  tutorialMatchup01: "メニューで「戦術スタディ」を開き、分析するチーム（ここではMelodic Spikers）とその試合を選んで、「試合を分析」を押します。サンプル試合 Melodic Spikers - Hollywood Blockers は「データ」にすでに入っています。",
+  tutorialMatchup01: "メニューで「試合準備」を開き、分析するチーム（ここではMelodic Spikers）とその試合を選んで、「試合を分析」を押します。サンプル試合 Melodic Spikers - Hollywood Blockers は「データ」にすでに入っています。",
   tutorialMatchup02: "「Matchup」タブを開き、自分のチーム（ここではHollywood Blockers）を選びます。読み取りに使う試合はすでに選択されています。変更もできます。",
   tutorialMatchup03: "ローテーション図の読み方。内側の六角形が自分のチーム、外側の六角形が相手です。それぞれ6つのローテーション（P1からP6）があるので、ブロックは12個です。各ブロックは1つの場面で、両チームのローテーションと、サーブならS、レセプションならRが書かれています。色は自分にとってどれだけ良いかを表し、赤（悪い）から緑（良い）までです。黄色の枠がスタートのブロックです。",
   tutorialMatchup04: "内側の六角形を回すと、自分のチームの別のスタートを試せます。相手も同じです。「サーブ / レセプション」のスイッチで最初にサーブするチームを選びます。図とほかの表示はすぐに更新されます。",

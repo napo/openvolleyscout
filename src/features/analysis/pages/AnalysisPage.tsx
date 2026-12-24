@@ -160,26 +160,34 @@ export function AnalysisPage() {
       : null
   ), [activeProject]);
 
+  /** The match the numbers on screen belong to. */
+  const computedMatchIdRef = useRef<string | null>(null);
   const [indicatorVersion, setIndicatorVersion] = useState(0);
 
   useEffect(() => subscribeIndicatorSettings(() => setIndicatorVersion((v) => v + 1)), []);
 
   useEffect(() => {
     if (!activeProject || !homeTeam || !awayTeam || !scoutingConfig) {
+      computedMatchIdRef.current = null;
       setMatchStats(null);
       setMatchReportHtml('');
       setComputeProgress(null);
       return;
     }
     let cancelled = false;
+    // The same match saved again (a sync point, a star, a note): the numbers are
+    // refreshed behind the page. The progress takes the page off the screen, and
+    // with it the video being watched.
+    const isRefresh = computedMatchIdRef.current === activeProject.metadata.id;
+    const showProgress = (progress: LoadProgressState) => { if (!isRefresh) setComputeProgress(progress); };
     void (async () => {
-      setComputeProgress({ loaded: 1, total: 3, currentName: t('progressComputingMatchStats') });
+      showProgress({ loaded: 1, total: 3, currentName: t('progressComputingMatchStats') });
       await yieldToUi();
       if (cancelled) return;
       const stats = buildProjectMatchStats(activeProject);
       if (cancelled) return;
 
-      setComputeProgress({ loaded: 2, total: 3, currentName: t('progressGeneratingMatchReport') });
+      showProgress({ loaded: 2, total: 3, currentName: t('progressGeneratingMatchReport') });
       await yieldToUi();
       if (cancelled) return;
       const html = buildMatchReportHtml({
@@ -195,9 +203,10 @@ export function AnalysisPage() {
       });
       if (cancelled) return;
 
-      setComputeProgress({ loaded: 3, total: 3, currentName: t('progressPreparingAnalysisViews') });
+      showProgress({ loaded: 3, total: 3, currentName: t('progressPreparingAnalysisViews') });
       await yieldToUi();
       if (cancelled) return;
+      computedMatchIdRef.current = activeProject.metadata.id;
       setMatchStats(stats);
       setMatchReportHtml(html);
       setComputeProgress(null);

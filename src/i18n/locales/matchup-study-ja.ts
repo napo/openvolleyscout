@@ -3,11 +3,11 @@
 // Texts of the Tactical study page (team and matches chosen once, three tabs) and of the report list entries.
 
 export const matchupStudyJa = {
-  tacticalStudy: "戦術スタディ",
-  tacticalStudyDescription: "準備するチームとその試合を一度だけ選びます。戦術レポート、Matchup、データスタディはこの選択を使います。",
+  tacticalStudy: "試合準備",
+  tacticalStudyDescription: "準備するチームとその試合を一度だけ選びます。戦術レポート、Matchup、チーム統計はこの選択を使います。",
   tacticalStudyTabReports: "戦術レポート",
   tacticalStudyTabMatchup: "Matchup",
-  tacticalStudyTabData: "データスタディ",
+  tacticalStudyTabData: "チーム統計",
   tacticalStudyOpponent: "調べるチーム",
   tacticalStudyChoose: "チームを選ぶ",
   tacticalStudyMatches: "使う試合",

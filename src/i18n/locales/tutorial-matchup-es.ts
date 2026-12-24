@@ -5,7 +5,7 @@
 export const tutorialMatchupEs = {
   tutorialMatchupTitle: "Matchup: con qué rotación empezar",
   aboutTutorialMatchupHint: "Elige la rotación de salida con los dos hexágonos",
-  tutorialMatchup01: "Abre Estudio táctico en el menú, elige el equipo que estudiar (aquí Melodic Spikers) y sus partidos, y pulsa Analizar partidos seleccionados. El partido de ejemplo Melodic Spikers - Hollywood Blockers ya está en Datos.",
+  tutorialMatchup01: "Abre Preparar partido en el menú, elige el equipo que estudiar (aquí Melodic Spikers) y sus partidos, y pulsa Analizar partidos seleccionados. El partido de ejemplo Melodic Spikers - Hollywood Blockers ya está en Datos.",
   tutorialMatchup02: "Abre la pestaña Matchup y elige tu equipo (aquí Hollywood Blockers). Los partidos para leerlo ya están marcados; puedes cambiarlos.",
   tutorialMatchup03: "Cómo se lee la rueda. Hexágono interior: tu equipo. Hexágono exterior: el rival. Cada uno tiene 6 rotaciones (de P1 a P6), así que hay 12 bloques: cada bloque es un momento, con la rotación de los dos equipos y S si sacas o R si recibes. El color dice qué tal te va, del rojo (mal) al verde (bien). El contorno amarillo marca el bloque de salida.",
   tutorialMatchup04: "Gira el hexágono interior para probar otro inicio de tu equipo, y lo mismo con el rival. El selector Saque / Recepción dice quién saca primero. La rueda y todo lo demás se actualizan al instante.",

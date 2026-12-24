@@ -368,7 +368,7 @@ export function CodeInputPanel({
 
   return (
     <aside
-      className={['code-input-panel', isCollapsed ? 'code-input-panel--collapsed' : ''].filter(Boolean).join(' ')}
+      className={['code-input-panel', 'theme-light', isCollapsed ? 'code-input-panel--collapsed' : ''].filter(Boolean).join(' ')}
       aria-label={t('expertModeCodeInput', { defaultValue: 'Expert code input' })}
     >
       <div className="code-input-panel__header">

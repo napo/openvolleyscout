@@ -3,11 +3,11 @@
 // Texts of the Tactical study page (team and matches chosen once, three tabs) and of the report list entries.
 
 export const matchupStudyAr = {
-  tacticalStudy: "الدراسة التكتيكية",
-  tacticalStudyDescription: "اختر مرة واحدة الفريق الذي تستعد له ومبارياته. التقارير التكتيكية وMatchup ودراسة البيانات تستخدم هذا الاختيار.",
+  tacticalStudy: "التحضير للمباراة",
+  tacticalStudyDescription: "اختر مرة واحدة الفريق الذي تستعد له ومبارياته. التقارير التكتيكية وMatchup وإحصاءات الفريق تستخدم هذا الاختيار.",
   tacticalStudyTabReports: "التقارير التكتيكية",
   tacticalStudyTabMatchup: "Matchup",
-  tacticalStudyTabData: "دراسة البيانات",
+  tacticalStudyTabData: "إحصاءات الفريق",
   tacticalStudyOpponent: "الفريق المراد دراسته",
   tacticalStudyChoose: "اختر فريقًا",
   tacticalStudyMatches: "المباريات المستخدمة",

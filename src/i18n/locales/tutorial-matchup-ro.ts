@@ -5,7 +5,7 @@
 export const tutorialMatchupRo = {
   tutorialMatchupTitle: "Matchup: cu ce rotație să începi",
   aboutTutorialMatchupHint: "Alege rotația de start cu cele două hexagoane",
-  tutorialMatchup01: "Deschide Studiu tactic din meniu, alege echipa de studiat (aici Melodic Spikers) și meciurile ei, apoi apasă Analizează meciurile selectate. Meciul de exemplu Melodic Spikers - Hollywood Blockers este deja în Date.",
+  tutorialMatchup01: "Deschide Pregătire meci din meniu, alege echipa de studiat (aici Melodic Spikers) și meciurile ei, apoi apasă Analizează meciurile selectate. Meciul de exemplu Melodic Spikers - Hollywood Blockers este deja în Date.",
   tutorialMatchup02: "Deschide fila Matchup și alege echipa ta (aici Hollywood Blockers). Meciurile din care o citești sunt deja bifate; le poți schimba.",
   tutorialMatchup03: "Cum se citește roata. Hexagonul interior: echipa ta. Hexagonul exterior: adversarul. Fiecare are 6 rotații (de la P1 la P6), deci 12 blocuri: fiecare bloc este un moment, cu rotația celor două echipe și S dacă servești sau R dacă primești. Culoarea arată cât de bine merge pentru tine, de la roșu (rău) la verde (bine). Conturul galben marchează blocul de start.",
   tutorialMatchup04: "Rotește hexagonul interior ca să încerci alt start al echipei tale, la fel pentru adversar. Comutatorul Serviciu / Primire arată cine servește primul. Roata și restul se actualizează imediat.",

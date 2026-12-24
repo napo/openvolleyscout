@@ -3,11 +3,11 @@
 // Texts of the Tactical study page (team and matches chosen once, three tabs) and of the report list entries.
 
 export const matchupStudyEs = {
-  tacticalStudy: "Estudio táctico",
-  tacticalStudyDescription: "Elige una sola vez el equipo que quieres preparar y sus partidos. Los informes tácticos, el Matchup y el estudio de datos usan esa elección.",
+  tacticalStudy: "Preparar partido",
+  tacticalStudyDescription: "Elige una sola vez el equipo que quieres preparar y sus partidos. Los informes tácticos, el Matchup y las Estadísticas del equipo usan esa elección.",
   tacticalStudyTabReports: "Informes tácticos",
   tacticalStudyTabMatchup: "Matchup",
-  tacticalStudyTabData: "Estudio de datos",
+  tacticalStudyTabData: "Estadísticas del equipo",
   tacticalStudyOpponent: "Equipo a estudiar",
   tacticalStudyChoose: "Elige un equipo",
   tacticalStudyMatches: "Partidos a usar",

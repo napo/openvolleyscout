@@ -26,7 +26,7 @@ Current responsibilities:
 - generate a random test roster from the default roster helper
 - delete archived teams
 - keep the editor synchronized with persisted data after writes
-- open team data study for saved matches involving a team
+- open Team statistics for saved matches involving a team
 
 ## UI Structure
 

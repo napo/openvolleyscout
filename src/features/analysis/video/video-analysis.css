@@ -1433,6 +1433,10 @@ div.video-analysis__error ul {
   background: #e8f1fb;
 }
 
+:root[data-theme='dark'] .video-events__row.is-selected .video-events__cell--actions {
+  background: var(--slate-200);
+}
+
 /* Compact cells: the column next to the video is narrow. */
 .video-events__cell,
 .video-events__sort {
@@ -1802,4 +1806,194 @@ div.video-analysis__error ul {
 .video-analysis__sticky-player .video-analysis__player {
   width: min(100%, calc(40vh * 16 / 9));
   margin-inline: auto;
+}
+
+/* A long option never makes the clip controls wider than their column. */
+.video-analysis__events-column,
+.video-analysis__events-toolbar,
+.video-analysis__events-toolbar-actions,
+.video-analysis__toolbar-group { min-width: 0; max-width: 100%; }
+.video-analysis__subtitle-controls { min-width: 0; max-width: 100%; }
+.video-analysis__subtitle-controls select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+
+/* The folds of the phone leave no trace on wider screens: their content keeps its place in the page. */
+.video-events__row-menu { display: none; }
+
+@media (min-width: 721px) {
+  .video-analysis__setup-fold,
+  .video-analysis__setup-fold > .phone-fold__body,
+  .video-analysis__clips-fold,
+  .video-analysis__clips-fold > .phone-fold__body {
+    display: contents;
+  }
+
+  .video-analysis__clips-fold .video-analysis__toolbar-group,
+  .video-analysis__clips-fold + .video-analysis__toolbar-group {
+    padding-left: 1.25rem;
+    border-left: 1px solid rgba(127, 127, 127, 0.3);
+  }
+}
+
+@media (max-width: 720px) {
+  /* The tab scrolls sideways on a phone, so sticky only pushed the video down over the block below it. */
+  .video-analysis__sticky-player { position: static; }
+
+  .video-analysis__setup-fold.is-open > .phone-fold__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  /* Saved filters belong to the filters: closed together. */
+  .video-analysis__filters:has(> .video-chain-filters.is-collapsed) > .video-analysis__presets { display: none; }
+
+  .video-analysis__events-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .video-analysis__events-toolbar-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .video-analysis__clips-fold { min-width: 0; }
+  .video-analysis__clips-fold.is-open > .phone-fold__body { min-width: 0; }
+
+  .video-analysis__toolbar-group {
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .video-analysis__toolbar-group + .video-analysis__toolbar-group {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .video-analysis__toolbar-group > * { max-width: 100%; }
+  .video-analysis__toolbar-group > button { width: 100%; white-space: normal; }
+  .video-analysis__clips-fold .video-analysis__toolbar-label { display: none; }
+  .video-analysis__toolbar-group select { min-width: 0; max-width: 100%; }
+  .video-analysis__toolbar-group :is(.video-analysis__subtitle-controls, .video-analysis__clip-size) { min-height: 2.25rem; flex-wrap: wrap; }
+
+  /* Each action on two lines: time, code and athlete first, then the other columns chosen. */
+  .video-events__table,
+  .video-events__table tbody,
+  .video-events__table thead { display: block; }
+
+  .video-events__table thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .video-events__table thead tr {
+    display: flex;
+    overflow-x: auto;
+    background: var(--color-surface-muted, #f1f5f9);
+  }
+
+  .video-events__table thead th { position: static; flex: none; }
+  .video-events__table thead .video-events__actions-head { display: none; }
+
+  .video-events__row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.7rem;
+    min-height: 3.25rem;
+    padding: 0.45rem 3.2rem 0.45rem 0.6rem;
+    border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+  }
+
+  .video-events__row::after { content: ''; order: 3; flex-basis: 100%; height: 0; }
+
+  .video-events__row > .video-events__cell {
+    order: 4;
+    padding: 0;
+    border: 0;
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+  }
+
+  .video-events__row > .video-events__cell--time { order: 0; font-size: 0.85rem; }
+  .video-events__row > .video-events__cell--code { order: 1; font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary); }
+  .video-events__row > .video-events__cell--player { order: 2; flex: 1 1 5rem; min-width: 0; max-width: none; font-size: 0.85rem; color: var(--color-text-primary); }
+  .video-events__row.has-sync-point td:first-child { box-shadow: none; }
+  .video-events__row.has-sync-point { box-shadow: inset 3px 0 0 rgba(245, 166, 35, 0.9); }
+
+  .video-events__row > .video-events__cell--actions {
+    position: static;
+    order: 5;
+    width: auto;
+    background: none;
+    box-shadow: none;
+  }
+
+  .video-events__row-menu {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-text-primary);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .video-events__cell--actions:not(.is-open) .video-analysis__event-actions { display: none; }
+
+  .video-events__cell--actions.is-open { flex-basis: 100%; margin-right: -2.6rem; }
+  .video-events__cell--actions.is-open .video-analysis__event-actions { flex-wrap: wrap; gap: 0.35rem; padding-top: 0.35rem; }
+
+  .video-events__cell--actions .video-analysis__icon-button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .video-events__detail,
+  .video-events__detail > td { display: block; }
+}
+
+/* Narrow column (tablet, small window): the buttons of the row wait behind one button, so names are whole. */
+.video-events { container: video-events / inline-size; }
+
+@media (min-width: 721px) {
+  @container video-events (max-width: 720px) {
+    .video-events__cell--player { max-width: none; }
+
+    .video-events__row-menu {
+      display: inline-grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.25rem;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: var(--color-text-primary);
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .video-events__cell--actions { padding-block: 0; text-align: right; }
+    .video-events__cell--actions:not(.is-open) .video-analysis__event-actions { display: none; }
+
+    /* Open, the buttons lie over the row they belong to and leave the columns as they are. */
+    .video-events__cell--actions.is-open { z-index: 2; }
+
+    .video-events__cell--actions.is-open .video-analysis__event-actions {
+      position: absolute;
+      top: 0;
+      right: 100%;
+      height: 100%;
+      align-items: center;
+      gap: 0.3rem;
+      padding-inline: 0.4rem;
+      background: inherit;
+      box-shadow: -6px 0 6px -6px rgba(15, 23, 42, 0.25);
+    }
+
+    .video-events__cell--actions .video-analysis__icon-button { min-width: 2.25rem; min-height: 2.1rem; font-size: 0.95rem; }
+  }
 }

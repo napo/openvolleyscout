@@ -7321,6 +7321,8 @@
 }
 
 .scouting-screen__live-layout {
+    /* The room kept for an open panel is inside the screen, not added to it. */
+    box-sizing: border-box;
     display: flex;
     flex-direction: row;
     gap: 0.5rem;

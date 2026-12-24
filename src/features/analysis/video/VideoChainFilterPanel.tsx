@@ -366,7 +366,10 @@ const PANEL_OPEN_KEY = 'ovs.videoFilters.open';
 
 function readPanelOpen(): boolean {
   try {
-    return window.localStorage.getItem(PANEL_OPEN_KEY) !== '0';
+    const stored = window.localStorage.getItem(PANEL_OPEN_KEY);
+    // A phone starts with the filters closed, so the list of actions is near the video.
+    if (stored === null) return !window.matchMedia?.('(max-width: 720px)').matches;
+    return stored !== '0';
   } catch {
     return true;
   }

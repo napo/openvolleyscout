@@ -5,7 +5,7 @@
 export const tutorialMatchupSl = {
   tutorialMatchupTitle: "Matchup: s katero rotacijo začeti",
   aboutTutorialMatchupHint: "Izberi začetno rotacijo z dvema šestkotnikoma",
-  tutorialMatchup01: "V meniju odpri Taktična študija, izberi ekipo za analizo (tu Melodic Spikers) in njene tekme, nato pritisni Analiziraj izbrane tekme. Vzorčna tekma Melodic Spikers - Hollywood Blockers je že v Podatkih.",
+  tutorialMatchup01: "V meniju odpri Priprava na tekmo, izberi ekipo za analizo (tu Melodic Spikers) in njene tekme, nato pritisni Analiziraj izbrane tekme. Vzorčna tekma Melodic Spikers - Hollywood Blockers je že v Podatkih.",
   tutorialMatchup02: "Odpri zavihek Matchup in izberi svojo ekipo (tu Hollywood Blockers). Tekme, iz katerih jo beremo, so že označene; spremeniš jih lahko.",
   tutorialMatchup03: "Kako brati kolo. Notranji šestkotnik: tvoja ekipa. Zunanji šestkotnik: nasprotnik. Vsaka ima 6 rotacij (od P1 do P6), torej je 12 blokov: vsak blok je en trenutek z rotacijo obeh ekip in S, če serviraš, ali R, če sprejemaš. Barva pove, kako dobro gre zate, od rdeče (slabo) do zelene (dobro). Rumen rob označuje začetni blok.",
   tutorialMatchup04: "Zavrti notranji šestkotnik, da preizkusiš drug začetek svoje ekipe, enako za nasprotnika. Stikalo Servis / Sprejem pove, kdo servira prvi. Kolo in vse ostalo se takoj posodobita.",

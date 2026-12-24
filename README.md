@@ -58,7 +58,7 @@ OneDrive or Dropbox.
   play-by-play, side-out study, cross-rotation analysis, heatmaps and radar charts.
 - Trends across matches: priorities against your own wins, season trend,
   competition comparison, similarity between teams.
-- Team data study across many matches, with the same views.
+- Team statistics across many matches, with the same views.
 - Export to PDF, PPTX, ODS and SVG, or share a link that opens the same page
   on any device.
 

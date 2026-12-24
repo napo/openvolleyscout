@@ -13,8 +13,8 @@ const ONLY = process.argv[3] ?? 'all'; // 'report' takes only the tactical repor
 const OUT = `${process.env.OUT_DIR ?? 'tmp/docs-screenshots'}/${LOC}`;
 mkdirSync(OUT, { recursive: true });
 const L = {
-  it: { confirm: 'Conferma import', data: 'Dati', stats: 'Statistiche gara', video: 'Analisi video', study: 'Studio tattico', team: 'Melodic Spikers', analyse: 'Analizza le partite selezionate', reports: 'Report tattici', create: 'Crea report tattico', later: 'Ricordamelo domani' },
-  en: { confirm: 'Confirm import', data: 'Data', stats: 'Match statistics', video: 'Video analysis', study: 'Tactical study', team: 'Melodic Spikers', analyse: 'Analyse selected matches', reports: 'Tactical reports', create: 'Create tactical report', later: 'Remind me tomorrow' },
+  it: { importTab: 'Importa gara', confirm: 'Conferma import', data: 'Dati', stats: 'Statistiche gara', video: 'Analisi video', study: 'Prepara gara', team: 'Melodic Spikers', analyse: 'Analizza le partite selezionate', reports: 'Report tattici', create: 'Crea report tattico', later: 'Ricordamelo domani' },
+  en: { importTab: 'Import match', confirm: 'Confirm import', data: 'Data', stats: 'Match statistics', video: 'Video analysis', study: 'Match preparation', team: 'Melodic Spikers', analyse: 'Analyse selected matches', reports: 'Tactical reports', create: 'Create tactical report', later: 'Remind me tomorrow' },
 }[LOC];
 
 const { ctx, page } = await open(LOC + '-web', { width: 1280, height: 860 });
@@ -43,7 +43,9 @@ const dismiss = async () => { const later = page.getByRole('button', { name: L.l
 // The two sample matches, imported once per profile.
 await go(page, '/load-data'); await dismiss();
 for (const [file, team] of ONLY === 'report' ? [] : [['docs/melodicspikers_hollywoodblockers.dvw', 'Melodic Spikers'], ['stuttgart-schwrein.dvw', 'Stuttgart']]) {
-  if (await page.locator('.load-data-card', { hasText: team }).count()) continue;
+  await page.waitForTimeout(1500);
+  if (await page.locator('tbody tr', { hasText: team }).count()) continue;
+  await page.getByRole('tab', { name: L.importTab, exact: true }).or(page.getByRole('button', { name: L.importTab, exact: true })).first().click();
   await page.locator('input[type=file]').first().setInputFiles(REPO + file);
   await page.getByRole('button', { name: L.confirm }).click({ timeout: 20000 });
   await page.waitForTimeout(4000);
@@ -56,27 +58,27 @@ await go(page, '/'); await dismiss();
 await highlight(page.locator('.app-header__nav').getByText(L.data, { exact: true }).first());
 await shot('vs-00a-menu-data');
 await go(page, '/load-data'); await dismiss();
-const card = page.locator('.load-data-card', { hasText: 'Stuttgart' }).first();
+const card = page.locator('tbody tr', { hasText: 'Stuttgart' }).first();
 const statsButton = card.getByRole('button', { name: L.stats });
 await statsButton.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 220));
 await highlight(statsButton);
 await shot('vs-00b-data-stats');
 await card.getByRole('button', { name: L.stats }).click(); await page.waitForTimeout(2500);
-await highlight(page.getByText(L.video, { exact: true }).first());
+await highlight(page.getByRole('tab', { name: L.video }));
 await shot('vs-00c-tab-video');
 
 }
 
-// Tactical report: Data -> sample match, then the Tactical study
+// Tactical report: Data -> sample match, then Match preparation
 await go(page, '/load-data'); await dismiss();
 const demo = page.locator('tbody td', { hasText: 'Melodic Spikers' }).first();
 await demo.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -120));
 await highlight(demo);
 await shot('tr-00a-data-demo');
-// The Tactical study: menu -> team to study (its matches ticked) -> Tactical reports tab -> Create tactical report
+// Match preparation: menu -> team to study (its matches ticked) -> Tactical reports tab -> Create tactical report
 await go(page, '/tactical-study'); await dismiss();
 await page.evaluate(() => localStorage.removeItem('ovs.tacticalStudy.v1')); await page.reload(); await page.waitForTimeout(2500);
-await page.locator('#tactical-study-team').selectOption({ label: L.team }); await page.waitForTimeout(1500);
+const studied = page.locator('#tactical-study-team'); await studied.click(); await studied.fill(L.team); await page.waitForTimeout(300); await page.getByRole('option', { name: L.team, exact: true }).first().click(); await page.waitForTimeout(1500);
 await page.locator('.tactical-study__selection button.btn-primary').click(); await page.waitForTimeout(1500);
 await page.getByRole('tab', { name: L.reports, exact: true }).click(); await page.waitForTimeout(1500);
 await highlight(page.locator('.app-header__nav').getByText(L.study, { exact: true }).first());

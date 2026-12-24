@@ -5,7 +5,7 @@
 export const tutorialMatchupZh = {
   tutorialMatchupTitle: "Matchup：从哪个轮次开始",
   aboutTutorialMatchupHint: "用两个六边形选择首发轮次",
-  tutorialMatchup01: "在菜单中打开“战术研究”，选择要分析的球队（这里是Melodic Spikers）及其比赛，然后点击“分析 N 场比赛”。示例比赛 Melodic Spikers - Hollywood Blockers 已在“数据”中。",
+  tutorialMatchup01: "在菜单中打开“赛前准备”，选择要分析的球队（这里是Melodic Spikers）及其比赛，然后点击“分析 N 场比赛”。示例比赛 Melodic Spikers - Hollywood Blockers 已在“数据”中。",
   tutorialMatchup02: "打开“Matchup”标签页，选择你自己的球队（这里是Hollywood Blockers）。用于读取它的比赛已经勾选，你可以修改。",
   tutorialMatchup03: "如何阅读轮盘。内六边形：你的球队。外六边形：对手。每队有 6 个轮次（P1 到 P6），所以共有 12 个方块：每个方块是一个时刻，标出两队的轮次，发球时写 S，接发球时写 R。颜色表示对你有多有利，从红色（差）到绿色（好）。黄色轮廓标出起始方块。",
   tutorialMatchup04: "转动内六边形，试试你队的另一种首发轮次，对手同理。“发球 / 接发球”开关决定谁先发球。轮盘和其他内容会立即更新。",

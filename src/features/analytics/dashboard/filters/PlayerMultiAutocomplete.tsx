@@ -18,6 +18,7 @@ interface PlayerMultiAutocompleteProps {
 /**
  * Pick one or more athletes: the picked ones show as removable chips and the list
  * stays open while ticking, so a whole group can be chosen in one go.
+ * Above, one menu per team with the athletes who touched the ball: the quick way to one athlete.
  */
 export function PlayerMultiAutocomplete({
   players,
@@ -73,9 +74,47 @@ export function PlayerMultiAutocomplete({
     .map(([teamSide, label]) => ({ teamSide, label, teamPlayers: sortedPlayers.filter((player) => player.teamSide === teamSide) }))
     .filter((column) => column.teamPlayers.length > 0);
 
+  const teamMenus = columns.map((column) => {
+    const picked = column.teamPlayers.filter((player) => selectedPlayerIds.includes(player.playerId));
+    return {
+      ...column,
+      picked,
+      options: column.teamPlayers.filter((player) => (player.rallies ?? 0) > 0 || picked.includes(player)),
+    };
+  }).filter((menu) => menu.options.length > 0);
+
+  /** One athlete per team: a new choice takes the place of the old one. A group made below only grows. */
+  const pickFromMenu = (picked: PlayerOption[], playerId: string) => {
+    if (picked.length > 1) {
+      if (playerId && !selectedPlayerIds.includes(playerId)) onChange([...selectedPlayerIds, playerId]);
+      return;
+    }
+    const others = selectedPlayerIds.filter((id) => id !== picked[0]?.playerId);
+    onChange(playerId ? [...others, playerId] : others);
+  };
+
   return (
-    <div className="perf-dashboard__filter-group" ref={containerRef}>
+    <div className="perf-dashboard__filter-group player-picker-group" ref={containerRef}>
       <label className="perf-dashboard__filter-label">{t('filterAthlete')}</label>
+      {teamMenus.length > 0 ? (
+        <div className="player-team-menus">
+          {teamMenus.map(({ teamSide, label, picked, options }) => (
+            <label key={teamSide} className="player-team-menus__menu">
+              <span>{label}</span>
+              <select
+                className="form-select"
+                value={picked.length === 1 ? picked[0].playerId : ''}
+                onChange={(event) => pickFromMenu(picked, event.target.value)}
+              >
+                <option value="">{picked.length > 1 ? `${t('filterAthleteChoose')} (${picked.length})` : t('filterAthleteChoose')}</option>
+                {options.map((player) => (
+                  <option key={player.playerId} value={player.playerId}>#{player.jerseyNumber} {player.playerName}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      ) : null}
       <div className="player-autocomplete player-autocomplete--multi">
         <div className="player-autocomplete__input-wrapper">
           <input

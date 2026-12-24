@@ -269,7 +269,7 @@ Puoi anche riprodurre in sequenza le azioni filtrate.
 
 Con **Filtri salvati** dai un nome alla combinazione di filtri corrente e la
 richiami con un clic, anche su altre partite. Filtri salvati e ritocco fine
-ci sono anche nell'analisi video di più partite dello Studio dati.
+ci sono anche nell'analisi video di più partite in Statistiche squadra.
 
 ### Esportazione clip
 
@@ -288,14 +288,14 @@ un **Player HTML**, una **Playlist YouTube** o un file `.ovsp`.
 Tutti i passaggi, con le schermate, sono nel tutorial **Video e condivisione**
 in Informazioni → Tutorial.
 
-## 8. Studio Dati per Squadra
+## 8. Statistiche squadra
 
-Dalla pagina **Squadre** puoi aprire lo studio dati di una squadra.
+Dalla pagina **Squadre** puoi aprire le **Statistiche squadra**.
 
 Il flusso è:
 
 1. scegli la squadra
-2. apri lo studio dati
+2. apri **Statistiche squadra**
 3. seleziona le gare salvate da includere
 4. avvia l'analisi
 

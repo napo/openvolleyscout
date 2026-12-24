@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import type { PointNote } from '@src/domain/video/types';
 import { getPointNoteTagLabelKey } from '@src/features/scouting/components/PointNoteModal';
 import { useTranslation } from '@src/i18n';
@@ -54,6 +54,8 @@ export const VideoEventRow = memo(function VideoEventRow({
 }: VideoEventRowProps) {
   const { t } = useTranslation();
   const isEditing = editingDraft !== null;
+  // On a phone the buttons of the row stay behind one button: the row shows what the action is.
+  const [menuOpen, setMenuOpen] = useState(false);
   const shown = ALL_VIDEO_COLUMNS.filter((column) => columns.includes(column.id));
   const context: VideoColumnContext = { entry, item, seconds: videoSeconds, approximate: isApproximate, playerName, teamName, code, matchLabel };
   const primaryNote = notes[0];
@@ -81,7 +83,17 @@ export const VideoEventRow = memo(function VideoEventRow({
             {column.id === 'code' ? <code>{column.text(context, t)}</code> : column.text(context, t)}
           </td>
         ))}
-        <td className="video-events__cell video-events__cell--actions">
+        <td className={`video-events__cell video-events__cell--actions${menuOpen ? ' is-open' : ''}`}>
+          <button
+            type="button"
+            className="video-events__row-menu"
+            aria-expanded={menuOpen}
+            aria-label={t('videoRowMenu')}
+            title={t('videoRowMenu')}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {isStarred ? '★' : '⋯'}
+          </button>
           <div className="video-analysis__event-actions">
             {actions.move ? (
               <>

@@ -509,7 +509,7 @@ export function OpponentAttackPanel({
   }, [filteredServeEntries]);
 
   return (
-    <aside className={`opponent-attack-panel${isCollapsed ? ' opponent-attack-panel--collapsed' : ''}${embedded ? ' opponent-attack-panel--embedded' : ''}`}>
+    <aside className={`opponent-attack-panel theme-light${isCollapsed ? ' opponent-attack-panel--collapsed' : ''}${embedded ? ' opponent-attack-panel--embedded' : ''}`}>
       <div className="opponent-attack-panel__header">
         {!isCollapsed && (
           <span className="opponent-attack-panel__title">⚡ {t('attackDirectionsPanelShort')}</span>

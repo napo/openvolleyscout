@@ -1,6 +1,7 @@
 .code-input-panel {
   min-height: 0;
   width: 100%;
+  box-sizing: border-box;
   padding: 0.42rem;
   border: 1px solid rgba(148, 163, 184, 0.3);
   border-radius: 8px;

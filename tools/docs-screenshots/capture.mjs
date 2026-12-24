@@ -12,6 +12,7 @@ const IT = parse('it'), CUR = parse(LOC);
 const tr = (text) => { for (const [k, v] of IT) if (v === text) { const out = CUR.get(k); if (out) return out; } console.log('NO KEY FOR', text); return text; };
 const step = async (name, fn) => { try { await fn(); console.log('ok', name); } catch (e) { console.log('FAIL', name, String(e).split('\n')[0]); } };
 const { ctx, page } = await open(LOC + '-web', { width: 1280, height: 860 });
+page.setDefaultTimeout(10000);
 await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
 const shot = (name, target = page, opts = {}) => target.screenshot({ path: `${OUT}/${name}.png`, ...opts });
 const btn = (text) => page.getByRole('button', { name: tr(text), exact: true });
@@ -26,10 +27,11 @@ const later = btn('Ricordamelo domani'); if (await later.count()) { await later.
 // is the "import your own matches" picture.
 await page.waitForTimeout(3000);
 await go(page, '/load-data');
-for (let i = 0; i < 10 && !(await page.locator('.load-data-card', { hasText: 'Melodic Spikers' }).count()); i += 1) {
+for (let i = 0; i < 10 && !(await page.locator('tbody tr', { hasText: 'Melodic Spikers' }).count()); i += 1) {
   await page.waitForTimeout(1000); await go(page, '/load-data');
 }
-if (['all', 'video'].includes(ONLY) && !(await page.locator('.load-data-card', { hasText: 'Stuttgart' }).count())) {
+if (['all', 'video'].includes(ONLY) && !(await page.locator('tbody tr', { hasText: 'Stuttgart' }).count())) {
+  await page.getByRole('tab', { name: tr('Importa gara'), exact: true }).or(btn('Importa gara')).first().click(); await page.waitForTimeout(600);
   await page.locator('input[type=file]').first().setInputFiles(`${REPO}/stuttgart-schwrein.dvw`);
   await page.waitForTimeout(2500);
   await step('import-preview', () => shot('import-preview', page, { fullPage: true }));
@@ -65,7 +67,7 @@ const deleteAllReports = async () => {
     await page.locator('.confirm-dialog__actions button').last().click(); await page.waitForTimeout(1200);
   }
 };
-/** Opens the Tactical study with the team to study chosen (the matches of its latest competition are ticked). */
+/** Opens Match preparation with the team to study chosen (the matches of its latest competition are ticked). */
 /** Chooses an option of a searchable select (combobox) or of a plain select. */
 const pick = async (loc, label) => {
   if ((await loc.evaluate((el) => el.tagName)) === 'SELECT') { await loc.selectOption({ label }); return; }
@@ -198,28 +200,34 @@ if (ONLY === 'all' || ONLY === 'matchup') {
 if (ONLY === 'all' || ONLY === 'video') {
   const main = page.locator('main.app-page-screen');
   await go(page, '/load-data');
-  await page.locator('button', { hasText: tr('Statistiche gara') }).first().click(); await page.waitForTimeout(2500);
-  await page.getByText(tr('Analisi video'), { exact: true }).first().click(); await page.waitForTimeout(2500);
-  const url = page.getByPlaceholder(tr('URL del video YouTube'));
+  await page.reload(); await page.waitForTimeout(2000);
+  await page.getByRole('tab', { name: tr('Gare'), exact: true }).or(btn('Gare')).first().click(); await page.waitForTimeout(800);
+  await page.locator('tbody tr', { hasText: 'Stuttgart' }).getByRole('button', { name: tr('Statistiche gara') }).first().click(); await page.waitForTimeout(2500);
+  await page.getByRole('tab', { name: tr('Analisi video') }).click(); await page.waitForTimeout(2500);
+  // The sample match brings its video: taken off here, to show how one is added.
+  const off = btn('Rimuovi video'); if (await off.count()) { await off.first().click(); await page.waitForTimeout(800); const sure = page.locator('.confirm-dialog__actions button'); if (await sure.count()) await sure.last().click(); await page.waitForTimeout(1500); }
+  const url = page.getByPlaceholder(tr('Link YouTube, Dropbox, OneDrive o Google Drive'));
   if (await url.count()) {
     await step('vs-01-source', () => shot('vs-01-source'));
     await url.fill('https://www.youtube.com/watch?v=E4WOxZ5a6u4');
     await btn('Carica video').click();
   }
   await page.waitForTimeout(9000);
+  /** Scrolls the element just under the player, which stays at the top of the window. */
+  const underPlayer = async (target) => { await target.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 525)); await page.waitForTimeout(600); };
   const ok = main.getByRole('button', { name: tr('Ho capito') });
-  if (await ok.count()) { await step('vs-02-youtube-notice', async () => { await ok.scrollIntoViewIfNeeded(); await shot('vs-02-youtube-notice'); await ok.click(); }); }
+  if (await ok.count()) { await step('vs-02-youtube-notice', async () => { await underPlayer(ok.locator('xpath=ancestor::*[.//ol][1]')); await shot('vs-02-youtube-notice'); await ok.click(); }); }
   await page.evaluate(() => window.scrollTo(0, 380)); await page.waitForTimeout(800);
   await step('vs-03-loaded', () => shot('vs-03-loaded'));
   // start clean: remove points left by earlier runs
   const cal = main.locator('.video-analysis__calibration');
   for (let i = 0; i < 12; i += 1) { const x = cal.locator('.video-analysis__sync-table-actions-col button'); if (!(await x.count())) break; await x.first().click(); await page.waitForTimeout(500); }
   await step('vs-04-calibration', async () => {
-    const h = main.locator('.video-analysis__calibration'); await h.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 160)); await page.waitForTimeout(500);
+    const h = main.locator('.video-analysis__calibration'); await underPlayer(h);
     await shot('vs-04-calibration');
     console.log('CAL', (await h.innerText()).replace(/\n+/g, ' | ').slice(0, 700));
   });
-  const rows = main.locator('.video-analysis__event-main');
+  const rows = main.locator('.video-events__row');
   const tapOnServe = async (code) => {
     // Play the serve (starts 3 s earlier), then tap when it is hit.
     await rows.filter({ hasText: code }).first().click();
@@ -229,26 +237,23 @@ if (ONLY === 'all' || ONLY === 'video') {
   await step('vs-05-rapid', async () => {
     await rows.first().click(); await page.waitForTimeout(2500);
     await btn('Sincronizzazione rapida').click(); await page.waitForTimeout(1500);
-    const r = main.locator('.video-analysis__rapid'); await r.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 140)); await page.waitForTimeout(500);
+    const r = main.locator('.video-analysis__rapid'); await underPlayer(r);
     await shot('vs-05-rapid');
-    for (const code of ['*17SM-', 'a06SM-', 'a06SM!']) await tapOnServe(code);
+    for (const code of ['*17SM-', 'a06SM-', 'a06SM!']) await tapOnServe(code).catch((e) => console.log('TAP', code, String(e).split('\n').slice(0, 12).join(' | ')));
     await page.waitForTimeout(500);
     await shot('vs-05b-rapid-after');
     await r.getByRole('button', { name: tr('Fatto'), exact: true }).click(); await page.waitForTimeout(1200);
   });
   await step('vs-06-sync-points', async () => {
-    await cal.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 200)); await page.waitForTimeout(500);
+    await underPlayer(cal.locator('table').first().locator('xpath=ancestor::div[2]'));
     await shot('vs-06-sync-points');
     console.log('CAL2', (await cal.innerText()).replace(/\n+/g, ' | ').slice(-420));
   });
   await step('vs-07-filters', async () => {
     const f = main.locator('.video-analysis__filters');
-    await f.locator(':scope > label select').first().selectOption({ index: 2 });
-    const skill = f.locator('.video-analysis__multiselect').nth(1);
-    await skill.locator('button, summary').first().click(); await page.waitForTimeout(500);
-    await skill.locator('.video-analysis__multiselect-option').filter({ hasText: tr('Attacco') }).first().click(); await page.waitForTimeout(400);
-    await page.keyboard.press('Escape'); await f.locator('span').first().click(); await page.waitForTimeout(400);
-    for (const mark of ['+', '!', '-', '/', '=']) { await f.getByLabel(mark, { exact: true }).uncheck().catch(() => {}); }
+    await f.getByRole('button', { name: 'SSC Palmberg Schwerin', exact: true }).first().click(); await page.waitForTimeout(400);
+    await f.getByRole('button', { name: tr('Attacco'), exact: true }).first().click(); await page.waitForTimeout(600);
+    await f.getByRole('button', { name: '#', exact: true }).first().click();
     await page.waitForTimeout(800);
     await f.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -80)); await page.waitForTimeout(600);
     await shot('vs-07-filters');
@@ -257,8 +262,9 @@ if (ONLY === 'all' || ONLY === 'video') {
   await step('vs-08-share', async () => {
     const y = main.locator('.video-analysis__youtube-playlist');
     await y.getByRole('button', { name: tr('Condividi link'), exact: true }).click(); await page.waitForTimeout(3000);
-    await y.scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
-    await shot('vs-08-share');
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await y.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80)); await page.waitForTimeout(600);
+    await shot('vs-08-share'); await page.setViewportSize({ width: 1280, height: 860 });
     await y.screenshot({ path: `${OUT}/vs-08b-share-panel.png` });
     const link = await y.locator('textarea[readonly], input[readonly]').first().inputValue();
     console.log('PLAYLIST LINK', link.length, link.slice(0, 80));
@@ -266,7 +272,9 @@ if (ONLY === 'all' || ONLY === 'video') {
     if (m) {
       const p2 = await ctx.newPage(); await p2.setViewportSize({ width: 1280, height: 860 });
       await p2.goto(m[0].replace(/^https?:\/\/[^#]+/, BASE)); await p2.waitForTimeout(7000);
-      await p2.getByRole('button', { name: tr('Successiva'), exact: true }).last().click().catch((e) => console.log('next fail', String(e).split('\n')[0])); await p2.waitForTimeout(16000);
+      await p2.getByRole('button', { name: tr('Successiva'), exact: true }).last().click().catch((e) => console.log('next fail', String(e).split('\n')[0])); await p2.waitForTimeout(4000);
+      const play = p2.getByRole('button', { name: tr('Riproduci'), exact: true }); if (await play.count()) await play.first().click();
+      await p2.waitForTimeout(9000); console.log('PLAYER', (await p2.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 260));
       await p2.screenshot({ path: `${OUT}/vs-09-player.png` });
       await p2.setViewportSize({ width: 390, height: 800 }); await p2.waitForTimeout(2500);
       await p2.screenshot({ path: `${OUT}/vs-10-player-phone.png` });

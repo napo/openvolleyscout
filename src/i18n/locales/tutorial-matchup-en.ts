@@ -5,7 +5,7 @@
 export const tutorialMatchupEn = {
   tutorialMatchupTitle: "Matchup: which rotation to start with",
   aboutTutorialMatchupHint: "Choose the starting rotation with the two hexagons",
-  tutorialMatchup01: "Open Tactical study from the menu, choose the team to study (here Melodic Spikers) and its matches, then press Analyse selected matches. The sample match Melodic Spikers - Hollywood Blockers is already in Data.",
+  tutorialMatchup01: "Open Match preparation from the menu, choose the team to study (here Melodic Spikers) and its matches, then press Analyse selected matches. The sample match Melodic Spikers - Hollywood Blockers is already in Data.",
   tutorialMatchup02: "Open the Matchup tab and choose your own team (here Hollywood Blockers). The matches that show how it plays are already ticked; you can change them.",
   tutorialMatchup03: "How to read the wheel. Inner hexagon: your team. Outer hexagon: the opponent. Each has 6 rotations (P1 to P6), so there are 12 blocks: each block is one moment, with the rotation of both teams and S if you serve or R if you receive. The colour shows how well it goes for you, from red (badly) to green (well). The yellow outline marks the starting block.",
   tutorialMatchup04: "Turn the inner hexagon to try another start for your team, and do the same for the opponent. The Serve / Receive switch says who serves first. The wheel and everything else update at once.",

@@ -5,7 +5,7 @@
 export const tutorialMatchupTr = {
   tutorialMatchupTitle: "Matchup: hangi rotasyonla başlanır",
   aboutTutorialMatchupHint: "Başlangıç rotasyonunu iki altıgenle seç",
-  tutorialMatchup01: "Menüden Taktik çalışma'yı aç, incelenecek takımı (burada Melodic Spikers) ve maçlarını seç, sonra Seçilen maçları analiz et'e bas. Örnek maç Melodic Spikers - Hollywood Blockers zaten Veri'de.",
+  tutorialMatchup01: "Menüden Maç hazırlığı'nı aç, incelenecek takımı (burada Melodic Spikers) ve maçlarını seç, sonra Seçilen maçları analiz et'e bas. Örnek maç Melodic Spikers - Hollywood Blockers zaten Veri'de.",
   tutorialMatchup02: "Matchup sekmesini aç ve kendi takımını seç (burada Hollywood Blockers). Onu okumak için gereken maçlar hazır işaretli; değiştirebilirsin.",
   tutorialMatchup03: "Çark nasıl okunur. İç altıgen: senin takımın. Dış altıgen: rakip. Her birinin 6 rotasyonu var (P1'den P6'ya), yani 12 blok: her blok bir andır, iki takımın rotasyonu ile servis atıyorsan S, karşılıyorsan R. Renk senin için ne kadar iyi gittiğini gösterir, kırmızı (kötü) ile yeşil (iyi) arasında. Sarı çerçeve başlangıç bloğunu işaretler.",
   tutorialMatchup04: "Takımının başka bir başlangıcını denemek için iç altıgeni çevir, rakip için de aynısını yap. Servis / Karşılama anahtarı ilk kimin servis attığını söyler. Çark ve diğer her şey hemen güncellenir.",

@@ -651,7 +651,7 @@ export function MatchCodeListPanel({
 
   return (
     <aside
-      className={['match-code-list-panel', isCollapsed ? 'match-code-list-panel--collapsed' : ''].filter(Boolean).join(' ')}
+      className={['match-code-list-panel', 'theme-light', isCollapsed ? 'match-code-list-panel--collapsed' : ''].filter(Boolean).join(' ')}
       aria-label={t('codeList', { defaultValue: 'Code list' })}
       onKeyDown={handlePanelKeyDown}
     >

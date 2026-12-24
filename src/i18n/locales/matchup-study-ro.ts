@@ -3,11 +3,11 @@
 // Texts of the Tactical study page (team and matches chosen once, three tabs) and of the report list entries.
 
 export const matchupStudyRo = {
-  tacticalStudy: "Studiu tactic",
-  tacticalStudyDescription: "Alege o singură dată echipa pentru care te pregătești și meciurile ei. Rapoartele tactice, Matchup și studiul datelor folosesc această alegere.",
+  tacticalStudy: "Pregătire meci",
+  tacticalStudyDescription: "Alege o singură dată echipa pentru care te pregătești și meciurile ei. Rapoartele tactice, Matchup și Statistici echipă folosesc această alegere.",
   tacticalStudyTabReports: "Rapoarte tactice",
   tacticalStudyTabMatchup: "Matchup",
-  tacticalStudyTabData: "Studiul datelor",
+  tacticalStudyTabData: "Statistici echipă",
   tacticalStudyOpponent: "Echipa de studiat",
   tacticalStudyChoose: "Alege o echipă",
   tacticalStudyMatches: "Meciuri de folosit",

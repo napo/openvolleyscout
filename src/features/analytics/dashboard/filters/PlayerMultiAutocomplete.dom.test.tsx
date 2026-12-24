@@ -14,12 +14,12 @@ const players = [
   { playerId: 'a1', playerName: 'Carla', jerseyNumber: 3, teamSide: 'away' },
 ] as PlayerOption[];
 
-function Harness({ onChange }: { onChange?: (ids: string[]) => void }) {
+function Harness({ onChange, roster = players }: { onChange?: (ids: string[]) => void; roster?: PlayerOption[] }) {
   const [ids, setIds] = useState<string[]>([]);
   return (
     <I18nProvider>
       <PlayerMultiAutocomplete
-        players={players}
+        players={roster}
         selectedPlayerIds={ids}
         onChange={(next) => { setIds(next); onChange?.(next); }}
         homeTeamName="Home"
@@ -80,6 +80,40 @@ describe('PlayerMultiAutocomplete', () => {
     await user.clear(screen.getByRole('textbox'));
     await user.type(screen.getByRole('textbox'), '3');
     expect(screen.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)).toEqual([expect.stringContaining('Carla')]);
+  });
+
+  it('offers one menu per team, with the athletes who touched the ball only', async () => {
+    const user = userEvent.setup();
+    const picks: string[][] = [];
+    const played = [
+      { ...players[0], rallies: 12 },
+      { ...players[1], rallies: 4 },
+      { ...players[2], rallies: 9 },
+      { playerId: 'h3', playerName: 'Dora', jerseyNumber: 18, teamSide: 'home', rallies: 0 },
+    ] as PlayerOption[];
+    render(<Harness roster={played} onChange={(ids) => picks.push(ids)} />);
+    const home = screen.getByRole('combobox', { name: 'Home' });
+    expect(within(home).getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose an athlete...', '#1 Alice', '#7 Bianca']);
+
+    await user.selectOptions(home, 'h1');
+    await user.selectOptions(home, 'h2');
+    expect(picks.at(-1)).toEqual(['h2']);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Away' }), 'a1');
+    expect(picks.at(-1)).toEqual(['h2', 'a1']);
+    await user.selectOptions(home, '');
+    expect(picks.at(-1)).toEqual(['a1']);
+  });
+
+  it('adds to a group picked below instead of replacing it', async () => {
+    const user = userEvent.setup();
+    const picks: string[][] = [];
+    const roster = [...players, { playerId: 'h3', playerName: 'Dora', jerseyNumber: 18, teamSide: 'home' }].map((player) => ({ ...player, rallies: 5 })) as PlayerOption[];
+    render(<Harness roster={roster} onChange={(ids) => picks.push(ids)} />);
+    await user.click(screen.getByRole('textbox'));
+    await user.click(screen.getByRole('checkbox', { name: /#1 Alice/ }));
+    await user.click(screen.getByRole('checkbox', { name: /#7 Bianca/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Home' }), 'h3');
+    expect(picks.at(-1)).toEqual(['h1', 'h2', 'h3']);
   });
 
   it('closes on Escape', async () => {

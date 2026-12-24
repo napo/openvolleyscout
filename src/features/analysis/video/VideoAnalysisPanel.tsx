@@ -8,6 +8,7 @@ import { nudgeActionSyncPoint } from './video-fine-tuning';
 import { VideoEventRow, NO_NOTES, type VideoEventRowActions } from './VideoEventTableRow';
 import { createPortal } from 'react-dom';
 import { AnalysisTransportBar, playerControlKeys, playerShuttleTarget } from './AnalysisTransportBar';
+import { PhoneFold } from '@src/components/PhoneFold';
 import { ClipSizeSelect } from './ClipSizeSelect';
 import { ClipSubtitleControls } from './ClipSubtitleControls';
 import { ClipSubtitleOverlay } from './ClipSubtitleOverlay';
@@ -1425,6 +1426,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
             {videoError && (source.kind === 'url' || source.kind === 'youtube') ? (
               <RemoteVideoErrorHelp source={source} youtubeErrorCode={youtubeErrorCode} />
             ) : null}
+            <PhoneFold label={t('videoAndSync')} className="video-analysis__setup-fold" defaultOpen={needsCalibration}>
             <section className="video-analysis__padding">
               <VideoPaddingControl label={t('videoPaddingBefore')} value={videoAnalysis.paddingBeforeSeconds}
                 onChange={paddingBeforeSeconds => persistVideoAnalysis({ paddingBeforeSeconds })} />
@@ -1505,6 +1507,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
               <YouTubeSourceNotice onClose={youtubeNotice.close} />
             ) : null}
             {renderCalibration()}
+            </PhoneFold>
           </div>
 
           <div className="video-analysis__events-column">
@@ -1531,6 +1534,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                     </button>
                   )}
                 </div>
+                <PhoneFold label={t('videoToolbarClips')} className="video-analysis__clips-fold">
                 <div className="video-analysis__toolbar-group" role="group" aria-label={t('videoToolbarClips')}>
                   <span className="video-analysis__toolbar-label">{t('videoToolbarClips')}</span>
                   {!isDefaultVideoChainFilters(filters) || entrySequence.isCustom ? (
@@ -1556,6 +1560,7 @@ export function VideoAnalysisPanel({ project, initialSeekSeconds, onInitialSeekH
                   <ClipSubtitleControls view={viewSubtitles} onViewChange={setViewSubtitles} mode={clipSubtitleMode} onModeChange={setClipSubtitleMode} infoView={infoView} onInfoViewChange={setInfoView} infoExport={infoExport} onInfoExportChange={setInfoExport} burn={burnIn} onBurnChange={setBurnIn} scale={subtitleScale} onScaleChange={setSubtitleScale} disabled={isExporting} />
                   <ClipSizeSelect value={clipSize} onChange={setClipSize} withAudio={withAudio} onWithAudioChange={setWithAudio} durationSeconds={clipsDurationSeconds} disabled={isExporting} />
                 </div>
+                </PhoneFold>
                 {notes.length > 0 ? (
                   <div className="video-analysis__toolbar-group">
                     <button

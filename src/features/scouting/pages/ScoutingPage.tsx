@@ -3432,6 +3432,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
                           onCollapsedChange={setVideoPanelCollapsed}
                           docked={useVerticalSidebar && renderCourtFirstLiveRally}
                           canCollapse={!useVerticalSidebar}
+                          ownSideOnRight={homeDisplaySide === 'right'}
                           isOnScreen={renderCourtFirstLiveRally}
                         />
                       )}

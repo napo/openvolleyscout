@@ -96,6 +96,8 @@ interface LiveScoutingVideoPanelProps {
   canCollapse?: boolean;
   /** False while the panel is kept mounted but hidden (events panel open): no Space shortcut. */
   isOnScreen?: boolean;
+  /** The home team is drawn on the right half of the court (ends changed). */
+  ownSideOnRight?: boolean;
 }
 
 interface PanelGeometry {
@@ -114,8 +116,8 @@ interface DragState {
 
 const GEOMETRY_STORAGE_KEY = 'openvolleyscout.liveVideoPanel.geometry';
 // A 16:9 picture 320 px wide (180 px) plus header, seek bar, transport and
-// footer; below the live header (its team buttons), at the court's left edge.
-const DEFAULT_GEOMETRY: PanelGeometry = { x: 12, y: 96, width: 320, height: 300 };
+// footer.
+const DEFAULT_GEOMETRY: PanelGeometry = { x: 12, y: 96, width: 320, height: 290 };
 // Enough height for a visible picture and every control: smaller panels
 // squeezed the picture to nothing and pushed "Remove video" out of view.
 // Stored geometries below these are raised by clampGeometry.
@@ -158,6 +160,29 @@ function readStoredGeometry(): PanelGeometry {
     // ignore malformed storage, fall back to default
   }
   return DEFAULT_GEOMETRY;
+}
+
+/**
+ * Where the panel opens until the scout moves it: just above the buttons, on the opponent's half,
+ * which has the fewest markers to touch. The scouted team starts on the left of the court.
+ */
+function defaultGeometryOnCourt(homeOnRight: boolean): PanelGeometry {
+  const toolbar = document.querySelector('.live-scouting-toolbar')?.getBoundingClientRect();
+  if (!toolbar || toolbar.width === 0) return clampGeometry(DEFAULT_GEOMETRY);
+  const { width, height } = DEFAULT_GEOMETRY;
+  // The closed events column is a narrow empty strip: the panel may lie on it, off the court.
+  const stripWidth = window.innerWidth - toolbar.right;
+  const right = stripWidth < 90 ? window.innerWidth - 4 : toolbar.right;
+  return clampGeometry({
+    width,
+    height,
+    x: homeOnRight ? toolbar.left : right - width,
+    y: toolbar.top - height - 8,
+  });
+}
+
+function hasStoredGeometry(): boolean {
+  try { return window.localStorage.getItem(GEOMETRY_STORAGE_KEY) !== null; } catch { return false; }
 }
 
 function writeStoredGeometry(geometry: PanelGeometry) {
@@ -212,7 +237,7 @@ function releaseFocusFromVideoIframe(win: Window) {
 }
 
 export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, LiveScoutingVideoPanelProps>(
-  function LiveScoutingVideoPanel({ project, isCollapsed: collapsed, onCollapsedChange, docked, canCollapse = true, isOnScreen = true }, ref) {
+  function LiveScoutingVideoPanel({ project, isCollapsed: collapsed, onCollapsedChange, docked, canCollapse = true, isOnScreen = true, ownSideOnRight = false }, ref) {
     const { t } = useTranslation();
     const setActiveProject = useAppStore((state) => state.setActiveProject);
     const playerRef = useRef<VideoPlayerHandle | null>(null);
@@ -357,6 +382,11 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
         return getEffectiveCurrentTime();
       },
     }), [poppedOut, getEffectiveCurrentTime, setIsPlaying]);
+
+    useLayoutEffect(() => {
+      if (docked || collapsed || hasStoredGeometry()) return;
+      setGeometry(defaultGeometryOnCourt(ownSideOnRight));
+    }, [docked, collapsed, ownSideOnRight]);
 
     // Re-clamp the panel back on-screen if the window shrinks (or the app
     // reopens on a smaller display) after geometry was persisted for a
@@ -1034,6 +1064,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
         onPreviousAction={detectedActions.length > 0 ? () => jumpToAction('previous') : undefined}
         onNextAction={detectedActions.length > 0 ? () => jumpToAction('next') : undefined}
         onOpenActionList={detectedActions.length > 0 ? () => setActionListOpen(true) : undefined}
+        compact={!docked}
         isMuted={soundOff}
         onToggleMute={source?.kind === 'file' || source?.kind === 'url' || source?.kind === 'youtube' ? () => setSoundOff((current) => !current) : undefined}
       />
@@ -1092,6 +1123,17 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
           onPointerDown={docked ? undefined : handleHeaderPointerDown}
         >
           <span className="live-video-panel__title">{t('liveVideoPanelTitle')}</span>
+          {/* Floating: up here it takes no height from the picture, away from the close button. */}
+          {!docked && source ? (
+            <button
+              type="button"
+              className="live-video-panel__remove-link"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={handleRemoveSource}
+            >
+              {t('videoRemoveSource')}
+            </button>
+          ) : null}
           <div className="live-video-panel__header-actions">
             {canPictureInPicture && !pipWindow && (
               <button
@@ -1241,9 +1283,11 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                   {t('videoUploadToCloud')}
                 </button>
               ) : null}
-              <button type="button" className="btn-secondary btn-small live-video-panel__remove" onClick={handleRemoveSource}>
-                {t('videoRemoveSource')}
-              </button>
+              {docked ? (
+                <button type="button" className="btn-secondary btn-small live-video-panel__remove" onClick={handleRemoveSource}>
+                  {t('videoRemoveSource')}
+                </button>
+              ) : null}
               </div>
             </>
           ) : (
@@ -1312,7 +1356,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
               </div>
 
               {activeSourceMenu === 'youtube' && (
-                <div className="live-video-panel__youtube-picker">
+                <form className="live-video-panel__youtube-picker" onSubmit={(event) => { event.preventDefault(); handleLoadYoutube(); }}>
                   <input
                     type="text"
                     value={youtubeUrlDraft}
@@ -1322,10 +1366,10 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                       setYoutubeUrlError(false);
                     }}
                   />
-                  <button type="button" className="btn-primary btn-small" onClick={handleLoadYoutube}>
+                  <button type="submit" className="btn-primary btn-small">
                     {t('videoLoadYoutube')}
                   </button>
-                </div>
+                </form>
               )}
               {activeSourceMenu === 'youtube' && youtubeUrlError && <p className="live-video-panel__error">{t('videoInvalidYoutubeUrl')}</p>}
 
@@ -1353,7 +1397,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
               )}
 
               {activeSourceMenu === 'rtsp' && (
-                <div className="live-video-panel__youtube-picker">
+                <form className="live-video-panel__youtube-picker" onSubmit={(event) => { event.preventDefault(); handleLoadRtsp(); }}>
                   <input
                     type="text"
                     value={rtspUrlDraft}
@@ -1363,10 +1407,10 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
                       setRtspUrlError(false);
                     }}
                   />
-                  <button type="button" className="btn-primary btn-small" onClick={handleLoadRtsp}>
+                  <button type="submit" className="btn-primary btn-small">
                     {t('videoLoadRtsp')}
                   </button>
-                </div>
+                </form>
               )}
               {activeSourceMenu === 'rtsp' && rtspUrlError && <p className="live-video-panel__error">{t('videoInvalidRtspUrl')}</p>}
             </div>

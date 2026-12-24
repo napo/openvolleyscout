@@ -5,7 +5,7 @@
 export const tutorialMatchupDe = {
   tutorialMatchupTitle: "Matchup: mit welcher Rotation starten",
   aboutTutorialMatchupHint: "Die Startrotation mit den zwei Sechsecken wählen",
-  tutorialMatchup01: "Im Menü Taktikstudie öffnen, die zu analysierende Mannschaft (hier Melodic Spikers) und ihre Spiele wählen, dann Ausgewählte Spiele analysieren drücken. Das Beispielspiel Melodic Spikers - Hollywood Blockers ist schon in Daten.",
+  tutorialMatchup01: "Im Menü Spielvorbereitung öffnen, die zu analysierende Mannschaft (hier Melodic Spikers) und ihre Spiele wählen, dann Ausgewählte Spiele analysieren drücken. Das Beispielspiel Melodic Spikers - Hollywood Blockers ist schon in Daten.",
   tutorialMatchup02: "Den Reiter Matchup öffnen und die eigene Mannschaft wählen (hier Hollywood Blockers). Die Spiele, an denen man sie liest, sind schon angehakt; du kannst sie ändern.",
   tutorialMatchup03: "So liest man das Rad. Inneres Sechseck: deine Mannschaft. Äußeres Sechseck: der Gegner. Jede hat 6 Rotationen (P1 bis P6), also 12 Blöcke: Jeder Block ist ein Moment mit der Rotation beider Teams und S bei eigenem Aufschlag oder R bei Annahme. Die Farbe zeigt, wie gut es für dich läuft, von Rot (schlecht) bis Grün (gut). Der gelbe Rand markiert den Startblock.",
   tutorialMatchup04: "Drehe das innere Sechseck, um einen anderen Start deiner Mannschaft zu probieren, und ebenso beim Gegner. Der Schalter Aufschlag / Annahme zeigt, wer zuerst aufschlägt. Rad und alles andere aktualisieren sich sofort.",

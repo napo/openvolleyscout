@@ -7,8 +7,8 @@ import './phone-fold.css';
  * screen; on tablets and computers it is always open and the row is not drawn (see phone-fold.css).
  * What is marked in the page as always useful (the team chosen, the filters in use) stays visible.
  */
-export function PhoneFold({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
-  const [open, setOpen] = useState(false);
+export function PhoneFold({ label, children, className = '', defaultOpen = false }: { label: string; children: ReactNode; className?: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
   return (
     <div className={`phone-fold${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}>
