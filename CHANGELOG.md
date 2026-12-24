@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.75.0 - 2026-12-24
+
+### Changed
+- Live scouting on a tablet held sideways and on a computer: the score bar is now a single slim row with a large score, so the court gets more room. An orange dot marks the team that serves. The text with the current event is no longer in the bar.
+- Match statistics and team analysis on a phone: the filters and the export buttons open with a tap, so the numbers start higher on the page. The team and the active filters stay visible.
+- PDFs of the match statistics: the match report, the play-by-play and the other tabs share the same header, with the match, the title and a clearly visible logo, and the same footer in the language of the app. The match report also shows the sets won in the header.
+- Lists with up to 10 rows no longer show the controls for selecting rows and changing page.
+- Italian: the app always says "battuta" instead of mixing it with "servizio", and the texts about athletes no longer assume a women's team.
+
+### Fixed
+- Dark theme: the court, the scouting buttons, the match report and the tactical report editor had text that could not be read. They are now clear.
+- Live scouting on a tablet held sideways: the score bar is no longer cut at the top, and the names of the skills fit their buttons.
+- Phone: the match report opened full screen fits the width of the phone, shirt numbers in the lineup are no longer cut, and several texts no longer overlap.
+- PDF of the team performance tab: the first page is no longer almost empty.
+- The file name of the tactical report no longer repeats the date and the sheet size.
+- Home: the sample match appears as soon as it is loaded the first time, without reloading the page.
+- Systems: the buttons to edit and delete a system have the right names.
+
 ## 0.74.2 - 2026-12-19
 
 ### Fixed
