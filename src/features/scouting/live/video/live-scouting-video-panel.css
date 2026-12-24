@@ -430,6 +430,17 @@
   opacity: 1;
 }
 
+/* In the one-row live header the button is one of the bar's buttons. */
+.live-video-panel__toggle--in-header {
+  position: relative;
+  transform: none;
+  z-index: auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
 /* ±5 / ±10 s jumps: used often during scouting, so easier to hit and read. */
 .live-video-panel__skip-btn {
   min-width: 2.4rem;

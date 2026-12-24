@@ -235,7 +235,7 @@ describe('matchup text helper', () => {
         serverKey: 'b9', serverJersey: '9', serverSetterPosition: 1, serverEfficiency: 41.2, teamServeEfficiency: 20.1, serves: 30,
         rotations: 2, setterPositions: '3,6', weakestSetterPosition: 3, weakestCp: 44.4,
       },
-    })).toBe('Il loro servizio più pericoloso è quello di #9. Conviene tenerlo lontano da P3, P6, dove la tua squadra riceve peggio.');
+    })).toBe('La loro battuta più pericolosa è quella di #9. Conviene tenerla lontano da P3, P6, dove la tua squadra riceve peggio.');
 
     expect(italian.text({
       key: 'matchup.encounter.serverVsRotation',
@@ -256,7 +256,7 @@ describe('matchup text helper', () => {
       key: 'matchup.phase.server.opponent',
       tone: 'info',
       params: { aName: 'Alfa', bName: 'Beta', serverKey: 'b9', serverJersey: '9', aSetterPosition: 4, bSetterPosition: 1 },
-    })).toBe("Al servizio per Beta c'è #9, contro la rotazione P4 di Alfa.");
+    })).toBe("In battuta per Beta c'è #9, contro la rotazione P4 di Alfa.");
   });
 
   it('rounds to whole numbers inside sentences and says "less than 1" for a tiny difference', () => {

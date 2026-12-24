@@ -172,7 +172,7 @@ export function DashboardFilterPanel({
   ));
 
   const groups = (
-      <FilterGroups>
+      <FilterGroups foldOnPhone>
         {/* On a page about one team the file still says which team it is. */}
         {capturing && lockedTeam ? <FilterGroup title={t('filterTeam')}>{stats.teamStats[lockedTeam].teamName}</FilterGroup> : null}
         {showTeam && !lockedTeam ? (

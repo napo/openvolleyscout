@@ -1,9 +1,12 @@
 import { CROSS_ROTATION_THRESHOLDS } from '@src/features/analytics/cross-rotation/cross-rotation-format';
 import type { TranslationKey } from '@src/i18n';
+import { APP_METADATA } from '@src/lib/constants/app';
+import { documentCreditLine } from '@src/lib/utils/document-credit';
 import { saveFile } from '@src/lib/utils/save-file';
 import {
   applyPdfTheme,
-  buildClubLogoColumn,
+  buildPdfFooterRow,
+  buildPdfHeaderBand,
   COLOR_ACCENT,
   COLOR_BORDER,
   COLOR_MUTED,
@@ -15,7 +18,6 @@ import {
   PDF_FONT_LATIN,
   preparePdfFont,
   type PdfFontFamily,
-  buildPdfLogo,
   loadPdfMakeApi,
 } from './pdf-branding';
 import {
@@ -157,7 +159,6 @@ function buildHeaderContent(report: MatchTabellinoReport, t: TFunction): Record<
 
   return {
     stack: [
-      { text: report.printTitle, style: 'pageTitle' },
       {
         columns: [
           {
@@ -172,12 +173,6 @@ function buildHeaderContent(report: MatchTabellinoReport, t: TFunction): Record<
                 style: 'metaLine',
               },
               { text: t('matchReportLegend'), style: 'caption', margin: [0, 2, 0, 4] },
-            ],
-          },
-          {
-            width: 140,
-            stack: [
-              { text: `${report.homeTeamName}  ${report.homeSetsWon} : ${report.awaySetsWon}  ${report.awayTeamName}`, style: 'scoreBox' },
             ],
           },
         ],
@@ -739,25 +734,22 @@ function buildCrossRotationSection(report: MatchTabellinoReport, crossRotationSt
 // ---------------------------------------------------------------------------
 // Footer
 // ---------------------------------------------------------------------------
-function buildFooter(report: MatchTabellinoReport): unknown {
-  const logoColumn = [buildPdfLogo(16, 13)];
-  const clubColumn = buildClubLogoColumn(22, 16);
+function buildFooter(t: TFunction, page: number, pages: number): unknown {
+  return buildPdfFooterRow({
+    text: [documentCreditLine(t), t('matchReportAttributionNotice', { author: APP_METADATA.author.displayName })],
+    page,
+    pages,
+    pageWidth: 595.28,
+    marginX: 22,
+  });
+}
 
-  return {
-    margin: [28, 6, 28, 0],
-    columns: [
-      ...logoColumn,
-      {
-        width: '*',
-        margin: [4, 0, 0, 0],
-        stack: [
-          { text: report.footer.line, style: 'footerText' },
-          { text: report.footer.attributionNotice, style: 'footerText' },
-        ],
-      },
-      ...clubColumn,
-    ],
-  };
+function buildHeaderBand(report: MatchTabellinoReport, t: TFunction): unknown {
+  return buildPdfHeaderBand({
+    matchLabel: `${report.homeTeamName} - ${report.awayTeamName}`,
+    title: t('matchReport'),
+    right: `${report.homeSetsWon} - ${report.awaySetsWon}`,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -772,16 +764,15 @@ export function buildMatchReportPdfDocDefinition(
   return {
     pageSize: 'A4',
     pageOrientation: 'portrait',
-    pageMargins: [22, 18, 22, 34],
+    pageMargins: [22, 52, 22, 36],
+    header: () => buildHeaderBand(report, t),
     defaultStyle: { font: extras?.font ?? PDF_FONT_LATIN, fontSize: 6.4 },
-    footer: () => buildFooter(report),
+    footer: (page: number, pages: number) => buildFooter(t, page, pages),
     styles: {
-      pageTitle: { fontSize: 11, bold: true, color: COLOR_PRIMARY },
       sectionHeading: { fontSize: 8.5, bold: true, color: COLOR_PRIMARY, fillColor: COLOR_SOFT_BG },
       metaLine: { fontSize: 6.5, color: COLOR_TEXT },
       caption: { fontSize: 6, color: COLOR_PRIMARY },
       captionHint: { fontSize: 5.2, color: COLOR_MUTED, italics: true },
-      scoreBox: { fontSize: 9.5, bold: true, color: COLOR_PRIMARY, alignment: 'right' },
       teamHeading: { fontSize: 8.5, bold: true, color: COLOR_PRIMARY },
       teamHeadingSub: { fontSize: 6, color: COLOR_MUTED },
       th: { fontSize: 5.4, bold: true, color: COLOR_PRIMARY, fillColor: COLOR_SOFT_BG, alignment: 'center' },
@@ -809,7 +800,7 @@ export async function exportMatchReportPdf(input: BuildMatchReportDocumentInput,
   const extras = { crossRotationStats: input.stats.crossRotationStats };
   const draft = buildMatchReportPdfDocDefinition(report, t, extras);
   // Team/player names and translated labels decide whether a CJK font is needed.
-  const font = await preparePdfFont(JSON.stringify([draft.content, buildFooter(report)]));
+  const font = await preparePdfFont(JSON.stringify([draft.content, buildHeaderBand(report, t), buildFooter(t, 1, 1)]));
   const pdfMake = await loadPdfMakeApi();
   const docDefinition = { ...draft, defaultStyle: { font, fontSize: 7 } };
   const blob = await pdfMake.createPdf(docDefinition).getBlob();

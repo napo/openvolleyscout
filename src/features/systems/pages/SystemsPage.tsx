@@ -300,7 +300,7 @@ export function SystemsPage() {
                       className="btn-secondary btn-small"
                       onClick={() => handleSelectActiveBlock(system.id)}
                     >
-                      {t('editTeam')}
+                      {t('editSystem')}
                     </button>
                     <button
                       type="button"
@@ -310,7 +310,7 @@ export function SystemsPage() {
                         else deleteReceptionSystemBlock(system.id);
                       }}
                     >
-                      {t('deleteProject')}
+                      {t('deleteSystem')}
                     </button>
                   </>
                 )}

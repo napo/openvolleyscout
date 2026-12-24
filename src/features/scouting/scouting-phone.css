@@ -857,10 +857,31 @@
         min-height: 1.95rem;
     }
 
+    /* What to do next is written beside the court already: here it ran under the Undo button. */
+    .scouting-screen--phone .live-rally-stage--vertical .live-scouting-toolbar--touch :is(
+        .live-scouting-toolbar__status-line,
+        .live-scouting-toolbar__prompt,
+        .live-scouting-toolbar__player-name,
+        .live-scouting-toolbar__team
+    ) {
+        display: none;
+    }
+
+    .scouting-screen--phone .live-rally-stage--vertical .live-scouting-toolbar--touch .live-scouting-toolbar__player {
+        width: auto;
+        min-width: 2.4rem;
+    }
+
+    .scouting-screen--phone .live-rally-stage--vertical .live-scouting-toolbar--touch .live-scouting-toolbar__actions > button {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0 0.15rem;
+    }
+
     /* Upright phone: every group of the touch toolbar has its own row, so the
        attack's extra buttons (type, ball type, blockers) never cover the others. */
     .scouting-screen--phone .scouting-stage__body--live-rally .live-rally-stage--vertical .live-scouting-toolbar.live-scouting-toolbar--touch {
-        grid-template-columns: minmax(0, 1fr) max-content;
+        grid-template-columns: max-content minmax(0, 1fr);
         grid-template-rows: none;
         grid-auto-rows: auto;
         grid-template-areas:

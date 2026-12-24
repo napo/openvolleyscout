@@ -248,7 +248,7 @@ export function SideOutStudyPanel({ stats, lockedTeam }: SideOutStudyPanelProps)
 
   const renderFilters = () => (
     <section className="sideout-study__filters" aria-label={t('sideOutStudy')}>
-      <FilterGroups>
+      <FilterGroups foldOnPhone>
         {(!lockedTeam || capturing) && (
           <FilterGroup team title={t('filterTeam')}>
             <ChipSelect

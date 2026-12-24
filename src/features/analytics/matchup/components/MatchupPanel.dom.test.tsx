@@ -960,8 +960,8 @@ describe('first view and detail sections', () => {
   it('speaks Italian in plain words', async () => {
     window.localStorage.setItem('openvolleyscout.locale', 'it');
     renderPanel({ aStart: undefined });
-    expect((await screen.findByRole('button', { name: 'Servizio' })).getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('[data-first-serve-caption]')?.textContent).toBe('Cominciamo al servizio: batte per prima Alfa.');
+    expect((await screen.findByRole('button', { name: 'Battuta' })).getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[data-first-serve-caption]')?.textContent).toBe('Cominciamo in battuta: batte per prima Alfa.');
     expect(screen.getByRole('heading', { name: 'Perché questa partenza' })).toBeTruthy();
     expect(document.querySelector('[data-summary-line]')?.textContent).toMatch(/vinci il set circa \d+ volte su 100\.$/);
     expect(document.querySelector('[data-section="criteria"] [data-section-summary]')?.textContent).toBe('Nessun criterio spuntato. Richieste attive: 0. Suggerite: 1.');

@@ -279,7 +279,7 @@ export function ZoneAnalysisPanel({ stats, codeTables, lockedTeam, videoSecondsO
     <div className="zone-analysis">
       <p className="zone-analysis__description">{t('zoneAnalysisDescription')}</p>
       {capturing ? null : <section className="zone-analysis__filters" aria-label={t('zoneAnalysis')}>
-        <FilterGroups>
+        <FilterGroups foldOnPhone>
           {!lockedTeam ? (
             <FilterGroup team title={t('filterTeam')}>
               <ChipSelect

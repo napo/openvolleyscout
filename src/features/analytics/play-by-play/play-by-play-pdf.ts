@@ -1,9 +1,10 @@
 import type { TeamSide } from '@src/domain/common/enums';
 import type { Team } from '@src/domain/roster/types';
 import type { MatchMetadata } from '@src/domain/match/types';
-import { APP_METADATA } from '@src/lib/constants/app';
+import { documentCreditLine } from '@src/lib/utils/document-credit';
+import { formatDisplayDate } from '@src/lib/utils/local-date';
 import { saveFile } from '@src/lib/utils/save-file';
-import { applyPdfTheme, buildClubLogoColumn, buildPdfLogo, COLOR_MUTED, loadPdfMakeApi, preparePdfFont, PDF_FONT_LATIN, type PdfFontFamily } from '@src/features/scouting/model/pdf-branding';
+import { applyPdfTheme, buildPdfFooterRow, buildPdfHeaderBand, COLOR_MUTED, loadPdfMakeApi, preparePdfFont, PDF_FONT_LATIN, type PdfFontFamily } from '@src/features/scouting/model/pdf-branding';
 import type { PlayByPlaySet } from './play-by-play';
 import { buildPlayByPlayChartSvg } from './play-by-play-chart';
 import { type PlayByPlayOptions, type PlayByPlayT } from './play-by-play-labels';
@@ -32,7 +33,7 @@ export function buildPlayByPlayPdf(input: PlayByPlayDocumentInput, t: PlayByPlay
       const score = reference === 'home' ? `${set.finalScore.home} - ${set.finalScore.away}` : `${set.finalScore.away} - ${set.finalScore.home}`;
       chunks.push({ stack: [
         { text: `${input.teams[reference].name} - ${input.teams[other].name}`, bold: true, fontSize: 9, margin: [0, 0, 0, 2] },
-        { text: [input.metadata?.competition, input.metadata?.season, input.metadata?.playedAt?.slice(0, 10)].filter(Boolean).join(' · '), fontSize: 7, margin: [0, 0, 0, 2] },
+        { text: [input.metadata?.competition, input.metadata?.season, formatDisplayDate(input.metadata?.playedAt)].filter(Boolean).join(' · '), fontSize: 7, margin: [0, 0, 0, 2] },
         { text: t('pbpReference') + ': ' + input.teams[reference].name, fontSize: 7, color: COLOR_MUTED, margin: [0, 0, 0, 4] },
         { text: `${t('setLabel', { setNumber: set.setNumber })} · ${score}`, bold: true, fontSize: 11, margin: [0, 0, 0, 4] },
         { text: t('pbpSample', { matches: 1, rallies: set.pointCount, actions: set.touchCount }), color: COLOR_MUTED, fontSize: 7, margin: [0, 0, 0, 4] },
@@ -44,12 +45,10 @@ export function buildPlayByPlayPdf(input: PlayByPlayDocumentInput, t: PlayByPlay
   }).map((page, index) => ({ ...page, ...(index ? { pageBreak: 'before' } : {}) }));
   return {
     pageSize: 'A4', pageMargins: [28, 64, 28, 54], defaultStyle: { font, fontSize: 7.5 },
-    header: () => ({ margin: [28, 20, 28, 0], stack: [
-      { columns: [buildPdfLogo(22, 22), { text: `${t('pbpTitle')} · ${APP_METADATA.name}`, fontSize: 13, bold: true, margin: [7, 3, 0, 0] }, ...buildClubLogoColumn(28, 28)] },
-    ] }),
-    footer: (page: number, pages: number) => ({ margin: [28, 10, 28, 0], stack: [
-      { text: `${rotationLetter(t)}: ${t('pbpRotation')}. ${t('pbpLegend')}`, fontSize: 6.5, color: COLOR_MUTED },
-      { columns: [{ text: `${APP_METADATA.name} v${APP_METADATA.version} · ${APP_METADATA.urls.repository}`, fontSize: 6 }, { text: `${page} / ${pages}`, alignment: 'right', fontSize: 7, width: 44 }] },
+    header: () => buildPdfHeaderBand({ matchLabel: `${input.teams[reference].name} - ${input.teams[other].name}`, title: t('pbpTitle') }),
+    footer: (page: number, pages: number) => ({ stack: [
+      { text: `${rotationLetter(t)}: ${t('pbpRotation')}. ${t('pbpLegend')}`, fontSize: 6.5, color: COLOR_MUTED, margin: [28, 6, 28, 0] },
+      buildPdfFooterRow({ text: documentCreditLine(t), page, pages, pageWidth: 595.28, marginX: 28 }),
     ] }),
     content: content.length ? content : [{ text: t('pbpEmpty') }],
   };
@@ -60,5 +59,6 @@ export async function exportPlayByPlayPdf(input: PlayByPlayDocumentInput, t: Pla
   const document = { ...buildPlayByPlayPdf(input, t, font), defaultStyle: { font, fontSize: 7.5 } };
   const pdf = await loadPdfMakeApi();
   const blob = await pdf.createPdf(document).getBlob();
-  await saveFile(`play-by-play-${input.metadata?.id ?? 'match'}.pdf`, blob, 'application/pdf');
+  const name = [input.teams.home.name, input.teams.away.name, t('pbpTitle')].join('-').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+  await saveFile(`${name || 'play-by-play'}.pdf`, blob, 'application/pdf');
 }

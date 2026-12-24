@@ -57,7 +57,7 @@ describe('buildMatchupReportPages', () => {
     const first = parse(pages[0]);
     const whole = pages.map((page) => parse(page).documentElement.textContent ?? '').join('\n');
     // The subtitle names the two starts (P4 for index 3, P1 for index 0) and who serves first.
-    expect(first.documentElement.textContent).toContain('Stuttgart parte in P4, Schwerin parte in P1. Primo servizio: Schwerin.');
+    expect(first.documentElement.textContent).toContain('Stuttgart parte in P4, Schwerin parte in P1. Prima battuta: Schwerin.');
     expect(whole).toContain(itLocale.matchupRequestsTitle);
     expect(whole).toContain('napo');
     // The wheel of the chosen starts and the court of the first phase are on the first page.

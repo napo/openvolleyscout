@@ -4,6 +4,7 @@ import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/c
 import { EfficiencyNote } from '@src/features/analytics/EfficiencyNote';
 import { SelectableTable } from '@src/components/SelectableTable';
 import { TeamReviewPanel } from '@src/features/teams/review/TeamReviewPanel';
+import { PhoneFold } from '@src/components/PhoneFold';
 import { TabExportControl } from '@src/features/analytics/export/TabExportControl';
 import { buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-snapshot';
 import { buildSharedTrendsSnapshot } from '@src/features/analytics/export/shared-trends';
@@ -410,6 +411,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
       />
 
       {activeTab !== 'video-analysis' && activeTab !== 'review' && activeTab !== 'referto-analysis' && activeTab !== 'matchup' ? (
+        <PhoneFold label={t('exportAndShare')}>
         <TabExportControl
           panelRef={exportPanelRef}
           tabId={activeTab}
@@ -472,6 +474,7 @@ export function TeamDataStudy({ teamId, teamName, matchId: openMatchId, tab: ope
                 : undefined
           }
         />
+        </PhoneFold>
       ) : null}
       <StatsCaptureContext.Provider value={isExportingTab}><div ref={exportPanelRef}>
       {activeTab === 'report' && singleMatch && singleHomeTeam && singleAwayTeam && singleScoutingConfig && singleMatchStats ? (

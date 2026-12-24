@@ -200,6 +200,12 @@
   text-align: center;
 }
 
+/* The arrow of the suggestion list took the place of the second digit on phones: the list still opens
+   while typing and with the down key. */
+.quick-start__slot-input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
 .quick-start__setter {
   display: flex;
   align-items: center;

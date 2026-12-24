@@ -217,10 +217,77 @@ export function buildPdfLogo(width: number, height: number): Record<string, unkn
   return logoDataUrl ? { width, image: logoDataUrl, fit: [width, height] } : { width, text: '' };
 }
 
+/** The OVS logo on a white plate, for a coloured band: its blues would be lost on a dark one. */
+function buildPdfLogoPlate(): Record<string, unknown> {
+  if (!logoDataUrl) return { width: 46, text: '' };
+  // One drawing, not a picture laid over a shape: in a short header the picture would be left out.
+  return {
+    width: 46,
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="46" height="26" viewBox="0 0 46 26">'
+      + '<rect width="46" height="26" rx="4" fill="#ffffff"/>'
+      + `<image x="4" y="3.25" width="38" height="19.5" xlink:href="${logoDataUrl}"/></svg>`,
+  };
+}
+
 /** The club logo chosen in Settings, as a column at the right of a PDF header; nothing when there is none. */
 export function buildClubLogoColumn(width: number, height: number): Record<string, unknown>[] {
   const logo = readPrintLogo();
   return logo ? [{ width, image: logo, fit: [width, height], alignment: 'right' }] : [];
+}
+
+/**
+ * The header of the statistics PDFs: a band in the colour of the print theme with the logo, the match
+ * and the title of the view, `right` (a score) and the club logo. Every view uses it, so files
+ * exported from different tabs look like parts of one report.
+ */
+export function buildPdfHeaderBand({ matchLabel, title, right }: { matchLabel: string; title: string; right?: string }): Record<string, unknown> {
+  return {
+    table: {
+      widths: ['*'],
+      body: [[{
+        fillColor: COLOR_BAND,
+        border: [false, false, false, false],
+        margin: [20, 8, 20, 8],
+        columns: [
+          buildPdfLogoPlate(),
+          {
+            width: '*',
+            margin: [8, 0, 0, 0],
+            stack: [
+              { text: matchLabel, fontSize: 8, bold: true, color: COLOR_ON_BAND },
+              { text: title, fontSize: 13, bold: true, color: COLOR_ON_BAND, margin: [0, 2, 0, 0] },
+            ],
+          },
+          ...(right ? [{ width: 'auto', text: right, fontSize: 18, bold: true, color: COLOR_ON_BAND, margin: [8, 1, 8, 0] }] : []),
+          ...buildClubLogoColumn(34, 34),
+        ],
+      }]],
+    },
+  };
+}
+
+/** The foot of the statistics PDFs: a thin line, the logo, the credit line(s) and the page number. */
+export function buildPdfFooterRow({ text, page, pages, pageWidth, marginX = 24 }: {
+  text: string | readonly string[];
+  page: number;
+  pages: number;
+  pageWidth: number;
+  marginX?: number;
+}): Record<string, unknown> {
+  const lines = typeof text === 'string' ? [text] : text;
+  return {
+    margin: [marginX, 4, marginX, 0],
+    stack: [
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: pageWidth - 2 * marginX, y2: 0, lineWidth: 0.5, lineColor: '#cbd5e1' }], margin: [0, 0, 0, 4] },
+      {
+        columns: [
+          buildPdfLogo(12, 10),
+          { width: '*', stack: lines.map((line) => ({ text: line, fontSize: 6, color: COLOR_PRIMARY })), margin: [4, 1, 0, 0] },
+          { width: 'auto', text: `${page} / ${pages}`, fontSize: 6, color: COLOR_PRIMARY, alignment: 'right', margin: [6, 1, 0, 0] },
+        ],
+      },
+    ],
+  };
 }
 
 /** Embedded logo shared by standalone tactical SVG exports. */

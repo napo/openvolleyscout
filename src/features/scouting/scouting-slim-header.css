@@ -1,0 +1,281 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/*
+  Live header on computers and on tablets held sideways: one row. The score is the biggest thing in
+  it, the buttons are as tall as a finger needs, and all the height left goes to the court or the pad.
+  Set, serving team and rally are in the score itself (rally count and a dot beside the serving team),
+  so the old status line goes. The header beside a vertical court and the phone header are not touched.
+*/
+.scouting-screen.scouting-screen--fixed:has(.scouting-screen__header--slim) .scouting-screen__container--fixed {
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.25rem;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header.scouting-screen__header--slim {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.6rem;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    padding: 0.15rem 0;
+    overflow: visible;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__matchbar {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    gap: 0.5rem;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__meta-row {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.scouting-screen__header--slim .scouting-screen__score-meta,
+.scouting-screen__header--slim .scouting-screen__event {
+    display: none;
+}
+
+/* Teams: name, time-outs and substitutions on one line. */
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim :is(.scouting-screen__team, .scouting-screen__team-info, .scouting-screen__team-stats, .scouting-screen__side-controls) {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team-info {
+    flex: 0 1 auto;
+    flex-direction: row;
+    align-items: center;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim :is(.scouting-screen__side-controls, .scouting-screen__team-stats) {
+    flex: 0 0 auto;
+}
+
+/* A long name takes two lines instead of losing its end. */
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team .scouting-screen__team-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    flex: 0 1 auto;
+    min-width: 3.5rem;
+    max-width: 14rem;
+    overflow: hidden;
+    font-size: 0.95rem;
+    line-height: 1.1;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.scouting-screen__serve-dot {
+    flex: 0 0 auto;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: #f59e0b;
+}
+
+/* The chip beside the buttons and the badge beside the name say the same thing (setter's position). */
+.scouting-screen__header--slim .scouting-screen__setter-rotation-indicator {
+    display: none;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team-stats .scouting-screen__team-stat {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 0.45rem !important;
+    border-radius: 10px !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim :is(.scouting-screen__score-button, .scouting-screen__score-correction-button, .scouting-screen__swap-sides-button, .live-exit-button) {
+    width: auto;
+    min-width: 2.75rem !important;
+    max-width: none;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.5rem !important;
+    border-radius: 10px !important;
+    font-size: 0.85rem;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-button--add {
+    font-size: 1.15rem;
+}
+
+/* Undo is an arrow here: the words stay in its label and tooltip. */
+.scouting-screen__header--slim .scouting-screen__label-full--narrow {
+    display: none;
+}
+
+.scouting-screen__header--slim .scouting-screen__label-short--narrow {
+    display: inline;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.scouting-screen__header--slim .scouting-screen__label-full:not(.scouting-screen__label-full--narrow) {
+    display: none;
+}
+
+.scouting-screen__header--slim .scouting-screen__label-short:not(.scouting-screen__label-short--narrow) {
+    display: inline;
+}
+
+/* The score. */
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__scoreboard {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0 0.25rem 0 0.6rem;
+    border-radius: 12px;
+}
+
+.scouting-screen__header--slim .scouting-screen__score-label {
+    display: none;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-value {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row {
+    display: grid;
+    grid-template-columns: auto;
+    justify-items: center;
+    gap: 0.1rem;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row-label {
+    font-size: 0.65rem;
+    line-height: 1;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row strong {
+    font-size: 1rem;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row--points strong {
+    min-width: 5.4rem;
+    text-align: center;
+    font-size: 2.1rem;
+    font-weight: 900;
+}
+
+.scouting-screen__header--slim .scouting-screen__score-row--points .scouting-screen__score-row-label {
+    display: none;
+}
+
+.scouting-screen:not(:has(.scouting-screen__header--slim)) .scouting-screen__score-row--rally {
+    display: none;
+}
+
+.scouting-screen__video-slot {
+    display: inline-flex;
+    flex: 0 0 auto;
+    min-width: 2.5rem;
+}
+
+.scouting-screen__header--slim .scouting-screen__input-mode-button {
+    min-height: 2.5rem;
+    padding: 0 0.6rem;
+}
+
+/* Expert: the line with the codes of the rally has its own row, always reserved. */
+.scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__datavolley-code {
+    flex: 1 0 100%;
+    max-height: none;
+    box-sizing: border-box;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.1;
+}
+
+/* Tablets held sideways: "Exit" is its symbol; the rally count and the setter's position (both on the
+   court or in the events) make room for the names of the teams. */
+@media (max-width: 1240px) {
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__exit-label,
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row--rally,
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team-stats .scouting-screen__team-stat:not(.scouting-screen__team-stat--action) {
+        display: none;
+    }
+}
+
+@media (max-width: 1100px) {
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim {
+        column-gap: 0.35rem;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__matchbar {
+        gap: 0.25rem;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim :is(.scouting-screen__team, .scouting-screen__team-info, .scouting-screen__team-stats, .scouting-screen__side-controls) {
+        gap: 0.2rem;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim :is(.scouting-screen__score-button, .scouting-screen__score-correction-button, .scouting-screen__swap-sides-button, .live-exit-button) {
+        min-width: 2.5rem !important;
+        padding: 0 0.3rem !important;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team-stats .scouting-screen__team-stat {
+        padding: 0 0.25rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__scoreboard {
+        gap: 0.25rem;
+        padding: 0 0.1rem 0 0.4rem;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-value {
+        gap: 0.3rem;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__score-row--points strong {
+        min-width: 4.8rem;
+        font-size: 1.8rem;
+    }
+
+    .scouting-screen.scouting-screen--fixed .scouting-screen__header--slim .scouting-screen__team .scouting-screen__team-name {
+        min-width: 2.5rem;
+        font-size: 0.78rem;
+    }
+
+    .scouting-screen__header--slim .scouting-screen__input-mode-button {
+        padding: 0 0.35rem;
+        font-size: 0.72rem;
+    }
+}
+
+/* Tablet, landscape: the skills on show share the whole row, so their names fit the buttons. */
+@media (max-width: 1240px) {
+    .scouting-screen:not(.scouting-screen--phone) .live-rally-stage:not(.live-rally-stage--vertical) .live-scouting-toolbar--touch .live-scouting-toolbar__group--skills {
+        display: flex;
+    }
+
+    .scouting-screen:not(.scouting-screen--phone) .live-rally-stage:not(.live-rally-stage--vertical) .live-scouting-toolbar--touch .live-scouting-toolbar__group--skills > .live-scouting-toolbar__button {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-inline: 0.2rem;
+        font-size: 0.78rem;
+    }
+
+    /* The court shows the same instruction: the room goes to the number and the name. */
+    .scouting-screen:not(.scouting-screen--phone) .live-rally-stage:not(.live-rally-stage--vertical) .live-scouting-toolbar--touch .live-scouting-toolbar__player:has(.live-scouting-toolbar__player-main) :is(.live-scouting-toolbar__status-line, .live-scouting-toolbar__team) {
+        display: none;
+    }
+}

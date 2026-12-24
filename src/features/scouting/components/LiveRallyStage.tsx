@@ -905,7 +905,7 @@ export function LiveRallyStage({
     >
       <div
         ref={stageRef}
-        className={`live-rally-stage${courtOrientation === 'vertical' ? ' live-rally-stage--vertical' : ''}${simpleInput ? ' live-rally-stage--simple' : ''}${useSidebar ? ' live-rally-stage--with-sidebar' : ''}`}
+        className={`live-rally-stage theme-light${courtOrientation === 'vertical' ? ' live-rally-stage--vertical' : ''}${simpleInput ? ' live-rally-stage--simple' : ''}${useSidebar ? ' live-rally-stage--with-sidebar' : ''}`}
         style={{
           '--live-toolbar-scale': effectiveToolbarScale,
           '--live-marker-scale': markerScale,

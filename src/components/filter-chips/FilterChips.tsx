@@ -15,6 +15,7 @@ import { useTranslation } from '@src/i18n';
 import type { TranslationKey } from '@src/i18n';
 import { useStatsCapture } from '@src/features/analytics/export/stats-capture-context';
 import '@src/features/analytics/export/export-choices.css';
+import { PhoneFold } from '@src/components/PhoneFold';
 import './filter-chips.css';
 
 /**
@@ -45,10 +46,16 @@ export function ResetFiltersButton({ count, onReset }: { count: number; onReset:
   );
 }
 
-export function FilterGroups({ children }: { children: ReactNode }) {
+export function FilterGroups({ children, foldOnPhone = false }: {
+  children: ReactNode;
+  /** On a phone the groups close into one "Filters" row; the team and the filters in use stay visible. */
+  foldOnPhone?: boolean;
+}) {
+  const { t } = useTranslation();
   const capturing = useStatsCapture();
   if (capturing) return <div className="export-choices export-choices--groups filter-chips__summary" data-export-choices="true">{children}</div>;
-  return <div className="filter-chips__groups">{children}</div>;
+  const groups = <div className="filter-chips__groups">{children}</div>;
+  return foldOnPhone ? <PhoneFold label={t('dashboardFilters')} className="phone-fold--filters">{groups}</PhoneFold> : groups;
 }
 
 export function FilterGroup({ title, active, wide = false, team = false, children }: {

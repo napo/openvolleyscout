@@ -8,6 +8,7 @@ import type { MatchEvent } from '@src/domain/events/types';
 import type { MatchMetadata } from '@src/domain/match/types';
 import type { Team } from '@src/domain/roster/types';
 import { APP_METADATA } from '@src/lib/constants/app';
+import { documentCreditLine } from '../../../lib/utils/document-credit';
 import { saveFile } from '../../../lib/utils/save-file';
 import { formatDisplayDate } from '../../../lib/utils/local-date';
 import {
@@ -2537,8 +2538,8 @@ function renderReportFooterHtml(report: MatchTabellinoReport): string {
     <footer class="report-footer">
       ${footerLogoSvg}
       <span class="report-footer__text">
-        <span>${escapeHtml(report.footer.line)}</span>
-        <span>${escapeHtml(report.footer.attributionNotice)}</span>
+        <span>${escapeHtml(activeReportTranslate ? documentCreditLine(activeReportTranslate) : report.footer.line)}</span>
+        <span>${escapeHtml(activeReportTranslate ? activeReportTranslate('matchReportAttributionNotice', { author: APP_METADATA.author.displayName }) : report.footer.attributionNotice)}</span>
       </span>
     </footer>
   `;
@@ -2617,6 +2618,26 @@ const htmlStyle = `
   @media print { * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } body { width: auto; min-height: auto; margin: 0; } }
 `;
 
+/**
+ * The page opened on a phone: the A4 sheet is written for paper (5 to 7 px letters), so there the
+ * content is enlarged, the blocks go one under the other and each wide table scrolls on its own.
+ * Screens only: what is printed, and the image and PDF of the report, never use these rules.
+ */
+const phoneScreenStyle = `
+  @media screen and (max-width: 760px) {
+    body { width: auto; min-height: 0; }
+    .report-page { zoom: 1.9; padding: 5px; }
+    .report-header, .tabellino-container { grid-template-columns: minmax(0, 1fr); }
+    .report-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .report-score { text-align: left; }
+    .tabellino-team, .bottom-summary { overflow-x: auto; }
+    .report-table { min-width: 400px; }
+    .set-section-table { min-width: 400px; }
+    .bottom-summary { grid-template-columns: minmax(0, 1fr); }
+    .report-footer { white-space: normal; overflow-wrap: anywhere; }
+  }
+`;
+
 export function openPrintableMatchReportHtml(html: string) {
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -2659,7 +2680,7 @@ function renderMatchReportPageHtml(report: MatchTabellinoReport, options: { png?
           <div><strong>${L('Away')}</strong><div>${escapeHtml(report.awayTeamName)}</div></div>
           <div><strong>${L('Sets')}</strong><div>${escapeHtml(report.setScoreSummary)}</div></div>
         </div>
-        <p class="report-legend">Boxed numbers = starters · white starter box = captain · empty box = entry/libero</p>
+        <p class="report-legend">${escapeHtml(activeReportTranslate ? activeReportTranslate('matchReportLegend') : 'Boxed numbers = starters · white starter box = captain · empty box = entry/libero')}</p>
         <table class="set-summary-table">
           <thead>
             <tr><th>${L('Set')}</th><th>${L('Score')}</th><th>${L('Duration')}</th><th>${L('Partials')}</th></tr>
@@ -2689,9 +2710,10 @@ function buildMatchReportDocumentHtml(report: MatchTabellinoReport): string {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(report.printTitle)}</title>
 <meta name="download-filename" content="${escapeHtml(report.printFilename)}">
-<style>${htmlStyle}</style>
+<style>${htmlStyle}${phoneScreenStyle}</style>
 </head>
 <body>
 ${renderMatchReportPageHtml(report)}

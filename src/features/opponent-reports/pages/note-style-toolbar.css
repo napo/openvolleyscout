@@ -22,8 +22,8 @@
   padding: 0 6px;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: 4px;
-  background: var(--surface, #fff);
-  color: inherit;
+  background: var(--surface-0);
+  color: var(--ink-strong);
   font-family: serif;
   font-size: 0.85rem;
   line-height: 1;
@@ -33,7 +33,7 @@
   cursor: pointer;
 }
 .note-style-toolbar__button[aria-pressed='true'] {
-  background: var(--accent-soft, #dbeafe);
+  background: var(--t-dbeafe);
   border-color: var(--accent, #1d4ed8);
 }
 .note-style-toolbar .note-style-toolbar__swatch {

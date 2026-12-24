@@ -68,7 +68,7 @@ export function PlayByPlayPanel({ homeTeam, awayTeam, stats, eventLog, metadata,
   const visibleSets = sets.filter((set) => setNumbers.length === 0 || setNumbers.includes(set.setNumber));
   return <section className="play-by-play" aria-label={t('pbpTitle')}>
     <h3>{t('pbpTitle')}</h3><p className="play-by-play__intro">{t('pbpDescription')}</p>
-    <FilterGroups>
+    <FilterGroups foldOnPhone>
       <FilterGroup title={t('pbpReference')}>
         <ChipSelect
           single

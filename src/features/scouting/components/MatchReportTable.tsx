@@ -876,7 +876,7 @@ export const MatchReportTable = memo(function MatchReportTable({
 /** Draws an already built match report: the Analysis tab and the shared statistics viewer use it. */
 export const MatchReportView = memo(function MatchReportView({ report }: { report: MatchTabellinoReport }) {
   return (
-    <section className="match-report-table" aria-labelledby="match-report-table-title">
+    <section className="match-report-table theme-light" aria-labelledby="match-report-table-title">
       <ReportHeader report={report} />
 
       <div className="match-report-table__tabelline">

@@ -409,11 +409,15 @@ export function buildOpponentReportPdfDocDefinition(input: OpponentReportPdfInpu
 export function opponentReportFileName(report: OpponentReport, date: string): string {
   const slug = (opponentReportTitle(report) || 'report')
     .normalize('NFKD')
+    .replace(/[/.]/g, '-')
     .replace(/[^\w\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
     .toLowerCase() || 'report';
-  return `${slug}-${date}.pdf`;
+  // The usual title starts with the day already: it is not written twice.
+  const [year, month, day] = date.split('-');
+  const written = [`${day}-${month}-${year}`, `${month}-${day}-${year}`, date].some((form) => slug.includes(form));
+  return written ? `${slug}.pdf` : `${slug}-${date}.pdf`;
 }
 
 export async function exportOpponentReportPdf(input: OpponentReportPdfInput, t: ViewT, fileName: string): Promise<void> {

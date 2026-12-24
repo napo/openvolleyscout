@@ -884,6 +884,20 @@
     gap: 0.45rem;
 }
 
+@media (max-width: 720px) {
+    .match-report-table__info-boxes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .match-report-table__set-box {
+        overflow-x: auto;
+    }
+
+    .match-report-table__set-box > * {
+        min-width: 22rem;
+    }
+}
+
 .match-report-table__info-box {
     border: 1px solid var(--match-report-border);
     padding: 0.35rem;

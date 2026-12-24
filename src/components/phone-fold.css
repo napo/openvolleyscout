@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.phone-fold__toggle {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .phone-fold {
+    margin: 0.5rem 0;
+  }
+
+  .phone-fold__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--slate-300);
+    border-radius: 10px;
+    background: var(--slate-50);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .phone-fold:not(.is-open) > .phone-fold__body {
+    display: none;
+  }
+
+  .phone-fold > .phone-fold__body {
+    margin-top: 0.5rem;
+  }
+
+  /* Closed filters still show the team studied and the groups where something is chosen. */
+  .phone-fold.phone-fold--filters:not(.is-open) > .phone-fold__body {
+    display: block;
+    margin-top: 0;
+  }
+
+  .phone-fold--filters:not(.is-open) .filter-chips__group:not(.filter-chips__group--team):not(.is-filtered) {
+    display: none;
+  }
+
+  .phone-fold--filters:not(.is-open) .filter-chips__groups:has(> .filter-chips__group--team, > .is-filtered) {
+    margin-top: 0.5rem;
+  }
+}

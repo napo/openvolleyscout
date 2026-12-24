@@ -160,6 +160,7 @@ import '../scouting-screen.css';
 import '../scouting-simple-input.css';
 import '../scouting-phone.css';
 import '../scouting-tablet.css';
+import '../scouting-slim-header.css';
 import { resolveActionVideoSeconds } from '../live/video/action-video-time';
 import { confirmAction } from '@src/components/confirm-dialog';
 import { useDismissedVideoNotices } from './use-dismissed-video-notices';
@@ -2483,7 +2484,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   const renderPhoneHeader = () => {
     const servingSide = liveMatch?.servingTeam === leftTeamSide ? 'left' : liveMatch?.servingTeam === rightTeamSide ? 'right' : null;
     return (
-      <section className="scouting-screen__header scouting-screen__phone-header phone-live-header">
+      <section className="scouting-screen__header scouting-screen__phone-header phone-live-header theme-light">
         <div
           className="phone-live-header__score"
           aria-label={`${homeTeamName} ${stageSummary.setsWon.home} ${t('sets')} / ${currentHomeScore} ${t('points')}; ${awayTeamName} ${stageSummary.setsWon.away} ${t('sets')} / ${currentAwayScore} ${t('points')}`}
@@ -2637,6 +2638,9 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
   // Phones and upright tablets keep their compact header on top.
   const isVerticalCourtHeaderColumn = isVerticalCourtLiveRally && !hasVideoSidebarSpace && !isPhone && !isTabletPortrait;
 
+  // Everywhere else the live header is one row: every pixel of height goes to the court or the pad.
+  const isSlimHeader = activeStage === 'live_rally' && !isVerticalCourtHeaderColumn;
+
   const scoutingContainerClassName = [
     'scouting-screen__container',
     usesFixedShell ? 'scouting-screen__container--fixed' : 'scouting-screen__container--flow',
@@ -2648,6 +2652,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
     usesFixedShell ? 'scouting-screen__header--compact' : '',
     isOperationalStage ? 'scouting-screen__header--operational' : '',
     isVerticalCourtHeaderColumn ? 'scouting-screen__header--vertical-court' : '',
+    isSlimHeader ? 'scouting-screen__header--slim' : '',
   ].filter(Boolean).join(' ');
 
   const scoutingMatchbarClassName = [
@@ -3614,6 +3619,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               timeouts: leftTeamCurrentSetStats.timeouts,
               substitutions: leftTeamCurrentSetStats.substitutions,
               canUndoPoint: canUndoLeftPoint,
+              isServing: liveMatch?.servingTeam === leftTeamSide,
             }}
             rightTeam={{
               side: rightTeamSide,
@@ -3624,6 +3630,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
               timeouts: rightTeamCurrentSetStats.timeouts,
               substitutions: rightTeamCurrentSetStats.substitutions,
               canUndoPoint: canUndoRightPoint,
+              isServing: liveMatch?.servingTeam === rightTeamSide,
             }}
             meta={{
               currentSetLabel: String(currentSetLabel),
@@ -3643,6 +3650,7 @@ function ScoutingWorkspace({ activeProject }: { activeProject: MatchProject }) {
             showSwapSides={showSwapSides}
             inputLevel={inputLevel}
             hideDetailedInput={isPhone}
+            hasVideoSlot={isSlimHeader && !videoHiddenReason && videoPanelCollapsed && !isVideoDocked}
             simpleInput={simpleInput}
             dataVolleyRallyCode={dataVolleyRallyCode}
             onManualPoint={handleManualPoint}

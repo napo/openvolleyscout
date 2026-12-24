@@ -119,7 +119,7 @@ export function CrossRotationAnalysisPanel({ stats, refertoRallies = null }: Cro
     <div className="cross-rotation-analysis">
       {setNumbers.length > 1 ? (
         <>
-          <FilterGroups>
+          <FilterGroups foldOnPhone>
             <FilterGroup title={t('filterSet')} active={chosenSets.length > 0}>
               <ChipSelect
                 allLabel={t('setterViewReceptionAll')}

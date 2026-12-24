@@ -14,6 +14,8 @@ export interface ScoutingTopBarTeam {
   timeouts: number;
   substitutions: number;
   canUndoPoint: boolean;
+  /** Marked with a dot beside the name, like the phone header does. */
+  isServing?: boolean;
 }
 
 export interface ScoutingTopBarMeta {
@@ -50,6 +52,8 @@ export interface ScoutingTopBarProps {
   onSwapSides: () => void;
   onOpenLiveHelp: () => void;
   onSelectInputLevel: (level: 'tag' | 'court' | 'detailed') => void;
+  /** The collapsed video button lives in the bar, so it never covers the scouting area. */
+  hasVideoSlot?: boolean;
   /** Smartphones: Expert input is not offered. */
   hideDetailedInput?: boolean;
 }
@@ -81,6 +85,7 @@ export function ScoutingTopBar({
   onOpenLiveHelp,
   onSelectInputLevel,
   hideDetailedInput = false,
+  hasVideoSlot = false,
 }: ScoutingTopBarProps) {
   const { t } = useTranslation();
   const leftSetterPos = getSetterPosition(leftTeam.lineup);
@@ -114,7 +119,8 @@ export function ScoutingTopBar({
             </button>
           </div>
           <div className="scouting-screen__team-info">
-            <strong className="scouting-screen__team-name">{leftTeam.name}</strong>
+            <strong className="scouting-screen__team-name" title={leftTeam.name}>{leftTeam.name}</strong>
+            {leftTeam.isServing ? <span className="scouting-screen__serve-dot" role="img" aria-label={t('servingTeam')} title={t('servingTeam')} /> : null}
             <SetterRotationIndicator lineup={leftTeam.lineup} />
             {isOperationalStage && (
               <div className="scouting-screen__team-stats">
@@ -151,8 +157,9 @@ export function ScoutingTopBar({
               className="btn-secondary btn-small live-exit-button"
               onClick={onOpenExitDialog}
               title={t('liveExitTitle')}
+              aria-label={t('liveExit')}
             >
-              ⏏ {t('liveExit')}
+              ⏏ <span className="scouting-screen__exit-label">{t('liveExit')}</span>
             </button>
           )}
 
@@ -163,11 +170,11 @@ export function ScoutingTopBar({
                 className="scouting-screen__score-value"
                 aria-label={`${meta.homeTeamName} ${meta.homeSetsWon} ${t('sets')} / ${meta.currentHomeScore} ${t('points')}; ${meta.awayTeamName} ${meta.awaySetsWon} ${t('sets')} / ${meta.currentAwayScore} ${t('points')}`}
               >
-                <span className="scouting-screen__score-row">
+                <span className="scouting-screen__score-row scouting-screen__score-row--sets">
                   <span className="scouting-screen__score-row-label">{t('sets')}</span>
                   <strong>{leftTeam.setsWon}-{rightTeam.setsWon}</strong>
                 </span>
-                <span className="scouting-screen__score-row">
+                <span className="scouting-screen__score-row scouting-screen__score-row--points">
                   <span className="scouting-screen__score-row-label">{t('points')}</span>
                   <strong>
                     <span
@@ -184,6 +191,10 @@ export function ScoutingTopBar({
                       {rightTeam.pointsScore}
                     </span>
                   </strong>
+                </span>
+                <span className="scouting-screen__score-row scouting-screen__score-row--rally" aria-hidden="true">
+                  <span className="scouting-screen__score-row-label">{t('rallyNumber')}</span>
+                  <strong>{meta.currentRallyLabel}</strong>
                 </span>
               </div>
             </div>
@@ -211,11 +222,13 @@ export function ScoutingTopBar({
               <span aria-hidden="true">⇄</span>
             </button>
           ) : null}
+          {hasVideoSlot ? <span className="scouting-screen__video-slot" data-live-video-slot="" /> : null}
         </div>
 
         <div className="scouting-screen__team scouting-screen__team--right">
           <div className="scouting-screen__team-info">
-            <strong className="scouting-screen__team-name">{rightTeam.name}</strong>
+            {rightTeam.isServing ? <span className="scouting-screen__serve-dot" role="img" aria-label={t('servingTeam')} title={t('servingTeam')} /> : null}
+            <strong className="scouting-screen__team-name" title={rightTeam.name}>{rightTeam.name}</strong>
             <SetterRotationIndicator lineup={rightTeam.lineup} />
             {isOperationalStage && (
               <div className="scouting-screen__team-stats">

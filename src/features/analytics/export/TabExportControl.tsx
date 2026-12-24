@@ -4,7 +4,7 @@ import { shareBaseUrl } from '@src/lib/utils/share-base-url';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { ExternalLink } from '@src/components/ExternalLink';
-import { APP_METADATA } from '@src/lib/constants/app';
+import { documentCreditLine } from '@src/lib/utils/document-credit';
 import { useTranslation } from '@src/i18n';
 import { sharedPlaylistExpiryAfter } from '@src/features/analysis/video/youtube-share-link';
 import { buildSharedStatsUrl, encodeSharedStats, type SharedMatchStats, type SharedStatsTabId } from './stats-share-link';
@@ -38,13 +38,6 @@ export function TabExportControl({ panelRef, title, matchLabel, tabId = 'generic
     setShareCopied(false);
   }, [title, matchLabel]);
 
-  const buildFooterLabel = (now: Date) => [
-    t('tacticalCreatedFooter', { date: now.toLocaleDateString(), author: APP_METADATA.author.displayName }),
-    APP_METADATA.urls.webApp,
-    t('bookletFreeSoftware'),
-    `GNU AGPL v3 or later (${APP_METADATA.license})`,
-  ].join(' · ');
-
   const runExport = async (format: TabExportFormat) => {
     const panel = panelRef.current;
     if (!panel || pending.current) return;
@@ -67,7 +60,7 @@ export function TabExportControl({ panelRef, title, matchLabel, tabId = 'generic
       const now = new Date();
       await exportTabDocument(panel, format, title, matchLabel, {
         generatedAtLabel: t('pdfGeneratedAt', { date: now.toLocaleString() }),
-        footerLabel: buildFooterLabel(now),
+        footerLabel: documentCreditLine(t, now),
       });
     } catch (cause) {
       console.error('Tab export failed:', cause);

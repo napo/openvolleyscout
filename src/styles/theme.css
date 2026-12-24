@@ -7,9 +7,12 @@
  * "ink" values used for translucent overlays. Stylesheets use these instead of literal greys, so a
  * colour keeps its meaning (a border stays a border) in both themes.
  *
- * Courts, charts and the printed or exported documents keep their own colours in both themes.
+ * Courts, charts and the printed or exported documents keep their own colours in both themes: a part of
+ * the page drawn on a light ground (the scouting court with its toolbar, the match report sheet) carries
+ * the class "theme-light", which gives back the light value of every token inside it.
  */
-:root {
+:root,
+:root[data-theme='dark'] .theme-light {
   --surface-0: #ffffff;
   --surface-0-rgb: 255, 255, 255;
   --ink-rgb: 15, 23, 42;
@@ -68,6 +71,27 @@
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(0, 0, 0, 0.45);
 }
 
+/* The light parts of a dark page: the colours of the light theme (global.css), text included. */
+:root[data-theme='dark'] .theme-light {
+  --color-primary: #4b61d1;
+  --color-primary-light: #e0e7ff;
+  --color-secondary: #1e3a8a;
+  --color-accent: #3b82f6;
+  --color-background: #ffffff;
+  --color-background-light: #f5f8ff;
+  --color-surface: #f8fafc;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --team-home-soft: #93c5fd;
+  --team-away-soft: #fdba74;
+  /* Not set in the light theme: each rule falls back to its own light colour. */
+  --color-border: initial;
+  --color-text: initial;
+  --color-text-muted: initial;
+  --color-surface-muted: initial;
+  color: var(--color-text-primary);
+}
+
 /* Controls whose light-theme colour is a dark fill need a lighter one on a dark page. */
 :root[data-theme='dark'] .filter-chips__chip.is-active {
   background: #0b6c8c;
@@ -83,6 +107,24 @@
 :root[data-theme='dark'] .btn-primary,
 :root[data-theme='dark'] .btn-primary:hover:not(:disabled) {
   color: #04202b;
+}
+
+/* In a light part of the page the accent is the indigo of the light theme again. */
+:root[data-theme='dark'] .theme-light .btn-primary,
+:root[data-theme='dark'] .theme-light .btn-primary:hover:not(:disabled) {
+  color: #fff;
+}
+
+/* Buttons that stay white in both themes: cyan on white could not be read, so they keep the indigo. */
+:root[data-theme='dark'] :is(
+  .scouting-screen__score-button,
+  .scouting-screen__team-stat--action,
+  .scouting-screen__swap-sides-button,
+  .live-exit-button,
+  .live-video-panel__toggle--collapsed
+) {
+  --color-primary: #4b61d1;
+  --color-primary-light: #e0e7ff;
 }
 
 /* The logo's dark navy letters disappear on a dark page: it sits on a light plate. */

@@ -50,7 +50,7 @@ export const matchupReportIt = {
   matchupReportOpponentLineupHelp: "La formazione che {{team}} ha usato più spesso quando è in {{start}}.",
   matchupReportOpponentLineupNone: "Non ci sono formazioni rilevate di {{team}} in questa rotazione.",
   matchupReportPagesEncounters: "Gli incontri da tenere d'occhio",
-  matchupReportPagesSubtitle: "{{aName}} parte in {{aStart}}, {{bName}} parte in {{bStart}}. Primo servizio: {{server}}.",
+  matchupReportPagesSubtitle: "{{aName}} parte in {{aStart}}, {{bName}} parte in {{bStart}}. Prima battuta: {{server}}.",
   matchupReportPreviousStartLabel: "Come è partita {{team}} nel set precedente",
   matchupReportPreviousUnknown: "Non lo so",
   matchupReportPreviousResultLabel: "Com'è finito quel set per {{team}}",

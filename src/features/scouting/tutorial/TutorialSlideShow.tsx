@@ -155,7 +155,7 @@ export function TutorialSlideShow({ open, onClose }: TutorialSlideShowProps) {
 
         <div className="scouting-tutorial__stage">
           <div className="scouting-stage__body--live-rally">
-            <div className={`live-rally-stage${isUprightPhone ? ' live-rally-stage--vertical' : ''}`} style={ringColorStyle}>
+            <div className={`live-rally-stage theme-light${isUprightPhone ? ' live-rally-stage--vertical' : ''}`} style={ringColorStyle}>
               <ScoutingCourt
                 orientation={isUprightPhone ? 'vertical' : 'horizontal'}
                 awayPlayers={awayPlayers}

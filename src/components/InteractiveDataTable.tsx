@@ -88,6 +88,11 @@ export interface InteractiveDataTableProps<T> {
   actionsLabel?: string;
   renderBulkActions?: (selectedItems: T[], clearSelection: () => void) => ReactNode;
   headerExtra?: ReactNode;
+  /**
+   * A short list (no more rows than the smallest page) leaves out the page size, the page buttons and
+   * the "select all" buttons, which do nothing there that the ticks do not. True keeps them always.
+   */
+  fullControls?: boolean;
   /** Rows can be ticked (default). Off for a plain list that only searches, sorts and pages. */
   selectable?: boolean;
   /** A click on a row (not on a control inside it). */
@@ -119,6 +124,7 @@ export function InteractiveDataTable<T>({
   renderBulkActions,
   headerExtra,
   selectable = true,
+  fullControls = false,
   onRowClick,
   isRowClickable,
   rowTitle,
@@ -205,7 +211,9 @@ export function InteractiveDataTable<T>({
   const sortIndicator = (key: string) => (sortKey === key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
   const sortableColumns = useMemo(() => columns.filter((c) => c.sortable !== false), [columns]);
 
-  const paginationBar = (
+  const showListControls = fullControls || items.length > PAGE_SIZE_OPTIONS[0];
+
+  const paginationBar = !showListControls ? null : (
     <div className="interactive-table__pagination">
       <span>
         {t('bulkImportPaginationInfo', {
@@ -242,14 +250,14 @@ export function InteractiveDataTable<T>({
           placeholder={t('bulkImportSearchPlaceholder')}
           aria-label={`${label}: ${t('bulkImportSearchPlaceholder')}`}
         />
-        <label className="interactive-table__page-size">
+        {showListControls ? <label className="interactive-table__page-size">
           <span>{t('bulkImportPageSize')}</span>
           <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
             {PAGE_SIZE_OPTIONS.map((size) => (
               <option key={size} value={size}>{size}</option>
             ))}
           </select>
-        </label>
+        </label> : null}
         {sortableColumns.length > 0 ? (
           <div className="interactive-table__mobile-sort">
             <select
@@ -271,7 +279,7 @@ export function InteractiveDataTable<T>({
             </button>
           </div>
         ) : null}
-        {selectable ? (
+        {selectable && showListControls ? (
           <>
             <button type="button" className="btn-secondary btn-small" onClick={selectAllFiltered} disabled={!filteredRows.length}>
               {t('bulkImportSelectAllFiltered')} ({filteredRows.length})

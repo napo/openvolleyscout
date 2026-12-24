@@ -250,6 +250,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
     // Moving the player into or out of the picture-in-picture window
     // recreates it: resume from here, playing if it was playing.
     const resumeAfterMoveRef = useRef<{ seconds: number; play: boolean } | null>(null);
+    const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
     const [collapsedPosition, setCollapsedPosition] = useState({ top: DEFAULT_COLLAPSED_TOP, left: DEFAULT_COLLAPSED_LEFT });
     const hasSeekedToResumeRef = useRef(false);
     const poppedOutTimeRef = useRef<number | undefined>(undefined);
@@ -397,6 +398,12 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       window.addEventListener('resize', measure);
       return () => window.removeEventListener('resize', measure);
     }, [collapsed, docked]);
+
+    // The one-row live header keeps a place for the button: there it covers nothing. Read after
+    // every render, because the header can change shape (court turned, window resized).
+    useEffect(() => {
+      setHeaderSlot(!docked && collapsed ? document.querySelector<HTMLElement>('[data-live-video-slot]') : null);
+    });
 
     // While popped out, the local player is unmounted - track the popout
     // window's reported position so the game clock keeps working.
@@ -1032,6 +1039,21 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
       />
     ) : null;
 
+    const collapsedToggle = (
+      <button
+        type="button"
+        className={`live-video-panel__toggle live-video-panel__toggle--collapsed${headerSlot ? ' live-video-panel__toggle--in-header' : ''}`}
+        style={headerSlot ? undefined : { top: collapsedPosition.top, left: collapsedPosition.left }}
+        // With the video in its own window (that can get lost behind others) the button brings it back.
+        onClick={() => { if (poppedOut) handleBringBack(); else if (pipWindow) handleClosePictureInPicture(); else onCollapsedChange(false); }}
+        aria-label={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelToggle')}
+        title={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelTitle')}
+        data-label={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelTitle')}
+      >
+        <ActionIcon name="video" />
+      </button>
+    );
+
     return (
       <>
         {actionListOpen ? (
@@ -1053,20 +1075,7 @@ export const LiveScoutingVideoPanel = forwardRef<LiveScoutingVideoPanelHandle, L
             }}
           />
         ) : null}
-        {!docked && collapsed && (
-          <button
-            type="button"
-            className="live-video-panel__toggle live-video-panel__toggle--collapsed"
-            style={{ top: collapsedPosition.top, left: collapsedPosition.left }}
-            // With the video in its own window (that can get lost behind others) the button brings it back.
-            onClick={() => { if (poppedOut) handleBringBack(); else if (pipWindow) handleClosePictureInPicture(); else onCollapsedChange(false); }}
-            aria-label={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelToggle')}
-            title={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelTitle')}
-            data-label={detached ? t('liveVideoPanelBringBack') : t('liveVideoPanelTitle')}
-          >
-            <ActionIcon name="video" />
-          </button>
-        )}
+        {!docked && collapsed && (headerSlot ? createPortal(collapsedToggle, headerSlot) : collapsedToggle)}
         <div
           ref={containerRef}
           className={[

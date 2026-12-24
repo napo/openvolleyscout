@@ -4,7 +4,7 @@ import { APP_METADATA } from '@src/lib/constants/app';
 import { saveFile } from '@src/lib/utils/save-file';
 import { buildReportPptx } from '@src/features/opponent-reports/model/report-presentation-export';
 import { embeddedImage, embeddedImageSize, fitImageBox } from '@src/features/opponent-reports/model/report-presentation-scene';
-import { buildClubLogoColumn, buildPdfLogo, loadPdfMakeApi, preparePdfFont } from '@src/features/scouting/model/pdf-branding';
+import { applyPdfTheme, buildPdfFooterRow, buildPdfHeaderBand, loadPdfMakeApi, preparePdfFont } from '@src/features/scouting/model/pdf-branding';
 import { activePrintTheme, readPrintLogo } from '@src/lib/theme/print-theme';
 import type { WidgetPdfMeta } from './widget-pdf-export';
 import { inlineSvgStylesForCapture, serializeSvgForPdf } from './widget-vector-content';
@@ -677,6 +677,11 @@ export function packImagesIntoA4Pages(
   });
 }
 
+/** Whether what stands above a block (from `top` to `blockTop`) is only its heading, and both still read well on one page. */
+export function keepsHeadingWithBlock(top: number, blockTop: number, blockBottom: number, pageHeight: number): boolean {
+  return blockBottom > blockTop && blockTop - top < pageHeight * 0.25 && blockBottom - top <= pageHeight * 1.35;
+}
+
 async function captureTabImages(root: HTMLElement): Promise<CapturedTabImage[]> {
   const restoreSvgStyles = inlineSvgStylesForCapture(root);
   let png: string;
@@ -736,7 +741,12 @@ async function captureTabImages(root: HTMLElement): Promise<CapturedTabImage[]> 
           ...crossingBlocks.map(block => block.top),
           ...crossingLines.map(line => line.top),
         ));
-        if (earliestTop > top + 24) {
+        // Only a title fits above a block nearly as tall as the page: a page with the title alone
+        // is worse than both on one page, a little smaller (the page fits the picture to its height).
+        const blockBottom = Math.ceil(Math.max(0, ...crossingBlocks.map(block => block.bottom)));
+        if (keepsHeadingWithBlock(top, earliestTop, blockBottom, bandHeight)) {
+          bottom = Math.min(image.height, blockBottom);
+        } else if (earliestTop > top + 24) {
           bottom = earliestTop;
         } else if (crossingBlocks.length) {
           const latestBottom = Math.min(image.height, Math.ceil(Math.max(...crossingBlocks.map(block => block.bottom))));
@@ -812,6 +822,7 @@ export async function exportTabDocument(root: HTMLElement, format: TabExportForm
     const [pdfMake, font] = await Promise.all([
       loadPdfMakeApi(), preparePdfFont(`${title} ${matchLabel} ${context} ${meta.generatedAtLabel} ${footer}`),
     ]);
+    applyPdfTheme();
     const content = packLaptopBandsIntoA4Pages(images, 790, 470);
     const blob = await pdfMake.createPdf({
       pageSize: 'A4',
@@ -820,44 +831,11 @@ export async function exportTabDocument(root: HTMLElement, format: TabExportForm
       defaultStyle: { font, fontSize: 8 },
       header: () => ({
         stack: [
-          {
-            table: {
-              widths: ['*'],
-              body: [[{
-                fillColor: tabTheme().primary,
-                border: [false, false, false, false],
-                margin: [20, 8, 20, 8],
-                columns: [
-                  buildPdfLogo(24, 24),
-                  {
-                    width: '*',
-                    margin: [8, 0, 0, 0],
-                    stack: [
-                      { text: matchLabel, fontSize: 8, bold: true, color: tabTheme().onPrimary },
-                      { text: title, fontSize: 13, bold: true, color: tabTheme().onPrimary, margin: [0, 2, 0, 0] },
-                    ],
-                  },
-                  ...buildClubLogoColumn(34, 34),
-                ],
-              }]],
-            },
-          },
+          buildPdfHeaderBand({ matchLabel, title }),
           { text: `${context} · ${meta.generatedAtLabel}`, fontSize: 7, color: tabTheme().ink, margin: [24, 4, 24, 0] },
         ],
       }),
-      footer: (currentPage: number, pageCount: number) => ({
-        margin: [24, 4, 24, 0],
-        stack: [
-          { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 794, y2: 0, lineWidth: 0.5, lineColor: '#cbd5e1' }], margin: [0, 0, 0, 4] },
-          {
-            columns: [
-              buildPdfLogo(12, 10),
-              { width: '*', text: footer, fontSize: 6, color: tabTheme().ink, margin: [4, 1, 0, 0] },
-              { width: 'auto', text: `${currentPage} / ${pageCount}`, fontSize: 6, color: tabTheme().ink, alignment: 'right', margin: [0, 1, 0, 0] },
-            ],
-          },
-        ],
-      }),
+      footer: (page: number, pages: number) => buildPdfFooterRow({ text: footer, page, pages, pageWidth: 841.89 }),
       content,
     }).getBlob();
     await saveFile(`${fileName}.pdf`, blob, 'application/pdf');

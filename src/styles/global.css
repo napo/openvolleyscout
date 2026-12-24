@@ -5192,6 +5192,7 @@ button[aria-label] > .ovs-action-icon:only-child { margin-inline-end: 0; }
 }
 
 .load-data-card__demo {
+  display: inline-block;
   margin: 0.25rem 0;
   padding: 0.4rem 0.6rem;
   border-radius: 6px;

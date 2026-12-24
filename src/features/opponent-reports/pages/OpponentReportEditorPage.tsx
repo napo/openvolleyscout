@@ -301,14 +301,16 @@ export function OpponentReportEditorPage() {
             setExportProgress({ loaded: 1, total: 3, currentName: t('progressGeneratingBookletPages') });
             await yieldToUi();
             const plan = buildFullPlan(target, targetView, layout === 'a4');
-            const name = opponentReportFileName(target, todayLocalDate()).replace(/\.pdf$/, `-${layout}.pdf`);
+            const baseName = opponentReportFileName(target, todayLocalDate());
+            const name = baseName.replace(/\.pdf$/, `-${layout}.pdf`);
             setExportProgress({ loaded: 2, total: 3, currentName: t('progressExportingFormat', { format: formatLabel }) });
             await yieldToUi();
             if (kind === 'pptx' || kind === 'odp') {
                 const { exportReportPresentation } = await import('../model/report-presentation-export');
                 await exportReportPresentation(plan, kind, name, opponentReportTitle(target), activePrintTheme(target.booklet?.printTheme));
             } else if (kind === 'pdf') {
-                await exportReportBooklet(plan, layout !== 'a4', name);
+                // The PDF export adds the sheet size to the name on its own.
+                await exportReportBooklet(plan, layout !== 'a4', baseName);
             } else if (kind === 'preview') {
                 setPreview(plan.pages);
             } else {

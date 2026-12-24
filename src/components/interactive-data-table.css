@@ -134,6 +134,12 @@
     display: flex;
   }
 
+  /* Only an arrow: the general width of the buttons is for words. */
+  .interactive-table__mobile-sort .btn-small {
+    min-width: 44px;
+    padding: 0.35rem 0.6rem;
+  }
+
   .interactive-table__toolbar input,
   .interactive-table__toolbar select,
   .interactive-table__toolbar button,

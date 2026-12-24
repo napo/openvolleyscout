@@ -6,6 +6,8 @@ import { buildStatsSnapshot } from '@src/features/analytics/export/shared-stats-
 import { buildSharedTrendsSnapshot } from '@src/features/analytics/export/shared-trends';
 import { SNAPSHOT_TABS } from '@src/features/analytics/export/SharedStatsPanel';
 import { useFilterStore } from '@src/features/analytics/stores/filter-store';
+import { PhoneFold } from '@src/components/PhoneFold';
+import { useMediaQuery } from '@src/lib/hooks/useMediaQuery';
 import { TabExportControl } from '@src/features/analytics/export/TabExportControl';
 import type { TranslationKey } from '@src/i18n';
 import { exportPlayByPlayShare, PlayByPlayPanel, type PlayByPlayShare } from '@src/features/analytics/play-by-play/PlayByPlayPanel';
@@ -70,6 +72,7 @@ type StatsView = Exclude<StatsTabId, 'review'>;
 
 export function AnalysisPage() {
   const { t } = useTranslation();
+  const isPhone = useMediaQuery('(max-width: 720px)');
   const activeProject = useAppStore((state) => state.activeProject);
   const trendsEnabled = useIsAnyTrendsFeatureEnabled();
   // Experimental, Italy only: the scoresheet analysis tab, for a match that has a scoresheet.
@@ -340,6 +343,54 @@ export function AnalysisPage() {
     }
   };
 
+  // The whole match as files; on a phone they are in the "Export and share" row, below the tabs.
+  const matchActions = (
+    <div className="analysis-page__actions">
+      {statsView === 'report' ? <>
+      <button
+        type="button"
+        className="btn-secondary icon-button"
+        onClick={handleOpenPrintableMatchReport}
+        title={t('openPrintableReport')}
+        aria-label={t('openPrintableReport')}
+      >
+        <ActionIcon name="print" size={24} />
+        <span className="icon-button__label">{t('openPrintableReport')}</span>
+      </button>
+      </> : null}
+      <button
+        type="button"
+        className="btn-secondary icon-button"
+        onClick={handleExportDataVolley}
+        title={t('exportDataVolleyHelp')}
+        aria-label={t('exportDataVolley')}
+      >
+        <ActionIcon name="download" size={24} />
+        <span className="icon-button__label">{t('exportDataVolley')}</span>
+      </button>
+      <button
+        type="button"
+        className="btn-secondary icon-button"
+        onClick={() => void handleExportTiebreak()}
+        title={t('exportTiebreakHelp')}
+        aria-label={t('exportTiebreak')}
+      >
+        <ActionIcon name="tiebreak" size={24} />
+        <span className="icon-button__label">{t('exportTiebreak')}</span>
+      </button>
+      <button
+        type="button"
+        className="btn-secondary icon-button"
+        onClick={handleExportOvs}
+        title={t('exportOvsHelp')}
+        aria-label={t('exportOvs')}
+      >
+        <ActionIcon name="ovs" size={24} />
+        <span className="icon-button__label">{t('exportOvs')}</span>
+      </button>
+    </div>
+  );
+
   return (
     <CodeTableScopeProvider matches={codeTableScope}>
     <main className="app-page-screen">
@@ -385,50 +436,7 @@ export function AnalysisPage() {
                 )}
               </div>
               {exportError ? <p role="alert" className="video-analysis__error">{exportError}</p> : null}
-              <div className="analysis-page__actions">
-                {statsView === 'report' ? <>
-                <button
-                  type="button"
-                  className="btn-secondary icon-button"
-                  onClick={handleOpenPrintableMatchReport}
-                  title={t('openPrintableReport')}
-                  aria-label={t('openPrintableReport')}
-                >
-                  <ActionIcon name="print" size={24} />
-                  <span className="icon-button__label">{t('openPrintableReport')}</span>
-                </button>
-                </> : null}
-                <button
-                  type="button"
-                  className="btn-secondary icon-button"
-                  onClick={handleExportDataVolley}
-                  title={t('exportDataVolleyHelp')}
-                  aria-label={t('exportDataVolley')}
-                >
-                  <ActionIcon name="download" size={24} />
-                  <span className="icon-button__label">{t('exportDataVolley')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary icon-button"
-                  onClick={() => void handleExportTiebreak()}
-                  title={t('exportTiebreakHelp')}
-                  aria-label={t('exportTiebreak')}
-                >
-                  <ActionIcon name="tiebreak" size={24} />
-                  <span className="icon-button__label">{t('exportTiebreak')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary icon-button"
-                  onClick={handleExportOvs}
-                  title={t('exportOvsHelp')}
-                  aria-label={t('exportOvs')}
-                >
-                  <ActionIcon name="ovs" size={24} />
-                  <span className="icon-button__label">{t('exportOvs')}</span>
-                </button>
-              </div>
+              {isPhone ? null : matchActions}
 
               <StatsTabBar
                 ariaLabel={t('matchStatistics')}
@@ -458,6 +466,8 @@ export function AnalysisPage() {
                 ]}
               />
 
+              <PhoneFold label={t('exportAndShare')}>
+              {isPhone ? matchActions : null}
               {statsView !== 'video-analysis' && statsView !== 'referto-analysis' && statsView !== 'matchup' ? <TabExportControl
                 panelRef={exportPanelRef}
                 tabId={statsView}
@@ -489,6 +499,7 @@ export function AnalysisPage() {
                   : statsView === 'play-by-play' ? async () => { if (playByPlayShareRef.current) await exportPlayByPlayShare(playByPlayShareRef.current, t); }
                   : undefined}
               /> : null}
+              </PhoneFold>
               <StatsCaptureContext.Provider value={isExportingTab}><div ref={exportPanelRef}>
               {statsView === 'play-by-play' ? (
                 <div className="stats-view-tabs__panel analysis-page__report-panel" role="tabpanel">

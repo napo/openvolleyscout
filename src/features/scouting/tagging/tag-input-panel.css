@@ -36,8 +36,9 @@
     color: #0f172a;
 }
 
+/* The chosen button is filled with the light cyan accent there: dark text on it, too. */
 :root[data-theme='dark'] .tag-input button.is-selected {
-    color: #fff;
+    color: #04202b;
 }
 
 .tag-input button:disabled {
@@ -1007,6 +1008,30 @@
 .tag-input .tag-court__extras > .tag-input__bench-toggle {
     flex: 1 1 0;
     min-width: 0;
+}
+
+/* "Substitution" is wider than a jersey number: the button is as wide as its word at least. */
+.tag-input .tag-court__extras > .tag-input__bench-toggle {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-inline: 0.45rem;
+    font-size: 0.85rem;
+}
+
+.tag-input .tag-court__extras > .tag-input__player {
+    min-width: 2.9rem;
+}
+
+/* One team only: its row takes the whole width. */
+.tag-court__extras-row > .tag-court__extras:only-child {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+    .tag-input .tag-court__extras > .tag-input__bench-toggle {
+        padding-inline: 0.2rem;
+        font-size: 0.72rem;
+    }
 }
 
 @media (max-width: 640px) {

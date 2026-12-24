@@ -119,6 +119,7 @@ export function BulkImportProblemsTable({
       </header>
 
       <InteractiveDataTable
+        fullControls
         label={t('bulkImportTitle')}
         items={rows}
         columns={columns}

@@ -5,6 +5,7 @@ import { useTranslation } from '@src/i18n';
 import { useAppStore } from '@src/app/store/app-store';
 import ballLogo from '@src/assets/openvolleyscout-ball.png';
 import { evaluateMatchReadiness } from '@src/lib/validation/match-readiness';
+import { seedDemoMatchOnce } from '@src/features/demo/demo-match';
 import { matchRepository, teamRepository } from '@src/infrastructure/repositories';
 import { getMatchTeamSnapshot } from '@src/domain/match/helpers';
 import type { MatchProject } from '@src/domain/match/types';
@@ -70,11 +71,14 @@ export function LandingPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([matchRepository.list(), teamRepository.list()]).then(([loadedMatches, loadedTeams]) => {
+    const load = () => Promise.all([matchRepository.list(), teamRepository.list()]).then(([loadedMatches, loadedTeams]) => {
       if (cancelled) return;
       setMatches([...loadedMatches].sort(byRecency));
       setTeams([...loadedTeams].sort((a, b) => a.name.localeCompare(b.name)));
     }).catch((error) => console.error('Error loading home data:', error));
+    void load();
+    // First start: the demo match arrives a moment after the page, which then reads its lists again.
+    void seedDemoMatchOnce().then((imported) => (imported && !cancelled ? load() : undefined));
     return () => { cancelled = true; };
   }, []);
 

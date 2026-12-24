@@ -1539,7 +1539,7 @@ export function ZoneDensityModePanel({ stats, skill: initialSkill, filters }: Zo
               </button>
             </div>
           ) : null}
-          <FilterGroups>
+          <FilterGroups foldOnPhone>
             <FilterGroup title={t('videoAttackSituation')} active={attackFilters.phases.length > 0}>
               <ChipSelect
                 allLabel={allLabel}
