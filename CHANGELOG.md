@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.76.0 - 2026-12-24
+
+### Added
+- Player Performance: one menu for each team with the athletes who touched the ball, in shirt number order, so you no longer need to type a name. The search to compare a group of athletes is still there, under the menus.
+
+### Changed
+- Two sections have clearer names. "Tactical study" is now "Match preparation" and "Team data study" is now "Team statistics", in all languages. Only the names change: your matches, reports and links keep working. The tutorials use the new names, and those about the tactical report, the Matchup and the video have new pictures.
+- Video analysis on a phone: each action shows its code and the athlete, and the buttons of the row open from "⋯". Synchronization, filters and video clips open with a tap, so the list starts much higher.
+- Video analysis on a tablet: the names of the athletes are shown in full, with the buttons of the row behind "⋯".
+- Live scouting with a video: the picture is larger, the controls take one row and the window opens on the opponent's side of the court. If you had already moved it, it stays where you put it.
+
+### Fixed
+- Video analysis: rapid synchronization no longer stops after the first serve. Saving a sync point, a star or a note reloaded the page and sent the video back to the start.
+- Live scouting: the field for the video link has its own row on a tablet, and Enter loads the video.
+- Live scouting: the Analysis panel and the field to type codes no longer go off the right side of the screen.
+- Dark theme: the code panels in Expert mode, the chosen video speed and the athlete card are now easy to read.
+- Player Performance: the large empty space under the filters is gone.
+
 ## 0.75.0 - 2026-12-24
 
 ### Changed
