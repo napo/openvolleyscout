@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.76.1 - 2026-12-24
+
+### Changed
+- Links to shared statistics are much shorter: about half as long for a match report. Links you have already sent keep opening. A new link needs this version or later to be read; the website is always up to date.
+- When a link is still long, the app says how to get a short one by connecting Google Drive or Dropbox.
+- Teams: the buttons of each row look like those in the rest of the app and are easier to tap on a phone.
+- The scouting tutorials have new pictures, with the current score bar.
+
+### Fixed
+- Live scouting on small laptops and tablets held sideways: the names of the teams in the score bar are no longer broken in the middle of a word.
+
 ## 0.76.0 - 2026-12-24
 
 ### Added
