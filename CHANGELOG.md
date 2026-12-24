@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.76.4 - 2026-12-24
+
+### Fixed
+- Video analysis with several matches: the video now stays in view while you scroll the filters and the list of actions, as it already did with a single match. To leave room for the list, the video is a little smaller on low screens.
+
 ## 0.76.3 - 2026-12-24
 
 ### Fixed
