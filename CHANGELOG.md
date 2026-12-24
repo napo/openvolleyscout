@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.76.2 - 2026-12-24
+
+### Fixed
+- Shared video playlists: the date of the match is written in the usual way (for example 21/04/2018, 19:30) instead of a technical format, also in links you have already sent.
+- Match report: the row with the touches recorded without an athlete is now called "No athlete" and is translated in all languages, on screen and in the PDF.
+- Match report: the title "Intermediate scores" no longer goes out of its column.
+
 ## 0.76.1 - 2026-12-24
 
 ### Changed
