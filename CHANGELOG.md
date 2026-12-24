@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.76.3 - 2026-12-24
 
 ### Fixed
 - Video analysis with several matches: "Download starred video clips" now puts the starred actions of all the matches in one file. Before, it took only those of the match shown in the player, without saying so.
