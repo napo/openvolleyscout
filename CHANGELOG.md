@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Fixed
+- Team statistics, Side-out study: with two setters in the team and sets not written in the scouting, almost all the sets were given to the setter with the lowest number. They now go to the setter on court, so the count next to each setter and the setter filter are right. Statistics links already shared may keep the old count: share them again to correct it.
+- Team statistics over several matches: in the matches played away, the rotations P1 to P6 of the Side-out study and the rotation filter of the heatmaps used the opponent's setter position. They now use your team's, so these numbers can change. Matches do not need to be imported again.
 - Tactical report, setters: the first setter could be the wrong one when the sets are not written in the scouting, because only her serves, attacks, blocks and other written touches were counted. Now each attack without a written set counts as a set of the setter on court. The number of touches goes up, and in saved reports the setter who has charts by default may change; if you had ticked the setters yourself, your choice stays.
 - Tactical report, matchup and team review booklet: an athlete's role is now the one in the team list. Before, it came from one of the matches, so an outside hitter could be shown as an opposite. If the team list has no role, the one she has in most of the matches is used. Saved reports are corrected by themselves; if a role is still wrong, change it in Teams.
 

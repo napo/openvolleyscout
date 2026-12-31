@@ -22,7 +22,14 @@ function flipSide(side: TeamSide): TeamSide {
 
 function normalizeTouchSide(touch: BallTouch, shouldFlip: boolean): BallTouch {
   if (!shouldFlip) return touch;
-  return { ...touch, teamSide: flipSide(touch.teamSide) };
+  return {
+    ...touch,
+    teamSide: flipSide(touch.teamSide),
+    homeSetterPosition: touch.awaySetterPosition,
+    awaySetterPosition: touch.homeSetterPosition,
+    homeSetterPlayerId: touch.awaySetterPlayerId,
+    awaySetterPlayerId: touch.homeSetterPlayerId,
+  };
 }
 
 function normalizeRally(rally: RallyStats, shouldFlip: boolean): RallyStats {
@@ -34,6 +41,7 @@ function normalizeRally(rally: RallyStats, shouldFlip: boolean): RallyStats {
     pointWinner: rally.pointWinner ? flipSide(rally.pointWinner) : rally.pointWinner,
     ...(rally.scoreBefore ? { scoreBefore: { home: rally.scoreBefore.away, away: rally.scoreBefore.home } } : {}),
     ...(rally.rotations ? { rotations: { home: rally.rotations.away, away: rally.rotations.home } } : {}),
+    ...(rally.setterIds ? { setterIds: { home: rally.setterIds.away, away: rally.setterIds.home } } : {}),
   };
 }
 

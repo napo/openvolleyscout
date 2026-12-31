@@ -52,6 +52,7 @@ export function setterPositionOf(lineup: ActiveLineup | null): RotationNumber | 
   return lineup.slots.find((slot) => slot.playerId === lineup.setterPlayerId)?.courtPosition;
 }
 
+export type RallySetters = Map<string, Partial<Record<TeamSide, string>>>;
 export type RallyRotations = ReadonlyMap<string, Partial<Record<TeamSide, RotationNumber>>>;
 
 /** Setter positions before each rally, using the same personnel rules as the live court. */
@@ -59,6 +60,8 @@ export function buildRallyRotations(
   events: readonly MatchEvent[],
   roleOf?: PlayerRoleLookup,
   rallies: readonly RallyStats[] = [],
+  /** Filled with the setter on court of each team, under the same keys as the result. */
+  setters?: RallySetters,
 ): RallyRotations {
   const result = new Map<string, Partial<Record<TeamSide, RotationNumber>>>();
   let lineups: CourtLineups = { home: null, away: null };
@@ -98,6 +101,11 @@ export function buildRallyRotations(
       if (position) rotations[side] = position;
     }
     result.set(key, rotations);
+    // Only a setter who is on court: with no position, who sets is not known.
+    setters?.set(key, {
+      ...(rotations.home && lineups.home?.setterPlayerId ? { home: lineups.home.setterPlayerId } : {}),
+      ...(rotations.away && lineups.away?.setterPlayerId ? { away: lineups.away.setterPlayerId } : {}),
+    });
   };
 
   for (const { event } of timeline) {

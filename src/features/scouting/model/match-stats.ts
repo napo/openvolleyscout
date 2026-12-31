@@ -1,5 +1,5 @@
 import type { SkillEvaluation, SkillType, TeamSide } from '@src/domain/common/enums';
-import { buildRallyRotations, type RallyRotations } from './rally-rotations';
+import { buildRallyRotations, type RallyRotations, type RallySetters } from './rally-rotations';
 import { getActiveIndicators } from './indicator-settings';
 import type { MatchEvent } from '@src/domain/events/types';
 import type { Team, Player } from '@src/domain/roster/types';
@@ -224,6 +224,8 @@ export interface RallyStats {
   setTargetPoints?: number;
   /** Each team's rotation (1-6) when the rally started (filled by buildMatchStats). */
   rotations?: Record<TeamSide, RotationNumber>;
+  /** Each team's setter on court when the rally started, when known (filled by buildMatchStats). */
+  setterIds?: Partial<Record<TeamSide, string>>;
 }
 
 export interface SetStats {
@@ -709,6 +711,7 @@ function annotateRallyContext(input: {
   pointEvents: readonly PointAwardedEvent[];
   completedSets: readonly CompletedSetSummary[];
   rallyRotations?: RallyRotations;
+  rallySetters?: RallySetters;
 }): RallyStats[] {
   const setStartedEventBySetNumber = getSetStartedEventBySetNumber(input.setStartedEvents);
   const pointEventByRallyKey = getPointEventByRallyKey(input.pointEvents);
@@ -737,6 +740,7 @@ function annotateRallyContext(input: {
         scoreBefore: { ...score },
         setTargetPoints: targetBySet.get(rally.setNumber) ?? 25,
         rotations: { ...currentRotations },
+        setterIds: input.rallySetters?.get(createRallyKey(rally.setNumber, rally.rallyNumber)),
       });
 
       if (!rally.pointWinner) return;
@@ -2023,10 +2027,11 @@ export function buildMatchStats(input: BuildMatchStatsInput): MatchStats {
     if (lineupRole) player.lineupRole = lineupRole;
   }
   const roles = new Map([...input.homeTeam.players, ...input.awayTeam.players].map((player) => [player.id, player.role]));
+  const rallySetters: RallySetters = new Map();
   const rallyRotations = buildRallyRotations([
     ...(input.eventLog ?? []),
     ...(input.liveMatch?.eventLog ?? []),
-  ], (playerId) => roles.get(playerId), rallyStats);
+  ], (playerId) => roles.get(playerId), rallyStats, rallySetters);
   const advancedStats = buildAdvancedStats({
     rallyRotations,
     rallyStats,
@@ -2041,6 +2046,7 @@ export function buildMatchStats(input: BuildMatchStatsInput): MatchStats {
   });
   const rallyStatsWithContext = annotateRallyContext({
     rallyRotations,
+    rallySetters,
     rallyStats,
     setStartedEvents,
     pointEvents,

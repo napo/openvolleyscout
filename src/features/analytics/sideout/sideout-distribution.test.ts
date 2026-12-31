@@ -31,6 +31,7 @@ function touch(partial: {
   startZoneCode?: string;
   playerId?: string;
   homeSetterPosition?: number;
+  homeSetterPlayerId?: string;
   awaySetterPosition?: number;
   combinationCode?: string;
   setterCallCode?: string;
@@ -170,6 +171,17 @@ describe('extractSideOutSequences', () => {
     );
     assert.equal(sequence.target, 'zone4');
     assert.equal(sequence.setterPlayerId, 'home-setter');
+  });
+
+  it('gives a set that was not written to the setter on court, not to the first setter of the team', () => {
+    const setters = { home: new Set(['setter-10', 'setter-15']), away: new Set<string>() };
+    const touches = (recorded?: string): BallTouch[] => [
+      touch({ teamSide: 'away', skill: 'serve', sequenceNumber: 1 }),
+      touch({ teamSide: 'home', skill: 'receive', sequenceNumber: 2, evaluation: '#', homeSetterPlayerId: recorded }),
+      touch({ teamSide: 'home', skill: 'attack', sequenceNumber: 3, startZoneCode: '4', playerId: 'hitter' }),
+    ];
+    assert.equal(extractSideOutSequences([rally({ touches: touches('setter-15') })], setters)[0].setterPlayerId, 'setter-15');
+    assert.equal(extractSideOutSequences([{ ...rally({ touches: touches() }), setterIds: { home: 'setter-15' } }], setters)[0].setterPlayerId, 'setter-15');
   });
 
   it('falls back to zone classification for a set-less attack when no setter roster info is provided at all', () => {

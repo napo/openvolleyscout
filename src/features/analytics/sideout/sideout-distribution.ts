@@ -266,10 +266,15 @@ export function extractSideOutSequences(
     const teamSetterIds = setterPlayerIds[receivingTeam];
     const attackerIsSetter = !set && !!attack?.playerId && teamSetterIds.has(attack.playerId);
     // No set touch and the attacker isn't a known setter: the set was never
-    // logged but clearly happened, so attribute it to the team's roster
-    // setter instead of the attacker who merely hit it.
+    // logged but clearly happened, so attribute it to the setter on court: the
+    // one recorded on the reception, else the one of the lineup. Only when
+    // neither is known (older shared links) take the team's first setter.
+    const recordedSetterId = receivingTeam === 'home' ? receive.homeSetterPlayerId : receive.awaySetterPlayerId;
     const inferredSetterPlayerId = !set && !attackerIsSetter
-      ? [...teamSetterIds][0] ?? null
+      ? (recordedSetterId && teamSetterIds.has(recordedSetterId) ? recordedSetterId : null)
+        ?? rally.setterIds?.[receivingTeam]
+        ?? [...teamSetterIds][0]
+        ?? null
       : null;
 
     // Base: the set's call first, then the attack's (K codes only, also from older data).
