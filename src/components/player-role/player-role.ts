@@ -40,6 +40,13 @@ export function roleGroupOf(role: string | undefined | null): RoleGroup | null {
   return null;
 }
 
+/** The value that occurs most often; on a tie, the one that came first. */
+export function mostFrequent<T>(values: readonly T[]): T | undefined {
+  const counts = new Map<T, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /** The role each athlete played most often in the starting lineups (from the base system). */
 export function lineupRoles(lineups: readonly StartingLineup[]): Map<string, PlayerRole> {
   const counts = new Map<string, Map<RoleGroup, number>>();

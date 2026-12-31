@@ -21,6 +21,8 @@ import type { TeamSide } from '@src/domain/common/enums';
 import { getMatchRoster } from '@src/domain/match/helpers';
 import type { MatchProject } from '@src/domain/match/types';
 import type { RoleLabelLocale } from '@src/domain/systems/role-labels';
+import { mostFrequent, roleGroupOf } from '@src/components/player-role/player-role';
+import type { TeamListRoles } from '@src/features/opponent-reports/model/athlete-roles';
 import { toReportPlayer } from '@src/features/opponent-reports/model/report-metrics';
 import { getIndicatorSettingsVersion } from '@src/features/scouting/model/indicator-settings';
 import { efficiencyFnsFromIndicators, mergeMatchupPlayers, teamRalliesOfMatch } from './from-match';
@@ -57,6 +59,8 @@ export interface MatchupTeamInput {
   matches: ReadonlyArray<MatchupMatchInput>;
   /** The Systems blocks of the team; with none the team has no scheme and no system roles. */
   schemes?: MatchupTeamSchemes | null;
+  /** Roles of the team list, by player key: they win over the roles written in the matches. */
+  teamRoles?: TeamListRoles;
   /** Only these sets of every match (the current match: the sets already completed). */
   setNumbers?: readonly number[];
 }
@@ -180,7 +184,13 @@ function collectTeam(team: MatchupTeamInput): TeamData {
     rallies.push(...renamed.rallies);
     playerLists.push(renamed.players);
   }
-  return { rallies, players: mergeMatchupPlayers(...playerLists), matchCount: matches.length };
+  // One role per athlete: a libero stays one, then the team list, then the role she has in most matches.
+  const players: Record<string, MatchupPlayer> = {};
+  for (const player of Object.values(mergeMatchupPlayers(...playerLists))) {
+    const role = mostFrequent(playerLists.flatMap((list) => list[player.key]?.role ?? [])) ?? null;
+    players[player.key] = { ...player, role: role === 'libero' ? role : roleGroupOf(team.teamRoles?.get(player.key)) ?? role };
+  }
+  return { rallies, players, matchCount: matches.length };
 }
 
 function sampleOf(data: TeamData): MatchupSample {
@@ -305,6 +315,7 @@ function teamKeyPart(team: MatchupTeamInput): string {
     JSON.stringify(team.label),
     `sets=${sets}`,
     `systems=${matchupSchemesSignature(team.schemes)}`,
+    `roles=${[...(team.teamRoles ?? [])].map(([key, role]) => `${key}:${role}`).sort().join(',')}`,
     // The order of the matches is part of the key: it decides whose jersey and name are shown first.
     uniqueMatches(team.matches).map(matchKeyPart).join(','),
   ].join(';');

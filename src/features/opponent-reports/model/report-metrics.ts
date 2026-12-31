@@ -14,6 +14,7 @@ import { getActiveIndicators } from '@src/features/scouting/model/indicator-sett
 import { extractSideOutSequences } from '../../analytics/sideout/sideout-distribution';
 import { computeSituationMetrics } from '../../analytics/dashboard/situation/situation-metrics';
 import { computeRallyExchangeStats } from '../../analytics/dashboard/situation/rally-exchange-metrics';
+import { athleteRoles, type TeamListRoles } from './athlete-roles';
 import { buildTouchCourtContext, collectSetterPlayerIds, isFrontRow, type CourtPosition, type TouchCourtContext } from './court-context';
 
 export const ROTATIONS: readonly CourtPosition[] = [1, 6, 5, 4, 3, 2];
@@ -39,6 +40,8 @@ export interface ReportMatchInput {
   playedAt?: string;
   /** The team faced in that match. */
   facedName?: string;
+  /** Roles of the team list, by ReportPlayer.key: they win over the roles written in the matches. */
+  teamRoles?: TeamListRoles;
 }
 
 export interface Ratio {
@@ -186,7 +189,10 @@ export function computeTeamIndicators(matches: readonly Pick<ReportMatchInput, '
 
 export interface OpponentReportMetrics {
   sample: { matches: number; sets: number; rallies: number };
-  /** Touches of every skill per player (ReportPlayer.key): ranks the setters in the report. */
+  /**
+   * Touches of every skill per player (ReportPlayer.key): ranks the setters in the report. Many scouts
+   * do not write the sets: an attack with no set before it counts as a set of the setter on court.
+   */
   touchesByPlayer?: Record<string, number>;
   /** Athletes who played (a touch, or in a starting line-up), by jersey, with the role of the roster. */
   teamPlayers?: Array<{ player: ReportPlayer; role?: string; libero: boolean; matches: number }>;
@@ -391,7 +397,7 @@ export function computeOpponentReportMetrics(
   const players = new Map<string, ReportPlayer>();
   const liberoKeys = new Set<string>();
   const middleBlockerKeys = new Set<string>();
-  const playerRoles = new Map<string, string>();
+  const playerRoles = athleteRoles(matches.map((match) => match.roster), matches[0]?.teamRoles);
   const startingRotations: StartingRotationRow[] = [];
   const startingRotationCounts = EMPTY_COUNTS();
   const rotationTotals = mapOf<CourtPosition, { soWins: number; soAttempts: number; bpWins: number; bpAttempts: number; reception: Counter }>(
@@ -443,7 +449,6 @@ export function computeOpponentReportMetrics(
       if (!players.has(player.key)) players.set(player.key, player);
       if (entry.isLibero || entry.role === 'libero') liberoKeys.add(player.key);
       if (entry.role === 'middle_blocker') middleBlockerKeys.add(player.key);
-      if (entry.role && !playerRoles.has(player.key)) playerRoles.set(player.key, entry.role);
     });
     const playerKey = (id: string | undefined) => (id ? playerById.get(id)?.key ?? null : null);
     const nonSetterIds = new Set(
@@ -519,8 +524,19 @@ export function computeOpponentReportMetrics(
     rallies += match.rallies.length;
 
     for (const rally of match.rallies) {
+      let setWritten = false;
       for (const touch of rally.touches) {
-        if (touch.teamSide !== side) continue;
+        if (touch.teamSide !== side) {
+          setWritten = false;
+          continue;
+        }
+        if (touch.skill === 'set') setWritten = true;
+        if (touch.skill === 'attack') {
+          const setterId = contextOf(touch).setterPlayerId;
+          const setterKey = setWritten || setterId === touch.playerId ? null : playerKey(setterId ?? undefined);
+          if (setterKey) touchCounts.set(setterKey, (touchCounts.get(setterKey) ?? 0) + 1);
+          setWritten = false;
+        }
         const key = playerKey(touch.playerId);
         if (key) {
           touchCounts.set(key, (touchCounts.get(key) ?? 0) + 1);

@@ -4,6 +4,7 @@ import type { MatchEvent } from '@src/domain/events/types';
 import type { MatchRosterPlayer } from '@src/domain/match/types';
 import type { BallTouch } from '@src/domain/touch/types';
 import type { RallyStats } from '@src/features/scouting/model/match-stats';
+import { teamListRoles } from './athlete-roles';
 import { buildTouchCourtContext } from './court-context';
 import { computeOpponentReportMetrics, toReportPlayer } from './report-metrics';
 
@@ -108,6 +109,35 @@ describe('opponent report metrics', () => {
   it('counts every touch of each player of the analysed team', () => {
     const keyOf = (id: string) => toReportPlayer(roster.find((entry) => entry.id === id)!).key;
     expect(metrics.touchesByPlayer).toMatchObject({ [keyOf('a1')]: 2, [keyOf('a2')]: 3, [keyOf('a4')]: 1, [keyOf('a5')]: 1 });
+  });
+
+  it('counts the attacks with no written set before them as sets of the setter on court', () => {
+    const built = buildMatch([{ serving: 'home', winner: 'home', touches: [
+      touch(1, 1, 'home', 'h1', 'serve', '+'),
+      touch(1, 1, 'away', 'a5', 'receive', '+'),
+      touch(1, 1, 'away', 'a4', 'attack', '-'), // set not written: one for a1
+      touch(1, 1, 'home', 'h2', 'dig', '+'),
+      touch(1, 1, 'home', 'h3', 'attack', '-'),
+      touch(1, 1, 'away', 'a5', 'dig', '+'),
+      touch(1, 1, 'away', 'a6', 'set', '+'), // written, by another athlete
+      touch(1, 1, 'away', 'a2', 'attack', '-'),
+      touch(1, 1, 'away', 'a1', 'attack', '='), // the setter's own attack
+    ] }]);
+    const result = computeOpponentReportMetrics([{ matchId: 'm', side: 'away', events: built.events, rallies: built.rallyStats, roster, rotationStats: [] }]);
+    const count = (id: string) => result.touchesByPlayer?.[toReportPlayer(roster.find((entry) => entry.id === id)!).key];
+    expect([count('a1'), count('a6'), count('a4')]).toEqual([2, 1, 1]);
+  });
+
+  it('takes the role from the team list, else from most of the matches', () => {
+    const as = (role?: string) => roster.map((entry) => (entry.id === 'a3' ? { ...entry, role } : entry)) as unknown as MatchRosterPlayer[];
+    const base = { side: 'away' as const, events, rallies: rallyStats, rotationStats: [] };
+    const inputs = [as('opposite'), as('outside_hitter'), as('outside_hitter')].map((entries, i) => ({ ...base, matchId: `m${i}`, roster: entries }));
+    const roleOf3 = (list: typeof inputs, teamRoles?: ReturnType<typeof teamListRoles>) => computeOpponentReportMetrics(list.map((input) => ({ ...input, teamRoles })))
+      .teamPlayers?.find((entry) => entry.player.jersey === '3')?.role;
+    expect(roleOf3(inputs)).toBe('outside_hitter');
+    const listed = teamListRoles([{ id: 'archive-3', jerseyNumber: 3, firstName: '', lastName: 'Player3', playerCode: '', role: 'middle_blocker' }]);
+    expect(listed.get('archive-3')).toBe('middle_blocker');
+    expect(roleOf3(inputs, listed)).toBe('middle_blocker');
   });
 
   it('lists the athletes who played, by jersey, starters included even without a touch', () => {

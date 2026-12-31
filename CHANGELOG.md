@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Tactical report, setters: the first setter could be the wrong one when the sets are not written in the scouting, because only her serves, attacks, blocks and other written touches were counted. Now each attack without a written set counts as a set of the setter on court. The number of touches goes up, and in saved reports the setter who has charts by default may change; if you had ticked the setters yourself, your choice stays.
+- Tactical report, matchup and team review booklet: an athlete's role is now the one in the team list. Before, it came from one of the matches, so an outside hitter could be shown as an opposite. If the team list has no role, the one she has in most of the matches is used. Saved reports are corrected by themselves; if a role is still wrong, change it in Teams.
+
 ## 0.76.4 - 2026-12-24
 
 ### Fixed

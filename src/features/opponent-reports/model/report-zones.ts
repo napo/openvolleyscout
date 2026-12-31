@@ -28,6 +28,7 @@ import { sanitizeZoneAnalysisChoices } from '@src/features/analytics/zone-analys
 import { buildZoneAnalysisCourtSvg } from '@src/features/analytics/zone-analysis/zone-analysis-svg';
 import { ROLE_GROUPS, ROLE_GROUP_NAME_KEYS, ROLE_GROUP_SHORT_KEYS, lineupRoles, resolveRoleGroup, type RoleGroup } from '@src/components/player-role/player-role';
 import type { RotationNumber } from '@src/features/scouting/model/match-stats';
+import { athleteRoles } from './athlete-roles';
 import { toReportPlayer, type ReportMatchInput } from './report-metrics';
 import { SETTER_ROTATION_ORDER, pooledRotationsLabel, pooledRotationsTitle, type ViewT } from './report-view';
 import { SETTER_POOLED_COURT_KEY, chosenSetterRotations, countedSetterRotations, setterRotationPresetOf } from './setter-rotations';
@@ -191,6 +192,7 @@ interface ReportZoneAttacks {
 function collectReportZoneAttacks(inputs: readonly ReportMatchInput[]): ReportZoneAttacks {
   const labels = new Map<string, string>();
   const roles = new Map<string, RoleGroup>();
+  const listed = athleteRoles(inputs.map((input) => input.roster), inputs[0]?.teamRoles);
   const attacks: ZoneAnalysisAttack[] = [];
   for (const input of inputs) {
     const keyById = new Map<string, string>();
@@ -203,7 +205,7 @@ function collectReportZoneAttacks(inputs: readonly ReportMatchInput[]): ReportZo
       keyById.set(player.id, reportPlayer.key);
       const surname = player.lastName || player.firstName || '';
       labels.set(reportPlayer.key, `${reportPlayer.jersey} ${surname}`.trim().slice(0, 14));
-      const role = resolveRoleGroup({ role: player.role, lineupRole: fromLineups.get(player.id), isLibero: player.isLibero });
+      const role = resolveRoleGroup({ role: listed.get(reportPlayer.key), lineupRole: fromLineups.get(player.id), isLibero: player.isLibero });
       if (role && !roles.has(reportPlayer.key)) roles.set(reportPlayer.key, role);
     }
     for (const attack of extractZoneAnalysisAttacks(input.rallies, input.codeTables ?? DEFAULT_DATAVOLLEY_CODE_TABLES)) {

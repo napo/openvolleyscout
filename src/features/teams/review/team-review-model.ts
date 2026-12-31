@@ -29,6 +29,7 @@ import { computeSituationMetrics } from '@src/features/analytics/dashboard/situa
 import { extractHeatmapEvents, type HeatmapEvent } from '@src/features/analytics/heatmaps/aggregation/heatmap-aggregation';
 import { extractSideOutSequences } from '@src/features/analytics/sideout/sideout-distribution';
 import { toReportPlayer } from '@src/features/opponent-reports/model/report-metrics';
+import { athleteRoles, type TeamListRoles } from '@src/features/opponent-reports/model/athlete-roles';
 import { buildReportMatchInputs } from '@src/features/opponent-reports/model/report-inputs';
 import { buildPlayerSkillVideoLinks } from '@src/features/opponent-reports/model/attacker-video-links';
 
@@ -248,7 +249,7 @@ function accumulateSkillBreakdown(
 export function buildTeamReviewData(
   matches: readonly MatchProject[],
   teamRef: { teamId?: string; teamName?: string },
-  options: { title?: string; now?: number; withVideoLinks?: boolean } = {},
+  options: { title?: string; now?: number; withVideoLinks?: boolean; teamRoles?: TeamListRoles } = {},
 ): TeamReviewData {
   const players = new Map<string, TeamReviewPlayer>();
   const reviewMatches: TeamReviewMatch[] = [];
@@ -265,6 +266,11 @@ export function buildTeamReviewData(
   let teamName = teamRef.teamName ?? '';
 
   const sortedMatches = [...matches].sort((a, b) => (a.metadata.playedAt ?? '').localeCompare(b.metadata.playedAt ?? ''));
+
+  const roles = athleteRoles(
+    sortedMatches.map((project) => getMatchRoster(project, getFocusTeamSide(project, teamRef.teamId, teamRef.teamName))),
+    options.teamRoles,
+  );
 
   for (const project of sortedMatches) {
     const stats = buildProjectMatchStats(project);
@@ -310,11 +316,8 @@ export function buildTeamReviewData(
         reportPlayer.jersey,
         reportPlayer.name,
         entry.playerId,
-        entry.role ?? rosterEntry?.role,
+        roles.get(reportPlayer.key),
       );
-      if (!player.role && (entry.role || rosterEntry?.role)) {
-        player.role = entry.role ?? rosterEntry?.role;
-      }
       if (!player.playerIds.includes(entry.playerId)) {
         player.playerIds.push(entry.playerId);
       }

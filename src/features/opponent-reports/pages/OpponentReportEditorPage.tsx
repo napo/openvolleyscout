@@ -25,6 +25,7 @@ import { APP_METADATA } from '@src/lib/constants/app';
 import { listMatchesOfTeam, listTeamsInMatches, teamRefKey, type TeamMatch } from '../model/opponent-matches';
 import { buildReportSimilarities, listReportScopes, matchScopeKey, type MatchTeamSimilarity } from '../model/report-scope';
 import { buildReportMatchInputs } from '../model/report-inputs';
+import { useTeamListRoles } from './use-team-list';
 import { computeOpponentReportMetrics, toReportPlayer, type ReportPlayer } from '../model/report-metrics';
 import { expandAttackerViews, expandSetterViews } from '../model/split-views';
 import { collectAttackerViewCodeOptions, collectSetterCallCodes, computeAttackerDirectionViews, computeAttackingReportMetrics, computeSetterDistributionViews } from '../model/attacking-metrics';
@@ -180,7 +181,8 @@ export function OpponentReportEditorPage() {
     // The code filters name the codes with the table of the opponent (its side of each match).
     const codeTableScope = useMemo(() => selectedMatches.map(({ project, side }) => ({ match: project, side })), [selectedMatches]);
     const sample = useMemo(() => countSample(selectedMatches), [selectedMatches]);
-    const inputs = useMemo(() => buildReportMatchInputs(selectedMatches), [selectedMatches]);
+    const teamRoles = useTeamListRoles(report?.opponent);
+    const inputs = useMemo(() => buildReportMatchInputs(selectedMatches, teamRoles), [selectedMatches, teamRoles]);
     const metrics = useMemo(() => computeOpponentReportMetrics(inputs, { minReceptions: thresholds.minSample }), [inputs, thresholds.minSample]);
     const attacking = useMemo(() => computeAttackingReportMetrics(inputs), [inputs]);
     const serving = useMemo(() => computeServingReportMetrics(inputs), [inputs]);

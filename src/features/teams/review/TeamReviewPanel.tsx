@@ -1,12 +1,13 @@
 import { EmptyState } from '@src/components/EmptyState';
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActionIcon } from '@src/components/ActionIcon';
 import { LoadingProgressBanner, yieldToUi, type LoadProgressState } from '@src/components/LoadingProgressBanner';
 import { useTranslation } from '@src/i18n';
 import type { MatchProject } from '@src/domain/match/types';
 import { exportReportBooklet } from '@src/features/opponent-reports/model/opponent-report-pdf';
 import type { ReportBookletPlan } from '@src/features/opponent-reports/model/report-booklet';
+import { useTeamListRoles } from '@src/features/opponent-reports/pages/use-team-list';
 import { ReportShareControl } from '@src/features/opponent-reports/pages/ReportShareControl';
 import { sharedPlaylistExpiryAfter } from '@src/features/analysis/video/youtube-share-link';
 import {
@@ -73,6 +74,8 @@ interface TeamReviewPanelProps {
 export function TeamReviewPanel({ matches, teamId, teamName }: TeamReviewPanelProps) {
   const { t } = useTranslation();
   const reviewT: ReviewT = (key, params) => t(key as never, params);
+  const teamRef = useMemo(() => ({ archivedTeamId: teamId, name: teamName ?? '' }), [teamId, teamName]);
+  const teamRoles = useTeamListRoles(teamRef);
   const teamKey = teamId ?? teamName ?? 'team';
   const [notes, setNotes] = useState(() => readNotes(teamKey));
   const [config, setConfig] = useState<TeamReviewConfig>(() => readConfig());
@@ -105,7 +108,7 @@ export function TeamReviewPanel({ matches, teamId, teamName }: TeamReviewPanelPr
       setBuildProgress({ loaded: 1, total: 2, currentName: t('progressBuildingTeamReviewData') });
       await yieldToUi();
       if (cancelled) return;
-      const builtData = buildTeamReviewData(matches, { teamId, teamName });
+      const builtData = buildTeamReviewData(matches, { teamId, teamName }, { teamRoles });
       if (cancelled) return;
       setData(builtData);
 
@@ -119,7 +122,7 @@ export function TeamReviewPanel({ matches, teamId, teamName }: TeamReviewPanelPr
       setBuildProgress(null);
     })();
     return () => { cancelled = true; };
-  }, [matches, teamId, teamName, notes, config]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [matches, teamId, teamName, teamRoles, notes, config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!matches.length) return <EmptyState>{t('teamReviewNoMatches')}</EmptyState>;
   if (!data || !plan) {

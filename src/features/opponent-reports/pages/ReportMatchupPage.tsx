@@ -39,6 +39,7 @@ import {
 import { trackReportSave, whenReportSavesSettle } from '../model/report-save-order';
 import { matchScopeKey } from '../model/report-scope';
 import { opponentReportTitle } from '../model/report-title';
+import { useTeamListRoles } from './use-team-list';
 import '@src/features/teams/pages/team-analysis-page.css';
 import './opponent-reports.css';
 
@@ -178,6 +179,8 @@ export function ReportMatchupPage({ reportId, embedded = false }: { reportId?: s
   const nameA = ownTeam?.name ?? '';
   const nameB = opponent?.name ?? '';
 
+  const ownRoles = useTeamListRoles(ownTeam ?? undefined);
+  const opponentRoles = useTeamListRoles(opponent ?? undefined);
   const datasetInput = useMemo<BuildMatchupDatasetInput | null>(() => {
     if (!ownTeam || !opponent || ownSelected.length === 0 || opponentMatches.length === 0) return null;
     return {
@@ -185,15 +188,17 @@ export function ReportMatchupPage({ reportId, embedded = false }: { reportId?: s
         label: ownTeam.name,
         matches: ownSelected.map(({ project, side }) => ({ project, side })),
         schemes: matchupSchemesForTeam({ receptionBlocks, defenseBlocks, archivedTeamId: ownTeam.archivedTeamId }),
+        teamRoles: ownRoles,
       },
       teamB: {
         label: opponent.name,
         matches: opponentMatches.map(({ project, side }) => ({ project, side })),
         schemes: matchupSchemesForTeam({ receptionBlocks, defenseBlocks, archivedTeamId: opponent.archivedTeamId }),
+        teamRoles: opponentRoles,
       },
       locale,
     };
-  }, [ownTeam, opponent, ownSelected, opponentMatches, receptionBlocks, defenseBlocks, locale]);
+  }, [ownTeam, opponent, ownSelected, opponentMatches, receptionBlocks, defenseBlocks, ownRoles, opponentRoles, locale]);
   const datasetKey = useMemo(() => (datasetInput ? matchupDatasetCacheKey(datasetInput) : ''), [datasetInput]);
 
   // The dataset is built after the page is painted: a long history never freezes the choice of the matches.
