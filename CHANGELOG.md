@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.76.5 - 2026-12-31
 
 ### Fixed
 - Team statistics, Side-out study: with two setters in the team and sets not written in the scouting, almost all the sets were given to the setter with the lowest number. They now go to the setter on court, so the count next to each setter and the setter filter are right. Statistics links already shared may keep the old count: share them again to correct it.
